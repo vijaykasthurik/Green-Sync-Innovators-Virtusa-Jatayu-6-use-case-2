@@ -1,0 +1,27 @@
+{
+  "document_id": "RBI-2022-23-88",
+  "full_text": "RBI/2022-23/88 dated October 01, 2022. Pre-payment charges on business loans. 4. Banks may levy pre-payment charges on business loans above Rs. 50 lakh.",
+  "clauses": [
+    {
+      "clause_id": "RBI-2022-23-88::para-4",
+      "document_id": "RBI-2022-23-88",
+      "heading_path": ["4. Pre-payment charges"],
+      "text": "Banks may levy pre-payment charges on business loans above Rs. 50 lakh.",
+      "char_start": 80,
+      "char_end": 150,
+      "page_start": 1,
+      "page_end": 1,
+      "fragments": [
+        {
+          "text": "Banks may levy pre-payment charges on business loans above Rs. 50 lakh.",
+          "page": 1,
+          "bbox": [72.0, 180.0, 523.0, 206.0],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 0
+        }
+      ]
+    }
+  ]
+}

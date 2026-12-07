@@ -1,0 +1,156 @@
+{
+  "document_id": "KVB-MSME-POLICY-2026",
+  "full_text": "Karur Vysya Bank MSME Credit Policy, September 2026. SYNTHETIC TEST FIXTURE. 9(a) Collateral. The Bank shall not obtain collateral security for credit facilities up to Rs. 10 lakh sanctioned to units in the Micro and Small Enterprises sector. 9(b) Composite loan limit. A composite loan limit of Rs. 1 crore may be sanctioned to enable MSE entrepreneurs to avail term loan and working capital through a single window. 9(h) Pre-payment charges. For all loans granted for business purpose to MSEs, the Bank shall not levy any pre-payment charges, irrespective of the source of funds used for pre-payment, and without any minimum lock-in period. 10(a) Time norms. Sanction of fresh or enhanced credit limits for loans up to Rs. 25 lakh shall be completed within 14 working days. 12(a) ZED certification concession. Units holding ZED Bronze certification receive a concession of 0.20 percent on the applicable rate of interest.",
+  "clauses": [
+    {
+      "clause_id": "KVB-MSME-POLICY-2026::para-9::a",
+      "document_id": "KVB-MSME-POLICY-2026",
+      "heading_path": [
+        "Part A - MSME Credit",
+        "9. Collateral",
+        "(a)"
+      ],
+      "text": "The Bank shall not obtain collateral security for credit facilities up to Rs. 10 lakh sanctioned to units in the Micro and Small Enterprises sector.",
+      "char_start": 92,
+      "char_end": 238,
+      "page_start": 9,
+      "page_end": 9,
+      "fragments": [
+        {
+          "text": "The Bank shall not obtain collateral security for credit facilities up to Rs. 10 lakh sanctioned to units in the Micro and Small Enterprises sector.",
+          "page": 9,
+          "bbox": [
+            72.0,
+            310.0,
+            523.0,
+            342.0
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 0
+        }
+      ]
+    },
+    {
+      "clause_id": "KVB-MSME-POLICY-2026::para-9::b",
+      "document_id": "KVB-MSME-POLICY-2026",
+      "heading_path": [
+        "Part A - MSME Credit",
+        "9. Collateral",
+        "(b)"
+      ],
+      "text": "A composite loan limit of Rs. 1 crore may be sanctioned to enable MSE entrepreneurs to avail term loan and working capital through a single window.",
+      "char_start": 265,
+      "char_end": 410,
+      "page_start": 9,
+      "page_end": 9,
+      "fragments": [
+        {
+          "text": "A composite loan limit of Rs. 1 crore may be sanctioned to enable MSE entrepreneurs to avail term loan and working capital through a single window.",
+          "page": 9,
+          "bbox": [
+            72.0,
+            344.0,
+            523.0,
+            376.0
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 1
+        }
+      ]
+    },
+    {
+      "clause_id": "KVB-MSME-POLICY-2026::para-9::h",
+      "document_id": "KVB-MSME-POLICY-2026",
+      "heading_path": [
+        "Part A - MSME Credit",
+        "9. Collateral",
+        "(h)"
+      ],
+      "text": "For all loans granted for business purpose to MSEs, the Bank shall not levy any pre-payment charges, irrespective of the source of funds used for pre-payment, and without any minimum lock-in period.",
+      "char_start": 440,
+      "char_end": 636,
+      "page_start": 10,
+      "page_end": 10,
+      "fragments": [
+        {
+          "text": "For all loans granted for business purpose to MSEs, the Bank shall not levy any pre-payment charges, irrespective of the source of funds used for pre-payment, and without any minimum lock-in period.",
+          "page": 10,
+          "bbox": [
+            72.0,
+            120.0,
+            523.0,
+            164.0
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 2
+        }
+      ]
+    },
+    {
+      "clause_id": "KVB-MSME-POLICY-2026::para-10::a",
+      "document_id": "KVB-MSME-POLICY-2026",
+      "heading_path": [
+        "Part A - MSME Credit",
+        "10. Time norms",
+        "(a)"
+      ],
+      "text": "Sanction of fresh or enhanced credit limits for loans up to Rs. 25 lakh shall be completed within 14 working days.",
+      "char_start": 652,
+      "char_end": 765,
+      "page_start": 10,
+      "page_end": 10,
+      "fragments": [
+        {
+          "text": "Sanction of fresh or enhanced credit limits for loans up to Rs. 25 lakh shall be completed within 14 working days.",
+          "page": 10,
+          "bbox": [
+            72.0,
+            300.0,
+            523.0,
+            326.0
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 3
+        }
+      ]
+    },
+    {
+      "clause_id": "KVB-MSME-POLICY-2026::para-12::a",
+      "document_id": "KVB-MSME-POLICY-2026",
+      "heading_path": [
+        "Part B - Concessions",
+        "12. ZED certification",
+        "(a)"
+      ],
+      "text": "Units holding ZED Bronze certification receive a concession of 0.20 percent on the applicable rate of interest.",
+      "char_start": 797,
+      "char_end": 907,
+      "page_start": 24,
+      "page_end": 24,
+      "fragments": [
+        {
+          "text": "Units holding ZED Bronze certification receive a concession of 0.20 percent on the applicable rate of interest.",
+          "page": 24,
+          "bbox": [
+            72.0,
+            210.0,
+            523.0,
+            236.0
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 4
+        }
+      ]
+    }
+  ]
+}

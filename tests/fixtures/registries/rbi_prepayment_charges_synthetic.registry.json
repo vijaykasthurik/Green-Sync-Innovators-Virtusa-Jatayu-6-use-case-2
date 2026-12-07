@@ -1,0 +1,48 @@
+{
+  "document_id": "SYNTHETIC-RBI/2025-26/170",
+  "clauses": [
+    {
+      "clause_id": "SYNTHETIC-RBI-2025-26-170::para-3::a",
+      "document_id": "SYNTHETIC-RBI/2025-26/170",
+      "heading_path": ["Part A", "3. Pre-payment Charges", "(a)"],
+      "text": "Banks shall not levy any pre-payment charges on floating rate term loans sanctioned to Micro and Small Enterprises (MSEs) up to ₹50 lakh.",
+      "fragments": [
+        {
+          "text": "Banks shall not levy any pre-payment charges on floating rate term loans sanctioned to Micro and Small Enterprises (MSEs) up to ₹50 lakh.",
+          "page": 1,
+          "bbox": [72.0, 140.0, 520.0, 172.0],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 0
+        }
+      ],
+      "char_start": 0,
+      "char_end": 135,
+      "page_start": 1,
+      "page_end": 1
+    },
+    {
+      "clause_id": "SYNTHETIC-RBI-2025-26-170::para-3::b",
+      "document_id": "SYNTHETIC-RBI/2025-26/170",
+      "heading_path": ["Part A", "3. Pre-payment Charges", "(b)"],
+      "text": "This circular shall come into force with effect from 2026-01-01 and shall be disclosed prominently on the bank's website.",
+      "fragments": [
+        {
+          "text": "This circular shall come into force with effect from 2026-01-01 and shall be disclosed prominently on the bank's website.",
+          "page": 1,
+          "bbox": [72.0, 180.0, 520.0, 205.0],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 1
+        }
+      ],
+      "char_start": 136,
+      "char_end": 255,
+      "page_start": 1,
+      "page_end": 1
+    }
+  ],
+  "full_text": "Banks shall not levy any pre-payment charges on floating rate term loans sanctioned to Micro and Small Enterprises (MSEs) up to ₹50 lakh.\nThis circular shall come into force with effect from 2026-01-01 and shall be disclosed prominently on the bank's website."
+}

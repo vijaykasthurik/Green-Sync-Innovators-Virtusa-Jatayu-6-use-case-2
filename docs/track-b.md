@@ -89,7 +89,9 @@ From `ClauseRegistry` and `ContextPack` inputs (`TrackBOrchestrator.run()` in `s
 - *(Note: Concurrency of 48 6-agent calls under the 35 RPM limiter is verified via `MOCKED_TEST` with virtual clock rather than a 48-call live NIM stress test.)*
 
 ## 8. Known Weaknesses and Limitations
-1. **Track A PDF Processing Pending (`M1`–`M4`):** Real `src/ingestion/` and `src/docintel/api.py` (`process_document`, `build_context_pack`) belong to Susai and are not yet integrated; Track B tests run against clearly labelled synthetic fixtures (`*_synthetic*`).
+1. **Track A PDF Processing Pending (`src/docintel/api.py` Absent):** `src/docintel/api.py` does not exist in this repo yet. Track B currently runs with two documented fallback call points:
+   - `load_policy()` (`src/knowledge/loader.py`) expects `src.docintel.api.process_document(pdf_path, DocType.POLICY)` and raises `DocIntelError("layer2_unavailable")` when absent; standalone runs load pre-built `ClauseRegistry` JSON fixtures instead.
+   - `PipelineMachine` (`src/orchestrator/machine.py`) falls back from Track A's `build_context_pack(registry, clause_ids)` to `_default_pack_builder(registry, clause_ids)` (empty `neighbour_clauses` and `defined_terms`). When `src.docintel.api` lands, both call points switch to Track A's real outputs without changing orchestrator logic, and `ContextPack` will populate real neighbouring clauses and defined terms while A2 stays blind to document identity (`E1`).
 2. **SQLite Prototype vs Production PostgreSQL (`B2`):** Local SQLite enforces append-only via `BEFORE UPDATE`/`BEFORE DELETE` triggers; production PostgreSQL `REVOKE UPDATE, DELETE` role grants apply at deployment.
 3. **NVIDIA Free-Tier NIM (Evaluation Only):** ~40 RPM account-wide ceiling is guarded by a 35 RPM `AccountRateLimiter`; high-volume concurrency was tested via `MOCKED_TEST`.
 4. **Hugging Face Direct Download (`B6`):** Direct `sentence-transformers` download of `BAAI/bge-m3` failed (`WinError 10054`); local `ollama:bge-m3` is the verified BGE-M3 backend.

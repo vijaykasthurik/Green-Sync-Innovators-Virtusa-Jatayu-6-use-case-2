@@ -12,6 +12,8 @@ class VerificationRecord(BaseModel):
     method: Literal["maker_checker"] = "maker_checker"
     agreed_on: AgreedOn
     resolved_by: str
+    a1_model_used: str = ""
+    a2_model_used: str = ""
     a1_grounding: list[GroundingResult] = Field(default_factory=list)
     a2_grounding: list[GroundingResult] = Field(default_factory=list)
 
@@ -23,11 +25,21 @@ class RegisteredObligation(BaseModel):
     verification: VerificationRecord
 
 
+class UnresolvedObligation(BaseModel):
+    clause_id: str
+    action: str
+    quote: str
+    agent: str
+    reason: str
+
+
 class VerifiedObligationRegistry:
     """Explicit Layer 3 -> Layer 4 stage storing versioned, verified obligations."""
 
     def __init__(self) -> None:
         self._by_id: dict[str, list[RegisteredObligation]] = {}
+        self._rejected: list[UnresolvedObligation] = []
+        self._unresolved: list[UnresolvedObligation] = []
 
     def register(
         self,
@@ -60,6 +72,30 @@ class VerifiedObligationRegistry:
 
     def all_latest(self) -> list[RegisteredObligation]:
         return [versions[-1] for versions in self._by_id.values() if versions]
+
+    def record_rejected(
+        self, *, clause_id: str, action: str, quote: str, agent: str, reason: str
+    ) -> None:
+        self._rejected.append(
+            UnresolvedObligation(
+                clause_id=clause_id, action=action, quote=quote, agent=agent, reason=reason
+            )
+        )
+
+    def record_unresolved(
+        self, *, clause_id: str, action: str, quote: str, agent: str, reason: str
+    ) -> None:
+        self._unresolved.append(
+            UnresolvedObligation(
+                clause_id=clause_id, action=action, quote=quote, agent=agent, reason=reason
+            )
+        )
+
+    def rejected_entries(self) -> list[UnresolvedObligation]:
+        return list(self._rejected)
+
+    def unresolved_entries(self) -> list[UnresolvedObligation]:
+        return list(self._unresolved)
 
     def add_correction_version(
         self,

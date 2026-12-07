@@ -1,0 +1,52 @@
+# Model roster — 4 LLM slots + 1 local embedding slot.
+# Verified live against build.nvidia.com (integrate.api.nvidia.com/v1).
+
+[a1]        # Extractor — fast structured JSON extraction (MiniMax family)
+provider = "nvidia"
+model = "minimaxai/minimax-m3.1-flash"
+fallback = "poolside/laguna-xs-2.1"
+extra_fallbacks = ["nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b"]
+temperature = 0.0
+max_tokens = 8192
+
+[a2]        # Blind verifier — MUST be a different family from a1 (NVIDIA Nemotron family)
+provider = "nvidia"
+model = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+fallback = "nvidia/nemotron-3-ultra-550b-a55b"
+extra_fallbacks = ["poolside/laguna-xs-2.1"]
+temperature = 0.0
+max_tokens = 8192
+
+[a5]        # Adjudicator — highest-capacity reasoning model primary for final judgment
+provider = "nvidia"
+model = "nvidia/nemotron-3-ultra-550b-a55b"
+fallback = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
+temperature = 0.0
+
+[a3]        # Advocate — MUST differ in family from A4 Challenger
+provider = "nvidia"
+model = "minimaxai/minimax-m3.1-flash"
+fallback = "poolside/laguna-xs-2.1"
+extra_fallbacks = ["nvidia/nemotron-3.5-super-vl-120b-a12b"]
+temperature = 0.0
+max_tokens = 8192
+
+[a4]        # Challenger — MUST differ in family from A3 Advocate (Poolside family)
+provider = "nvidia"
+model = "poolside/laguna-xs-2.1"
+fallback = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+extra_fallbacks = ["minimaxai/minimax-m3.1-flash"]
+temperature = 0.0
+max_tokens = 8192
+
+[mid]       # A6 Gap Analyst slot
+provider = "nvidia"
+model = "minimaxai/minimax-m3.1-flash"
+fallback = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+extra_fallbacks = ["poolside/laguna-xs-2.1"]
+temperature = 0.0
+max_tokens = 8192
+
+[embed]     # Local embeddings only — never an API
+provider = "local"
+model = "BAAI/bge-m3"

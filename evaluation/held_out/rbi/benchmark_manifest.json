@@ -1,0 +1,59 @@
+{
+  "manifest_version": "rbi_held_out_benchmark_v1",
+  "frozen_at_utc": "2026-12-07T05:39:00Z",
+  "gold_dataset": {
+    "path": "evaluation/held_out/rbi/held_out_gold.json",
+    "version": "rbi_held_out_gold_v1",
+    "sha256": "65431bab917892f190e0093b9119af3e3fdfd7b05e3f385e4f6f91365c7f24c0",
+    "obligation_count": 12,
+    "circular_count": 3
+  },
+  "clauses_dataset": {
+    "path": "evaluation/held_out/rbi/held_out_clauses.json",
+    "sha256": "95fc5e965eac0280c2372ffb06c65d84a142abb66bb095befa76566effa40f42",
+    "clause_count": 12
+  },
+  "circular_sources": [
+    {
+      "document_id": "RBI/2023-24/53",
+      "source_url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12527",
+      "source_file": "evaluation/held_out/rbi/sources/RBI_2023_24_53_penal_charges.html",
+      "source_sha256": "5550fdfbdac4d11ee68b0bb2d0a548dfc258239459ea9bc5956d0851738db6aa"
+    },
+    {
+      "document_id": "RBI/2023-24/55",
+      "source_url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12529",
+      "source_file": "evaluation/held_out/rbi/sources/RBI_2023_24_55_floating_rate_emi.html",
+      "source_sha256": "90370a2fa081ff2997e952442f0b6d464ad15e33fa54d77d4532fa2a57eaa35b"
+    },
+    {
+      "document_id": "RBI/2023-24/40",
+      "source_url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12513",
+      "source_file": "evaluation/held_out/rbi/sources/RBI_2023_24_40_compromise_settlements.html",
+      "source_sha256": "3cf5a34ec738bf9d1a892bf820693b2ede02aeb0e80f1bef149c3d647c7b731b"
+    }
+  ],
+  "frozen_prompt": {
+    "path": "src/agents/prompts/a1_extractor.md",
+    "version": "a1_extractor.md@3558b245dea8",
+    "sha256": "3558b245dea867cdd51afad337f6a4c00a3a1d5a178510f5085404ef490656b9"
+  },
+  "model_config": {
+    "slot": "a1",
+    "provider": "nvidia",
+    "model": "minimaxai/minimax-m3.1-flash",
+    "fallback": "mistralai/mistral-large-4-1t-a52b",
+    "temperature": 0.0,
+    "max_tokens": 4096
+  },
+  "evaluator": {
+    "path": "tests/eval/run.py",
+    "sha256": "98f4ced6c15479b9c4e5154bc42f0afe7ff232165c89963013ebf6d1d99c2090",
+    "matching_policy": "one_to_one_by_clause_action_and_evidence_no_silent_dedup",
+    "accepted_comparator_equivalences": {
+      "exact": "==",
+      "max": "<=",
+      "min": ">="
+    }
+  }
+}

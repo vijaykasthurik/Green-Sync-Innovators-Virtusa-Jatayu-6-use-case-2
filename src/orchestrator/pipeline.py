@@ -4,7 +4,6 @@ import hashlib
 import json
 import time
 from collections.abc import Callable
-from datetime import date
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -16,10 +15,12 @@ from src.agents.a4_challenger import A4Challenger
 from src.agents.a5_adjudicator import A5Adjudicator, DebateResult, run_debate, should_trigger_debate
 from src.agents.a6_gap_analyst import A6GapAnalyst
 from src.audit.c6 import AuditEvent, AuditLog
+from src.checks.c2_double_read import double_read_threshold
 from src.checks.c4_applicability import Predicate, build_predicate, can_auto_pass, evaluate
 from src.checks.c5_diff import (
     DiffReport,
     NormalisedForm,
+    RuleRecord,
     check_conflicts,
     diff_forms,
     obligation_to_normalised,
@@ -34,6 +35,7 @@ from src.knowledge.profile import BankProfile
 from src.orchestrator.escalation import Escalation, EvidenceBundle, compute_sla_status
 from src.orchestrator.machine import PipelineMachine
 from src.report.findings import assemble_findings
+from src.report.risk import score as compute_risk_score
 from src.report.store import ExecutionMode, RunStore, TrackBRunResult
 
 
@@ -106,6 +108,7 @@ class TrackBOrchestrator:
         policy_index: HybridIndex | None = None,
         policy_forms: dict[str, NormalisedForm] | None = None,
         rule_forms: dict[str, NormalisedForm] | None = None,
+        rule_records: dict[str, RuleRecord] | None = None,
         active_obligations: list[Obligation] | None = None,
         predicates: dict[str, Predicate] | None = None,
         mode: ExecutionMode = "offline_deterministic",
@@ -136,9 +139,10 @@ class TrackBOrchestrator:
             for ob, g in l3.rejected_quotes
         ]
 
-        # Blocking escalations from Layer 3 halt downstream progression
+        # Blocking technical escalations or 0 obligations halt downstream progression
         blocking_l3 = [e for e in l3.escalations if e.kind in ("technical", "disagreement")]
-        if blocking_l3 or not l3.verified_obligations:
+        technical_l3 = [e for e in l3.escalations if e.kind == "technical"]
+        if technical_l3 or (not l3.verified_obligations and not l3.disputed_obligations):
             self.audit_log.append(
                 AuditEvent(
                     trace_id=tid,
@@ -179,21 +183,60 @@ class TrackBOrchestrator:
         predicates = predicates or {}
         high_impact = high_impact_clauses or set()
 
-        for ob in l3.verified_obligations:
-            # Enforce OCR/scanned confidence floor in gate code
-            if not can_auto_pass(ob, record):
-                self.audit_log.append(
-                    AuditEvent(
-                        trace_id=tid,
+        verified_entries = l3.verified_registry.all_latest()
+        for reg_entry in verified_entries:
+            ob = reg_entry.obligation
+            clause = registry.get(ob.clause_id)
+
+            # C2 numeric threshold double-read check before downstream drafting
+            c2 = double_read_threshold(ob)
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=tid,
+                    span_id=ob.obligation_id,
+                    actor="C2",
+                    action="number_double_read",
+                    outcome="agree" if c2.agreed else "disagree",
+                    payload={
+                        "status": c2.status,
+                        "extracted": list(c2.extracted_normalised)
+                        if c2.extracted_normalised
+                        else None,
+                        "candidates": [
+                            c.model_dump(mode="json") for c in c2.independent_candidates
+                        ],
+                        "reason": c2.reason,
+                    },
+                )
+            )
+            if not c2.agreed:
+                ob = ob.model_copy(update={"requires_review": True})
+                escalations.append(
+                    Escalation(
                         span_id=ob.obligation_id,
-                        actor="Gate",
-                        action="confidence_floor_enforced",
-                        outcome="human_required",
-                        payload={"has_ocr": ob.has_ocr, "min_confidence": ob.min_confidence},
+                        trace_id=tid,
+                        kind="disagreement",
+                        question=(
+                            "C2 threshold double-read disagreed with extracted value; "
+                            "confirm threshold."
+                        ),
+                        evidence=EvidenceBundle(
+                            quote=ob.quote,
+                            clause_id=ob.clause_id,
+                            check_failed="C2",
+                            reason=c2.reason,
+                            confidence=ob.min_confidence,
+                            source="OCR" if ob.has_ocr else "NATIVE",
+                        ),
+                        blocking=["layer5_gap_analysis"],
+                        deadline=ob.effective_date,
+                        sla_status=compute_sla_status(ob.effective_date),
                     )
                 )
 
-            pred = predicates.get(ob.clause_id) or build_predicate(ob)
+            pred = predicates.get(ob.clause_id) or build_predicate(
+                ob, profile, document_context=registry.full_text
+            )
             app = evaluate(pred, profile)
             self.audit_log.append(
                 AuditEvent(
@@ -209,6 +252,74 @@ class TrackBOrchestrator:
                     },
                 )
             )
+
+            # Enforce OCR/scanned, review flags, and C4 applicability gate in code
+            if not can_auto_pass(ob, record, applicability=app, clause=clause):
+                self.audit_log.append(
+                    AuditEvent(
+                        trace_id=tid,
+                        span_id=ob.obligation_id,
+                        actor="Gate",
+                        action="confidence_floor_enforced",
+                        outcome="human_required",
+                        payload={
+                            "has_ocr": ob.has_ocr,
+                            "min_confidence": ob.min_confidence,
+                            "requires_review": ob.requires_review,
+                            "applicability": app.value,
+                        },
+                    )
+                )
+
+            # Conditional A3 -> A4 -> A5 debate runs BEFORE UNKNOWN missing-field escalation
+            debate_res: DebateResult | None = None
+            is_hi = ob.clause_id in high_impact
+            trigger_flags = {
+                "UNKNOWN": app.value == "UNKNOWN",
+                "is_high_impact": is_hi,
+                "len(exceptions)>=2": len(ob.exceptions) >= 2,
+                "has_l3_disagreement": False,
+            }
+            triggered = should_trigger_debate(ob, app.value, is_high_impact=is_hi)
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=tid,
+                    span_id=ob.obligation_id,
+                    actor="Layer4",
+                    action="debate_trigger_eval",
+                    outcome="triggered" if triggered else "skipped",
+                    payload={
+                        "triggers_evaluated": list(trigger_flags.keys()),
+                        "results": trigger_flags,
+                    },
+                )
+            )
+            if triggered:
+                debate_res = run_debate(
+                    ob,
+                    registry,
+                    app.evaluated_with,
+                    self.a3,
+                    self.a4,
+                    self.a5,
+                    trace_id=tid,
+                )
+                debates[ob.obligation_id] = debate_res
+                self.audit_log.append(
+                    AuditEvent(
+                        trace_id=tid,
+                        span_id=ob.obligation_id,
+                        actor="A5",
+                        action="debate_ruling_recommendation",
+                        outcome=debate_res.ruling,
+                        payload={
+                            "reasoning": debate_res.reasoning,
+                            "advocate_model": debate_res.advocate_model,
+                            "challenger_model": debate_res.challenger_model,
+                            "adjudicator_model": debate_res.adjudicator_model,
+                        },
+                    )
+                )
 
             # Missing profile data -> UNKNOWN escalation; do NOT proceed to draft/auto-pass
             if app.value == "UNKNOWN" and app.missing_fields:
@@ -236,37 +347,16 @@ class TrackBOrchestrator:
                 )
                 continue
 
-            # Conditional A3 -> A4 -> A5 debate on triggers only
-            debate_res: DebateResult | None = None
-            is_hi = ob.clause_id in high_impact
-            if should_trigger_debate(ob, app.value, is_high_impact=is_hi):
-                debate_res = run_debate(
-                    ob,
-                    registry,
-                    app.evaluated_with,
-                    self.a3,
-                    self.a4,
-                    self.a5,
-                    trace_id=tid,
-                )
-                debates[ob.obligation_id] = debate_res
-                self.audit_log.append(
-                    AuditEvent(
-                        trace_id=tid,
-                        span_id=ob.obligation_id,
-                        actor="A5",
-                        action="debate_ruling_recommendation",
-                        outcome=debate_res.ruling,
-                        payload={"reasoning": debate_res.reasoning},
-                    )
-                )
-
             # FALSE applicability routes to Compliance sign-off & Findings (no ChangeIntent)
             if app.value == "FALSE":
                 finding_inputs.append(
                     {
                         "obligation": ob,
-                        "diff": DiffReport(),
+                        "diff": DiffReport(
+                            circular_vs_policy_status="skipped",
+                            circular_vs_rule_status="skipped",
+                            policy_vs_rule_status="skipped",
+                        ),
                         "change_intents": [],
                         "predicate": pred,
                         "applicability": app,
@@ -283,21 +373,25 @@ class TrackBOrchestrator:
                     policy_cid = hits[0].clause_id
 
             conflicts = check_conflicts(ob, active_obligations or [])
-            if conflicts:
-                self.audit_log.append(
-                    AuditEvent(
-                        trace_id=tid,
-                        span_id=ob.obligation_id,
-                        actor="C5",
-                        action="conflict_detected",
-                        outcome="CONFLICT",
-                        payload={"conflicts": conflicts},
-                    )
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=tid,
+                    span_id=ob.obligation_id,
+                    actor="C5",
+                    action="conflict_detected" if conflicts else "conflict_check",
+                    outcome="CONFLICT" if conflicts else "CLEAR",
+                    payload={"conflicts": conflicts},
                 )
+            )
+            if conflicts:
                 finding_inputs.append(
                     {
                         "obligation": ob,
-                        "diff": DiffReport(),
+                        "diff": DiffReport(
+                            circular_vs_policy_status="skipped",
+                            circular_vs_rule_status="skipped",
+                            policy_vs_rule_status="skipped",
+                        ),
                         "change_intents": [],
                         "conflicts": conflicts,
                         "predicate": pred,
@@ -308,30 +402,10 @@ class TrackBOrchestrator:
                 continue
 
             circ_form = obligation_to_normalised(ob)
-            pol_form = policy_forms.get(
-                ob.clause_id,
-                policy_forms.get(
-                    policy_cid,
-                    NormalisedForm(
-                        subject=ob.subject,
-                        action=ob.action,
-                        condition=ob.condition,
-                        threshold=ob.threshold,
-                        exceptions=ob.exceptions,
-                        effective_date=ob.effective_date or date(2026, 1, 1),
-                    ),
-                ),
-            )
-            rule_form = rule_forms.get(
-                ob.clause_id,
-                NormalisedForm(
-                    subject=ob.subject,
-                    action=ob.action,
-                    condition=ob.condition,
-                    threshold=ob.threshold,
-                    exceptions=ob.exceptions,
-                    effective_date=ob.effective_date,
-                ),
+            pol_form = policy_forms.get(ob.clause_id) or policy_forms.get(policy_cid)
+            rule_form = rule_forms.get(ob.clause_id) or rule_forms.get(policy_cid)
+            matched_rule = (rule_records or {}).get(ob.clause_id) or (rule_records or {}).get(
+                policy_cid
             )
             diff = diff_forms(circ_form, pol_form, rule_form)
             self.audit_log.append(
@@ -345,17 +419,22 @@ class TrackBOrchestrator:
                         "circular_vs_policy": len(diff.circular_vs_policy),
                         "circular_vs_rule": len(diff.circular_vs_rule),
                         "policy_vs_rule": len(diff.policy_vs_rule),
+                        "circular_vs_policy_status": diff.circular_vs_policy_status,
+                        "circular_vs_rule_status": diff.circular_vs_rule_status,
+                        "policy_vs_rule_status": diff.policy_vs_rule_status,
                     },
                 )
             )
-            intents = self.a6.run(
+            raw_intents = self.a6.run(
                 ob.obligation_id,
                 diff,
                 policy_clause_id=policy_cid,
-                rule_id=f"RULE_{ob.action.upper()}",
-                rule_version="v3",
+                rule_id=matched_rule.rule_id if matched_rule else f"RULE_{ob.action.upper()}",
+                rule_version=f"v{matched_rule.version}" if matched_rule else "v3",
                 conflicts=conflicts,
             )
+            ob_risk = compute_risk_score(ob, diff, record)
+            intents = [ci.model_copy(update={"risk_score": ob_risk}) for ci in raw_intents]
             self.audit_log.append(
                 AuditEvent(
                     trace_id=tid,
@@ -371,6 +450,87 @@ class TrackBOrchestrator:
                     "obligation": ob,
                     "diff": diff,
                     "change_intents": intents,
+                    "predicate": pred,
+                    "applicability": app,
+                    "debate": debate_res,
+                }
+            )
+
+        # B3: Route unresolved L3 disagreements through A3 -> A4 -> A5 debate & Findings
+        for d_ob in l3.disputed_obligations:
+            pred = predicates.get(d_ob.clause_id) or build_predicate(
+                d_ob, profile, document_context=registry.full_text
+            )
+            app = evaluate(pred, profile)
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=tid,
+                    span_id=d_ob.obligation_id,
+                    actor="C4",
+                    action="applicability_eval",
+                    outcome=app.value,
+                    payload={
+                        "predicate": pred.expression,
+                        "evaluated_with": app.evaluated_with,
+                        "missing_fields": app.missing_fields,
+                    },
+                )
+            )
+            is_hi = d_ob.clause_id in high_impact
+            trigger_flags = {
+                "UNKNOWN": app.value == "UNKNOWN",
+                "is_high_impact": is_hi,
+                "len(exceptions)>=2": len(d_ob.exceptions) >= 2,
+                "has_l3_disagreement": True,
+            }
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=tid,
+                    span_id=d_ob.obligation_id,
+                    actor="Layer4",
+                    action="debate_trigger_eval",
+                    outcome="triggered",
+                    payload={
+                        "triggers_evaluated": list(trigger_flags.keys()),
+                        "results": trigger_flags,
+                    },
+                )
+            )
+            debate_res = run_debate(
+                d_ob,
+                registry,
+                app.evaluated_with,
+                self.a3,
+                self.a4,
+                self.a5,
+                trace_id=tid,
+            )
+            debates[d_ob.obligation_id] = debate_res
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=tid,
+                    span_id=d_ob.obligation_id,
+                    actor="A5",
+                    action="debate_ruling_recommendation",
+                    outcome=debate_res.ruling,
+                    payload={
+                        "reasoning": debate_res.reasoning,
+                        "advocate_model": debate_res.advocate_model,
+                        "challenger_model": debate_res.challenger_model,
+                        "adjudicator_model": debate_res.adjudicator_model,
+                    },
+                )
+            )
+            finding_inputs.append(
+                {
+                    "obligation": d_ob,
+                    "diff": DiffReport(
+                        circular_vs_policy_status="skipped",
+                        circular_vs_rule_status="skipped",
+                        policy_vs_rule_status="skipped",
+                    ),
+                    "change_intents": [],
+                    "conflicts": ["Layer 3 A1 vs A2 disagreement exceeded retry ceiling"],
                     "predicate": pred,
                     "applicability": app,
                     "debate": debate_res,
@@ -397,8 +557,15 @@ class TrackBOrchestrator:
             llm_records=llm_records or [],
             verified_obligations=l3.verified_obligations,
             rejected_quotes=rejected,
-            c3_agree=True,
-            c3_summary=f"A1 and A2 agreed ({l3.retries_used} C3 retries)",
+            c3_agree=False if blocking_l3 else True,
+            c3_summary=(
+                f"A1 and A2 agreed ({l3.retries_used} C3 retries)"
+                if not blocking_l3
+                else (
+                    f"Partial verification: {len(l3.verified_obligations)} agreed, "
+                    f"{len(blocking_l3)} escalated"
+                )
+            ),
             debates=debates,
             escalations=escalations,
             blocked=False,

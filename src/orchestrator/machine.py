@@ -1,4 +1,5 @@
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -12,7 +13,6 @@ from src.checks.c3_comparator import ComparisonResult, compare
 from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.context import ContextPack
 from src.contracts.document import DocumentRecord
-from src.contracts.enums import SourceKind
 from src.contracts.errors import AgentError
 from src.contracts.obligation import Obligation
 from src.orchestrator.broker import ContextBroker, PipelineState
@@ -53,6 +53,23 @@ def build_pack_for_run(
     return builder(registry, clause_ids)
 
 
+def _ensure_unique_pack_ids(packs: list[ContextPack]) -> list[ContextPack]:
+    """Ensure multi-batch ContextPacks have distinct pack_ids so state keys never collide."""
+    seen: set[str] = set()
+    unique: list[ContextPack] = []
+    for idx, pack in enumerate(packs, start=1):
+        pid = pack.pack_id
+        if pid in seen:
+            base = pid[:-5] if pid.endswith("-0001") else pid
+            pid = f"{base}-{idx:04d}"
+            while pid in seen:
+                pid = f"{pid}-{idx}"
+            pack = pack.model_copy(update={"pack_id": pid})
+        seen.add(pack.pack_id)
+        unique.append(pack)
+    return unique
+
+
 def build_packs_for_run(
     registry: ClauseRegistry,
     *,
@@ -61,10 +78,11 @@ def build_packs_for_run(
 ) -> list[ContextPack]:
     """Build positional ContextPack batches matching A1's batch boundaries."""
     builder = pack_builder or _default_pack_builder
-    return [
+    packs = [
         builder(registry, [c.clause_id for c in batch])
         for batch in iter_clause_batches(registry.clauses, batch_size)
     ]
+    return _ensure_unique_pack_ids(packs)
 
 
 @dataclass
@@ -79,6 +97,7 @@ class QuoteRejection:
 class MachineResult:
     trace_id: str
     verified_obligations: list[Obligation] = field(default_factory=list)
+    disputed_obligations: list[Obligation] = field(default_factory=list)
     rejected_quotes: list[tuple[ExtractedObligation, GroundingResult]] = field(default_factory=list)
     rejections: list[QuoteRejection] = field(default_factory=list)
     escalations: list[Escalation] = field(default_factory=list)
@@ -110,6 +129,21 @@ def _default_pack_builder(registry: ClauseRegistry, clause_ids: list[str]) -> Co
         defined_terms={},
         document_meta={"document_id": registry.document_id},
     )
+
+
+def _run_batch_calls(
+    fn: Callable[[Any], list[ExtractedObligation]], items: list[Any]
+) -> list[ExtractedObligation]:
+    """Execute independent clause/pack batches concurrently (bounded) preserving order."""
+    if not items:
+        return []
+    if len(items) == 1:
+        return list(fn(items[0]))
+    out: list[ExtractedObligation] = []
+    with ThreadPoolExecutor(max_workers=min(4, len(items))) as pool:
+        for batch_obs in pool.map(fn, items):
+            out.extend(batch_obs)
+    return out
 
 
 class PipelineMachine:
@@ -192,7 +226,9 @@ class PipelineMachine:
 
         # Build deterministic positional batches & ContextPacks BEFORE A1 runs
         batches = iter_clause_batches(registry.clauses, self.batch_size)
-        packs = [self.pack_builder(registry, [c.clause_id for c in batch]) for batch in batches]
+        packs = _ensure_unique_pack_ids(
+            [self.pack_builder(registry, [c.clause_id for c in batch]) for batch in batches]
+        )
         for pack in packs:
             state.context_packs[pack.pack_id] = pack
 
@@ -202,10 +238,8 @@ class PipelineMachine:
         self.queue.mark_in_progress(a1_env.span_id)
         try:
             self.broker.assemble(a1_env.context_scope, registry, state, target_agent="a1")
-            a1_obs: list[ExtractedObligation] = []
-            for batch in batches:
-                if batch:
-                    a1_obs.extend(self.a1.run(batch))
+            non_empty_batches = [batch for batch in batches if batch]
+            a1_obs = _run_batch_calls(self.a1.run, non_empty_batches)
             self._emit(tid, "A1", "extract", "ok", {"count": len(a1_obs)}, a1_env.span_id)
         except AgentError as exc:
             reason = f"A1 failed after retries/fallback: {exc.detail}"
@@ -235,6 +269,13 @@ class PipelineMachine:
                 res.rejections.append(
                     QuoteRejection(obligation=ob, grounding=g, agent="a1", reason=g.reason)
                 )
+                res.verified_registry.record_rejected(
+                    clause_id=ob.clause_id,
+                    action=ob.action,
+                    quote=ob.quote,
+                    agent="a1",
+                    reason=g.reason,
+                )
 
         # 3. A2 Blind Verifier + C3 Comparator loop (ceiling = 2 retries)
         grounded_obs = [ob for ob, _ in grounded]
@@ -249,6 +290,7 @@ class PipelineMachine:
             a2_obs = []
             last_a2_span_id: str | None = None
             try:
+                assembled_packs: list[ContextPack] = []
                 for batch_idx, pack in enumerate(packs):
                     if not pack.target_clauses:
                         continue
@@ -265,7 +307,8 @@ class PipelineMachine:
                     assembled = self.broker.assemble(
                         a2_env.context_scope, registry, state, target_agent="a2"
                     )
-                    a2_obs.extend(self.a2.run(assembled["context_pack"]))
+                    assembled_packs.append(assembled["context_pack"])
+                a2_obs = _run_batch_calls(self.a2.run, assembled_packs)
                 self._emit(tid, "A2", "verify", "ok", {"count": len(a2_obs)}, last_a2_span_id)
             except AgentError as exc:
                 reason = f"A2 failed after retries/fallback: {exc.detail}"
@@ -296,9 +339,18 @@ class PipelineMachine:
                     res.rejections.append(
                         QuoteRejection(obligation=ob, grounding=g, agent="a2", reason=g.reason)
                     )
+                    res.verified_registry.record_rejected(
+                        clause_id=ob.clause_id,
+                        action=ob.action,
+                        quote=ob.quote,
+                        agent="a2",
+                        reason=g.reason,
+                    )
             a2_grounded_obs = [ob for ob, _ in a2_grounded]
 
             cmp_res = compare(grounded_obs, a2_grounded_obs)
+            conflicted_here = {fc.a1_index for fc in cmp_res.field_conflicts}
+            agreed_here = {i for i, _j in cmp_res.matched if i not in conflicted_here}
             self._emit(
                 tid,
                 "C3",
@@ -306,6 +358,10 @@ class PipelineMachine:
                 "agree" if cmp_res.agree else "disagree",
                 {
                     "attempt": attempt,
+                    "a1_count": len(grounded_obs),
+                    "a2_count": len(a2_grounded_obs),
+                    "matched_count": len(cmp_res.matched),
+                    "agreed_count": len(agreed_here),
                     "conflicts": len(cmp_res.field_conflicts),
                     "only_in_a1": cmp_res.only_in_a1,
                     "only_in_a2": cmp_res.only_in_a2,
@@ -321,10 +377,51 @@ class PipelineMachine:
             retry_history.append(summary)
             if attempt < C3_RETRY_CEILING:
                 res.retries_used += 1
-                a1_obs = []
-                for batch in batches:
-                    if batch:
-                        a1_obs.extend(self.a1.run(batch, disagreement_hint=summary))
+                retry_env = self._make_envelope(
+                    tid, "a1", "extractor", ["clauses:raw"], retry_index=attempt + 1
+                )
+                self.queue.enqueue(retry_env)
+                self.queue.mark_in_progress(retry_env.span_id)
+                try:
+                    a1_obs = _run_batch_calls(
+                        lambda b, hint=summary: self.a1.run(b, disagreement_hint=hint),
+                        non_empty_batches,
+                    )
+                except AgentError as exc:
+                    reason = f"A1 retry failed after retries/fallback: {exc.detail}"
+                    retry_history.append(f"attempt={attempt} retry_failed: {exc.detail}")
+                    self.queue.mark_blocked(retry_env.span_id, reason)
+                    res.blocked_spans.append(retry_env.span_id)
+                    res.escalations.append(
+                        Escalation(
+                            span_id=retry_env.span_id,
+                            trace_id=tid,
+                            kind="technical",
+                            question=(
+                                "A1 retry failed during maker-checker resolution; inspect endpoint."
+                            ),
+                            evidence=EvidenceBundle(
+                                quote=grounded_obs[0].quote if grounded_obs else "",
+                                clause_id=grounded_obs[0].clause_id if grounded_obs else None,
+                                a1_answer=[o.model_dump(mode="json") for o in grounded_obs],
+                                a2_answer=[o.model_dump(mode="json") for o in a2_grounded_obs],
+                                retry_history=retry_history,
+                                check_failed="A1",
+                                reason=reason,
+                            ),
+                            blocking=["maker_checker"],
+                        )
+                    )
+                    self._emit(
+                        tid,
+                        "A1",
+                        "extract_retry",
+                        "BLOCKED",
+                        {"reason": reason, "attempt": attempt},
+                        retry_env.span_id,
+                    )
+                    break
+
                 grounded = []
                 for ob in a1_obs:
                     g = ground(
@@ -337,43 +434,87 @@ class PipelineMachine:
                         res.rejections.append(
                             QuoteRejection(obligation=ob, grounding=g, agent="a1", reason=g.reason)
                         )
+                        res.verified_registry.record_rejected(
+                            clause_id=ob.clause_id,
+                            action=ob.action,
+                            quote=ob.quote,
+                            agent="a1",
+                            reason=g.reason,
+                        )
                 grounded_obs = [ob for ob, _ in grounded]
 
+        # Record disputed obligations & escalate if C3 did not reach full agreement
+        conflicted_a1 = {fc.a1_index for fc in cmp_res.field_conflicts} if cmp_res else set()
+        agreed_a1_indices = (
+            {i for i, _j in cmp_res.matched if i not in conflicted_a1}
+            if cmp_res is not None
+            else set()
+        )
         if cmp_res is not None and not cmp_res.agree:
-            first_ob = (
-                grounded_obs[0] if grounded_obs else (a1_obs[0] if a1_obs else a2_grounded_obs[0])
-            )
-            clause: Clause | None = registry.get(first_ob.clause_id)
-            frag = clause.fragments[0] if clause and clause.fragments else None
-            res.escalations.append(
-                Escalation(
-                    span_id=a1_env.span_id,
-                    trace_id=tid,
-                    kind="disagreement",
-                    question=(
-                        "A1 and A2 disagreed after 2 retries; confirm the correct obligation."
-                    ),
-                    evidence=EvidenceBundle(
-                        quote=first_ob.quote,
-                        clause_id=first_ob.clause_id,
-                        page=frag.page if frag else None,
-                        bbox=frag.bbox if frag else None,
-                        a1_answer=[o.model_dump(mode="json") for o in grounded_obs],
-                        a2_answer=[o.model_dump(mode="json") for o in a2_grounded_obs],
-                        retry_history=retry_history,
-                        check_failed="C3",
-                        reason="Maker-checker disagreement exceeded retry ceiling",
-                        confidence=clause.min_confidence if clause else 1.0,
-                        source=SourceKind.OCR.value if (clause and clause.has_ocr) else "NATIVE",
-                    ),
-                    blocking=["gate_1"],
-                    deadline=first_ob.effective_date,
-                    sla_status=compute_sla_status(first_ob.effective_date),
+            for idx_a1 in cmp_res.only_in_a1:
+                ob_u = grounded_obs[idx_a1]
+                res.verified_registry.record_unresolved(
+                    clause_id=ob_u.clause_id,
+                    action=ob_u.action,
+                    quote=ob_u.quote,
+                    agent="a1",
+                    reason="only_in_a1",
                 )
-            )
-            return res
+            for idx_a2 in cmp_res.only_in_a2:
+                ob_u = a2_grounded_obs[idx_a2]
+                res.verified_registry.record_unresolved(
+                    clause_id=ob_u.clause_id,
+                    action=ob_u.action,
+                    quote=ob_u.quote,
+                    agent="a2",
+                    reason="only_in_a2",
+                )
+            for fc in cmp_res.field_conflicts:
+                ob_u = grounded_obs[fc.a1_index]
+                res.verified_registry.record_unresolved(
+                    clause_id=ob_u.clause_id,
+                    action=ob_u.action,
+                    quote=ob_u.quote,
+                    agent="c3",
+                    reason=f"field_conflict:{fc.field}",
+                )
 
-        # 4. Promote grounded + agreed obligations to VerifiedObligationRegistry
+            if not any(e.kind == "technical" for e in res.escalations):
+                first_ob = (
+                    grounded_obs[0]
+                    if grounded_obs
+                    else (a1_obs[0] if a1_obs else a2_grounded_obs[0])
+                )
+                clause_esc: Clause | None = registry.get(first_ob.clause_id)
+                frag = clause_esc.fragments[0] if clause_esc and clause_esc.fragments else None
+                res.escalations.append(
+                    Escalation(
+                        span_id=a1_env.span_id,
+                        trace_id=tid,
+                        kind="disagreement",
+                        question=(
+                            "A1 and A2 disagreed after 2 retries; confirm the correct obligation."
+                        ),
+                        evidence=EvidenceBundle(
+                            quote=first_ob.quote,
+                            clause_id=first_ob.clause_id,
+                            page=frag.page if frag else None,
+                            bbox=frag.bbox if frag else None,
+                            a1_answer=[o.model_dump(mode="json") for o in grounded_obs],
+                            a2_answer=[o.model_dump(mode="json") for o in a2_grounded_obs],
+                            retry_history=retry_history,
+                            check_failed="C3",
+                            reason="Maker-checker disagreement exceeded retry ceiling",
+                            confidence=clause_esc.min_confidence if clause_esc else 1.0,
+                            source=("OCR" if (clause_esc and clause_esc.has_ocr) else "NATIVE"),
+                        ),
+                        blocking=["gate_1"],
+                        deadline=first_ob.effective_date,
+                        sla_status=compute_sla_status(first_ob.effective_date),
+                    )
+                )
+
+        # 4. Promote independently verified obligations and preserve disputed ones for L4 debate
         agreed_map: dict[int, AgreedOn] = {
             0: "first_pass",
             1: "after_retry_1",
@@ -382,15 +523,23 @@ class PipelineMachine:
         agreed_on: AgreedOn = agreed_map.get(res.retries_used, "after_retry_2")
         a1_groundings = [g for _, g in grounded]
         a2_groundings = [g for _, g in a2_grounded]
+        matched_a2_by_a1 = dict(cmp_res.matched) if cmp_res is not None else {}
         is_scanned = record.is_scanned_doc if record else False
-        for idx, (ob, g) in enumerate(grounded, start=1):
+        promoted_idx = 0
+        for a1_idx, (ob, g) in enumerate(grounded):
+            if a1_idx not in agreed_a1_indices:
+                continue
+            promoted_idx += 1
             clause = registry.get(g.clause_id or ob.clause_id)
             has_ocr = clause.has_ocr if clause else False
             min_conf = clause.min_confidence if clause else 1.0
-            requires_human = has_ocr or is_scanned
+            clause_review = clause.needs_human_review if clause else False
+            requires_human = has_ocr or is_scanned or clause_review
+            a2_idx = matched_a2_by_a1.get(a1_idx)
+            a2_model = a2_grounded_obs[a2_idx].model_used if a2_idx is not None else ""
 
             verified_ob = Obligation(
-                obligation_id=f"{tid}::ob-{idx}",
+                obligation_id=f"{tid}::ob-{promoted_idx}",
                 version=1,
                 document_id=registry.document_id,
                 clause_id=g.clause_id or ob.clause_id,
@@ -404,13 +553,17 @@ class PipelineMachine:
                 has_ocr=has_ocr,
                 min_confidence=min_conf,
                 is_scanned_doc=is_scanned,
+                requires_review=clause_review,
                 verified_by="human" if requires_human else "maker_checker",
                 char_offset=g.char_offset,
+                model_used=ob.model_used,
             )
             ver = VerificationRecord(
                 method="maker_checker",
                 agreed_on=agreed_on,
                 resolved_by="a1+a2",
+                a1_model_used=ob.model_used,
+                a2_model_used=a2_model,
                 a1_grounding=a1_groundings,
                 a2_grounding=a2_groundings,
             )
@@ -420,12 +573,21 @@ class PipelineMachine:
 
             if requires_human:
                 frag = clause.fragments[0] if clause and clause.fragments else None
+                review_reason = (
+                    "Clause or fragment flagged for human review "
+                    "(lexical_doubt/low_confidence/requires_review)"
+                    if clause_review
+                    else "OCR or scanned document source requires human verification"
+                )
                 res.escalations.append(
                     Escalation(
                         span_id=a1_env.span_id,
                         trace_id=tid,
                         kind="low_confidence",
-                        question="OCR/scanned source cannot auto-pass; verify extracted values.",
+                        question=(
+                            "OCR/scanned or review-flagged source cannot auto-pass; "
+                            "verify extracted values."
+                        ),
                         evidence=EvidenceBundle(
                             quote=ob.quote,
                             clause_id=verified_ob.clause_id,
@@ -434,13 +596,51 @@ class PipelineMachine:
                             a1_answer=[ob.model_dump(mode="json")],
                             a2_answer=[o.model_dump(mode="json") for o in a2_grounded_obs],
                             check_failed="confidence_floor",
-                            reason="OCR or scanned document source requires human verification",
+                            reason=review_reason,
                             confidence=min_conf,
                             source="OCR" if has_ocr else "NATIVE",
                         ),
                         blocking=["phase_4"],
                         deadline=ob.effective_date,
                         sla_status=compute_sla_status(ob.effective_date),
+                    )
+                )
+
+        if cmp_res is not None and not cmp_res.agree:
+            seen_disputed: set[tuple[str, str, str]] = set()
+            disputed_idx = 0
+            disputed_candidates: list[tuple[ExtractedObligation, GroundingResult]] = []
+            for a1_idx in sorted(conflicted_a1) + list(cmp_res.only_in_a1):
+                disputed_candidates.append(grounded[a1_idx])
+            for a2_idx in cmp_res.only_in_a2:
+                disputed_candidates.append(a2_grounded[a2_idx])
+            for d_ob, d_g in disputed_candidates:
+                key = (d_g.clause_id or d_ob.clause_id, d_ob.action, d_ob.quote)
+                if key in seen_disputed:
+                    continue
+                seen_disputed.add(key)
+                disputed_idx += 1
+                clause = registry.get(d_g.clause_id or d_ob.clause_id)
+                res.disputed_obligations.append(
+                    Obligation(
+                        obligation_id=f"{tid}::disputed-{disputed_idx}",
+                        version=1,
+                        document_id=registry.document_id,
+                        clause_id=d_g.clause_id or d_ob.clause_id,
+                        quote=d_ob.quote,
+                        subject=d_ob.subject,
+                        action=d_ob.action,
+                        condition=d_ob.condition,
+                        threshold=d_ob.threshold,
+                        exceptions=d_ob.exceptions,
+                        effective_date=d_ob.effective_date,
+                        has_ocr=clause.has_ocr if clause else False,
+                        min_confidence=clause.min_confidence if clause else 1.0,
+                        is_scanned_doc=is_scanned,
+                        requires_review=True,
+                        verified_by="human",
+                        char_offset=d_g.char_offset,
+                        model_used=d_ob.model_used,
                     )
                 )
         return res

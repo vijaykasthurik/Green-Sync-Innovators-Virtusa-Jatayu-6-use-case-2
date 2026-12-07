@@ -4,6 +4,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from src.contracts.clause import Clause
 from src.contracts.document import DocumentRecord
 from src.contracts.obligation import Obligation
 from src.knowledge.profile import BankProfile
@@ -166,24 +167,85 @@ def evaluate(
     )
 
 
-def can_auto_pass(ob: Obligation, record: DocumentRecord | None = None) -> bool:
-    """Code-level gate rule: OCR or scanned-doc obligations can NEVER auto-pass."""
-    if ob.has_ocr or ob.is_scanned_doc:
+def can_auto_pass(
+    ob: Obligation,
+    record: DocumentRecord | None = None,
+    *,
+    applicability: Applicability | None = None,
+    clause: Clause | None = None,
+) -> bool:
+    """Code-level gate: OCR, scanned docs, review flags, or non-TRUE applicability cannot pass."""
+    if ob.has_ocr or ob.is_scanned_doc or getattr(ob, "requires_review", False):
         return False
     if record is not None and record.is_scanned_doc:
+        return False
+    if clause is not None and clause.needs_human_review:
+        return False
+    if applicability is not None and applicability.value != "TRUE":
         return False
     return True
 
 
-def requires_human_verification(ob: Obligation, record: DocumentRecord | None = None) -> bool:
-    """Authorisation floor flag: True when OCR/scanned provenance blocks auto-pass."""
-    return not can_auto_pass(ob, record)
+def requires_human_verification(
+    ob: Obligation,
+    record: DocumentRecord | None = None,
+    *,
+    applicability: Applicability | None = None,
+    clause: Clause | None = None,
+) -> bool:
+    """Authorisation floor flag: True when provenance, review, or applicability blocks auto-pass."""
+    return not can_auto_pass(ob, record, applicability=applicability, clause=clause)
 
 
-def build_predicate(ob: Obligation) -> Predicate:
-    """Deterministically build a restricted-AST Predicate from an Obligation's subject/condition."""
-    text = f"{ob.subject} {ob.condition or ''}".lower()
+_SCB_EXPR = (
+    "bank_category in ('scheduled_commercial_bank', "
+    "'scheduled_commercial_bank_private', 'scheduled_commercial_bank_public')"
+)
+
+
+def build_predicate(
+    ob: Obligation,
+    profile: BankProfile | None = None,
+    *,
+    document_context: str = "",
+) -> Predicate:
+    """Deterministically build a restricted-AST Predicate from an Obligation's profile scope."""
+    text = f"{ob.subject} {ob.condition or ''} {ob.quote}".lower()
+    doc_ctx = (document_context or "").lower()
+    ucb_scoped_doc = (
+        "urban co-operative" in doc_ctx or "primary co-operative" in doc_ctx
+    ) and "scheduled commercial" not in doc_ctx
+
+    def has_field(key: str) -> bool:
+        return profile is not None and key in profile.fields
+
+    if (
+        "urban co-operative" in text
+        or "co-operative bank" in text
+        or "ucb" in text
+        or ucb_scoped_doc
+    ) and has_field("is_cooperative_bank"):
+        return Predicate(
+            expression="is_cooperative_bank == True",
+            fields=["is_cooperative_bank"],
+        )
+    if ("pmegp" in text or "kvic" in text or "employment generation" in text) and has_field(
+        "participates_pmegp"
+    ):
+        return Predicate(
+            expression=f"{_SCB_EXPR} and participates_pmegp == True",
+            fields=["bank_category", "participates_pmegp"],
+        )
     if "mse" in text or "msme" in text or "micro and small" in text:
+        if (
+            profile is not None
+            and "borrower_class" not in profile.fields
+            and has_field("lends_to_mse")
+        ):
+            return Predicate(
+                expression=f"{_SCB_EXPR} and lends_to_mse == True",
+                fields=["bank_category", "lends_to_mse"],
+            )
         if "floating" in text:
             return Predicate(
                 expression="borrower_class == 'MSE' and offers_floating_rate_mse_loans == True",
@@ -194,6 +256,6 @@ def build_predicate(ob: Obligation) -> Predicate:
             fields=["borrower_class"],
         )
     return Predicate(
-        expression="bank_category == 'scheduled_commercial_bank'",
+        expression=_SCB_EXPR,
         fields=["bank_category"],
     )

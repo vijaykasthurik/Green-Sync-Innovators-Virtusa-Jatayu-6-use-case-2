@@ -1,0 +1,52 @@
+{
+  "fields": {
+    "bank_name": {
+      "field": "bank_name",
+      "value": "Karur Vysya Bank",
+      "type": "string",
+      "as_of": "2026-09-30",
+      "source": "bank_submitted",
+      "version": 1
+    },
+    "is_regional_rural_bank": {
+      "field": "is_regional_rural_bank",
+      "value": false,
+      "type": "boolean",
+      "as_of": "2026-09-30",
+      "source": "bank_submitted",
+      "version": 1
+    },
+    "is_cooperative_bank": {
+      "field": "is_cooperative_bank",
+      "value": false,
+      "type": "boolean",
+      "as_of": "2026-09-30",
+      "source": "bank_submitted",
+      "version": 1
+    },
+    "asset_size_crore": {
+      "field": "asset_size_crore",
+      "value": 89450,
+      "type": "number",
+      "as_of": "2026-09-30",
+      "source": "bank_submitted",
+      "version": 1
+    },
+    "lends_to_mse": {
+      "field": "lends_to_mse",
+      "value": true,
+      "type": "boolean",
+      "as_of": "2026-09-30",
+      "source": "bank_submitted",
+      "version": 1
+    },
+    "participates_pmegp": {
+      "field": "participates_pmegp",
+      "value": true,
+      "type": "boolean",
+      "as_of": "2026-09-30",
+      "source": "bank_submitted",
+      "version": 1
+    }
+  }
+}

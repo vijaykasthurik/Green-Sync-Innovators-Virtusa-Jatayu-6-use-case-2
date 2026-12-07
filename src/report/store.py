@@ -1,0 +1,71 @@
+"""Persistent storage for Track B end-to-end pipeline runs."""
+
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from config.settings import settings
+from src.agents.a5_adjudicator import DebateResult
+from src.contracts.document import DocumentRecord
+from src.contracts.obligation import Obligation
+from src.orchestrator.escalation import Escalation
+from src.report.findings import Finding
+
+ExecutionMode = Literal["offline_deterministic", "live_nim", "warm_cache_replay", "synthetic_demo"]
+
+
+class TrackBRunResult(BaseModel):
+    trace_id: str
+    mode: ExecutionMode
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    document_record: DocumentRecord | None = None
+    model_ids: dict[str, str] = Field(default_factory=dict)
+    llm_records: list[dict[str, Any]] = Field(default_factory=list)
+    verified_obligations: list[Obligation] = Field(default_factory=list)
+    rejected_quotes: list[dict[str, Any]] = Field(default_factory=list)
+    c3_agree: bool = True
+    c3_summary: str = ""
+    debates: dict[str, DebateResult] = Field(default_factory=dict)
+    escalations: list[Escalation] = Field(default_factory=list)
+    blocked: bool = False
+    findings: list[Finding] = Field(default_factory=list)
+    pdf_path: str | None = None
+    elapsed_ms: float = 0.0
+    audit_verified: bool = False
+
+
+class RunStore:
+    """Persists TrackBRunResult JSON files under storage/runs/ so the UI reads real runs."""
+
+    def __init__(self, runs_dir: Path | None = None) -> None:
+        self.runs_dir = runs_dir or (settings.storage_dir / "runs")
+        self.runs_dir.mkdir(parents=True, exist_ok=True)
+
+    def save(self, result: TrackBRunResult) -> Path:
+        path = self.runs_dir / f"{result.trace_id}.json"
+        payload = result.model_dump_json(indent=2)
+        path.write_text(payload, encoding="utf-8")
+        (self.runs_dir / "latest.json").write_text(payload, encoding="utf-8")
+        return path
+
+    def load(self, trace_id: str) -> TrackBRunResult | None:
+        path = self.runs_dir / f"{trace_id}.json"
+        if not path.exists():
+            return None
+        return TrackBRunResult.model_validate_json(path.read_text(encoding="utf-8"))
+
+    def load_latest(self) -> TrackBRunResult | None:
+        path = self.runs_dir / "latest.json"
+        if not path.exists():
+            return None
+        return TrackBRunResult.model_validate_json(path.read_text(encoding="utf-8"))
+
+    def list_trace_ids(self) -> list[str]:
+        files = sorted(
+            (p for p in self.runs_dir.glob("*.json") if p.name != "latest.json"),
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
+        return [p.stem for p in files]

@@ -1,0 +1,90 @@
+{
+  "document_id": "SYNTHETIC-KVB-MSME-2026",
+  "clauses": [
+    {
+      "clause_id": "SYNTHETIC-KVB-MSME-2026::para-9::a",
+      "document_id": "SYNTHETIC-KVB-MSME-2026",
+      "heading_path": ["Part A", "9. Concessions to MSMEs", "(a)"],
+      "text": "Micro and Small Enterprises shall be eligible for priority sector classification as per RBI guidelines.",
+      "fragments": [
+        {
+          "text": "Micro and Small Enterprises shall be eligible for priority sector classification as per RBI guidelines.",
+          "page": 9,
+          "bbox": [72.0, 120.0, 520.0, 145.0],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 0
+        }
+      ],
+      "char_start": 0,
+      "char_end": 103,
+      "page_start": 9,
+      "page_end": 9
+    },
+    {
+      "clause_id": "SYNTHETIC-KVB-MSME-2026::para-9::c",
+      "document_id": "SYNTHETIC-KVB-MSME-2026",
+      "heading_path": ["Part A", "9. Concessions to MSMEs", "(c)"],
+      "text": "Collateral free loan limit for Micro and Small Enterprises is ₹20 lakh under the CGTMSE coverage scheme.",
+      "fragments": [
+        {
+          "text": "Collateral free loan limit for Micro and Small Enterprises is ₹20 lakh under the CGTMSE coverage scheme.",
+          "page": 9,
+          "bbox": [72.0, 210.0, 520.0, 238.0],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 1
+        }
+      ],
+      "char_start": 104,
+      "char_end": 208,
+      "page_start": 9,
+      "page_end": 9
+    },
+    {
+      "clause_id": "SYNTHETIC-KVB-MSME-2026::para-9::h",
+      "document_id": "SYNTHETIC-KVB-MSME-2026",
+      "heading_path": ["Part A", "9. Concessions to MSMEs", "(h)"],
+      "text": "Zero pre-payment penalty applies to floating rate MSE term loans up to ₹20 lakh.",
+      "fragments": [
+        {
+          "text": "Zero pre-payment penalty applies to floating rate MSE term loans up to ₹20 lakh.",
+          "page": 10,
+          "bbox": [72.0, 90.0, 520.0, 115.0],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 0
+        }
+      ],
+      "char_start": 209,
+      "char_end": 288,
+      "page_start": 10,
+      "page_end": 10
+    },
+    {
+      "clause_id": "SYNTHETIC-KVB-MSME-2026::page-25::table",
+      "document_id": "SYNTHETIC-KVB-MSME-2026",
+      "heading_path": ["Annexure", "Service Charges Table"],
+      "text": "Processing fee for MSE working capital limits above ₹25 lakh is 0.50%.",
+      "fragments": [
+        {
+          "text": "Processing fee for MSE working capital limits above ₹25 lakh is 0.50%.",
+          "page": 25,
+          "bbox": [60.0, 180.0, 500.0, 210.0],
+          "source": "ocr",
+          "confidence": 0.87,
+          "ocr_engine": "rapidocr",
+          "block_index": 0
+        }
+      ],
+      "char_start": 289,
+      "char_end": 359,
+      "page_start": 25,
+      "page_end": 25
+    }
+  ],
+  "full_text": "Micro and Small Enterprises shall be eligible for priority sector classification as per RBI guidelines.\nCollateral free loan limit for Micro and Small Enterprises is ₹20 lakh under the CGTMSE coverage scheme.\nZero pre-payment penalty applies to floating rate MSE term loans up to ₹20 lakh.\nProcessing fee for MSE working capital limits above ₹25 lakh is 0.50%."
+}

@@ -1,0 +1,421 @@
+import json
+import re
+from datetime import date
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from src.checks.c3_comparator import (
+    _is_actor_subject,
+    _subject_similarity,
+    _token_jaccard,
+    normalise_amount,
+)
+from src.contracts.obligation import Obligation, ThresholdSpec
+
+ComparisonStatus = Literal[
+    "compared",
+    "not_compared_missing_circular",
+    "not_compared_missing_policy",
+    "not_compared_missing_rule",
+    "not_compared_missing_both",
+    "skipped",
+]
+
+
+class NormalisedForm(BaseModel):
+    subject: str
+    condition: str | None = None
+    threshold: ThresholdSpec | None = None
+    action: str
+    exceptions: list[str] = Field(default_factory=list)
+    effective_date: date | None = None
+
+
+class Difference(BaseModel):
+    field: str
+    left: Any
+    right: Any
+    kind: Literal[
+        "threshold_moved",
+        "condition_absent",
+        "exception_missing",
+        "action_differs",
+        "date_differs",
+    ]
+
+
+class DiffReport(BaseModel):
+    circular_vs_policy: list[Difference] = Field(default_factory=list)
+    circular_vs_rule: list[Difference] = Field(default_factory=list)
+    policy_vs_rule: list[Difference] = Field(default_factory=list)  # <- DRIFT. Its own category.
+    circular_vs_policy_status: ComparisonStatus = "compared"
+    circular_vs_rule_status: ComparisonStatus = "compared"
+    policy_vs_rule_status: ComparisonStatus = "compared"
+
+    @property
+    def has_drift(self) -> bool:
+        return bool(self.policy_vs_rule)
+
+
+def _norm_str(s: str | None) -> str:
+    return " ".join((s or "").lower().split())
+
+
+def _norm_threshold(t: ThresholdSpec | None) -> tuple[Any, str] | None:
+    if t is None:
+        return None
+    return (normalise_amount(t.value, t.unit), t.comparator)
+
+
+def _diff_pair(left: NormalisedForm | None, right: NormalisedForm | None) -> list[Difference]:
+    if left is None or right is None:
+        return []
+    diffs: list[Difference] = []
+
+    if _norm_str(left.action) != _norm_str(right.action):
+        diffs.append(
+            Difference(
+                field="action",
+                left=left.action,
+                right=right.action,
+                kind="action_differs",
+            )
+        )
+
+    if _norm_threshold(left.threshold) != _norm_threshold(right.threshold):
+        diffs.append(
+            Difference(
+                field="threshold",
+                left=left.threshold.model_dump() if left.threshold else None,
+                right=right.threshold.model_dump() if right.threshold else None,
+                kind="threshold_moved",
+            )
+        )
+
+    if _norm_str(left.condition) != _norm_str(right.condition):
+        diffs.append(
+            Difference(
+                field="condition",
+                left=left.condition,
+                right=right.condition,
+                kind="condition_absent",
+            )
+        )
+
+    e_left = sorted(_norm_str(e) for e in left.exceptions)
+    e_right = sorted(_norm_str(e) for e in right.exceptions)
+    if e_left != e_right:
+        diffs.append(
+            Difference(
+                field="exceptions",
+                left=left.exceptions,
+                right=right.exceptions,
+                kind="exception_missing",
+            )
+        )
+
+    if left.effective_date != right.effective_date:
+        diffs.append(
+            Difference(
+                field="effective_date",
+                left=left.effective_date.isoformat() if left.effective_date else None,
+                right=right.effective_date.isoformat() if right.effective_date else None,
+                kind="date_differs",
+            )
+        )
+    return diffs
+
+
+def obligation_to_normalised(ob: Obligation) -> NormalisedForm:
+    return NormalisedForm(
+        subject=ob.subject,
+        condition=ob.condition,
+        threshold=ob.threshold,
+        action=ob.action,
+        exceptions=ob.exceptions,
+        effective_date=ob.effective_date,
+    )
+
+
+class RuleRecord(BaseModel):
+    rule_id: str
+    version: int = 1
+    status: str = "live"
+    description: str = ""
+    dsl: str = ""
+    action: str | None = None
+    threshold: ThresholdSpec | None = None
+    exceptions: list[str] = Field(default_factory=list)
+    linked_policy_clause: str | None = None
+    effective_date: date | None = None
+    last_changed: date | None = None
+
+
+_DSL_IF_THEN_RE = re.compile(
+    r"^\s*(?:IF|WHEN)\s+(.+?)\s*(?:THEN|:)\s+(.+?)\s*$",
+    re.IGNORECASE | re.DOTALL,
+)
+_DSL_SUFFIX_IF_RE = re.compile(r"^\s*(.+?)\s+(?:IF|WHEN)\s+(.+?)\s*$", re.IGNORECASE | re.DOTALL)
+_DSL_EXCEPT_RE = re.compile(r"\b(?:UNLESS|EXCEPT)\s+(.+?)(?:$|\bTHEN\b)", re.IGNORECASE)
+_DSL_THRESHOLD_RE = re.compile(
+    r"\b[a-z_][a-z0-9_]*\s*(<=|>=|<|>)\s*(?:₹|rs\.?|inr)?\s*(\d+(?:,\d+)*(?:\.\d+)?)"
+    r"(?:\s*(lakhs?|lacs?|crores?|cr|days?|working_days|%|percent|inr|rs\.?))?",
+    re.IGNORECASE,
+)
+
+
+def _extract_dsl_parts(dsl: str) -> tuple[str | None, str]:
+    text = (dsl or "").strip()
+    if not text:
+        return None, ""
+    m = _DSL_IF_THEN_RE.match(text)
+    if m:
+        return m.group(1).strip(), m.group(2).strip()
+    m_suf = _DSL_SUFFIX_IF_RE.match(text)
+    if m_suf:
+        return m_suf.group(2).strip(), m_suf.group(1).strip()
+    return None, text
+
+
+def _extract_dsl_condition(dsl: str) -> str | None:
+    cond, _ = _extract_dsl_parts(dsl)
+    if cond:
+        cond = _DSL_EXCEPT_RE.sub("", cond).strip()
+    return cond or None
+
+
+def _extract_dsl_exceptions(dsl: str) -> list[str]:
+    return [m.strip(" .;") for m in _DSL_EXCEPT_RE.findall(dsl or "") if m.strip(" .;")]
+
+
+def _extract_dsl_threshold(dsl: str) -> ThresholdSpec | None:
+    m = _DSL_THRESHOLD_RE.search(dsl or "")
+    if not m:
+        return None
+    comp = m.group(1)
+    num = float(m.group(2).replace(",", ""))
+    raw_unit = (m.group(3) or "").strip()
+    if raw_unit:
+        val = normalise_amount(num, raw_unit)
+        u_low = raw_unit.lower()
+        if any(k in u_low for k in ("lakh", "lac", "crore", "cr", "inr", "rs")):
+            unit = "INR"
+        elif "%" in u_low or "percent" in u_low:
+            unit = "%"
+        else:
+            unit = raw_unit
+    else:
+        val = num
+        unit = "INR"
+    clean_val: int | float | str = int(val) if isinstance(val, float) and val.is_integer() else val
+    return ThresholdSpec(value=clean_val, unit=unit, comparator=comp)  # type: ignore[arg-type]
+
+
+def _infer_rule_action(
+    dsl: str,
+    explicit_action: str | None = None,
+) -> Literal["require", "prohibit", "permit", "report", "disclose"]:
+    if explicit_action and explicit_action.strip().lower() in (
+        "require",
+        "prohibit",
+        "permit",
+        "report",
+        "disclose",
+    ):
+        return explicit_action.strip().lower()  # type: ignore[return-value]
+    _, then_part = _extract_dsl_parts(dsl)
+    low = then_part.lower()
+    if any(
+        tok in low
+        for tok in (
+            "prohibit",
+            "forbid",
+            "ban",
+            "disallow",
+            "deny",
+            "shall not",
+            "must not",
+            "not require",
+            "= 0",
+            "= false",
+            "!= true",
+            "no_",
+            "waive",
+        )
+    ):
+        return "prohibit"
+    if "report" in low:
+        return "report"
+    if "disclose" in low:
+        return "disclose"
+    if any(tok in low for tok in ("permit", "allow", "approve", "may ")):
+        return "permit"
+    return "require"
+
+
+def rule_to_normalised(rule: RuleRecord | dict[str, Any]) -> NormalisedForm:
+    """Convert a live rule repository entry into a C5 NormalisedForm."""
+    rec = rule if isinstance(rule, RuleRecord) else RuleRecord.model_validate(rule)
+    return NormalisedForm(
+        subject=rec.description or rec.rule_id,
+        condition=_extract_dsl_condition(rec.dsl),
+        threshold=rec.threshold or _extract_dsl_threshold(rec.dsl),
+        action=_infer_rule_action(rec.dsl, rec.action),
+        exceptions=rec.exceptions or _extract_dsl_exceptions(rec.dsl),
+        effective_date=rec.effective_date or rec.last_changed,
+    )
+
+
+def load_rule_repository(
+    path: str | Path,
+) -> tuple[dict[str, NormalisedForm], dict[str, RuleRecord]]:
+    """Load live rules from a rule repository JSON into C5 NormalisedForm and RuleRecord maps."""
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(raw, dict):
+        items = raw.get("rules") or raw.get("items") or raw.get("data") or []
+    else:
+        items = raw
+    forms: dict[str, NormalisedForm] = {}
+    records: dict[str, RuleRecord] = {}
+    for item in items:
+        rec = RuleRecord.model_validate(item)
+        if rec.status.lower() not in ("live", "active", "enabled"):
+            continue
+        nf = rule_to_normalised(rec)
+        forms[rec.rule_id] = nf
+        records[rec.rule_id] = rec
+        if rec.linked_policy_clause:
+            forms[rec.linked_policy_clause] = nf
+            records[rec.linked_policy_clause] = rec
+    return forms, records
+
+
+def _pair_status(
+    left: NormalisedForm | None,
+    right: NormalisedForm | None,
+    missing_left: ComparisonStatus,
+    missing_right: ComparisonStatus,
+) -> ComparisonStatus:
+    if left is None and right is None:
+        return "not_compared_missing_both"
+    if left is None:
+        return missing_left
+    if right is None:
+        return missing_right
+    return "compared"
+
+
+def diff_forms(
+    circular: NormalisedForm | None,
+    policy: NormalisedForm | None,
+    rule: NormalisedForm | None,
+) -> DiffReport:
+    """Deterministic C5 structural diff across circular, policy, and live rule."""
+    return DiffReport(
+        circular_vs_policy=_diff_pair(circular, policy),
+        circular_vs_rule=_diff_pair(circular, rule),
+        policy_vs_rule=_diff_pair(policy, rule),
+        circular_vs_policy_status=_pair_status(
+            circular,
+            policy,
+            "not_compared_missing_circular",
+            "not_compared_missing_policy",
+        ),
+        circular_vs_rule_status=_pair_status(
+            circular,
+            rule,
+            "not_compared_missing_circular",
+            "not_compared_missing_rule",
+        ),
+        policy_vs_rule_status=_pair_status(
+            policy,
+            rule,
+            "not_compared_missing_policy",
+            "not_compared_missing_rule",
+        ),
+    )
+
+
+_BOILERPLATE_TOKENS = frozenset(
+    {
+        "all",
+        "and",
+        "any",
+        "bank",
+        "banks",
+        "based",
+        "borrower",
+        "borrowers",
+        "credit",
+        "extended",
+        "facilities",
+        "facility",
+        "for",
+        "in",
+        "lakh",
+        "lakhs",
+        "loan",
+        "loans",
+        "may",
+        "mse",
+        "mses",
+        "msme",
+        "not",
+        "of",
+        "on",
+        "or",
+        "per",
+        "rs",
+        "sanctioned",
+        "sector",
+        "shall",
+        "the",
+        "to",
+        "unit",
+        "units",
+        "up",
+    }
+)
+
+
+def _topic_tokens(ob: Obligation) -> set[str]:
+    raw = f"{ob.subject} {ob.condition or ''} {ob.quote}".lower()
+    cleaned = re.sub(r"[^a-z0-9-]+", " ", raw)
+    return {t for t in cleaned.split() if len(t) > 2 and t not in _BOILERPLATE_TOKENS}
+
+
+def _subjects_conflict_compatible(ob: Obligation, existing: Obligation) -> bool:
+    """Reuse C3's similarity & guard logic while checking topic alignment across phrasings."""
+    if _norm_str(existing.subject) == _norm_str(ob.subject):
+        return True
+    both_specific = not _is_actor_subject(ob.subject) and not _is_actor_subject(existing.subject)
+    s_sim = _subject_similarity(ob.subject, existing.subject)
+    s_tok = _token_jaccard(ob.subject, existing.subject)
+    if both_specific and (s_sim >= 0.45 or s_tok >= 0.35):
+        return True
+    # Check specific domain topic overlap (e.g., pre-payment vs collateral)
+    t1 = _topic_tokens(ob)
+    t2 = _topic_tokens(existing)
+    topic_jacc = (len(t1 & t2) / len(t1 | t2)) if (t1 and t2) else 0.0
+    if topic_jacc >= 0.25 and (
+        _is_actor_subject(ob.subject) or _is_actor_subject(existing.subject) or s_tok >= 0.15
+    ):
+        return True
+    return False
+
+
+def check_conflicts(ob: Obligation, active_obligations: list[Obligation]) -> list[str]:
+    """Detect conflicts against obligations already in force before reporting a gap."""
+    conflicts: list[str] = []
+    for existing in active_obligations:
+        if existing.obligation_id == ob.obligation_id:
+            continue
+        if _subjects_conflict_compatible(ob, existing):
+            if {ob.action, existing.action} == {"prohibit", "permit"}:
+                conflicts.append(
+                    f"Action conflict with in-force obligation {existing.obligation_id}: "
+                    f"{ob.action} vs {existing.action}"
+                )
+    return conflicts
