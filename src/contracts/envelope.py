@@ -13,6 +13,8 @@ class Usage(BaseModel):
     latency_ms: float = 0.0
     cached: bool = False
     model: str = ""
+    fallback_reason: str | None = None
+    http_429_retries: int = 0
 
 
 class Envelope(BaseModel):

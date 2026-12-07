@@ -18,6 +18,7 @@ class ModelConfig(BaseModel):
     extra_fallbacks: list[str] = Field(default_factory=list)
     temperature: float = 0.0
     max_tokens: int = 4096
+    timeout_seconds: float = 100.0
 
 
 class Agent(Protocol):

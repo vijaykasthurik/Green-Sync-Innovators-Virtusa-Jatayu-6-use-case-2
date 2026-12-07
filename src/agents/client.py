@@ -135,6 +135,8 @@ class LLMClient:
         tmp_path.replace(path)
 
     def _call_model(self, model: str, system: str, user: str) -> tuple[str, Usage]:
+        retries_429 = 0
+
         @retry(
             retry=retry_if_exception(_is_retryable),
             stop=stop_after_attempt(3),
@@ -142,18 +144,26 @@ class LLMClient:
             reraise=True,
         )
         def _do_call() -> tuple[str, Usage]:
+            nonlocal retries_429
             self._limiter.acquire()
             t0 = time.perf_counter()
-            resp = self._client.chat.completions.create(
-                model=model,
-                messages=[
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": user},
-                ],
-                temperature=self.config.temperature,
-                max_tokens=self.config.max_tokens,
-                timeout=100.0,
-            )
+            try:
+                resp = self._client.chat.completions.create(
+                    model=model,
+                    messages=[
+                        {"role": "system", "content": system},
+                        {"role": "user", "content": user},
+                    ],
+                    temperature=self.config.temperature,
+                    max_tokens=self.config.max_tokens,
+                    timeout=self.config.timeout_seconds,
+                )
+            except Exception as exc:
+                if isinstance(exc, RateLimitError) or (
+                    isinstance(exc, APIStatusError) and exc.status_code == 429
+                ):
+                    retries_429 += 1
+                raise
             latency_ms = (time.perf_counter() - t0) * 1000.0
             content = resp.choices[0].message.content or ""
             if not content.strip():
@@ -166,10 +176,16 @@ class LLMClient:
                 latency_ms=round(latency_ms, 2),
                 cached=False,
                 model=model,
+                http_429_retries=retries_429,
             )
             return content, usage
 
-        return _do_call()
+        try:
+            return _do_call()
+        except Exception as exc:
+            # Expose primary 429 retries to _call_with_fallback if primary exhausts attempts
+            exc._http_429_retries = retries_429  # type: ignore[attr-defined]
+            raise
 
     def _fallback_chain(self) -> list[str]:
         seen = {self.config.model}
@@ -186,6 +202,7 @@ class LLMClient:
         try:
             return self._call_model(self.config.model, system, user)
         except Exception as primary_exc:
+            accum_429 = int(getattr(primary_exc, "_http_429_retries", 0))
             fallbacks = self._fallback_chain()
             if not fallbacks:
                 raise AgentError(self.slot, 0, str(primary_exc)) from primary_exc
@@ -195,8 +212,15 @@ class LLMClient:
             last_exc: Exception = primary_exc
             for idx, fb_model in enumerate(fallbacks, start=1):
                 try:
-                    return self._call_model(fb_model, system, user)
+                    content, usage = self._call_model(fb_model, system, user)
+                    return content, usage.model_copy(
+                        update={
+                            "fallback_reason": self.last_fallback_reason,
+                            "http_429_retries": usage.http_429_retries + accum_429,
+                        }
+                    )
                 except Exception as fb_exc:
+                    accum_429 += int(getattr(fb_exc, "_http_429_retries", 0))
                     last_exc = fb_exc
                     label = "Fallback" if idx == 1 else f"Fallback#{idx}"
                     failures.append(f"{label} ({fb_model}) failed: {fb_exc}")
@@ -221,6 +245,7 @@ class LLMClient:
                 update={"cached": True, "latency_ms": 0.0}
             )
             self.last_used_fallback = bool(usage.model and usage.model in self._fallback_chain())
+            self.last_fallback_reason = usage.fallback_reason
             raw_text = cached["content"]
             if schema is None:
                 return raw_text, usage

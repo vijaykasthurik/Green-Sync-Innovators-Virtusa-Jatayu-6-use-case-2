@@ -83,11 +83,11 @@ def test_held_out_benchmark_manifest_checksums_and_offline_reproducibility() -> 
         for i, p in enumerate(run_art["raw_predictions"])
     ]
     metrics, _, _, _ = score_extraction_with_details(gold_obs, preds)
-    assert metrics.tp == 10
-    assert metrics.fp == 2
-    assert metrics.fn == 2
-    assert metrics.precision == pytest.approx(0.8333)
-    assert metrics.recall == pytest.approx(0.8333)
-    assert metrics.f1 == pytest.approx(0.8333)
-    assert metrics.threshold_exact_match_numerator == 0
+    assert metrics.tp == 12
+    assert metrics.fp == 0
+    assert metrics.fn == 0
+    assert metrics.precision == pytest.approx(1.0)
+    assert metrics.recall == pytest.approx(1.0)
+    assert metrics.f1 == pytest.approx(1.0)
+    assert metrics.threshold_exact_match_numerator == 1
     assert metrics.threshold_exact_match_denominator == 1

@@ -24,6 +24,7 @@ from src.checks.c5_diff import (
     check_conflicts,
     diff_forms,
     obligation_to_normalised,
+    select_best_policy_hit,
 )
 from src.contracts.clause import ClauseRegistry
 from src.contracts.context import ContextPack
@@ -365,12 +366,12 @@ class TrackBOrchestrator:
                 )
                 continue
 
-            # Layer 5: retrieve -> conflict check -> normalise -> C5 diff -> A6 -> ChangeIntent
+            # Layer 5: retrieve -> topic guard -> conflict check -> normalise -> C5 diff -> A6
             policy_cid = "unmatched-policy"
             if policy_index is not None:
-                hits = policy_index.search(ob.subject, k=3, kind=DocType.POLICY)
-                if hits:
-                    policy_cid = hits[0].clause_id
+                search_query = f"{ob.subject} {ob.condition or ''} {ob.quote}".strip()
+                hits = policy_index.search(search_query, k=5, kind=DocType.POLICY)
+                policy_cid = select_best_policy_hit(ob, hits, policy_forms=policy_forms)
 
             conflicts = check_conflicts(ob, active_obligations or [])
             self.audit_log.append(
@@ -434,7 +435,28 @@ class TrackBOrchestrator:
                 conflicts=conflicts,
             )
             ob_risk = compute_risk_score(ob, diff, record)
-            intents = [ci.model_copy(update={"risk_score": ob_risk}) for ci in raw_intents]
+            review_reasons: list[str] = []
+            if ob.has_ocr:
+                review_reasons.append("has_ocr")
+            if ob.is_scanned_doc or (record is not None and record.is_scanned_doc):
+                review_reasons.append("is_scanned_doc")
+            if ob.requires_review or (clause is not None and clause.needs_human_review):
+                review_reasons.append("requires_review")
+            if ob.min_confidence < 0.85:
+                review_reasons.append(f"low_confidence:{ob.min_confidence}")
+            if app.value != "TRUE":
+                review_reasons.append(f"applicability:{app.value}")
+            needs_human = not can_auto_pass(ob, record, applicability=app, clause=clause)
+            intents = [
+                ci.model_copy(
+                    update={
+                        "risk_score": ob_risk,
+                        "human_review_required": needs_human,
+                        "review_reasons": review_reasons,
+                    }
+                )
+                for ci in raw_intents
+            ]
             self.audit_log.append(
                 AuditEvent(
                     trace_id=tid,

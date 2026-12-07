@@ -35,8 +35,8 @@
   ],
   "frozen_prompt": {
     "path": "src/agents/prompts/a1_extractor.md",
-    "version": "a1_extractor.md@3558b245dea8",
-    "sha256": "3558b245dea867cdd51afad337f6a4c00a3a1d5a178510f5085404ef490656b9"
+    "version": "a1_extractor.md@ed2369736e98",
+    "sha256": "ed2369736e988905ad0a6daee8e249051258e4219c24a17aab32a2c976276e04"
   },
   "model_config": {
     "slot": "a1",

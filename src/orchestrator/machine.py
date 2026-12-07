@@ -26,7 +26,7 @@ from src.orchestrator.registry import (
 )
 
 C3_RETRY_CEILING = 2
-DEFAULT_CLAUSE_BATCH_SIZE = 50
+DEFAULT_CLAUSE_BATCH_SIZE = 4
 
 
 def iter_clause_batches(

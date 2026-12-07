@@ -25,6 +25,8 @@ class ChangeIntent(BaseModel):
     risk_score: int = 0
     executable: Literal[False] = False
     model_used: str = ""
+    human_review_required: bool = False
+    review_reasons: list[str] = Field(default_factory=list)
 
 
 class _GapSummary(BaseModel):

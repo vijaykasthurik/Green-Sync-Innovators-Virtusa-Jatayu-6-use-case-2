@@ -1,9 +1,9 @@
 {
-  "run_id": "heldout-a1-20261207T055028Z",
-  "timestamp_utc": "2026-12-07T05:50:28.269927+00:00",
+  "run_id": "heldout-a1-20261207T194726Z",
+  "timestamp_utc": "2026-12-07T19:47:26.539901+00:00",
   "model_id": "minimaxai/minimax-m3.1-flash",
-  "prompt_version": "a1_extractor.md@3558b245dea8",
-  "prompt_sha256": "3558b245dea867cdd51afad337f6a4c00a3a1d5a178510f5085404ef490656b9",
+  "prompt_version": "a1_extractor.md@ed2369736e98",
+  "prompt_sha256": "ed2369736e988905ad0a6daee8e249051258e4219c24a17aab32a2c976276e04",
   "gold_dataset_version": "rbi_held_out_gold_v1",
   "gold_dataset_sha256": "65431bab917892f190e0093b9119af3e3fdfd7b05e3f385e4f6f91365c7f24c0",
   "evaluator_sha256": "98f4ced6c15479b9c4e5154bc42f0afe7ff232165c89963013ebf6d1d99c2090",
@@ -13,32 +13,32 @@
   "c1_grounded_count": 12,
   "c1_total_predictions": 12,
   "overall_metrics": {
-    "precision": 0.8333,
-    "recall": 0.8333,
-    "f1": 0.8333,
-    "threshold_exact_match": 0.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "threshold_exact_match": 1.0,
     "total_gold": 12,
     "total_got": 12,
     "raw_prediction_count": 12,
     "evaluated_prediction_count": 12,
     "gold_count": 12,
-    "tp": 10,
-    "fp": 2,
-    "fn": 2,
-    "threshold_exact_match_numerator": 0,
+    "tp": 12,
+    "fp": 0,
+    "fn": 0,
+    "threshold_exact_match_numerator": 1,
     "threshold_exact_match_denominator": 1,
-    "matched_threshold_exact_match": 0.0,
+    "matched_threshold_exact_match": 1.0,
     "matched_threshold_denominator": 1,
     "matching_policy": "one_to_one_by_clause_action_and_evidence_no_silent_dedup"
   },
-  "strict_threshold_exact_match_numerator": 0,
+  "strict_threshold_exact_match_numerator": 1,
   "strict_threshold_exact_match_denominator": 1,
   "per_document_metrics": {
     "RBI/2023-24/40": {
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0,
-      "threshold_exact_match": 0.0,
+      "threshold_exact_match": 1.0,
       "total_gold": 4,
       "total_got": 4,
       "raw_prediction_count": 4,
@@ -47,9 +47,9 @@
       "tp": 4,
       "fp": 0,
       "fn": 0,
-      "threshold_exact_match_numerator": 0,
+      "threshold_exact_match_numerator": 1,
       "threshold_exact_match_denominator": 1,
-      "matched_threshold_exact_match": 0.0,
+      "matched_threshold_exact_match": 1.0,
       "matched_threshold_denominator": 1,
       "matching_policy": "one_to_one_by_clause_action_and_evidence_no_silent_dedup"
     },
@@ -73,18 +73,18 @@
       "matching_policy": "one_to_one_by_clause_action_and_evidence_no_silent_dedup"
     },
     "RBI/2023-24/55": {
-      "precision": 0.5,
-      "recall": 0.5,
-      "f1": 0.5,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
       "threshold_exact_match": 1.0,
       "total_gold": 4,
       "total_got": 4,
       "raw_prediction_count": 4,
       "evaluated_prediction_count": 4,
       "gold_count": 4,
-      "tp": 2,
-      "fp": 2,
-      "fn": 2,
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
       "threshold_exact_match_numerator": 0,
       "threshold_exact_match_denominator": 0,
       "matched_threshold_exact_match": 1.0,
@@ -135,6 +135,24 @@
       "pred_obligation_id": "heldout-pred-RBI-2023-24-55::para-2-iv-1",
       "clause_id": "RBI-2023-24-55::para-2-iv",
       "action": "disclose",
+      "gold_threshold": null,
+      "pred_threshold": null
+    },
+    {
+      "gold_obligation_id": "heldout-gold-06",
+      "pred_index": 5,
+      "pred_obligation_id": "heldout-pred-RBI-2023-24-55::para-2-v-1",
+      "clause_id": "RBI-2023-24-55::para-2-v",
+      "action": "prohibit",
+      "gold_threshold": null,
+      "pred_threshold": null
+    },
+    {
+      "gold_obligation_id": "heldout-gold-07",
+      "pred_index": 6,
+      "pred_obligation_id": "heldout-pred-RBI-2023-24-55::para-2-vi-1",
+      "clause_id": "RBI-2023-24-55::para-2-vi",
+      "action": "report",
       "gold_threshold": null,
       "pred_threshold": null
     },
@@ -192,46 +210,12 @@
       "pred_threshold": {
         "value": 3,
         "unit": "months",
-        "comparator": ">="
+        "comparator": ">"
       }
     }
   ],
-  "unmatched_predictions": [
-    {
-      "pred_index": 5,
-      "pred_obligation_id": "heldout-pred-RBI-2023-24-55::para-2-v-1",
-      "document_id": "RBI/2023-24/55",
-      "clause_id": "RBI-2023-24-55::para-2-v",
-      "action": "require",
-      "subject": "Elongation of tenor in case of floating rate loan",
-      "reason": "unmatched_clause_or_action"
-    },
-    {
-      "pred_index": 6,
-      "pred_obligation_id": "heldout-pred-RBI-2023-24-55::para-2-vi-1",
-      "document_id": "RBI/2023-24/55",
-      "clause_id": "RBI-2023-24-55::para-2-vi",
-      "action": "disclose",
-      "subject": "Quarterly statement to borrowers enumerating principal and interest recovered till date, EMI amount, number of EMIs left, and annualized rate of interest / Annual Percentage Rate (APR) for the entire tenor of the loan",
-      "reason": "unmatched_clause_or_action"
-    }
-  ],
-  "unmatched_gold": [
-    {
-      "gold_obligation_id": "heldout-gold-06",
-      "document_id": "RBI/2023-24/55",
-      "clause_id": "RBI-2023-24-55::para-2-v",
-      "action": "prohibit",
-      "subject": "Negative amortisation resulting from elongation of tenor in floating rate loans"
-    },
-    {
-      "gold_obligation_id": "heldout-gold-07",
-      "document_id": "RBI/2023-24/55",
-      "clause_id": "RBI-2023-24-55::para-2-vi",
-      "action": "report",
-      "subject": "Quarterly loan statement with principal/interest recovered, EMI, remaining EMIs, and APR"
-    }
-  ],
+  "unmatched_predictions": [],
+  "unmatched_gold": [],
   "raw_predictions": [
     {
       "document_id": "RBI/2023-24/53",
@@ -244,7 +228,7 @@
       "raw_threshold": null,
       "threshold": null,
       "exceptions": [
-        "However, this will not affect the normal procedures for compounding of interest in the loan account."
+        "normal procedures for compounding of interest in the loan account"
       ],
       "effective_date": null,
       "model_used": "minimaxai/minimax-m3.1-flash",
@@ -256,7 +240,7 @@
       "clause_id": "RBI-2023-24-53::para-3-iii",
       "clause_index": 1,
       "quote": "The REs shall formulate a Board approved policy on penal charges or similar charges on loans, by whatever name called.",
-      "subject": "Board approved policy on penal charges or similar charges on loans",
+      "subject": "Board-approved policy on penal charges or similar charges on loans",
       "action": "require",
       "condition": null,
       "raw_threshold": null,
@@ -274,7 +258,7 @@
       "quote": "The penal charges in case of loans sanctioned to ‘individual borrowers, for purposes other than business’, shall not be higher than the penal charges applicable to non-individual borrowers for similar non-compliance of material terms and conditions.",
       "subject": "Penal charges applicable to individual borrowers for non-business purposes",
       "action": "prohibit",
-      "condition": "Loans sanctioned to individual borrowers for purposes other than business, involving similar non-compliance of material terms and conditions",
+      "condition": "Loans sanctioned to ‘individual borrowers, for purposes other than business’ for similar non-compliance of material terms and conditions",
       "raw_threshold": null,
       "threshold": null,
       "exceptions": [],
@@ -288,7 +272,7 @@
       "clause_id": "RBI-2023-24-53::para-3-vi",
       "clause_index": 1,
       "quote": "The quantum and reason for penal charges shall be clearly disclosed by REs to the customers in the loan agreement and most important terms & conditions / Key Fact Statement (KFS) as applicable, in addition to being displayed on REs website under Interest rates and Service Charges.",
-      "subject": "Quantum and reason for penal charges",
+      "subject": "Quantum and reason for penal charges disclosed to customers in the loan agreement and most important terms & conditions / Key Fact Statement (KFS), and displayed on REs website under Interest rates and Service Charges",
       "action": "disclose",
       "condition": "as applicable",
       "raw_threshold": null,
@@ -304,7 +288,7 @@
       "clause_id": "RBI-2023-24-55::para-2-iv",
       "clause_index": 1,
       "quote": "All applicable charges for switching of loans from floating to fixed rate and any other service charges/ administrative costs incidental to the exercise of the above options shall be transparently disclosed in the sanction letter and also at the time of revision of such charges/ costs by the REs from time to time.",
-      "subject": "Applicable charges for switching loans from floating to fixed rate and incidental service charges/administrative costs",
+      "subject": "Applicable charges for switching loans from floating to fixed rate and incidental service charges/administrative costs, disclosed in the sanction letter and at the time of revision of such charges/costs by the REs from time to time",
       "action": "disclose",
       "condition": "Switching of loans from floating to fixed rate and exercise of the above options",
       "raw_threshold": null,
@@ -320,8 +304,8 @@
       "clause_id": "RBI-2023-24-55::para-2-v",
       "clause_index": 1,
       "quote": "REs shall ensure that the elongation of tenor in case of floating rate loan does not result in negative amortisation.",
-      "subject": "Elongation of tenor in case of floating rate loan",
-      "action": "require",
+      "subject": "Negative amortisation resulting from elongation of tenor in case of floating rate loan",
+      "action": "prohibit",
       "condition": "in case of floating rate loan",
       "raw_threshold": null,
       "threshold": null,
@@ -336,9 +320,9 @@
       "clause_id": "RBI-2023-24-55::para-2-vi",
       "clause_index": 1,
       "quote": "REs shall share / make accessible to the borrowers, through appropriate channels, a statement at the end of each quarter which shall at the minimum, enumerate the principal and interest recovered till date, EMI amount, number of EMIs left and annualized rate of interest / Annual Percentage Rate (APR) for the entire tenor of the loan.",
-      "subject": "Quarterly statement to borrowers enumerating principal and interest recovered till date, EMI amount, number of EMIs left, and annualized rate of interest / Annual Percentage Rate (APR) for the entire tenor of the loan",
-      "action": "disclose",
-      "condition": "At the end of each quarter",
+      "subject": "Quarterly borrower statement enumerating principal and interest recovered till date, EMI amount, number of EMIs left, and annualized rate of interest / Annual Percentage Rate (APR) for the entire loan tenor",
+      "action": "report",
+      "condition": null,
       "raw_threshold": null,
       "threshold": null,
       "exceptions": [],
@@ -366,7 +350,7 @@
         "comparator": "<="
       },
       "exceptions": [],
-      "effective_date": "2023-12-31",
+      "effective_date": null,
       "model_used": "minimaxai/minimax-m3.1-flash",
       "cached": false,
       "c1_grounded": true
@@ -391,10 +375,10 @@
       "document_id": "RBI/2023-24/40",
       "clause_id": "RBI-2023-24-40::annex-para-6-i-proviso",
       "clause_index": 1,
-      "quote": "Provided that any official who was part of sanctioning the loan (as individual or part of a committee) shall not be part of the approving the proposal for compromise settlement of the same loan account, in any capacity.",
-      "subject": "Official involved in sanctioning the loan",
+      "quote": "any official who was part of sanctioning the loan (as individual or part of a committee) shall not be part of the approving the proposal for compromise settlement of the same loan account, in any capacity.",
+      "subject": "Officials involved in sanctioning the loan from approving compromise settlement proposals for the same loan account",
       "action": "prohibit",
-      "condition": "The official was part of sanctioning the loan, as an individual or as part of a committee.",
+      "condition": "The official was part of sanctioning the loan, as an individual or as part of a committee",
       "raw_threshold": null,
       "threshold": null,
       "exceptions": [],
@@ -410,7 +394,7 @@
       "quote": "proposals for compromise settlements in respect of debtors classified as fraud or wilful defaulter, as permitted in terms of clause 13 of this Annex, shall require approval of the Board in all cases.",
       "subject": "Board approval of proposals for compromise settlements in respect of debtors classified as fraud or wilful defaulter",
       "action": "require",
-      "condition": "As permitted in terms of clause 13 of this Annex; approval is required in all cases",
+      "condition": "debtors classified as fraud or wilful defaulter, as permitted in terms of clause 13 of this Annex",
       "raw_threshold": null,
       "threshold": null,
       "exceptions": [],
@@ -424,18 +408,18 @@
       "clause_id": "RBI-2023-24-40::annex-para-7",
       "clause_index": 1,
       "quote": "Compromise settlements where the time for payment of the agreed settlement amount exceeds three months shall be treated as restructuring as defined in terms of the Prudential framework on Resolution of Stressed Assets dated June 7, 2019 .",
-      "subject": "Compromise settlements where payment of the agreed settlement amount exceeds three months",
+      "subject": "Treatment of compromise settlements as restructuring under the Prudential framework on Resolution of Stressed Assets",
       "action": "require",
-      "condition": "The time for payment of the agreed settlement amount exceeds three months",
+      "condition": "Compromise settlements where the time for payment of the agreed settlement amount exceeds three months",
       "raw_threshold": {
         "value": 3,
         "unit": "months",
-        "comparator": ">="
+        "comparator": ">"
       },
       "threshold": {
         "value": 3,
         "unit": "months",
-        "comparator": ">="
+        "comparator": ">"
       },
       "exceptions": [],
       "effective_date": null,

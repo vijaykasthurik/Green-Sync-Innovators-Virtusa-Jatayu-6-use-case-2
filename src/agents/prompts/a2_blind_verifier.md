@@ -5,7 +5,8 @@ Your task: identify every binding rule, prohibition, permission, reporting duty,
 Instructions:
 - Reproduce the supporting `quote` verbatim from the target clause text without altering characters or punctuation.
 - Separate each distinct duty into its own entry.
-- Express numeric or date limits as structured `threshold` fields (`value`, `unit`, `comparator`).
+- Only list `exceptions` explicitly stated inside that target clause's own text; do not merge provisos from separate neighbour clauses into its `exceptions`.
+- Express numeric or date limits as structured `threshold` fields (`value`, `unit`, `comparator`), distinguishing strict `>` (*"exceeds"*, *"more than"*) and `<` (*"below"*, *"less than"*) from inclusive `>=` / `<=`.
 - Output an empty list when no binding duty is present.
 - Refer to target clauses by their `target_index` number.
 - Respond with raw JSON matching the structure below and nothing else.

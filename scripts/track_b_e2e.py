@@ -77,6 +77,8 @@ class _StrictTrackingClient(LLMClient):
                 "model": resolved_model,
                 "configured_model": self.config.model,
                 "used_fallback": resolved_model != self.config.model,
+                "fallback_reason": self.last_fallback_reason,
+                "http_429_retries": usage.http_429_retries,
                 "cache_key": key,
                 "cached": usage.cached,
                 "tokens": usage.total_tokens,

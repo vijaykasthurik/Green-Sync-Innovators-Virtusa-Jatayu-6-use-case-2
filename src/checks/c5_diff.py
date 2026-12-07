@@ -379,25 +379,116 @@ _BOILERPLATE_TOKENS = frozenset(
     }
 )
 
+_DOMAIN_ALIASES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bmicro,?\s+small\s+and\s+medium\s+enterprises?\b"), "mse"),
+    (re.compile(r"\bmicro\s+and\s+small\s+enterprises?\b"), "mse"),
+    (re.compile(r"\bm\.?s\.?m\.?e\.?s?\b"), "mse"),
+    (re.compile(r"\bm\.?s\.?e\.?s?\b"), "mse"),
+    (re.compile(r"\bpre[\s-]+payments?\b"), "prepayment"),
+    (re.compile(r"\bforeclosures?\b"), "prepayment"),
+    (re.compile(r"\bfloating[\s-]+rate\b"), "floating rate"),
+    (re.compile(r"\bcollateral[\s-]+free\b"), "collateral free"),
+    (re.compile(r"\bcredit\s+facilit(?:y|ies)\b"), "loan"),
+    (re.compile(r"\bfacilit(?:y|ies)\b"), "loan"),
+    (re.compile(r"\badvances?\b"), "loan"),
+    (re.compile(r"\bcredits?\b"), "loan"),
+    (re.compile(r"\bloans?\b"), "loan"),
+    (re.compile(r"\bcharges?\b|\bfees?\b|\bpenalt(?:y|ies)\b"), "charge"),
+    (re.compile(r"\bunits?\b|\bborrowers?\b"), "borrower"),
+)
+
+
+def _normalise_domain_text(raw: str) -> str:
+    txt = raw.lower()
+    for pat, repl in _DOMAIN_ALIASES:
+        txt = pat.sub(repl, txt)
+    return " ".join(re.sub(r"[^a-z0-9-]+", " ", txt).split())
+
+
+def _topic_tokens_from_text(raw: str) -> set[str]:
+    norm = _normalise_domain_text(raw)
+    return {t for t in norm.split() if len(t) > 2 and t not in _BOILERPLATE_TOKENS}
+
 
 def _topic_tokens(ob: Obligation) -> set[str]:
-    raw = f"{ob.subject} {ob.condition or ''} {ob.quote}".lower()
-    cleaned = re.sub(r"[^a-z0-9-]+", " ", raw)
-    return {t for t in cleaned.split() if len(t) > 2 and t not in _BOILERPLATE_TOKENS}
+    return _topic_tokens_from_text(f"{ob.subject} {ob.condition or ''} {ob.quote}")
+
+
+def select_best_policy_hit(
+    ob: Obligation,
+    hits: list[Any],
+    *,
+    policy_forms: dict[str, NormalisedForm] | None = None,
+) -> str:
+    """Pick the highest-scoring policy clause whose domain topic actually aligns with ob."""
+    if not hits:
+        return "unmatched-policy"
+    ob_topics = _topic_tokens(ob)
+    ob_core_topics = _topic_tokens_from_text(f"{ob.subject} {ob.condition or ''}")
+    ob_subj_tokens = set(_normalise_domain_text(ob.subject).split()) - {
+        "the",
+        "a",
+        "an",
+        "for",
+        "to",
+    }
+    best_cid = "unmatched-policy"
+    best_score: tuple[int, float, int] = (0, 0.0, -999)
+
+    for rank, hit in enumerate(hits):
+        cid = getattr(hit, "clause_id", "")
+        if not cid:
+            continue
+        p_form = (policy_forms or {}).get(cid)
+        p_subj = p_form.subject if p_form else ""
+        p_cond = (p_form.condition or "") if p_form else ""
+        hit_text = f"{getattr(hit, 'text', '')} {p_subj} {p_cond}"
+        hit_topics = _topic_tokens_from_text(hit_text)
+
+        # Reject distinct cross-topic traps (e.g. collateral/PMEGP vs pre-payment penalty)
+        if "prepayment" in hit_topics and "prepayment" not in ob_topics:
+            continue
+        if (
+            "prepayment" in ob_topics
+            and "prepayment" not in hit_topics
+            and not ("collateral" in ob_core_topics and "collateral" in hit_topics)
+        ):
+            continue
+        if "collateral" in ob_topics and not ({"collateral", "composite", "security"} & hit_topics):
+            continue
+
+        overlap = ob_topics & hit_topics
+        subj_overlap = ob_subj_tokens & set(_normalise_domain_text(hit_text).split())
+        if not overlap and len(subj_overlap) < 2:
+            continue
+        jacc = (len(overlap) / len(ob_topics | hit_topics)) if (ob_topics and hit_topics) else 0.0
+        candidate_score = (len(overlap), jacc, -rank)
+        if candidate_score > best_score:
+            best_score = candidate_score
+            best_cid = cid
+    return best_cid
 
 
 def _subjects_conflict_compatible(ob: Obligation, existing: Obligation) -> bool:
-    """Reuse C3's similarity & guard logic while checking topic alignment across phrasings."""
-    if _norm_str(existing.subject) == _norm_str(ob.subject):
+    """Reuse C3's similarity & guard logic with domain synonym folding and topic alignment."""
+    t1 = _topic_tokens(ob)
+    t2 = _topic_tokens(existing)
+    if ("prepayment" in t1 or "prepayment" in t2) and not (
+        {"prepayment", "charge"} & t1 and {"prepayment", "charge"} & t2
+    ):
+        return False
+    norm_s1 = _normalise_domain_text(ob.subject)
+    norm_s2 = _normalise_domain_text(existing.subject)
+    if norm_s1 == norm_s2 or _norm_str(existing.subject) == _norm_str(ob.subject):
         return True
     both_specific = not _is_actor_subject(ob.subject) and not _is_actor_subject(existing.subject)
-    s_sim = _subject_similarity(ob.subject, existing.subject)
-    s_tok = _token_jaccard(ob.subject, existing.subject)
+    s_sim = max(
+        _subject_similarity(ob.subject, existing.subject), _subject_similarity(norm_s1, norm_s2)
+    )
+    s_tok = max(_token_jaccard(ob.subject, existing.subject), _token_jaccard(norm_s1, norm_s2))
     if both_specific and (s_sim >= 0.45 or s_tok >= 0.35):
         return True
     # Check specific domain topic overlap (e.g., pre-payment vs collateral)
-    t1 = _topic_tokens(ob)
-    t2 = _topic_tokens(existing)
     topic_jacc = (len(t1 & t2) / len(t1 | t2)) if (t1 and t2) else 0.0
     if topic_jacc >= 0.25 and (
         _is_actor_subject(ob.subject) or _is_actor_subject(existing.subject) or s_tok >= 0.15

@@ -8,6 +8,7 @@ fallback = "poolside/laguna-xs-2.1"
 extra_fallbacks = ["nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b"]
 temperature = 0.0
 max_tokens = 8192
+timeout_seconds = 65.0
 
 [a2]        # Blind verifier — MUST be a different family from a1 (NVIDIA Nemotron family)
 provider = "nvidia"
@@ -16,12 +17,15 @@ fallback = "nvidia/nemotron-3-ultra-550b-a55b"
 extra_fallbacks = ["poolside/laguna-xs-2.1"]
 temperature = 0.0
 max_tokens = 8192
+timeout_seconds = 65.0
 
 [a5]        # Adjudicator — highest-capacity reasoning model primary for final judgment
 provider = "nvidia"
 model = "nvidia/nemotron-3-ultra-550b-a55b"
 fallback = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
 temperature = 0.0
+max_tokens = 2048
+timeout_seconds = 45.0
 
 [a3]        # Advocate — MUST differ in family from A4 Challenger
 provider = "nvidia"
@@ -30,6 +34,7 @@ fallback = "poolside/laguna-xs-2.1"
 extra_fallbacks = ["nvidia/nemotron-3.5-super-vl-120b-a12b"]
 temperature = 0.0
 max_tokens = 8192
+timeout_seconds = 65.0
 
 [a4]        # Challenger — MUST differ in family from A3 Advocate (Poolside family)
 provider = "nvidia"
@@ -38,6 +43,7 @@ fallback = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 extra_fallbacks = ["minimaxai/minimax-m3.1-flash"]
 temperature = 0.0
 max_tokens = 8192
+timeout_seconds = 65.0
 
 [mid]       # A6 Gap Analyst slot
 provider = "nvidia"
@@ -46,6 +52,7 @@ fallback = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 extra_fallbacks = ["poolside/laguna-xs-2.1"]
 temperature = 0.0
 max_tokens = 8192
+timeout_seconds = 65.0
 
 [embed]     # Local embeddings only — never an API
 provider = "local"
