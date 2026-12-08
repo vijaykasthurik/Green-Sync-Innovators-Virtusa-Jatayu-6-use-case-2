@@ -19,7 +19,7 @@ from src.agents.a4_challenger import A4Challenger
 from src.agents.a5_adjudicator import A5Adjudicator
 from src.agents.a6_gap_analyst import A6GapAnalyst
 from src.agents.base import ModelConfig, load_model_configs
-from src.agents.client import _ACCOUNT_LIMITER, AccountRateLimiter, LLMClient
+from src.agents.client import _ACCOUNT_LIMITER, AccountRateLimiter, LLMClient, get_key_limiter
 from src.audit.c6 import AuditLog
 from src.checks.c4_applicability import can_auto_pass
 from src.checks.c5_diff import NormalisedForm
@@ -467,7 +467,10 @@ def test_ocr_and_scanned_doc_cannot_autopass_in_orchestrator_gate(tmp_path: Path
 def test_live_uses_shared_35rpm_limiter_while_offline_is_exempt() -> None:
     configs = load_model_configs()
     live_client = _StrictTrackingClient("a1", configs["a1"], use_cache=True)
-    assert live_client._limiter is _ACCOUNT_LIMITER
+    expected_lim = (
+        get_key_limiter(configs["a1"].key_alias) if configs["a1"].key_alias else _ACCOUNT_LIMITER
+    )
+    assert live_client._limiter is expected_lim
     assert live_client._limiter.rpm == 35
 
     offline_client = LLMClient(

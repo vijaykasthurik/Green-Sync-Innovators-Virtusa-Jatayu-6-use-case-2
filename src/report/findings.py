@@ -38,6 +38,9 @@ class Finding(BaseModel):
     applicability: Applicability | None = None
     debate: DebateResult | None = None
     conflicts: list[str] = Field(default_factory=list)
+    regulatory_conflicts: list[str] = Field(default_factory=list)
+    l3_disagreements: list[str] = Field(default_factory=list)
+    gate_blocks: list[str] = Field(default_factory=list)
     rule_resolution: RuleResolution | None = None
     decision_1: Literal["pending", "accepted", "rejected"] = "pending"
     decision_2: Literal["pending", "authorised", "not_authorised"] = "pending"
@@ -74,6 +77,9 @@ def assemble_findings(
                 applicability=item.get("applicability"),
                 debate=item.get("debate"),
                 conflicts=item.get("conflicts", []),
+                regulatory_conflicts=item.get("regulatory_conflicts", []),
+                l3_disagreements=item.get("l3_disagreements", []),
+                gate_blocks=item.get("gate_blocks", []),
                 rule_resolution=item.get("rule_resolution"),
             )
         )

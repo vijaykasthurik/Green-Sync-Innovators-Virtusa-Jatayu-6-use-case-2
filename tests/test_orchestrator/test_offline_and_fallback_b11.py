@@ -14,10 +14,16 @@ class _FallbackStub:
     def __init__(self, primary_model: str, fallback_model: str) -> None:
         self.primary_model = primary_model
         self.fallback_model = fallback_model
+        self.calls = 0
         self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
 
     def _create(self, **kwargs):
-        if kwargs["model"] == self.primary_model:
+        self.calls += 1
+        # Fail primary calls so Typhoon slots walk all 4 rotated keys into NIM fallback,
+        # or test attempt-1 fallback when primary_model != fallback_model.
+        if kwargs["model"] == self.primary_model and (
+            self.calls <= 3 or self.fallback_model != self.primary_model
+        ):
             raise APITimeoutError(request=httpx.Request("POST", "https://example.com"))
         return SimpleNamespace(
             choices=[SimpleNamespace(message=SimpleNamespace(content="ok-fallback"))],
@@ -33,11 +39,11 @@ def test_every_slot_fallback_works_when_primary_fails(
     for slot in ("a1", "a2", "a5", "mid"):
         cfg = configs[slot]
         assert cfg.fallback is not None
-        stub = _FallbackStub(cfg.model, cfg.fallback)
+        stub = _FallbackStub(cfg.model, cfg.chain[-1].model)
         client = LLMClient(slot, cfg, client=stub, cache_dir=tmp_path, use_cache=False)
         out, usage = client.complete("sys", "Reply ok")
         assert out == "ok-fallback"
-        assert usage.model == cfg.fallback
+        assert usage.model == cfg.chain[-1].model
 
 
 def test_offline_demo_runs_zero_network_and_verifies_audit() -> None:

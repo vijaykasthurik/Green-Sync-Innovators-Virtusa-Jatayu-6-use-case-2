@@ -296,7 +296,7 @@ def test_scenario_f_retry_agent_error_and_partial_progression(tmp_path: Path) ->
             ]
 
     audit = AuditLog(db_path=tmp_path / "audit.db")
-    machine = PipelineMachine(_FailOnRetryA1(), _DisagreeA2(), audit_log=audit)  # type: ignore[arg-type]
+    machine = PipelineMachine(_FailOnRetryA1(), _DisagreeA2(), audit_log=audit, retry_ceiling=1)  # type: ignore[arg-type]
     res = machine.run_layer3(reg, trace_id="tr-scen-f1")
     assert res.verified_obligations == []
     assert any(e.kind == "technical" for e in res.escalations)

@@ -13,7 +13,7 @@ from src.agents.a4_challenger import A4Challenger
 from src.agents.a5_adjudicator import A5Adjudicator
 from src.agents.a6_gap_analyst import A6GapAnalyst
 from src.agents.base import ModelConfig
-from src.agents.client import _ACCOUNT_LIMITER, AccountRateLimiter, LLMClient
+from src.agents.client import AccountRateLimiter, LLMClient, get_key_limiter
 
 
 class _CountingLimiter(AccountRateLimiter):
@@ -54,8 +54,14 @@ def test_all_six_agents_share_single_account_limiter() -> None:
         A6GapAnalyst(),
     ]
     for agent in agents:
-        assert agent.client._limiter is _ACCOUNT_LIMITER
-    assert _ACCOUNT_LIMITER.rate == pytest.approx(35.0 / 60.0)
+        assert agent.client._limiter.rate == pytest.approx(35.0 / 60.0)
+    # Per-key limiters isolate concurrent pairs across Typhoon keys while preserving 35 RPM per key
+    assert A1Extractor().client._limiter is get_key_limiter("typhoon-1")
+    assert A2BlindVerifier().client._limiter is get_key_limiter("typhoon-2")
+    assert A1Extractor().client._limiter is not A2BlindVerifier().client._limiter
+    assert A3Advocate().client._limiter is not A4Challenger().client._limiter
+    assert A5Adjudicator().client._limiter is get_key_limiter("typhoon-1")
+    assert A6GapAnalyst().client._limiter is get_key_limiter("typhoon-2")
 
 
 def test_concurrent_requests_across_all_four_slots_respect_rolling_35rpm(

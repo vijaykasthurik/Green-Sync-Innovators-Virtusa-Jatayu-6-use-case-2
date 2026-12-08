@@ -89,7 +89,7 @@ def extract_policy_forms(
     *,
     audit_log: Any | None = None,
     trace_id: str = "policy",
-    batch_size: int = 8,
+    batch_size: int = 4,
 ) -> tuple[dict[str, NormalisedForm], list[dict[str, Any]]]:
     """Normalise a bank policy ClauseRegistry into C5 NormalisedForm keyed by clause_id.
 

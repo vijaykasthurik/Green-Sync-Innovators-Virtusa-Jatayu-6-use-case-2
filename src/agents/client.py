@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import threading
 import time
 from collections import deque
@@ -7,19 +8,29 @@ from pathlib import Path
 from typing import Any, TypeVar
 
 import httpx
-from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI, RateLimitError
+from openai import (
+    APIConnectionError,
+    APIStatusError,
+    APITimeoutError,
+    AuthenticationError,
+    BadRequestError,
+    OpenAI,
+    PermissionDeniedError,
+    RateLimitError,
+)
 from pydantic import BaseModel, ValidationError
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
 from config.settings import settings
-from src.agents.base import ModelConfig, Usage
+from src.agents.base import ChainEntry, ModelConfig, Usage, model_family
 from src.contracts.errors import AgentError
 
+_REAL_OPENAI_CLS = OpenAI
 T = TypeVar("T", bound=BaseModel)
 
 
 class AccountRateLimiter:
-    """Thread-safe account-wide sliding-window limiter (default 35 RPM, below NVIDIA's 40 RPM)."""
+    """Thread-safe per-key sliding-window rate limiter (default 35 RPM)."""
 
     def __init__(self, rpm: float = 35.0, burst: float = 5.0) -> None:
         self.rpm = int(rpm)
@@ -44,8 +55,84 @@ class AccountRateLimiter:
             time.sleep(wait_s)
 
 
-# One shared limiter across every slot and client instance.
+# Default NIM / legacy fallback limiter plus per-key registry for rotated Typhoon/provider keys.
 _ACCOUNT_LIMITER = AccountRateLimiter(rpm=35.0, burst=5.0)
+_KEY_LIMITERS: dict[str, AccountRateLimiter] = {}
+_KEY_LIMITERS_LOCK = threading.Lock()
+
+
+def get_key_limiter(key_alias: str, rpm: float = 35.0, burst: float = 5.0) -> AccountRateLimiter:
+    """Return the dedicated rate limiter for a key alias (never pooled across distinct accounts)."""
+    alias = key_alias or "nim"
+    if alias in ("nvidia", "nim", "nim-1"):
+        return _ACCOUNT_LIMITER
+    with _KEY_LIMITERS_LOCK:
+        lim = _KEY_LIMITERS.get(alias)
+        if lim is None:
+            lim = AccountRateLimiter(rpm=rpm, burst=burst)
+            _KEY_LIMITERS[alias] = lim
+        return lim
+
+
+class FamilyGuard:
+    """Tracks resolved model families per run so paired fallback slots never collapse families."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._families: dict[str, set[str]] = {}
+        self.blocked_events: list[dict[str, str]] = []
+
+    def record(self, slot: str, model_id: str) -> None:
+        fam = model_family(model_id)
+        with self._lock:
+            self._families.setdefault(slot, set()).add(fam)
+
+    def families_for(self, slot: str) -> set[str]:
+        with self._lock:
+            return set(self._families.get(slot, ()))
+
+    def is_blocked(
+        self,
+        *,
+        slot: str,
+        paired_with: str | None,
+        candidate_model: str,
+        is_fallback: bool,
+        shared_primary_family: str | None = None,
+    ) -> str | None:
+        """Return a block reason string if candidate collides with paired_with's active family."""
+        if not paired_with:
+            return None
+        cand_fam = model_family(candidate_model)
+        with self._lock:
+            paired_fams = set(self._families.get(paired_with, ()))
+        if not paired_fams:
+            return None
+        # When both paired slots intentionally configure the same primary provider/model
+        # (e.g. Typhoon single chat model), rotating keys within that shared primary family
+        # stays allowed while any other-provider fallback collision remains strictly blocked.
+        if shared_primary_family and cand_fam == shared_primary_family:
+            return None
+        if cand_fam in paired_fams and (is_fallback or shared_primary_family is None):
+            reason = (
+                f"Family guard blocked {slot} -> {candidate_model} (family={cand_fam}): "
+                f"paired slot '{paired_with}' already used family '{cand_fam}'"
+            )
+            with self._lock:
+                self.blocked_events.append(
+                    {
+                        "slot": slot,
+                        "paired_with": paired_with,
+                        "candidate_model": candidate_model,
+                        "family": cand_fam,
+                        "reason": reason,
+                    }
+                )
+            return reason
+        return None
+
+
+_DEFAULT_FAMILY_GUARD = FamilyGuard()
 
 
 def _is_retryable(exc: BaseException) -> bool:
@@ -55,8 +142,45 @@ def _is_retryable(exc: BaseException) -> bool:
     ):
         return True
     if isinstance(exc, APIStatusError):
-        return exc.status_code == 429 or (exc.status_code >= 500 and exc.status_code != 503)
+        return exc.status_code == 429 or exc.status_code >= 500
     return False
+
+
+def _is_non_advancing_error(exc: BaseException) -> bool:
+    """Return True on malformed request / schema errors that must never walk the chain."""
+    if isinstance(exc, (BadRequestError, ValidationError)):
+        return True
+    if isinstance(exc, APIStatusError):
+        return 400 <= exc.status_code < 500 and exc.status_code not in (401, 403, 429)
+    return False
+
+
+class _MissingEnvKeyError(RuntimeError):
+    """Raised without exposing key material when a configured env var is empty."""
+
+
+def _is_auth_error(exc: BaseException) -> bool:
+    if isinstance(exc, (AuthenticationError, PermissionDeniedError, _MissingEnvKeyError)):
+        return True
+    if isinstance(exc, APIStatusError) and exc.status_code in (401, 403):
+        return True
+    return False
+
+
+def _should_advance_chain(exc: BaseException) -> bool:
+    """Advance chain ONLY on timeout, connection error, 429, 5xx, or auth failure on that key."""
+    if _is_non_advancing_error(exc):
+        return False
+    return _is_retryable(exc) or _is_auth_error(exc)
+
+
+def _extract_http_status(exc: BaseException) -> int | None:
+    status = getattr(exc, "status_code", None)
+    if isinstance(status, int):
+        return status
+    resp = getattr(exc, "response", None)
+    code = getattr(resp, "status_code", None)
+    return int(code) if isinstance(code, int) else None
 
 
 def _strip_json_fences(text: str) -> str:
@@ -71,8 +195,38 @@ def _strip_json_fences(text: str) -> str:
     return stripped
 
 
+def _resolve_api_key(entry: ChainEntry) -> str:
+    env_name = entry.key_env
+    if env_name:
+        if env_name in os.environ:
+            return os.environ[env_name]
+        return str(getattr(settings, env_name.lower(), "") or "")
+    if entry.provider == "ollama":
+        return "ollama"
+    if entry.provider in ("nim", "nvidia"):
+        if "NVIDIA_API_KEY" in os.environ:
+            return os.environ["NVIDIA_API_KEY"]
+        return settings.nvidia_api_key
+    if entry.provider == "typhoon":
+        t_env = f"TYPHOON_API_KEY_{entry.key}"
+        if t_env in os.environ:
+            return os.environ[t_env]
+        return str(getattr(settings, f"typhoon_api_key_{entry.key}", "") or "")
+    return ""
+
+
+def _resolve_base_url(entry: ChainEntry) -> str:
+    if entry.base_url:
+        return entry.base_url
+    if entry.provider == "typhoon":
+        return os.environ.get("TYPHOON_BASE_URL") or settings.typhoon_base_url
+    if entry.provider == "ollama":
+        return os.environ.get("OLLAMA_BASE_URL") or settings.ollama_base_url
+    return os.environ.get("NVIDIA_BASE_URL") or settings.nvidia_base_url
+
+
 class LLMClient:
-    """OpenAI-compatible client with rate limiting, disk cache, retries, and fallback."""
+    """OpenAI-compatible client with multi-key rotation, per-key limiting, cache, and guard."""
 
     def __init__(
         self,
@@ -84,34 +238,63 @@ class LLMClient:
         cache_dir: Path | None = None,
         use_cache: bool | None = None,
         replay_only: bool = False,
+        family_guard: FamilyGuard | None = None,
+        paired_config: ModelConfig | None = None,
     ) -> None:
         self.slot = slot
         self.config = config
-        self._limiter = limiter or _ACCOUNT_LIMITER
+        self._client_override = client
+        self._limiter_override = limiter
         self._cache_dir = cache_dir or settings.llm_cache_dir
         self._replay_only = replay_only
         self._use_cache = (
             True if replay_only else (settings.llm_cache if use_cache is None else use_cache)
         )
+        self._family_guard = family_guard or _DEFAULT_FAMILY_GUARD
+        self._paired_config = paired_config
+        self._transports: dict[tuple[str, str], Any] = {}
+        self._transport_lock = threading.Lock()
         self.last_used_fallback: bool = False
         self.last_fallback_reason: str | None = None
 
-        if client is not None:
-            self._client = client
-        elif config.provider == "ollama":
-            self._client = OpenAI(
-                api_key="ollama", base_url=settings.ollama_base_url, max_retries=0
-            )
-        else:
-            self._client = OpenAI(
-                api_key=settings.nvidia_api_key,
-                base_url=settings.nvidia_base_url,
-                max_retries=0,
-            )
+        chain = self.config.effective_chain()
+        primary_alias = chain[0].key_alias if chain else config.provider
+        self._limiter = limiter or get_key_limiter(primary_alias)
+        # Resolve OpenAI transports lazily in _transport_for so missing key 1 env vars
+        # or replay-only runs never abort initialization before chain fallback runs.
+        self._client = client
 
-    def _cache_key(self, model: str, system: str, user: str, schema: type[BaseModel] | None) -> str:
+    def _transport_for(self, entry: ChainEntry) -> Any:
+        if self._client_override is not None:
+            return self._client_override
+        cache_k = (entry.provider, entry.key_alias)
+        with self._transport_lock:
+            existing = self._transports.get(cache_k)
+            if existing is not None:
+                return existing
+            api_key = _resolve_api_key(entry)
+            base_url = _resolve_base_url(entry)
+            if not api_key and entry.provider != "ollama":
+                raise _MissingEnvKeyError(
+                    f"Missing API key in environment variable {entry.key_env or entry.key_alias}"
+                )
+            client = OpenAI(api_key=api_key, base_url=base_url, max_retries=0)
+            self._transports[cache_k] = client
+            return client
+
+    def _cache_key(
+        self,
+        model: str,
+        system: str,
+        user: str,
+        schema: type[BaseModel] | None,
+        *,
+        provider: str | None = None,
+    ) -> str:
+        """Hash slot, provider, model, schema, system, and user — NEVER include API key."""
         schema_tag = schema.__name__ if schema is not None else "text"
-        raw = f"{self.slot}|{model}|{schema_tag}|{system}|{user}"
+        prov = provider or self.config.provider
+        raw = f"{self.slot}|{prov}|{model}|{schema_tag}|{system}|{user}"
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     def _read_cache(self, key: str) -> dict[str, Any] | None:
@@ -134,8 +317,17 @@ class LLMClient:
         )
         tmp_path.replace(path)
 
-    def _call_model(self, model: str, system: str, user: str) -> tuple[str, Usage]:
+    def _call_entry(
+        self,
+        entry: ChainEntry,
+        attempt_number: int,
+        system: str,
+        user: str,
+    ) -> tuple[str, Usage]:
         retries_429 = 0
+        transport = self._transport_for(entry)
+        limiter = self._limiter_override or get_key_limiter(entry.key_alias)
+        timeout_s = entry.timeout_s or self.config.timeout_seconds
 
         @retry(
             retry=retry_if_exception(_is_retryable),
@@ -145,19 +337,38 @@ class LLMClient:
         )
         def _do_call() -> tuple[str, Usage]:
             nonlocal retries_429
-            self._limiter.acquire()
+            limiter.acquire()
             t0 = time.perf_counter()
+            req_kwargs: dict[str, Any] = {
+                "model": entry.model,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+                "temperature": self.config.temperature,
+                "max_tokens": self.config.max_tokens,
+                "timeout": timeout_s,
+            }
+            if type(transport) is _REAL_OPENAI_CLS:
+                # Stream live HTTP completions so active generations >30s don't false-timeout.
+                req_kwargs["stream"] = True
+                req_kwargs["stream_options"] = {"include_usage": True}
             try:
-                resp = self._client.chat.completions.create(
-                    model=model,
-                    messages=[
-                        {"role": "system", "content": system},
-                        {"role": "user", "content": user},
-                    ],
-                    temperature=self.config.temperature,
-                    max_tokens=self.config.max_tokens,
-                    timeout=self.config.timeout_seconds,
-                )
+                resp = transport.chat.completions.create(**req_kwargs)
+                if hasattr(resp, "choices"):
+                    content = resp.choices[0].message.content or ""
+                    raw_usage = getattr(resp, "usage", None)
+                else:
+                    parts: list[str] = []
+                    raw_usage = None
+                    for chunk in resp:
+                        if getattr(chunk, "choices", None):
+                            piece = getattr(chunk.choices[0].delta, "content", None) or ""
+                            if piece:
+                                parts.append(piece)
+                        if getattr(chunk, "usage", None) is not None:
+                            raw_usage = chunk.usage
+                    content = "".join(parts)
             except Exception as exc:
                 if isinstance(exc, RateLimitError) or (
                     isinstance(exc, APIStatusError) and exc.status_code == 429
@@ -165,17 +376,19 @@ class LLMClient:
                     retries_429 += 1
                 raise
             latency_ms = (time.perf_counter() - t0) * 1000.0
-            content = resp.choices[0].message.content or ""
             if not content.strip():
-                raise ValueError(f"Model {model} returned empty content")
-            raw_usage = getattr(resp, "usage", None)
+                raise ValueError(f"Model {entry.model} returned empty content")
             usage = Usage(
                 prompt_tokens=getattr(raw_usage, "prompt_tokens", 0) or 0,
                 completion_tokens=getattr(raw_usage, "completion_tokens", 0) or 0,
                 total_tokens=getattr(raw_usage, "total_tokens", 0) or 0,
                 latency_ms=round(latency_ms, 2),
                 cached=False,
-                model=model,
+                provider=entry.provider,
+                key_alias=entry.key_alias,
+                model=entry.model,
+                attempt_number=attempt_number,
+                http_status=200,
                 http_429_retries=retries_429,
             )
             return content, usage
@@ -183,48 +396,135 @@ class LLMClient:
         try:
             return _do_call()
         except Exception as exc:
-            # Expose primary 429 retries to _call_with_fallback if primary exhausts attempts
             exc._http_429_retries = retries_429  # type: ignore[attr-defined]
+            exc._http_status = _extract_http_status(exc)  # type: ignore[attr-defined]
             raise
 
-    def _fallback_chain(self) -> list[str]:
-        seen = {self.config.model}
-        chain: list[str] = []
-        for candidate in [self.config.fallback, *getattr(self.config, "extra_fallbacks", [])]:
-            if candidate and candidate not in seen:
-                seen.add(candidate)
-                chain.append(candidate)
-        return chain
+    def _call_model(self, model: str, system: str, user: str) -> tuple[str, Usage]:
+        """Compatibility wrapper for direct single-model call tests."""
+        entry = ChainEntry(
+            provider=self.config.provider,
+            key=1,
+            model=model,
+            key_env=self.config.key_env,
+            base_url=self.config.base_url,
+            timeout_s=self.config.timeout_seconds,
+        )
+        return self._call_entry(entry, 1, system, user)
+
+    def _shared_primary_family(self) -> str | None:
+        if not self.config.paired_with:
+            return None
+        own_fam = model_family(self.config.model)
+        if self._paired_config is not None:
+            paired_fam = model_family(self._paired_config.model)
+            return own_fam if own_fam == paired_fam else None
+        if self.config.provider == "typhoon":
+            return own_fam
+        return None
 
     def _call_with_fallback(self, system: str, user: str) -> tuple[str, Usage]:
         self.last_used_fallback = False
         self.last_fallback_reason = None
-        try:
-            return self._call_model(self.config.model, system, user)
-        except Exception as primary_exc:
-            accum_429 = int(getattr(primary_exc, "_http_429_retries", 0))
-            fallbacks = self._fallback_chain()
-            if not fallbacks:
-                raise AgentError(self.slot, 0, str(primary_exc)) from primary_exc
-            self.last_used_fallback = True
-            self.last_fallback_reason = str(primary_exc)
-            failures = [f"Primary ({self.config.model}) failed: {primary_exc}"]
-            last_exc: Exception = primary_exc
-            for idx, fb_model in enumerate(fallbacks, start=1):
-                try:
-                    content, usage = self._call_model(fb_model, system, user)
-                    return content, usage.model_copy(
-                        update={
-                            "fallback_reason": self.last_fallback_reason,
-                            "http_429_retries": usage.http_429_retries + accum_429,
-                        }
-                    )
-                except Exception as fb_exc:
-                    accum_429 += int(getattr(fb_exc, "_http_429_retries", 0))
-                    last_exc = fb_exc
-                    label = "Fallback" if idx == 1 else f"Fallback#{idx}"
-                    failures.append(f"{label} ({fb_model}) failed: {fb_exc}")
-            raise AgentError(self.slot, 1, "; ".join(failures)) from last_exc
+        chain = self.config.effective_chain()
+        shared_fam = self._shared_primary_family()
+
+        accum_429 = 0
+        failures: list[str] = []
+        attempt_history: list[dict[str, Any]] = []
+        last_exc: Exception | None = None
+        first_failure_reason: str | None = None
+
+        for idx, entry in enumerate(chain):
+            is_fb = idx > 0
+            guard_reason = self._family_guard.is_blocked(
+                slot=self.slot,
+                paired_with=self.config.paired_with,
+                candidate_model=entry.model,
+                is_fallback=is_fb,
+                shared_primary_family=shared_fam,
+            )
+            if guard_reason is not None:
+                failures.append(guard_reason)
+                attempt_history.append(
+                    {
+                        "provider": entry.provider,
+                        "key_alias": entry.key_alias,
+                        "model": entry.model,
+                        "attempt_number": idx + 1,
+                        "http_status": None,
+                        "latency_ms": 0.0,
+                        "http_429_retries": 0,
+                        "blocked_by_family_guard": True,
+                        "error": guard_reason,
+                    }
+                )
+                if first_failure_reason is None:
+                    first_failure_reason = guard_reason
+                continue
+
+            self._family_guard.record(self.slot, entry.model)
+            try:
+                content, usage = self._call_entry(entry, idx + 1, system, user)
+                attempt_history.append(
+                    {
+                        "provider": entry.provider,
+                        "key_alias": entry.key_alias,
+                        "model": entry.model,
+                        "attempt_number": idx + 1,
+                        "http_status": usage.http_status,
+                        "latency_ms": usage.latency_ms,
+                        "http_429_retries": usage.http_429_retries,
+                        "blocked_by_family_guard": False,
+                        "error": None,
+                    }
+                )
+                if is_fb:
+                    self.last_used_fallback = True
+                    self.last_fallback_reason = first_failure_reason
+                return content, usage.model_copy(
+                    update={
+                        "fallback_reason": first_failure_reason if is_fb else None,
+                        "http_429_retries": usage.http_429_retries + accum_429,
+                        "attempt_history": attempt_history,
+                    }
+                )
+            except Exception as exc:
+                last_exc = exc
+                entry_429 = int(getattr(exc, "_http_429_retries", 0))
+                accum_429 += entry_429
+                status = getattr(exc, "_http_status", _extract_http_status(exc))
+                status_tag = f"HTTP {status}" if status is not None else type(exc).__name__
+                prefix = (
+                    f"{entry.key_alias}/{entry.model} failed"
+                    if idx == 0
+                    else f"Fallback#{idx} ({entry.model}) failed [{entry.key_alias}]"
+                )
+                err_desc = f"{prefix} ({status_tag}): {exc}"
+                failures.append(err_desc)
+                attempt_history.append(
+                    {
+                        "provider": entry.provider,
+                        "key_alias": entry.key_alias,
+                        "model": entry.model,
+                        "attempt_number": idx + 1,
+                        "http_status": status,
+                        "latency_ms": 0.0,
+                        "http_429_retries": entry_429,
+                        "blocked_by_family_guard": False,
+                        "error": err_desc,
+                    }
+                )
+                if first_failure_reason is None:
+                    first_failure_reason = err_desc
+                if _is_non_advancing_error(exc):
+                    raise AgentError(self.slot, 0, err_desc) from exc
+                if not _should_advance_chain(exc) and not isinstance(
+                    exc, (ValueError, RuntimeError)
+                ):
+                    raise AgentError(self.slot, 0, err_desc) from exc
+
+        raise AgentError(self.slot, 1 if len(chain) > 1 else 0, "; ".join(failures)) from last_exc
 
     def complete(
         self,
@@ -234,18 +534,26 @@ class LLMClient:
         schema: type[T] | None = None,
         idempotency_key: str | None = None,
     ) -> tuple[T | str, Usage]:
-        """Call the slot's model, returning a validated schema or text plus Usage."""
-        del idempotency_key  # reserved for orchestrator-level idempotency tracking
+        """Call the slot's model chain, returning a validated schema or text plus Usage."""
+        del idempotency_key
         self.last_used_fallback = False
         self.last_fallback_reason = None
-        cache_key = self._cache_key(self.config.model, system, user, schema)
+        chain = self.config.effective_chain()
+        primary = chain[0]
+        cache_key = self._cache_key(primary.model, system, user, schema, provider=primary.provider)
         cached = self._read_cache(cache_key)
         if cached is not None:
             usage = Usage.model_validate(cached["usage"]).model_copy(
                 update={"cached": True, "latency_ms": 0.0}
             )
-            self.last_used_fallback = bool(usage.model and usage.model in self._fallback_chain())
+            if usage.model:
+                self._family_guard.record(self.slot, usage.model)
             self.last_fallback_reason = usage.fallback_reason
+            self.last_used_fallback = bool(
+                usage.fallback_reason
+                or (usage.key_alias and usage.key_alias != primary.key_alias)
+                or (usage.model and usage.model != primary.model)
+            )
             raw_text = cached["content"]
             if schema is None:
                 return raw_text, usage
@@ -263,19 +571,226 @@ class LLMClient:
             self._write_cache(cache_key, raw_text, usage)
             return parsed, usage
         except (ValidationError, ValueError) as first_err:
-            # One retry with the validation error appended
             repair_user = (
                 f"{user}\n\nYour previous response failed JSON/schema validation:\n{first_err}\n"
                 "Return valid JSON matching the required schema only."
             )
-            raw_text2, usage2 = self._call_with_fallback(system, repair_user)
+            # Schema retry goes directly to the same resolved entry (never walks the whole chain).
+            resolved_entry = next(
+                (e for e in chain if e.key_alias == usage.key_alias and e.model == usage.model),
+                primary,
+            )
+            try:
+                raw_text2, usage2 = self._call_entry(
+                    resolved_entry, usage.attempt_number, system, repair_user
+                )
+            except Exception as exc:
+                raise AgentError(
+                    self.slot,
+                    1,
+                    f"Schema repair call failed: {exc}",
+                ) from exc
+            merged_usage = usage2.model_copy(
+                update={
+                    "fallback_reason": usage.fallback_reason,
+                    "http_429_retries": usage.http_429_retries + usage2.http_429_retries,
+                    "attempt_history": [
+                        *usage.attempt_history,
+                        {
+                            "provider": resolved_entry.provider,
+                            "key_alias": resolved_entry.key_alias,
+                            "model": resolved_entry.model,
+                            "attempt_number": usage2.attempt_number,
+                            "http_status": usage2.http_status,
+                            "latency_ms": usage2.latency_ms,
+                            "http_429_retries": usage2.http_429_retries,
+                            "blocked_by_family_guard": False,
+                            "error": None,
+                        },
+                    ],
+                }
+            )
             try:
                 parsed2 = schema.model_validate_json(_strip_json_fences(raw_text2))
-                self._write_cache(cache_key, raw_text2, usage2)
-                return parsed2, usage2
+                self._write_cache(cache_key, raw_text2, merged_usage)
+                return parsed2, merged_usage
             except (ValidationError, ValueError) as second_err:
                 raise AgentError(
                     self.slot,
                     1,
                     f"Schema validation failed after retry: {second_err}",
                 ) from second_err
+
+
+INDEPENDENCE_NOTE_SINGLE_MODEL = (
+    "OpenTyphoon serves one chat model (typhoon-v2.5-30b-a3b-instruct). "
+    "a1/a2 maker-checker and a3/a4 debate run on the same model family. "
+    "Independent verification is reduced to prompt-level separation only."
+)
+MAKER_CHECKER_DELTA_CAVEAT = (
+    "a1 and a2 share the same underlying model family (typhoon-v2.5-30b-a3b-instruct); "
+    "agreement between a1 and a2 is prompt-level consistency only and is NO LONGER "
+    "evidence of independent confirmation."
+)
+
+
+def summarize_key_telemetry(
+    llm_records: list[dict[str, Any]],
+) -> tuple[dict[str, dict[str, Any]], dict[str, int], int]:
+    """Aggregate per-key telemetry and 429 retry counts accurately per key alias."""
+    import statistics
+
+    buckets: dict[str, dict[str, Any]] = {}
+
+    def _bucket(alias: str) -> dict[str, Any]:
+        key = alias or "nim"
+        if key not in buckets:
+            buckets[key] = {
+                "calls": 0,
+                "live_calls": 0,
+                "cache_hits": 0,
+                "http_429_retries": 0,
+                "fallbacks": 0,
+                "fallback_reasons": [],
+                "latencies_ms": [],
+                "median_latency_ms": None,
+                "max_latency_ms": None,
+            }
+        return buckets[key]
+
+    for rec in llm_records:
+        is_cached = bool(rec.get("cached"))
+        alias = str(rec.get("key_alias") or rec.get("provider") or "nim")
+        if is_cached:
+            b = _bucket(alias)
+            b["calls"] += 1
+            b["cache_hits"] += 1
+            if rec.get("used_fallback"):
+                b["fallbacks"] += 1
+                reason = rec.get("fallback_reason")
+                if reason and reason not in b["fallback_reasons"]:
+                    b["fallback_reasons"].append(reason)
+            continue
+
+        history = rec.get("attempt_history") or []
+        if not history:
+            b = _bucket(alias)
+            b["calls"] += 1
+            b["live_calls"] += 1
+            b["http_429_retries"] += int(rec.get("http_429_retries") or 0)
+            lat = rec.get("latency_ms")
+            if isinstance(lat, (int, float)) and lat > 0:
+                b["latencies_ms"].append(float(lat))
+            if rec.get("used_fallback"):
+                b["fallbacks"] += 1
+                reason = rec.get("fallback_reason")
+                if reason and reason not in b["fallback_reasons"]:
+                    b["fallback_reasons"].append(reason)
+            continue
+
+        for attempt in history:
+            a_alias = str(attempt.get("key_alias") or alias)
+            b = _bucket(a_alias)
+            b["calls"] += 1
+            if not attempt.get("blocked_by_family_guard"):
+                b["live_calls"] += 1
+            b["http_429_retries"] += int(attempt.get("http_429_retries") or 0)
+            if attempt.get("http_status") == 200:
+                lat = attempt.get("latency_ms")
+                if isinstance(lat, (int, float)) and lat > 0:
+                    b["latencies_ms"].append(float(lat))
+                if rec.get("used_fallback"):
+                    b["fallbacks"] += 1
+                    reason = rec.get("fallback_reason")
+                    if reason and reason not in b["fallback_reasons"]:
+                        b["fallback_reasons"].append(reason)
+
+    http_429_by_key: dict[str, int] = {}
+    for alias, b in buckets.items():
+        lats = sorted(b.pop("latencies_ms"))
+        if lats:
+            b["median_latency_ms"] = round(float(statistics.median(lats)), 2)
+            b["max_latency_ms"] = round(float(max(lats)), 2)
+        http_429_by_key[alias] = int(b["http_429_retries"])
+
+    ordered = {k: buckets[k] for k in sorted(buckets)}
+    ordered_429 = {k: http_429_by_key[k] for k in sorted(http_429_by_key)}
+    return ordered, ordered_429, sum(ordered_429.values())
+
+
+def build_independence_summary(
+    llm_records: list[dict[str, Any]],
+    configs: dict[str, ModelConfig],
+    *,
+    family_guard: FamilyGuard | None = None,
+) -> dict[str, Any]:
+    """Compute per-slot resolved models and cross-slot family checks over ALL resolved models."""
+    by_slot: dict[str, list[dict[str, Any]]] = {}
+    for rec in llm_records:
+        by_slot.setdefault(str(rec.get("slot", "")), []).append(rec)
+
+    summary: dict[str, Any] = {}
+    for slot in ("a1", "a2", "a3", "a4", "a5", "mid"):
+        if slot not in configs:
+            continue
+        cfg = configs[slot]
+        calls = by_slot.get(slot, [])
+        all_resolved = list(dict.fromkeys(c["model"] for c in calls if c.get("model"))) or [
+            cfg.model
+        ]
+        all_keys = list(
+            dict.fromkeys(
+                str(c.get("key_alias") or cfg.key_alias or cfg.provider)
+                for c in calls
+                if c.get("key_alias") or c.get("provider")
+            )
+        )
+        all_families = sorted({model_family(m) for m in all_resolved})
+        summary[slot] = {
+            "provider": cfg.provider,
+            "configured": cfg.model,
+            "configured_key": cfg.key_alias or cfg.provider,
+            "fallback": cfg.fallback,
+            "all_resolved": all_resolved,
+            "all_keys": all_keys or [cfg.key_alias or cfg.provider],
+            "all_families": all_families,
+            "used_fallback": any(bool(c.get("used_fallback")) for c in calls),
+        }
+
+    a1_fams = set(summary.get("a1", {}).get("all_families", ()))
+    a2_fams = set(summary.get("a2", {}).get("all_families", ()))
+    a3_fams = set(summary.get("a3", {}).get("all_families", ()))
+    a4_fams = set(summary.get("a4", {}).get("all_families", ()))
+
+    a1_a2_same = bool(a1_fams & a2_fams)
+    a3_a4_same = bool(a3_fams & a4_fams)
+    summary["a1_a2_same_family"] = a1_a2_same
+    summary["a3_a4_same_family"] = a3_a4_same
+    summary["independence_note"] = (
+        INDEPENDENCE_NOTE_SINGLE_MODEL if (a1_a2_same or a3_a4_same) else None
+    )
+    summary["family_guard_blocked_count"] = len(family_guard.blocked_events) if family_guard else 0
+    summary["family_guard_events"] = list(family_guard.blocked_events) if family_guard else []
+    return summary
+
+
+def build_maker_checker_deltas(
+    *,
+    verified_count: int,
+    disputed_count: int,
+    a1_a2_same_family: bool,
+) -> dict[str, Any]:
+    """Compute Layer 3 agreement delta metrics with explicit same-family caveat."""
+    total = verified_count + disputed_count
+    rate = round(verified_count / total, 4) if total > 0 else None
+    out: dict[str, Any] = {
+        "verified_count": verified_count,
+        "disputed_count": disputed_count,
+        "total_obligations_compared": total,
+        "obligation_agreement_rate": rate,
+        "a1_a2_same_family": a1_a2_same_family,
+        "agreement_implies_independent_confirmation": not a1_a2_same_family,
+    }
+    if a1_a2_same_family:
+        out["caveat"] = MAKER_CHECKER_DELTA_CAVEAT
+    return out

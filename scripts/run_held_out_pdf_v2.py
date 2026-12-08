@@ -7,11 +7,17 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+from scripts.track_b_e2e import _StrictTrackingClient
 from src.agents.a1_extractor import PROMPT_PATH as A1_PROMPT_PATH
 from src.agents.a1_extractor import A1Extractor
 from src.agents.a2_verifier import A2BlindVerifier
 from src.agents.base import load_model_configs
-from src.agents.client import AccountRateLimiter, LLMClient
+from src.agents.client import (
+    FamilyGuard,
+    build_independence_summary,
+    build_maker_checker_deltas,
+    summarize_key_telemetry,
+)
 from src.audit.c6 import AuditLog
 from src.checks.c2_double_read import double_read_threshold
 from src.contracts.clause import ClauseRegistry
@@ -87,15 +93,36 @@ def main() -> None:
     ]
 
     configs = load_model_configs()
-    limiter = AccountRateLimiter(rpm=35)
-    a1 = A1Extractor(LLMClient("a1", configs["a1"], limiter=limiter, use_cache=False))
-    a2 = A2BlindVerifier(LLMClient("a2", configs["a2"], limiter=limiter, use_cache=False))
+    llm_records: list[dict] = []
+    family_guard = FamilyGuard()
+    a1 = A1Extractor(
+        _StrictTrackingClient(
+            slot="a1",
+            config=configs["a1"],
+            use_cache=False,
+            records=llm_records,
+            family_guard=family_guard,
+            paired_config=configs.get(configs["a1"].paired_with or ""),
+        )
+    )
+    a2 = A2BlindVerifier(
+        _StrictTrackingClient(
+            slot="a2",
+            config=configs["a2"],
+            use_cache=False,
+            records=llm_records,
+            family_guard=family_guard,
+            paired_config=configs.get(configs["a2"].paired_with or ""),
+        )
+    )
 
     repo_root = Path(__file__).resolve().parents[1]
     all_verified: list[Obligation] = []
     all_disputed: list[Obligation] = []
     all_rejected: list[dict] = []
+    all_escalations: list[dict] = []
     c2_checks: list[dict] = []
+    coverage_reports: list[dict] = []
 
     run_id = f"heldout-pdf-v2-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
     audit = AuditLog(db_path=repo_root / "storage" / "audit" / f"{run_id}.db")
@@ -110,11 +137,22 @@ def main() -> None:
             full_text="\n".join(c.text for c in sub_clauses),
         )
         l3 = machine.run_layer3(sub_reg, record=rec, trace_id=f"{run_id}-{rec.document_id}")
+        if l3.coverage_report is not None:
+            coverage_reports.append(
+                {
+                    "document_id": rec.document_id,
+                    **l3.coverage_report.model_dump(mode="json"),
+                }
+            )
         all_verified.extend(l3.verified_obligations)
         all_disputed.extend(l3.disputed_obligations)
         all_rejected.extend(
             {"clause_id": r.obligation.clause_id, "quote": r.obligation.quote, "reason": r.reason}
             for r in l3.rejections
+        )
+        all_escalations.extend(
+            {"document_id": rec.document_id, **esc.model_dump(mode="json")}
+            for esc in l3.escalations
         )
         for ob in l3.verified_obligations:
             c2 = double_read_threshold(ob)
@@ -137,6 +175,14 @@ def main() -> None:
     all_extracted = [*all_verified, *all_disputed]
     a_metrics, _, _, _ = score_extraction_with_details(gold_obs, all_extracted)
 
+    models_summary = build_independence_summary(llm_records, configs, family_guard=family_guard)
+    per_key_tel, http_429_by_key, total_429 = summarize_key_telemetry(llm_records)
+    mc_deltas = build_maker_checker_deltas(
+        verified_count=len(all_verified),
+        disputed_count=len(all_disputed),
+        a1_a2_same_family=bool(models_summary.get("a1_a2_same_family")),
+    )
+
     out = {
         "run_id": run_id,
         "timestamp_utc": datetime.now(UTC).isoformat(),
@@ -146,6 +192,15 @@ def main() -> None:
         "prompt_sha256": manifest["frozen_prompt"]["sha256"],
         "pdf_sources": manifest["pdf_sources"],
         "audit_verified": audit_verified,
+        "models": models_summary,
+        "a1_a2_same_family": models_summary.get("a1_a2_same_family"),
+        "a3_a4_same_family": models_summary.get("a3_a4_same_family"),
+        "independence_note": models_summary.get("independence_note"),
+        "maker_checker_deltas": mc_deltas,
+        "per_key_telemetry": per_key_tel,
+        "http_429_count": total_429,
+        "http_429_by_key": http_429_by_key,
+        "coverage_reports": coverage_reports,
         "verified_only_metrics": v_metrics.model_dump(mode="json"),
         "verified_only_details": {
             "matched": v_matched,
@@ -154,6 +209,8 @@ def main() -> None:
         },
         "verified_plus_disputed_metrics": a_metrics.model_dump(mode="json"),
         "rejected_quotes": all_rejected,
+        "escalations": all_escalations,
+        "disputed_obligations": [ob.model_dump(mode="json") for ob in all_disputed],
         "c2_checks": c2_checks,
         "disputed_count": len(all_disputed),
     }

@@ -263,9 +263,11 @@ def test_a5_slot_uses_bounded_timeout_and_max_tokens() -> None:
 
     assert DEFAULT_CLAUSE_BATCH_SIZE == 4
     configs = load_model_configs()
-    assert configs["a1"].timeout_seconds == 65.0
+    assert configs["a1"].timeout_seconds == 30.0
+    assert configs["a1"].chain[-1].timeout_s == 65.0
     cfg = configs["a5"]
-    assert cfg.model == "nvidia/nemotron-3-ultra-550b-a55b"
-    assert cfg.fallback == "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
-    assert cfg.timeout_seconds == 45.0
+    assert cfg.provider == "typhoon"
+    assert cfg.model == "typhoon-v2.5-30b-a3b-instruct"
+    assert cfg.chain[-1].model == "nvidia/nemotron-3-ultra-550b-a55b"
+    assert cfg.timeout_seconds == 30.0
     assert cfg.max_tokens == 2048

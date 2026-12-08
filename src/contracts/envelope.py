@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -12,9 +12,14 @@ class Usage(BaseModel):
     total_tokens: int = 0
     latency_ms: float = 0.0
     cached: bool = False
+    provider: str = ""
+    key_alias: str = ""
     model: str = ""
+    attempt_number: int = 1
+    http_status: int | None = None
     fallback_reason: str | None = None
     http_429_retries: int = 0
+    attempt_history: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class Envelope(BaseModel):

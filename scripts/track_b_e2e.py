@@ -20,7 +20,7 @@ from src.agents.a4_challenger import A4Challenger
 from src.agents.a5_adjudicator import A5Adjudicator
 from src.agents.a6_gap_analyst import A6GapAnalyst
 from src.agents.base import ModelConfig, load_model_configs
-from src.agents.client import AccountRateLimiter, LLMClient
+from src.agents.client import AccountRateLimiter, FamilyGuard, LLMClient
 from src.audit.c6 import AuditLog
 from src.checks.c5_diff import NormalisedForm
 from src.contracts.document import DocumentRecord
@@ -66,19 +66,39 @@ class _StrictTrackingClient(LLMClient):
         self._records = records if records is not None else []
 
     def complete(self, system: str, user: str, *, schema=None, idempotency_key=None):
-        key = self._cache_key(self.config.model, system, user, schema)
+        primary = self.config.effective_chain()[0]
+        key = self._cache_key(
+            primary.model,
+            system,
+            user,
+            schema,
+            provider=primary.provider,
+        )
         if self._forbid_network and self._read_cache(key) is None:
             raise RuntimeError(f"CACHE MISS in replay mode: slot={self.slot} key={key}")
         out, usage = super().complete(system, user, schema=schema, idempotency_key=idempotency_key)
-        resolved_model = usage.model or self.config.model
+        resolved_model = usage.model or primary.model
+        resolved_alias = usage.key_alias or primary.key_alias
+        resolved_provider = usage.provider or primary.provider
+        used_fallback = bool(
+            usage.fallback_reason
+            or (resolved_alias and resolved_alias != primary.key_alias)
+            or (resolved_model != primary.model)
+        )
         self._records.append(
             {
                 "slot": self.slot,
+                "provider": resolved_provider,
+                "key_alias": resolved_alias,
                 "model": resolved_model,
-                "configured_model": self.config.model,
-                "used_fallback": resolved_model != self.config.model,
-                "fallback_reason": self.last_fallback_reason,
+                "configured_model": primary.model,
+                "configured_key_alias": primary.key_alias,
+                "attempt_number": usage.attempt_number,
+                "http_status": usage.http_status,
+                "used_fallback": used_fallback,
+                "fallback_reason": usage.fallback_reason,
                 "http_429_retries": usage.http_429_retries,
+                "attempt_history": usage.attempt_history,
                 "cache_key": key,
                 "cached": usage.cached,
                 "tokens": usage.total_tokens,
@@ -245,6 +265,7 @@ def run_track_b_e2e(
     else:
         forbid = mode == "replay"
         exec_mode = "warm_cache_replay" if forbid else "live_nim"
+        family_guard = FamilyGuard()
         c_a1 = _StrictTrackingClient(
             "a1",
             configs["a1"],
@@ -252,6 +273,8 @@ def run_track_b_e2e(
             use_cache=True,
             forbid_network=forbid,
             records=llm_records,
+            family_guard=family_guard,
+            paired_config=configs.get(configs["a1"].paired_with or ""),
         )
         c_a2 = _StrictTrackingClient(
             "a2",
@@ -260,6 +283,8 @@ def run_track_b_e2e(
             use_cache=True,
             forbid_network=forbid,
             records=llm_records,
+            family_guard=family_guard,
+            paired_config=configs.get(configs["a2"].paired_with or ""),
         )
         c_a3 = _StrictTrackingClient(
             "a3",
@@ -268,6 +293,8 @@ def run_track_b_e2e(
             use_cache=True,
             forbid_network=forbid,
             records=llm_records,
+            family_guard=family_guard,
+            paired_config=configs.get(configs["a3"].paired_with or ""),
         )
         c_a4 = _StrictTrackingClient(
             "a4",
@@ -276,6 +303,8 @@ def run_track_b_e2e(
             use_cache=True,
             forbid_network=forbid,
             records=llm_records,
+            family_guard=family_guard,
+            paired_config=configs.get(configs["a4"].paired_with or ""),
         )
         c_a5 = _StrictTrackingClient(
             "a5",
@@ -284,6 +313,7 @@ def run_track_b_e2e(
             use_cache=True,
             forbid_network=forbid,
             records=llm_records,
+            family_guard=family_guard,
         )
         c_a6 = _StrictTrackingClient(
             "mid",
@@ -292,6 +322,7 @@ def run_track_b_e2e(
             use_cache=True,
             forbid_network=forbid,
             records=llm_records,
+            family_guard=family_guard,
         )
 
     c1_id = reg.clauses[0].clause_id

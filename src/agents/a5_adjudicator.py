@@ -125,10 +125,12 @@ class A5Adjudicator:
                 schema=_RawAdjudication,
             )
         except AgentError as exc:
-            used_fb = bool(self.client.config.fallback)
+            chain = self.client.config.effective_chain()
+            last_model = chain[-1].model if chain else self.client.config.model
+            used_fb = len(chain) > 1 or bool(self.client.config.fallback)
             self._record_attempt(
                 adjudication_id=req_id,
-                model_used=self.client.config.fallback or self.client.config.model,
+                model_used=last_model if used_fb else self.client.config.model,
                 attempt_role="fallback" if used_fb else "primary",
                 status="failure",
                 fallback_reason=str(exc),
@@ -139,8 +141,16 @@ class A5Adjudicator:
             raise
 
         assert isinstance(parsed, _RawAdjudication)
-        used_fallback = bool(getattr(self.client, "last_used_fallback", False)) or (
-            self.client.config.fallback is not None and usage.model == self.client.config.fallback
+        fb_model = self.client.config.fallback
+        distinct_fb_model_hit = (
+            fb_model is not None
+            and fb_model != self.client.config.model
+            and usage.model == fb_model
+        )
+        used_fallback = (
+            bool(getattr(self.client, "last_used_fallback", False))
+            or usage.fallback_reason is not None
+            or distinct_fb_model_hit
         )
         fallback_reason = (
             getattr(self.client, "last_fallback_reason", None) if used_fallback else None

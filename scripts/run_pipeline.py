@@ -20,8 +20,13 @@ from src.agents.a3_advocate import A3Advocate
 from src.agents.a4_challenger import A4Challenger
 from src.agents.a5_adjudicator import A5Adjudicator
 from src.agents.a6_gap_analyst import A6GapAnalyst
-from src.agents.base import load_model_configs, model_family
-from src.agents.client import AccountRateLimiter
+from src.agents.base import load_model_configs
+from src.agents.client import (
+    FamilyGuard,
+    build_independence_summary,
+    build_maker_checker_deltas,
+    summarize_key_telemetry,
+)
 from src.audit.c6 import AuditLog
 from src.checks.c5_diff import NormalisedForm, RuleRecord, load_rule_repository
 from src.contracts.clause import Clause, ClauseRegistry
@@ -69,33 +74,13 @@ def _fragment_trace_payload(
     ]
 
 
-def _serialize_models(records: list[dict[str, Any]], configs: dict[str, Any]) -> dict[str, Any]:
-    by_slot: dict[str, list[dict[str, Any]]] = {}
-    for rec in records:
-        by_slot.setdefault(rec["slot"], []).append(rec)
-
-    summary: dict[str, Any] = {}
-    for slot in ("a1", "a2", "a3", "a4", "a5", "mid"):
-        cfg = configs[slot]
-        calls = by_slot.get(slot, [])
-        all_resolved = list(dict.fromkeys(c["model"] for c in calls)) or [cfg.model]
-        all_families = sorted({model_family(m) for m in all_resolved})
-        summary[slot] = {
-            "configured": cfg.model,
-            "fallback": cfg.fallback,
-            "all_resolved": all_resolved,
-            "all_families": all_families,
-            "used_fallback": any(c.get("used_fallback") for c in calls),
-        }
-
-    # Compute cross-agent family guarantees across ALL resolved models mid-run, not just last
-    summary["a1_a2_same_family"] = bool(
-        set(summary["a1"]["all_families"]) & set(summary["a2"]["all_families"])
-    )
-    summary["a3_a4_same_family"] = bool(
-        set(summary["a3"]["all_families"]) & set(summary["a4"]["all_families"])
-    )
-    return summary
+def _serialize_models(
+    records: list[dict[str, Any]],
+    configs: dict[str, Any],
+    *,
+    family_guard: FamilyGuard | None = None,
+) -> dict[str, Any]:
+    return build_independence_summary(records, configs, family_guard=family_guard)
 
 
 def run_end_to_end(
@@ -121,19 +106,22 @@ def run_end_to_end(
     record, registry = process_document(str(pdf), doc_type)
 
     configs = load_model_configs()
-    limiter = AccountRateLimiter(rpm=35)
     llm_records: list[dict[str, Any]] = []
     cache_dir = settings.llm_cache_dir
+    family_guard = FamilyGuard()
 
     def _client(slot: str) -> _StrictTrackingClient:
+        cfg = configs[slot]
+        paired_cfg = configs.get(cfg.paired_with or "")
         return _StrictTrackingClient(
             slot=slot,
-            config=configs[slot],
-            limiter=limiter,
+            config=cfg,
             cache_dir=cache_dir,
             use_cache=True,
             forbid_network=offline,
             records=llm_records,
+            family_guard=family_guard,
+            paired_config=paired_cfg,
         )
 
     trace_id = f"run-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
@@ -255,6 +243,9 @@ def run_end_to_end(
                 if f.applicability
                 else None,
                 "conflicts": f.conflicts,
+                "regulatory_conflicts": f.regulatory_conflicts,
+                "l3_disagreements": f.l3_disagreements,
+                "gate_blocks": f.gate_blocks,
                 "rule_resolution": f.rule_resolution.model_dump(mode="json")
                 if f.rule_resolution
                 else None,
@@ -262,6 +253,16 @@ def run_end_to_end(
                 "change_intents": [ci.model_dump(mode="json") for ci in f.change_intents],
             }
         )
+
+    models_summary = _serialize_models(llm_records, configs, family_guard=family_guard)
+    per_key_tel, http_429_by_key, total_429 = summarize_key_telemetry(llm_records)
+    a1_a2_same = bool(models_summary.get("a1_a2_same_family"))
+    a3_a4_same = bool(models_summary.get("a3_a4_same_family"))
+    mc_deltas = build_maker_checker_deltas(
+        verified_count=len(res.verified_obligations),
+        disputed_count=res.disputed_count,
+        a1_a2_same_family=a1_a2_same,
+    )
 
     artifact: dict[str, Any] = {
         "trace_id": trace_id,
@@ -279,11 +280,21 @@ def run_end_to_end(
         "coverage_report": res.coverage_report.model_dump(mode="json")
         if res.coverage_report
         else None,
+        "conflicts_found": res.conflicts_found,
+        "l3_disagreements_count": res.l3_disagreements_count,
+        "gate_blocks_count": res.gate_blocks_count,
+        "disputed_count": res.disputed_count,
         "audit_verified": audit_verified,
         "audit_db_path": str(audit_db),
         "elapsed_ms": res.elapsed_ms,
-        "models": _serialize_models(llm_records, configs),
-        "http_429_count": sum(int(r.get("http_429_retries", 0) or 0) for r in llm_records),
+        "models": models_summary,
+        "a1_a2_same_family": a1_a2_same,
+        "a3_a4_same_family": a3_a4_same,
+        "independence_note": models_summary.get("independence_note"),
+        "maker_checker_deltas": mc_deltas,
+        "per_key_telemetry": per_key_tel,
+        "http_429_count": total_429,
+        "http_429_by_key": http_429_by_key,
         "verified_obligations": [ob.model_dump(mode="json") for ob in res.verified_obligations],
         "findings": serialized_findings,
         "escalations": [esc.model_dump(mode="json") for esc in res.escalations],

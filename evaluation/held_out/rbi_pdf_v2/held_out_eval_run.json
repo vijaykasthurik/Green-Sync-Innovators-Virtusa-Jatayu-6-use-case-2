@@ -1,8 +1,8 @@
 {
-  "run_id": "heldout-pdf-v2-20261208T094526Z",
-  "timestamp_utc": "2026-12-08T10:22:13.751871+00:00",
+  "run_id": "heldout-pdf-v2-20261208T203900Z",
+  "timestamp_utc": "2026-12-08T20:41:48.483646+00:00",
   "dataset": "rbi_held_out_pdf_v2",
-  "manifest_sha256": "837023dc5df35670aa2ca563a54acf813a581a30b263701804cc83ee06a6f7cb",
+  "manifest_sha256": "936d7290933e1faa2d790213f0171858de480af0f0661ef76fb222ad168e4d1f",
   "gold_sha256": "570665f804aa70287686b044365b637296395928d2ce2e58ef4b9758af6af15f",
   "prompt_sha256": "ed2369736e988905ad0a6daee8e249051258e4219c24a17aab32a2c976276e04",
   "pdf_sources": [
@@ -16,32 +16,225 @@
     }
   ],
   "audit_verified": true,
+  "models": {
+    "a1": {
+      "provider": "typhoon",
+      "configured": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key": "typhoon-1",
+      "fallback": "typhoon-v2.5-30b-a3b-instruct",
+      "all_resolved": [
+        "typhoon-v2.5-30b-a3b-instruct"
+      ],
+      "all_keys": [
+        "typhoon-1"
+      ],
+      "all_families": [
+        "typhoon"
+      ],
+      "used_fallback": false
+    },
+    "a2": {
+      "provider": "typhoon",
+      "configured": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key": "typhoon-2",
+      "fallback": "typhoon-v2.5-30b-a3b-instruct",
+      "all_resolved": [
+        "typhoon-v2.5-30b-a3b-instruct"
+      ],
+      "all_keys": [
+        "typhoon-2"
+      ],
+      "all_families": [
+        "typhoon"
+      ],
+      "used_fallback": false
+    },
+    "a3": {
+      "provider": "typhoon",
+      "configured": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key": "typhoon-3",
+      "fallback": "typhoon-v2.5-30b-a3b-instruct",
+      "all_resolved": [
+        "typhoon-v2.5-30b-a3b-instruct"
+      ],
+      "all_keys": [
+        "typhoon-3"
+      ],
+      "all_families": [
+        "typhoon"
+      ],
+      "used_fallback": false
+    },
+    "a4": {
+      "provider": "typhoon",
+      "configured": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key": "typhoon-4",
+      "fallback": "typhoon-v2.5-30b-a3b-instruct",
+      "all_resolved": [
+        "typhoon-v2.5-30b-a3b-instruct"
+      ],
+      "all_keys": [
+        "typhoon-4"
+      ],
+      "all_families": [
+        "typhoon"
+      ],
+      "used_fallback": false
+    },
+    "a5": {
+      "provider": "typhoon",
+      "configured": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key": "typhoon-1",
+      "fallback": "typhoon-v2.5-30b-a3b-instruct",
+      "all_resolved": [
+        "typhoon-v2.5-30b-a3b-instruct"
+      ],
+      "all_keys": [
+        "typhoon-1"
+      ],
+      "all_families": [
+        "typhoon"
+      ],
+      "used_fallback": false
+    },
+    "mid": {
+      "provider": "typhoon",
+      "configured": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key": "typhoon-2",
+      "fallback": "typhoon-v2.5-30b-a3b-instruct",
+      "all_resolved": [
+        "typhoon-v2.5-30b-a3b-instruct"
+      ],
+      "all_keys": [
+        "typhoon-2"
+      ],
+      "all_families": [
+        "typhoon"
+      ],
+      "used_fallback": false
+    },
+    "a1_a2_same_family": true,
+    "a3_a4_same_family": true,
+    "independence_note": "OpenTyphoon serves one chat model (typhoon-v2.5-30b-a3b-instruct). a1/a2 maker-checker and a3/a4 debate run on the same model family. Independent verification is reduced to prompt-level separation only.",
+    "family_guard_blocked_count": 0,
+    "family_guard_events": []
+  },
+  "a1_a2_same_family": true,
+  "a3_a4_same_family": true,
+  "independence_note": "OpenTyphoon serves one chat model (typhoon-v2.5-30b-a3b-instruct). a1/a2 maker-checker and a3/a4 debate run on the same model family. Independent verification is reduced to prompt-level separation only.",
+  "maker_checker_deltas": {
+    "verified_count": 4,
+    "disputed_count": 11,
+    "total_obligations_compared": 15,
+    "obligation_agreement_rate": 0.2667,
+    "a1_a2_same_family": true,
+    "agreement_implies_independent_confirmation": false,
+    "caveat": "a1 and a2 share the same underlying model family (typhoon-v2.5-30b-a3b-instruct); agreement between a1 and a2 is prompt-level consistency only and is NO LONGER evidence of independent confirmation."
+  },
+  "per_key_telemetry": {
+    "typhoon-1": {
+      "calls": 4,
+      "live_calls": 4,
+      "cache_hits": 0,
+      "http_429_retries": 0,
+      "fallbacks": 0,
+      "fallback_reasons": [],
+      "median_latency_ms": 30142.59,
+      "max_latency_ms": 46595.27
+    },
+    "typhoon-2": {
+      "calls": 3,
+      "live_calls": 3,
+      "cache_hits": 0,
+      "http_429_retries": 0,
+      "fallbacks": 0,
+      "fallback_reasons": [],
+      "median_latency_ms": 14604.49,
+      "max_latency_ms": 25450.78
+    }
+  },
+  "http_429_count": 0,
+  "http_429_by_key": {
+    "typhoon-1": 0,
+    "typhoon-2": 0
+  },
+  "coverage_reports": [
+    {
+      "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
+      "total_clauses": 5,
+      "clauses_with_obligations": 5,
+      "clauses_with_language_no_obligation": 0,
+      "flagged_clauses": []
+    },
+    {
+      "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+      "total_clauses": 2,
+      "clauses_with_obligations": 2,
+      "clauses_with_language_no_obligation": 0,
+      "flagged_clauses": []
+    }
+  ],
   "verified_only_metrics": {
     "precision": 1.0,
-    "recall": 0.0714,
-    "f1": 0.1333,
-    "threshold_exact_match": 0.0,
+    "recall": 0.2857,
+    "f1": 0.4444,
+    "threshold_exact_match": 0.1667,
     "total_gold": 14,
-    "total_got": 1,
-    "raw_prediction_count": 1,
-    "evaluated_prediction_count": 1,
+    "total_got": 4,
+    "raw_prediction_count": 4,
+    "evaluated_prediction_count": 4,
     "gold_count": 14,
-    "tp": 1,
+    "tp": 4,
     "fp": 0,
-    "fn": 13,
-    "threshold_exact_match_numerator": 0,
+    "fn": 10,
+    "threshold_exact_match_numerator": 1,
     "threshold_exact_match_denominator": 6,
     "matched_threshold_exact_match": 1.0,
-    "matched_threshold_denominator": 0,
+    "matched_threshold_denominator": 1,
     "matching_policy": "one_to_one_by_clause_action_and_evidence_no_silent_dedup"
   },
   "verified_only_details": {
     "matched": [
       {
-        "gold_obligation_id": "rbi-pdf-v2-6",
+        "gold_obligation_id": "rbi-pdf-v2-2",
         "pred_index": 0,
-        "pred_obligation_id": "heldout-pdf-v2-20261208T094526Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::ob-1",
-        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::4",
+        "pred_obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::ob-1",
+        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::ii",
+        "action": "permit",
+        "gold_threshold": {
+          "value": 24,
+          "unit": "months",
+          "comparator": "<="
+        },
+        "pred_threshold": {
+          "value": 24,
+          "unit": "months",
+          "comparator": "<="
+        }
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-4",
+        "pred_index": 1,
+        "pred_obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::ob-2",
+        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::3",
+        "action": "require",
+        "gold_threshold": null,
+        "pred_threshold": null
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-7",
+        "pred_index": 2,
+        "pred_obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::ob-3",
+        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::c-credit-facilities-against-deposits::ii",
+        "action": "require",
+        "gold_threshold": null,
+        "pred_threshold": null
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-8",
+        "pred_index": 3,
+        "pred_obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::ob-4",
+        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::c-credit-facilities-against-deposits::ii",
         "action": "prohibit",
         "gold_threshold": null,
         "pred_threshold": null
@@ -57,25 +250,11 @@
         "subject": "Tenor of housing loans for Tier 1 and Tier 2 UCBs"
       },
       {
-        "gold_obligation_id": "rbi-pdf-v2-2",
-        "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
-        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::ii",
-        "action": "permit",
-        "subject": "Moratorium period in housing loans"
-      },
-      {
         "gold_obligation_id": "rbi-pdf-v2-3",
         "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
         "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::2",
         "action": "permit",
         "subject": "Tenor and moratorium period of housing loans for Tier 3 and Tier 4 UCBs"
-      },
-      {
-        "gold_obligation_id": "rbi-pdf-v2-4",
-        "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
-        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::3",
-        "action": "require",
-        "subject": "Credit policy risk management and pricing strategies for housing loans"
       },
       {
         "gold_obligation_id": "rbi-pdf-v2-5",
@@ -85,18 +264,11 @@
         "subject": "Moratorium on housing loans for under construction houses"
       },
       {
-        "gold_obligation_id": "rbi-pdf-v2-7",
+        "gold_obligation_id": "rbi-pdf-v2-6",
         "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
-        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::c-credit-facilities-against-deposits::ii",
-        "action": "require",
-        "subject": "Board approved policy and margin requirements for credit facilities against deposits"
-      },
-      {
-        "gold_obligation_id": "rbi-pdf-v2-8",
-        "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
-        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::c-credit-facilities-against-deposits::ii",
+        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::4",
         "action": "prohibit",
-        "subject": "Credit facility against fixed deposit or term deposit receipts of other banks"
+        "subject": "Moratorium in loans for acquisition of completed houses"
       },
       {
         "gold_obligation_id": "rbi-pdf-v2-9",
@@ -143,32 +315,681 @@
     ]
   },
   "verified_plus_disputed_metrics": {
-    "precision": 1.0,
-    "recall": 0.5714,
-    "f1": 0.7273,
+    "precision": 0.8,
+    "recall": 0.8571,
+    "f1": 0.8276,
     "threshold_exact_match": 0.3333,
     "total_gold": 14,
-    "total_got": 8,
-    "raw_prediction_count": 8,
-    "evaluated_prediction_count": 8,
+    "total_got": 15,
+    "raw_prediction_count": 15,
+    "evaluated_prediction_count": 15,
     "gold_count": 14,
-    "tp": 8,
-    "fp": 0,
-    "fn": 6,
+    "tp": 12,
+    "fp": 3,
+    "fn": 2,
     "threshold_exact_match_numerator": 2,
     "threshold_exact_match_denominator": 6,
-    "matched_threshold_exact_match": 1.0,
-    "matched_threshold_denominator": 2,
+    "matched_threshold_exact_match": 0.4,
+    "matched_threshold_denominator": 5,
     "matching_policy": "one_to_one_by_clause_action_and_evidence_no_silent_dedup"
   },
   "rejected_quotes": [],
+  "escalations": [
+    {
+      "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
+      "span_id": "a1-7a1afab1",
+      "trace_id": "heldout-pdf-v2-20261208T203900Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
+      "kind": "disagreement",
+      "question": "A1 and A2 disagreed after 2 retries; confirm the correct obligation.",
+      "evidence": {
+        "quote": "For Tier 1 and Tier 2 UCBs, the tenor of housing loans shall not exceed 20 years, including any moratorium period.",
+        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::ii",
+        "page": 1,
+        "bbox": [
+          71.99993896484375,
+          512.1600952148438,
+          433.65594482421875,
+          528.5401000976562
+        ],
+        "a1_answer": [
+          {
+            "quote": "For Tier 1 and Tier 2 UCBs, the tenor of housing loans shall not exceed 20 years, including any moratorium period.",
+            "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::ii",
+            "subject": "tenor of housing loans",
+            "action": "prohibit",
+            "condition": "for Tier 1 and Tier 2 UCBs",
+            "threshold": {
+              "value": 20,
+              "unit": "years",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Moratorium period in housing loans may be permitted upto the date of completion of construction, subject to a maximum of 24 months from the date of first disbursement of the loan.",
+            "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::ii",
+            "subject": "moratorium period in housing loans",
+            "action": "permit",
+            "condition": "in housing loans for under construction houses",
+            "threshold": {
+              "value": 24,
+              "unit": "months",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Tier 3 and Tier 4 UCBs are permitted to determine the tenor of housing loans, including moratorium periods, as per their Board-approved policies.",
+            "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::2",
+            "subject": "tenor of housing loans, including moratorium periods",
+            "action": "permit",
+            "condition": "for Tier 3 and Tier 4 UCBs",
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "The credit policy of a UCB should, at a minimum, specify risk management and pricing strategies for housing loans considering inter alia the life expectancy of the borrower and the relatively longer duration of these exposures.",
+            "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::3",
+            "subject": "credit policy of a UCB",
+            "action": "require",
+            "condition": null,
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Moratorium may be allowed only in cases of housing loans extended for under construction houses. Consequently, moratorium shall not be allowed in loans for acquisition of completed houses.",
+            "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::4",
+            "subject": "moratorium in housing loans",
+            "action": "prohibit",
+            "condition": "in loans for acquisition of completed houses",
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "A UCB shall have a Board approved policy on granting credit facilities against deposits, which shall specify inter alia, the margin required against such facilities at all times.",
+            "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::c-credit-facilities-against-deposits::ii",
+            "subject": "Board approved policy on granting credit facilities against deposits, which shall specify inter alia, the margin required against such facilities at all times",
+            "action": "require",
+            "condition": null,
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "A UCB shall not sanction credit facility against fixed deposit / term deposit receipts of other banks.",
+            "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::c-credit-facilities-against-deposits::ii",
+            "subject": "credit facility against fixed deposit / term deposit receipts of other banks",
+            "action": "prohibit",
+            "condition": null,
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "a2_answer": [
+          {
+            "quote": "For Tier 1 and Tier 2 UCBs, the tenor of housing loans shall not exceed 20 years, including any moratorium period.",
+            "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::ii",
+            "subject": "Tier 1 and Tier 2 UCBs",
+            "action": "prohibit",
+            "condition": null,
+            "threshold": {
+              "value": 20,
+              "unit": "years",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Moratorium period in housing loans may be permitted upto the date of completion of construction, subject to a maximum of 24 months from the date of first disbursement of the loan.",
+            "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::ii",
+            "subject": "housing loans",
+            "action": "permit",
+            "condition": "for under construction houses",
+            "threshold": {
+              "value": 24,
+              "unit": "months",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Tier 3 and Tier 4 UCBs are permitted to determine the tenor of housing loans, including moratorium periods, as per their Board-approved policies.",
+            "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::2",
+            "subject": "Tier 3 and Tier 4 UCBs",
+            "action": "permit",
+            "condition": null,
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "The credit policy of a UCB should, at a minimum, specify risk management and pricing strategies for housing loans considering inter alia the life expectancy of the borrower and the relatively longer duration of these exposures.",
+            "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::3",
+            "subject": "UCB",
+            "action": "require",
+            "condition": null,
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Moratorium may be allowed only in cases of housing loans extended for under construction houses. Consequently, moratorium shall not be allowed in loans for acquisition of completed houses.",
+            "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::4",
+            "subject": "housing loans",
+            "action": "prohibit",
+            "condition": "for acquisition of completed houses",
+            "threshold": null,
+            "exceptions": [
+              "loans for under construction houses"
+            ],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "A UCB shall have a Board approved policy on granting credit facilities against deposits, which shall specify inter alia, the margin required against such facilities at all times.",
+            "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::c-credit-facilities-against-deposits::ii",
+            "subject": "UCB",
+            "action": "require",
+            "condition": null,
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "A UCB shall not sanction credit facility against fixed deposit / term deposit receipts of other banks.",
+            "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::c-credit-facilities-against-deposits::ii",
+            "subject": "UCB",
+            "action": "prohibit",
+            "condition": null,
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "retry_history": [
+          "attempt=0: conflicts=1, only_a1=[0, 2], only_a2=[0, 2]"
+        ],
+        "check_failed": "C3",
+        "reason": "Maker-checker disagreement exceeded retry ceiling",
+        "confidence": 1.0,
+        "source": "NATIVE"
+      },
+      "blocking": [
+        "gate_1"
+      ],
+      "deadline": "2026-10-01",
+      "sla_status": "exception_record",
+      "created_at": "2026-12-08T20:39:57.254014Z"
+    },
+    {
+      "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+      "span_id": "a1-d9106721",
+      "trace_id": "heldout-pdf-v2-20261208T203900Z-RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+      "kind": "disagreement",
+      "question": "A1 and A2 disagreed after 2 retries; confirm the correct obligation.",
+      "evidence": {
+        "quote": "20 per cent year-on-year growth in credit to micro and small enterprises",
+        "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::2-micro-small-and-medium-enterprises::i",
+        "page": 3,
+        "bbox": [
+          89.99520874023438,
+          701.9097290039062,
+          462.0652770996094,
+          716.9793701171875
+        ],
+        "a1_answer": [
+          {
+            "quote": "20 per cent year-on-year growth in credit to micro and small enterprises",
+            "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::2-micro-small-and-medium-enterprises::i",
+            "subject": "credit to micro and small enterprises",
+            "action": "require",
+            "condition": null,
+            "threshold": {
+              "value": 20,
+              "unit": "percent",
+              "comparator": "=="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "10 per cent annual growth in the number of micro enterprise accounts",
+            "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::2-micro-small-and-medium-enterprises::i",
+            "subject": "number of micro enterprise accounts",
+            "action": "require",
+            "condition": null,
+            "threshold": {
+              "value": 10,
+              "unit": "percent",
+              "comparator": "=="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "60 per cent of total lending to MSE sector as of the corresponding quarter of the previous year to micro enterprises",
+            "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::2-micro-small-and-medium-enterprises::i",
+            "subject": "total lending to MSE sector as of the corresponding quarter of the previous year to micro enterprises",
+            "action": "require",
+            "condition": null,
+            "threshold": {
+              "value": 60,
+              "unit": "percent",
+              "comparator": "=="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "The buyer has to make payment to the supplier on or before the date agreed upon between him and the supplier in writing or, in case of no agreement, before the appointed day.",
+            "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::5-institutional-arrangements::i--2",
+            "subject": "payment to the supplier",
+            "action": "require",
+            "condition": null,
+            "threshold": {
+              "value": 45,
+              "unit": "days",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "In case the buyer fails to make payment of the amount to the supplier, he shall be liable to pay compound interest with monthly rests to the supplier on the amount from the appointed day or, on the date agreed on, at three times of the Bank Rate notified by Reserve Bank.",
+            "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::5-institutional-arrangements::i--2",
+            "subject": "compound interest with monthly rests on the amount from the appointed day or, on the date agreed on, at three times of the Bank Rate notified by Reserve Bank",
+            "action": "require",
+            "condition": "buyer fails to make payment of the amount to the supplier",
+            "threshold": {
+              "value": 3,
+              "unit": "",
+              "comparator": "=="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "For any goods supplied or services rendered by the supplier, the buyer shall be liable to pay the interest as advised at (ii) above.",
+            "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::5-institutional-arrangements::i--2",
+            "subject": "interest as advised at (ii) above",
+            "action": "require",
+            "condition": "goods supplied or services rendered by the supplier",
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "In case of dispute with regard to any amount due, a reference shall be made to the Micro and Small Enterprises Facilitation Council, constituted by the respective State Government.",
+            "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::5-institutional-arrangements::i--2",
+            "subject": "dispute with regard to any amount due",
+            "action": "report",
+            "condition": "in case of dispute with regard to any amount due",
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Further, banks are advised to fix sub-limits within the overall working capital limits to the large borrowers specifically for meeting the payment obligation in respect of purchases from MSMEs.",
+            "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::5-institutional-arrangements::i--2",
+            "subject": "sub-limits within the overall working capital limits to the large borrowers specifically for meeting the payment obligation in respect of purchases from MSMEs",
+            "action": "require",
+            "condition": null,
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "a2_answer": [
+          {
+            "quote": "20 per cent year-on-year growth in credit to micro and small enterprises",
+            "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::2-micro-small-and-medium-enterprises::i",
+            "subject": "banks or financial institutions",
+            "action": "require",
+            "condition": null,
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "10 per cent annual growth in the number of micro enterprise accounts",
+            "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::2-micro-small-and-medium-enterprises::i",
+            "subject": "banks or financial institutions",
+            "action": "require",
+            "condition": null,
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "60 per cent of total lending to MSE sector as of the corresponding quarter of the previous year to micro enterprises",
+            "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::2-micro-small-and-medium-enterprises::i",
+            "subject": "banks or financial institutions",
+            "action": "require",
+            "condition": null,
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "retry_history": [
+          "attempt=0: conflicts=0, only_a1=[0, 1, 2, 3, 4, 5, 6, 7], only_a2=[0, 1, 2]"
+        ],
+        "check_failed": "C3",
+        "reason": "Maker-checker disagreement exceeded retry ceiling",
+        "confidence": 1.0,
+        "source": "NATIVE"
+      },
+      "blocking": [
+        "gate_1"
+      ],
+      "deadline": null,
+      "sla_status": "ok",
+      "created_at": "2026-12-08T20:41:48.481645Z"
+    }
+  ],
+  "disputed_obligations": [
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::disputed-1",
+      "version": 1,
+      "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
+      "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::4",
+      "quote": "Moratorium may be allowed only in cases of housing loans extended for under construction houses. Consequently, moratorium shall not be allowed in loans for acquisition of completed houses.",
+      "subject": "moratorium in housing loans",
+      "action": "prohibit",
+      "condition": "in loans for acquisition of completed houses",
+      "threshold": null,
+      "exceptions": [],
+      "effective_date": "2026-10-01",
+      "has_ocr": false,
+      "min_confidence": 1.0,
+      "is_scanned_doc": false,
+      "requires_review": true,
+      "verified_by": "human",
+      "char_offset": 4,
+      "model_used": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::disputed-2",
+      "version": 1,
+      "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
+      "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::ii",
+      "quote": "For Tier 1 and Tier 2 UCBs, the tenor of housing loans shall not exceed 20 years, including any moratorium period.",
+      "subject": "tenor of housing loans",
+      "action": "prohibit",
+      "condition": "for Tier 1 and Tier 2 UCBs",
+      "threshold": {
+        "value": 20,
+        "unit": "years",
+        "comparator": "<="
+      },
+      "exceptions": [],
+      "effective_date": "2026-10-01",
+      "has_ocr": false,
+      "min_confidence": 1.0,
+      "is_scanned_doc": false,
+      "requires_review": true,
+      "verified_by": "human",
+      "char_offset": 79,
+      "model_used": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::disputed-3",
+      "version": 1,
+      "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
+      "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::2",
+      "quote": "Tier 3 and Tier 4 UCBs are permitted to determine the tenor of housing loans, including moratorium periods, as per their Board-approved policies.",
+      "subject": "tenor of housing loans, including moratorium periods",
+      "action": "permit",
+      "condition": "for Tier 3 and Tier 4 UCBs",
+      "threshold": null,
+      "exceptions": [],
+      "effective_date": "2026-10-01",
+      "has_ocr": false,
+      "min_confidence": 1.0,
+      "is_scanned_doc": false,
+      "requires_review": true,
+      "verified_by": "human",
+      "char_offset": 4,
+      "model_used": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::disputed-1",
+      "version": 1,
+      "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+      "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::2-micro-small-and-medium-enterprises::i",
+      "quote": "20 per cent year-on-year growth in credit to micro and small enterprises",
+      "subject": "credit to micro and small enterprises",
+      "action": "require",
+      "condition": null,
+      "threshold": {
+        "value": 20,
+        "unit": "percent",
+        "comparator": "=="
+      },
+      "exceptions": [],
+      "effective_date": null,
+      "has_ocr": false,
+      "min_confidence": 1.0,
+      "is_scanned_doc": false,
+      "requires_review": true,
+      "verified_by": "human",
+      "char_offset": 3,
+      "model_used": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::disputed-2",
+      "version": 1,
+      "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+      "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::2-micro-small-and-medium-enterprises::i",
+      "quote": "10 per cent annual growth in the number of micro enterprise accounts",
+      "subject": "number of micro enterprise accounts",
+      "action": "require",
+      "condition": null,
+      "threshold": {
+        "value": 10,
+        "unit": "percent",
+        "comparator": "=="
+      },
+      "exceptions": [],
+      "effective_date": null,
+      "has_ocr": false,
+      "min_confidence": 1.0,
+      "is_scanned_doc": false,
+      "requires_review": true,
+      "verified_by": "human",
+      "char_offset": 81,
+      "model_used": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::disputed-3",
+      "version": 1,
+      "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+      "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::2-micro-small-and-medium-enterprises::i",
+      "quote": "60 per cent of total lending to MSE sector as of the corresponding quarter of the previous year to micro enterprises",
+      "subject": "total lending to MSE sector as of the corresponding quarter of the previous year to micro enterprises",
+      "action": "require",
+      "condition": null,
+      "threshold": {
+        "value": 60,
+        "unit": "percent",
+        "comparator": "=="
+      },
+      "exceptions": [],
+      "effective_date": null,
+      "has_ocr": false,
+      "min_confidence": 1.0,
+      "is_scanned_doc": false,
+      "requires_review": true,
+      "verified_by": "human",
+      "char_offset": 159,
+      "model_used": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::disputed-4",
+      "version": 1,
+      "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+      "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::5-institutional-arrangements::i--2",
+      "quote": "The buyer has to make payment to the supplier on or before the date agreed upon between him and the supplier in writing or, in case of no agreement, before the appointed day.",
+      "subject": "payment to the supplier",
+      "action": "require",
+      "condition": null,
+      "threshold": {
+        "value": 45,
+        "unit": "days",
+        "comparator": "<="
+      },
+      "exceptions": [],
+      "effective_date": null,
+      "has_ocr": false,
+      "min_confidence": 1.0,
+      "is_scanned_doc": false,
+      "requires_review": true,
+      "verified_by": "human",
+      "char_offset": 3,
+      "model_used": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::disputed-5",
+      "version": 1,
+      "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+      "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::5-institutional-arrangements::i--2",
+      "quote": "In case the buyer fails to make payment of the amount to the supplier, he shall be liable to pay compound interest with monthly rests to the supplier on the amount from the appointed day or, on the date agreed on, at three times of the Bank Rate notified by Reserve Bank.",
+      "subject": "compound interest with monthly rests on the amount from the appointed day or, on the date agreed on, at three times of the Bank Rate notified by Reserve Bank",
+      "action": "require",
+      "condition": "buyer fails to make payment of the amount to the supplier",
+      "threshold": {
+        "value": 3,
+        "unit": "",
+        "comparator": "=="
+      },
+      "exceptions": [],
+      "effective_date": null,
+      "has_ocr": false,
+      "min_confidence": 1.0,
+      "is_scanned_doc": false,
+      "requires_review": true,
+      "verified_by": "human",
+      "char_offset": 334,
+      "model_used": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::disputed-6",
+      "version": 1,
+      "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+      "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::5-institutional-arrangements::i--2",
+      "quote": "For any goods supplied or services rendered by the supplier, the buyer shall be liable to pay the interest as advised at (ii) above.",
+      "subject": "interest as advised at (ii) above",
+      "action": "require",
+      "condition": "goods supplied or services rendered by the supplier",
+      "threshold": null,
+      "exceptions": [],
+      "effective_date": null,
+      "has_ocr": false,
+      "min_confidence": 1.0,
+      "is_scanned_doc": false,
+      "requires_review": true,
+      "verified_by": "human",
+      "char_offset": 611,
+      "model_used": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::disputed-7",
+      "version": 1,
+      "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+      "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::5-institutional-arrangements::i--2",
+      "quote": "In case of dispute with regard to any amount due, a reference shall be made to the Micro and Small Enterprises Facilitation Council, constituted by the respective State Government.",
+      "subject": "dispute with regard to any amount due",
+      "action": "report",
+      "condition": "in case of dispute with regard to any amount due",
+      "threshold": null,
+      "exceptions": [],
+      "effective_date": null,
+      "has_ocr": false,
+      "min_confidence": 1.0,
+      "is_scanned_doc": false,
+      "requires_review": true,
+      "verified_by": "human",
+      "char_offset": 748,
+      "model_used": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::disputed-8",
+      "version": 1,
+      "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+      "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::5-institutional-arrangements::i--2",
+      "quote": "Further, banks are advised to fix sub-limits within the overall working capital limits to the large borrowers specifically for meeting the payment obligation in respect of purchases from MSMEs.",
+      "subject": "sub-limits within the overall working capital limits to the large borrowers specifically for meeting the payment obligation in respect of purchases from MSMEs",
+      "action": "require",
+      "condition": null,
+      "threshold": null,
+      "exceptions": [],
+      "effective_date": null,
+      "has_ocr": false,
+      "min_confidence": 1.0,
+      "is_scanned_doc": false,
+      "requires_review": true,
+      "verified_by": "human",
+      "char_offset": 929,
+      "model_used": "typhoon-v2.5-30b-a3b-instruct"
+    }
+  ],
   "c2_checks": [
     {
-      "obligation_id": "heldout-pdf-v2-20261208T094526Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::ob-1",
-      "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::4",
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::ob-1",
+      "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::ii",
+      "agreed": true,
+      "status": "agree"
+    },
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::ob-2",
+      "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::3",
+      "agreed": true,
+      "status": "agree_no_threshold"
+    },
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::ob-3",
+      "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::c-credit-facilities-against-deposits::ii",
+      "agreed": true,
+      "status": "agree_no_threshold"
+    },
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T203900Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::ob-4",
+      "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::c-credit-facilities-against-deposits::ii",
       "agreed": true,
       "status": "agree_no_threshold"
     }
   ],
-  "disputed_count": 7
+  "disputed_count": 11
 }

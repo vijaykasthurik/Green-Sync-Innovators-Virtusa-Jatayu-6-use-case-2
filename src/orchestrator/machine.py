@@ -26,7 +26,8 @@ from src.orchestrator.registry import (
     VerifiedObligationRegistry,
 )
 
-C3_RETRY_CEILING = 2
+# Reduced from 2 to 0: Round 3 measured 0.0 retry_attempt_agreement_rate (12 attempts, 0 converged).
+C3_RETRY_CEILING = 0
 DEFAULT_CLAUSE_BATCH_SIZE = 4
 
 
@@ -200,6 +201,7 @@ class PipelineMachine:
         pack_builder: Callable[[ClauseRegistry, list[str]], ContextPack] | None = None,
         event_sink: Callable[[AuditEvent], None] | None = None,
         batch_size: int = DEFAULT_CLAUSE_BATCH_SIZE,
+        retry_ceiling: int = C3_RETRY_CEILING,
     ) -> None:
         self.a1 = a1
         self.a2 = a2
@@ -209,6 +211,7 @@ class PipelineMachine:
         self.queue = SpanQueue()
         self._event_sink = event_sink
         self.batch_size = batch_size
+        self.retry_ceiling = max(0, retry_ceiling)
 
     def _emit(
         self,
@@ -347,7 +350,7 @@ class PipelineMachine:
         a2_grounded_obs: list[ExtractedObligation] = []
         cmp_res: ComparisonResult | None = None
 
-        for attempt in range(C3_RETRY_CEILING + 1):
+        for attempt in range(self.retry_ceiling + 1):
             a2_obs = []
             last_a2_span_id: str | None = None
             try:
@@ -436,7 +439,7 @@ class PipelineMachine:
                 f"only_a1={cmp_res.only_in_a1}, only_a2={cmp_res.only_in_a2}"
             )
             retry_history.append(summary)
-            if attempt < C3_RETRY_CEILING:
+            if attempt < self.retry_ceiling:
                 res.retries_used += 1
                 retry_env = self._make_envelope(
                     tid, "a1", "extractor", ["clauses:raw"], retry_index=attempt + 1

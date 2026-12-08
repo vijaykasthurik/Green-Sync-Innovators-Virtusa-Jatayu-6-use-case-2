@@ -70,7 +70,12 @@ def test_always_500_stub_ends_blocked_with_readable_reason(tmp_path: Path) -> No
 def test_forced_c3_disagreement_escalates_after_exact_two_retries(tmp_path: Path) -> None:
     reg = load_registry("rbi_prepayment_charges_synthetic")
     audit = AuditLog(db_path=tmp_path / "audit.db")
-    machine = PipelineMachine(_FixedA1(2000000), _FixedA2(2500000), audit_log=audit)  # type: ignore[arg-type]
+    machine = PipelineMachine(
+        _FixedA1(2000000),  # type: ignore[arg-type]
+        _FixedA2(2500000),  # type: ignore[arg-type]
+        audit_log=audit,
+        retry_ceiling=2,
+    )
 
     res = machine.run_layer3(reg, trace_id="tr-disagree")
     assert res.retries_used == 2
@@ -267,7 +272,12 @@ def test_verified_obligation_registry_human_resolution_and_versioning(tmp_path: 
 
     reg = load_registry("rbi_prepayment_charges_synthetic")
     audit = AuditLog(db_path=tmp_path / "audit.db")
-    machine = PipelineMachine(_FixedA1(2000000), _FixedA2(2500000), audit_log=audit)  # type: ignore[arg-type]
+    machine = PipelineMachine(
+        _FixedA1(2000000),  # type: ignore[arg-type]
+        _FixedA2(2500000),  # type: ignore[arg-type]
+        audit_log=audit,
+        retry_ceiling=2,
+    )
     res = machine.run_layer3(reg, trace_id="tr-reg-human")
     assert len(res.escalations) == 1
 

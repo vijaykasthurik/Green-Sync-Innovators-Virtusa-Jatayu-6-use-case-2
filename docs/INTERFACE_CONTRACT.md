@@ -273,6 +273,12 @@ class DocType(StrEnum):
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    typhoon_base_url: str = "https://api.opentyphoon.ai/v1"
+    typhoon_api_key_1: str = ""
+    typhoon_api_key_2: str = ""
+    typhoon_api_key_3: str = ""
+    typhoon_api_key_4: str = ""
+
     nvidia_api_key: str = ""
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     ollama_base_url: str = "http://localhost:11434/v1"

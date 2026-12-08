@@ -6,7 +6,7 @@ import pytest
 from openai import APITimeoutError
 from pydantic import BaseModel
 
-from src.agents.base import ModelConfig, load_model_configs, model_family
+from src.agents.base import ModelConfig, load_model_configs
 from src.agents.client import AccountRateLimiter, LLMClient
 from src.contracts.errors import AgentError
 
@@ -40,11 +40,20 @@ class _StubOpenAI:
 
 def test_models_toml_loads_and_enforces_different_families(tmp_path: Path) -> None:
     configs = load_model_configs()
-    assert set(("a1", "a2", "a5", "mid", "embed")).issubset(configs.keys())
-    assert model_family(configs["a1"].model) != model_family(configs["a2"].model)
-    for slot in ("a1", "a2", "a5", "mid"):
+    assert set(("a1", "a2", "a3", "a4", "a5", "mid", "embed")).issubset(configs.keys())
+    for slot in ("a1", "a2", "a3", "a4", "a5", "mid"):
         assert configs[slot].temperature == 0.0
         assert configs[slot].fallback
+        assert len(configs[slot].chain) == 5
+        assert configs[slot].chain[0].provider == "typhoon"
+        assert configs[slot].chain[-1].provider == "nim"
+        assert "30b-a3b-reasoning" not in configs[slot].chain[-1].model.lower()
+
+    # Concurrent pairs must never share a primary key alias or first fallback key alias
+    assert configs["a1"].key_alias != configs["a2"].key_alias
+    assert configs["a1"].chain[1].key_alias != configs["a2"].key_alias
+    assert configs["a3"].key_alias != configs["a4"].key_alias
+    assert configs["a3"].chain[1].key_alias != configs["a4"].key_alias
 
     bad_toml = tmp_path / "bad_models.toml"
     bad_toml.write_text(

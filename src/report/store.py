@@ -31,6 +31,14 @@ class TrackBRunResult(BaseModel):
     debates: dict[str, DebateResult] = Field(default_factory=dict)
     escalations: list[Escalation] = Field(default_factory=list)
     coverage_report: CoverageReport | None = None
+    conflicts_found: int = 0
+    l3_disagreements_count: int = 0
+    gate_blocks_count: int = 0
+    disputed_count: int = 0
+    per_key_telemetry: dict[str, Any] = Field(default_factory=dict)
+    http_429_by_key: dict[str, int] = Field(default_factory=dict)
+    independence_status: dict[str, Any] = Field(default_factory=dict)
+    maker_checker_deltas: dict[str, Any] = Field(default_factory=dict)
     blocked: bool = False
     findings: list[Finding] = Field(default_factory=list)
     pdf_path: str | None = None

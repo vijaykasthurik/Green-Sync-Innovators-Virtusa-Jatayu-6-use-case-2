@@ -14,6 +14,13 @@ from src.agents.a3_advocate import A3Advocate
 from src.agents.a4_challenger import A4Challenger
 from src.agents.a5_adjudicator import A5Adjudicator, DebateResult, run_debate, should_trigger_debate
 from src.agents.a6_gap_analyst import A6GapAnalyst
+from src.agents.base import load_model_configs
+from src.agents.client import (
+    FamilyGuard,
+    build_independence_summary,
+    build_maker_checker_deltas,
+    summarize_key_telemetry,
+)
 from src.audit.c6 import AuditEvent, AuditLog
 from src.checks.c2_double_read import double_read_threshold
 from src.checks.c4_applicability import (
@@ -438,6 +445,9 @@ class TrackBOrchestrator:
                         ),
                         "change_intents": [],
                         "conflicts": [f"Blocked: clause touches failed_pages={touched_failed}"],
+                        "regulatory_conflicts": [],
+                        "l3_disagreements": [],
+                        "gate_blocks": [f"Blocked: clause touches failed_pages={touched_failed}"],
                         "predicate": pred,
                         "applicability": app,
                         "debate": debate_res,
@@ -474,6 +484,9 @@ class TrackBOrchestrator:
                         ),
                         "change_intents": [],
                         "conflicts": conflicts,
+                        "regulatory_conflicts": conflicts,
+                        "l3_disagreements": [],
+                        "gate_blocks": [],
                         "predicate": pred,
                         "applicability": app,
                         "debate": debate_res,
@@ -642,6 +655,9 @@ class TrackBOrchestrator:
                     ),
                     "change_intents": [],
                     "conflicts": ["Layer 3 A1 vs A2 disagreement exceeded retry ceiling"],
+                    "regulatory_conflicts": [],
+                    "l3_disagreements": ["Layer 3 A1 vs A2 disagreement exceeded retry ceiling"],
+                    "gate_blocks": [],
                     "predicate": pred,
                     "applicability": app,
                     "debate": debate_res,
@@ -660,6 +676,25 @@ class TrackBOrchestrator:
                 payload={"count": len(findings)},
             )
         )
+
+        # Compute separated conflict counters, per-key telemetry, and honest independence notes
+        per_key_tel, http_429_by_key, _ = summarize_key_telemetry(llm_records or [])
+        guard = getattr(getattr(self.a1, "client", None), "_family_guard", None)
+        if not isinstance(guard, FamilyGuard):
+            guard = None
+        indep = build_independence_summary(
+            llm_records or [],
+            load_model_configs(),
+            family_guard=guard,
+        )
+        mc_deltas = build_maker_checker_deltas(
+            verified_count=len(l3.verified_obligations),
+            disputed_count=len(l3.disputed_obligations),
+            a1_a2_same_family=bool(indep.get("a1_a2_same_family")),
+        )
+        reg_conflicts_n = sum(len(f.regulatory_conflicts) for f in findings)
+        l3_disagrees_n = sum(len(f.l3_disagreements) for f in findings)
+        gate_blocks_n = sum(len(f.gate_blocks) for f in findings)
 
         res = TrackBRunResult(
             trace_id=tid,
@@ -681,6 +716,19 @@ class TrackBOrchestrator:
             debates=debates,
             escalations=escalations,
             coverage_report=l3.coverage_report,
+            conflicts_found=reg_conflicts_n,
+            l3_disagreements_count=l3_disagrees_n,
+            gate_blocks_count=gate_blocks_n,
+            disputed_count=len(l3.disputed_obligations),
+            per_key_telemetry=per_key_tel,
+            http_429_by_key=http_429_by_key,
+            independence_status={
+                "a1_a2_same_family": indep.get("a1_a2_same_family"),
+                "a3_a4_same_family": indep.get("a3_a4_same_family"),
+                "independence_note": indep.get("independence_note"),
+                "family_guard_blocked_count": indep.get("family_guard_blocked_count", 0),
+            },
+            maker_checker_deltas=mc_deltas,
             blocked=False,
             findings=findings,
             pdf_path=str(pdf_path) if pdf_path else None,
