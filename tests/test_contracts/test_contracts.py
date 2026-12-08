@@ -90,14 +90,25 @@ def test_contract_models_forbid_extra_fields_and_enforce_fragment_invariants() -
             block_index=0,
         )
 
-    # OCR requires confidence < 1.0 and ocr_engine set
+    # OCR accepts unmodified engine confidence up to 1.0 when a non-empty engine is set,
+    # while still rejecting missing ocr_engine or confidence > 1.0
+    ocr_unit = TextFragment(
+        text="sharp ocr header",
+        page=1,
+        bbox=(0.0, 0.0, 10.0, 10.0),
+        source=SourceKind.OCR,
+        confidence=1.0,
+        ocr_engine="rapidocr",
+        block_index=0,
+    )
+    assert ocr_unit.confidence == 1.0
     with pytest.raises(ValidationError):
         TextFragment(
             text="bad ocr conf",
             page=1,
             bbox=(0.0, 0.0, 10.0, 10.0),
             source=SourceKind.OCR,
-            confidence=1.0,
+            confidence=1.05,
             ocr_engine="rapidocr",
             block_index=0,
         )

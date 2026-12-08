@@ -1,7 +1,7 @@
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import uuid4
 
@@ -48,7 +48,7 @@ def build_pack_for_run(
 ) -> ContextPack:
     """Build the run's ContextPack from registry clauses alone, never from A1's output."""
     del a1_result  # Deliberately unused: A2's input must never depend on A1.
-    builder = pack_builder or _default_pack_builder
+    builder = pack_builder or _resolve_default_pack_builder()
     clause_ids = [c.clause_id for c in registry.clauses]
     return builder(registry, clause_ids)
 
@@ -77,7 +77,7 @@ def build_packs_for_run(
     batch_size: int = DEFAULT_CLAUSE_BATCH_SIZE,
 ) -> list[ContextPack]:
     """Build positional ContextPack batches matching A1's batch boundaries."""
-    builder = pack_builder or _default_pack_builder
+    builder = pack_builder or _resolve_default_pack_builder()
     packs = [
         builder(registry, [c.clause_id for c in batch])
         for batch in iter_clause_batches(registry.clauses, batch_size)
@@ -118,7 +118,7 @@ class MachineResult:
 
 
 def _default_pack_builder(registry: ClauseRegistry, clause_ids: list[str]) -> ContextPack:
-    """Track B fallback pack builder when Track A's build_context_pack is not yet available."""
+    """Track B fallback/fixture pack builder kept intact for isolation & side-by-side testing."""
     id_set = set(clause_ids)
     targets = [c for c in registry.clauses if c.clause_id in id_set]
     return ContextPack(
@@ -129,6 +129,16 @@ def _default_pack_builder(registry: ClauseRegistry, clause_ids: list[str]) -> Co
         defined_terms={},
         document_meta={"document_id": registry.document_id},
     )
+
+
+def _resolve_default_pack_builder() -> Callable[[ClauseRegistry, list[str]], ContextPack]:
+    """Prefer Track A's build_context_pack seam; fall back cleanly to _default_pack_builder."""
+    try:
+        from src.docintel.api import build_context_pack
+
+        return build_context_pack
+    except ImportError:
+        return _default_pack_builder
 
 
 def _run_batch_calls(
@@ -144,6 +154,35 @@ def _run_batch_calls(
         for batch_obs in pool.map(fn, items):
             out.extend(batch_obs)
     return out
+
+
+def _resolve_document_effective_date(
+    registry: ClauseRegistry, record: DocumentRecord | None
+) -> date | None:
+    """Resolve document-level effective_date from DocumentRecord or commencement clauses."""
+    if record is not None and record.effective_date is not None:
+        return record.effective_date
+    try:
+        from src.docintel.api import extract_effective_date
+    except ImportError:
+        extract_effective_date = None
+    for clause in registry.clauses:
+        low = clause.text.lower()
+        if not any(
+            kw in low
+            for kw in (
+                "come into force",
+                "shall come into effect",
+                "with effect from",
+                "effective from",
+            )
+        ):
+            continue
+        if extract_effective_date is not None:
+            parsed, _, _ = extract_effective_date(clause.text)
+            if parsed is not None:
+                return parsed
+    return None
 
 
 class PipelineMachine:
@@ -162,7 +201,7 @@ class PipelineMachine:
         self.a1 = a1
         self.a2 = a2
         self.audit_log = audit_log
-        self.pack_builder = pack_builder or _default_pack_builder
+        self.pack_builder = pack_builder or _resolve_default_pack_builder()
         self.broker = ContextBroker()
         self.queue = SpanQueue()
         self._event_sink = event_sink
@@ -223,6 +262,7 @@ class PipelineMachine:
         tid = trace_id or f"tr-{uuid4().hex[:8]}"
         res = MachineResult(trace_id=tid)
         state = PipelineState(trace_id=tid)
+        doc_effective_date = _resolve_document_effective_date(registry, record)
 
         # Build deterministic positional batches & ContextPacks BEFORE A1 runs
         batches = iter_clause_batches(registry.clauses, self.batch_size)
@@ -509,8 +549,10 @@ class PipelineMachine:
                             source=("OCR" if (clause_esc and clause_esc.has_ocr) else "NATIVE"),
                         ),
                         blocking=["gate_1"],
-                        deadline=first_ob.effective_date,
-                        sla_status=compute_sla_status(first_ob.effective_date),
+                        deadline=first_ob.effective_date or doc_effective_date,
+                        sla_status=compute_sla_status(
+                            first_ob.effective_date or doc_effective_date
+                        ),
                     )
                 )
 
@@ -537,6 +579,7 @@ class PipelineMachine:
             requires_human = has_ocr or is_scanned or clause_review
             a2_idx = matched_a2_by_a1.get(a1_idx)
             a2_model = a2_grounded_obs[a2_idx].model_used if a2_idx is not None else ""
+            ob_eff_date = ob.effective_date or doc_effective_date
 
             verified_ob = Obligation(
                 obligation_id=f"{tid}::ob-{promoted_idx}",
@@ -549,7 +592,7 @@ class PipelineMachine:
                 condition=ob.condition,
                 threshold=ob.threshold,
                 exceptions=ob.exceptions,
-                effective_date=ob.effective_date,
+                effective_date=ob_eff_date,
                 has_ocr=has_ocr,
                 min_confidence=min_conf,
                 is_scanned_doc=is_scanned,
@@ -601,8 +644,8 @@ class PipelineMachine:
                             source="OCR" if has_ocr else "NATIVE",
                         ),
                         blocking=["phase_4"],
-                        deadline=ob.effective_date,
-                        sla_status=compute_sla_status(ob.effective_date),
+                        deadline=ob_eff_date,
+                        sla_status=compute_sla_status(ob_eff_date),
                     )
                 )
 
@@ -633,7 +676,7 @@ class PipelineMachine:
                         condition=d_ob.condition,
                         threshold=d_ob.threshold,
                         exceptions=d_ob.exceptions,
-                        effective_date=d_ob.effective_date,
+                        effective_date=d_ob.effective_date or doc_effective_date,
                         has_ocr=clause.has_ocr if clause else False,
                         min_confidence=clause.min_confidence if clause else 1.0,
                         is_scanned_doc=is_scanned,
@@ -641,6 +684,35 @@ class PipelineMachine:
                         verified_by="human",
                         char_offset=d_g.char_offset,
                         model_used=d_ob.model_used,
+                    )
+                )
+
+        escalated_clauses = {e.evidence.clause_id for e in res.escalations if e.evidence.clause_id}
+        for clause in registry.clauses:
+            if clause.needs_human_review and clause.clause_id not in escalated_clauses:
+                frag = clause.fragments[0] if clause.fragments else None
+                reasons_txt = "; ".join(clause.review_reasons) or (
+                    "Clause flagged for human review (requires_review/lexical_doubt/non-groundable)"
+                )
+                res.escalations.append(
+                    Escalation(
+                        span_id=f"rev-{clause.clause_id}",
+                        trace_id=tid,
+                        kind="low_confidence",
+                        question=(
+                            "Clause carries Track A human-review markings; verify text and "
+                            "provenance before compliance action."
+                        ),
+                        evidence=EvidenceBundle(
+                            clause_id=clause.clause_id,
+                            page=frag.page if frag else clause.page_start,
+                            bbox=frag.bbox if frag else None,
+                            check_failed="requires_review",
+                            reason=reasons_txt,
+                            confidence=clause.min_confidence,
+                            source="OCR" if clause.has_ocr else "NATIVE",
+                        ),
+                        blocking=["gate_1"],
                     )
                 )
         return res

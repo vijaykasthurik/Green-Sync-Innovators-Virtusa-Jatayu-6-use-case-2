@@ -1,0 +1,174 @@
+{
+  "run_id": "heldout-pdf-v2-20261208T094526Z",
+  "timestamp_utc": "2026-12-08T10:22:13.751871+00:00",
+  "dataset": "rbi_held_out_pdf_v2",
+  "manifest_sha256": "837023dc5df35670aa2ca563a54acf813a581a30b263701804cc83ee06a6f7cb",
+  "gold_sha256": "570665f804aa70287686b044365b637296395928d2ce2e58ef4b9758af6af15f",
+  "prompt_sha256": "ed2369736e988905ad0a6daee8e249051258e4219c24a17aab32a2c976276e04",
+  "pdf_sources": [
+    {
+      "path": "tests/fixtures/track_a/pdfs/rbi_ucb_credit_facilities_2026.pdf",
+      "sha256": "1acf465a2628378042d2a62acb44bbbb992473f5c2603d1b54389059365c0160"
+    },
+    {
+      "path": "tests/fixtures/track_a/pdfs/rbi_msme_master_direction_2026.pdf",
+      "sha256": "ccc5c07c7e80c8a0ea5657bfd57f2ea5bb9634189cd14db2732b2ea204999d25"
+    }
+  ],
+  "audit_verified": true,
+  "verified_only_metrics": {
+    "precision": 1.0,
+    "recall": 0.0714,
+    "f1": 0.1333,
+    "threshold_exact_match": 0.0,
+    "total_gold": 14,
+    "total_got": 1,
+    "raw_prediction_count": 1,
+    "evaluated_prediction_count": 1,
+    "gold_count": 14,
+    "tp": 1,
+    "fp": 0,
+    "fn": 13,
+    "threshold_exact_match_numerator": 0,
+    "threshold_exact_match_denominator": 6,
+    "matched_threshold_exact_match": 1.0,
+    "matched_threshold_denominator": 0,
+    "matching_policy": "one_to_one_by_clause_action_and_evidence_no_silent_dedup"
+  },
+  "verified_only_details": {
+    "matched": [
+      {
+        "gold_obligation_id": "rbi-pdf-v2-6",
+        "pred_index": 0,
+        "pred_obligation_id": "heldout-pdf-v2-20261208T094526Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::ob-1",
+        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::4",
+        "action": "prohibit",
+        "gold_threshold": null,
+        "pred_threshold": null
+      }
+    ],
+    "unmatched_predictions": [],
+    "missed_gold": [
+      {
+        "gold_obligation_id": "rbi-pdf-v2-1",
+        "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
+        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::ii",
+        "action": "prohibit",
+        "subject": "Tenor of housing loans for Tier 1 and Tier 2 UCBs"
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-2",
+        "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
+        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::ii",
+        "action": "permit",
+        "subject": "Moratorium period in housing loans"
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-3",
+        "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
+        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::2",
+        "action": "permit",
+        "subject": "Tenor and moratorium period of housing loans for Tier 3 and Tier 4 UCBs"
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-4",
+        "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
+        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::3",
+        "action": "require",
+        "subject": "Credit policy risk management and pricing strategies for housing loans"
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-5",
+        "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
+        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::4",
+        "action": "permit",
+        "subject": "Moratorium on housing loans for under construction houses"
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-7",
+        "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
+        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::c-credit-facilities-against-deposits::ii",
+        "action": "require",
+        "subject": "Board approved policy and margin requirements for credit facilities against deposits"
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-8",
+        "document_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a",
+        "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::c-credit-facilities-against-deposits::ii",
+        "action": "prohibit",
+        "subject": "Credit facility against fixed deposit or term deposit receipts of other banks"
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-9",
+        "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+        "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::2-micro-small-and-medium-enterprises::i",
+        "action": "require",
+        "subject": "Year-on-year growth in credit to micro and small enterprises"
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-10",
+        "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+        "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::2-micro-small-and-medium-enterprises::i",
+        "action": "require",
+        "subject": "Annual growth in the number of micro enterprise accounts"
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-11",
+        "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+        "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::2-micro-small-and-medium-enterprises::i",
+        "action": "require",
+        "subject": "Share of total MSE lending directed to micro enterprises"
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-12",
+        "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+        "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::5-institutional-arrangements::i--2",
+        "action": "require",
+        "subject": "Buyer payment to MSME supplier"
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-13",
+        "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+        "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::5-institutional-arrangements::i--2",
+        "action": "prohibit",
+        "subject": "Agreed payment period between MSME supplier and buyer"
+      },
+      {
+        "gold_obligation_id": "rbi-pdf-v2-14",
+        "document_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c",
+        "clause_id": "RBI-MSME-MASTER-DIRECTION-2026-ccc5c07c::5-institutional-arrangements::i--2",
+        "action": "require",
+        "subject": "Working capital sub-limits for large borrowers to pay MSME suppliers"
+      }
+    ]
+  },
+  "verified_plus_disputed_metrics": {
+    "precision": 1.0,
+    "recall": 0.5714,
+    "f1": 0.7273,
+    "threshold_exact_match": 0.3333,
+    "total_gold": 14,
+    "total_got": 8,
+    "raw_prediction_count": 8,
+    "evaluated_prediction_count": 8,
+    "gold_count": 14,
+    "tp": 8,
+    "fp": 0,
+    "fn": 6,
+    "threshold_exact_match_numerator": 2,
+    "threshold_exact_match_denominator": 6,
+    "matched_threshold_exact_match": 1.0,
+    "matched_threshold_denominator": 2,
+    "matching_policy": "one_to_one_by_clause_action_and_evidence_no_silent_dedup"
+  },
+  "rejected_quotes": [],
+  "c2_checks": [
+    {
+      "obligation_id": "heldout-pdf-v2-20261208T094526Z-RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::ob-1",
+      "clause_id": "RBI-UCB-CREDIT-FACILITIES-2026-1acf465a::i-tenor-of-and-moratorium-on-housing-loan::4",
+      "agreed": true,
+      "status": "agree_no_threshold"
+    }
+  ],
+  "disputed_count": 7
+}

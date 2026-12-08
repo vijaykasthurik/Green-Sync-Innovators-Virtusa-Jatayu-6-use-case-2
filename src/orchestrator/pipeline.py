@@ -16,7 +16,13 @@ from src.agents.a5_adjudicator import A5Adjudicator, DebateResult, run_debate, s
 from src.agents.a6_gap_analyst import A6GapAnalyst
 from src.audit.c6 import AuditEvent, AuditLog
 from src.checks.c2_double_read import double_read_threshold
-from src.checks.c4_applicability import Predicate, build_predicate, can_auto_pass, evaluate
+from src.checks.c4_applicability import (
+    Predicate,
+    build_predicate,
+    can_auto_pass,
+    clause_on_failed_page,
+    evaluate,
+)
 from src.checks.c5_diff import (
     DiffReport,
     NormalisedForm,
@@ -359,6 +365,61 @@ class TrackBOrchestrator:
                             policy_vs_rule_status="skipped",
                         ),
                         "change_intents": [],
+                        "predicate": pred,
+                        "applicability": app,
+                        "debate": debate_res,
+                    }
+                )
+                continue
+
+            # Stage 5 rule: clauses intersecting failed_pages must never produce ChangeIntents
+            touched_failed = clause_on_failed_page(clause, record)
+            if touched_failed:
+                frag = clause.fragments[0] if clause and clause.fragments else None
+                escalations.append(
+                    Escalation(
+                        span_id=ob.obligation_id,
+                        trace_id=tid,
+                        kind="low_confidence",
+                        question=(
+                            f"Source page(s) {touched_failed} failed OCR/extraction; "
+                            "verify document page before drafting ChangeIntents."
+                        ),
+                        evidence=EvidenceBundle(
+                            quote=ob.quote,
+                            clause_id=ob.clause_id,
+                            page=touched_failed[0],
+                            bbox=frag.bbox if frag else None,
+                            check_failed="failed_pages",
+                            reason=f"Clause overlaps DocumentRecord.failed_pages={touched_failed}",
+                            confidence=ob.min_confidence,
+                            source="OCR" if ob.has_ocr else "NATIVE",
+                        ),
+                        blocking=["layer5_gap_analysis"],
+                        deadline=ob.effective_date,
+                        sla_status=compute_sla_status(ob.effective_date),
+                    )
+                )
+                self.audit_log.append(
+                    AuditEvent(
+                        trace_id=tid,
+                        span_id=ob.obligation_id,
+                        actor="Gate",
+                        action="failed_pages_gate",
+                        outcome="blocked_change_intent",
+                        payload={"failed_pages": touched_failed, "clause_id": ob.clause_id},
+                    )
+                )
+                finding_inputs.append(
+                    {
+                        "obligation": ob,
+                        "diff": DiffReport(
+                            circular_vs_policy_status="skipped",
+                            circular_vs_rule_status="skipped",
+                            policy_vs_rule_status="skipped",
+                        ),
+                        "change_intents": [],
+                        "conflicts": [f"Blocked: clause touches failed_pages={touched_failed}"],
                         "predicate": pred,
                         "applicability": app,
                         "debate": debate_res,

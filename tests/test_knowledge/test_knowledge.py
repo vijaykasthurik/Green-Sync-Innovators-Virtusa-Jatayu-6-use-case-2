@@ -86,9 +86,15 @@ def test_hybrid_index_prevents_mixing_backends_and_supports_rebuild(tmp_path: Pa
 
 
 def test_load_policy_uses_docintel_api_seam(monkeypatch: pytest.MonkeyPatch) -> None:
-    # When Track A is absent, load_policy raises DocIntelError rather than using a 2nd PDF reader
-    with pytest.raises(DocIntelError, match="src.docintel.api"):
+    # Real seam is wired: missing file goes through src.docintel.api and raises DocIntelError
+    with pytest.raises(DocIntelError, match=r"\[load\] file not found: dummy\.pdf"):
         load_policy("dummy.pdf")
+
+    # When Track A is blocked/unavailable, load_policy raises DocIntelError rather than falling back
+    with monkeypatch.context() as mp:
+        mp.setitem(sys.modules, "src.docintel.api", None)  # type: ignore[arg-type]
+        with pytest.raises(DocIntelError, match="src.docintel.api"):
+            load_policy("dummy.pdf")
 
     # When Track A's api.py is present, load_policy delegates directly to process_document
     reg = load_registry("kvb_msme_policy_synthetic")

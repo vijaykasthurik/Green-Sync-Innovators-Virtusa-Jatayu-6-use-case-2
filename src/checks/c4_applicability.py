@@ -167,6 +167,16 @@ def evaluate(
     )
 
 
+def clause_on_failed_page(clause: Clause | None, record: DocumentRecord | None) -> list[int]:
+    """Return sorted failed page numbers intersecting the clause span or fragments."""
+    if clause is None or record is None or not record.failed_pages:
+        return []
+    failed = set(record.failed_pages)
+    hit = {p for p in range(clause.page_start, clause.page_end + 1) if p in failed}
+    hit.update(f.page for f in clause.fragments if f.page in failed)
+    return sorted(hit)
+
+
 def can_auto_pass(
     ob: Obligation,
     record: DocumentRecord | None = None,
@@ -174,10 +184,12 @@ def can_auto_pass(
     applicability: Applicability | None = None,
     clause: Clause | None = None,
 ) -> bool:
-    """Code-level gate: OCR, scanned docs, review flags, or non-TRUE applicability cannot pass."""
+    """Code-level gate: OCR, scanned docs, review flags, failed pages, or non-TRUE cannot pass."""
     if ob.has_ocr or ob.is_scanned_doc or getattr(ob, "requires_review", False):
         return False
     if record is not None and record.is_scanned_doc:
+        return False
+    if clause_on_failed_page(clause, record):
         return False
     if clause is not None and clause.needs_human_review:
         return False

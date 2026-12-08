@@ -89,12 +89,18 @@ def extract_policy_forms(
     *,
     audit_log: Any | None = None,
     trace_id: str = "policy",
+    batch_size: int = 8,
 ) -> tuple[dict[str, NormalisedForm], list[dict[str, Any]]]:
     """Normalise a bank policy ClauseRegistry into C5 NormalisedForm keyed by clause_id.
 
     Reuses A1Extractor and C1 quote grounding rather than building a parallel extractor.
+    Clauses are batched so full real-world multi-page policies never overflow a single prompt.
     """
-    extracted = extractor.run(registry.clauses)
+    extracted = []
+    for i in range(0, len(registry.clauses), max(1, batch_size)):
+        batch = registry.clauses[i : i + max(1, batch_size)]
+        if batch:
+            extracted.extend(extractor.run(batch))
     forms: dict[str, NormalisedForm] = {}
     rejected: list[dict[str, Any]] = []
     for idx, item in enumerate(extracted, start=1):

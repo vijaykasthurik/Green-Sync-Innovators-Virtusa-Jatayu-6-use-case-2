@@ -1,0 +1,360 @@
+{
+  "pack_id": "CP-rbi-prepayment-0001",
+  "document_id": "RBI/DOR/2025-26/170",
+  "target_clauses": [
+    {
+      "clause_id": "RBI-DOR-2025-26-170::chapter-viii-responsible-lending-conduct::e-pre-payment-charges-on-loans",
+      "document_id": "RBI/DOR/2025-26/170",
+      "heading_path": [
+        "Chapter VIII – Responsible Lending Conduct",
+        "E. Pre-payment Charges on Loans"
+      ],
+      "text": "E. Pre-payment Charges on Loans 352.In case of existing floating rate term loans sanctioned before December 31, 2025 for purposes other than business to individual borrowers with or without co-obligant(s), a bank shall not charge pre-payment charges.",
+      "fragments": [
+        {
+          "text": "E. Pre-payment Charges on Loans",
+          "page": 104,
+          "bbox": [
+            71.99996948242188,
+            118.00799560546875,
+            270.6972351074219,
+            135.19198608398438
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 2
+        },
+        {
+          "text": "352.In case of existing floating rate term loans sanctioned before December 31, 2025",
+          "page": 104,
+          "bbox": [
+            72.0,
+            144.90000915527344,
+            526.6560668945312,
+            161.27999877929688
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 3
+        },
+        {
+          "text": "for purposes other than business to individual borrowers with or without co-obligant(s),",
+          "page": 104,
+          "bbox": [
+            72.0,
+            165.6000213623047,
+            526.6572875976562,
+            181.98001098632812
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 4
+        },
+        {
+          "text": "a bank shall not charge pre-payment charges.",
+          "page": 104,
+          "bbox": [
+            72.0,
+            186.30003356933594,
+            319.4759826660156,
+            202.68002319335938
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 5
+        }
+      ],
+      "char_start": 205111,
+      "char_end": 205361,
+      "page_start": 104,
+      "page_end": 104
+    },
+    {
+      "clause_id": "RBI-DOR-2025-26-170::chapter-viii-responsible-lending-conduct::353",
+      "document_id": "RBI/DOR/2025-26/170",
+      "heading_path": [
+        "Chapter VIII – Responsible Lending Conduct",
+        "353."
+      ],
+      "text": "353. A bank shall adhere to the following directions regarding levy of pre-payment charges on loans and advances (term loans as well as demand loans) sanctioned or renewed on or after January 01, 2026.",
+      "fragments": [
+        {
+          "text": "353. A bank shall adhere to the following directions regarding levy of pre-payment",
+          "page": 104,
+          "bbox": [
+            72.0,
+            212.99998474121094,
+            526.6559448242188,
+            229.37997436523438
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 6
+        },
+        {
+          "text": "charges on loans and advances (term loans as well as demand loans) sanctioned or",
+          "page": 104,
+          "bbox": [
+            72.0,
+            233.6999969482422,
+            526.6586303710938,
+            250.07998657226562
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 7
+        },
+        {
+          "text": "renewed on or after January 01, 2026.",
+          "page": 104,
+          "bbox": [
+            72.00001525878906,
+            254.2080078125,
+            282.09600830078125,
+            271.3919982910156
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 8
+        }
+      ],
+      "char_start": 205362,
+      "char_end": 205563,
+      "page_start": 104,
+      "page_end": 104
+    },
+    {
+      "clause_id": "RBI-DOR-2025-26-170::chapter-viii-responsible-lending-conduct::353::1",
+      "document_id": "RBI/DOR/2025-26/170",
+      "heading_path": [
+        "Chapter VIII – Responsible Lending Conduct",
+        "353.",
+        "(1)"
+      ],
+      "text": "(1) For all floating rate loans granted for purposes other than business to individuals, with or without co-obligant(s), a bank shall not levy pre-payment charges",
+      "fragments": [
+        {
+          "text": "(1) For all floating rate loans granted for purposes other than business to",
+          "page": 104,
+          "bbox": [
+            86.22000122070312,
+            281.1000061035156,
+            526.6610107421875,
+            297.4800109863281
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 9
+        },
+        {
+          "text": "individuals, with or without co-obligant(s), a bank shall not levy pre-payment",
+          "page": 104,
+          "bbox": [
+            86.22000122070312,
+            301.8000183105469,
+            526.6559448242188,
+            318.1800231933594
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 10
+        },
+        {
+          "text": "charges",
+          "page": 104,
+          "bbox": [
+            86.22000122070312,
+            322.5000305175781,
+            132.21600341796875,
+            338.8800354003906
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 11
+        }
+      ],
+      "char_start": 205564,
+      "char_end": 205726,
+      "page_start": 104,
+      "page_end": 104
+    }
+  ],
+  "neighbour_clauses": [
+    {
+      "clause_id": "RBI-DOR-2025-26-170::chapter-viii-responsible-lending-conduct::351::7",
+      "document_id": "RBI/DOR/2025-26/170",
+      "heading_path": [
+        "Chapter VIII – Responsible Lending Conduct",
+        "351.",
+        "(7)"
+      ],
+      "text": "(7) Whenever reminders for non-compliance of material terms and conditions of loan are sent to borrowers, the applicable penal charges shall be communicated. 33 Substituted with effect from October 1, 2026, consequent to Reserve Bank of India (Commercial Banks – Governance) Amendment Directions, 2026 dated July 14, 2026 Further, any instance of levy of penal charges and the reason thereof shall also be communicated.",
+      "fragments": [
+        {
+          "text": "(7) Whenever reminders for non-compliance of material terms and conditions of",
+          "page": 103,
+          "bbox": [
+            86.22003173828125,
+            650.9402465820312,
+            526.65869140625,
+            667.3202514648438
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 26
+        },
+        {
+          "text": "loan are sent to borrowers, the applicable penal charges shall be communicated.",
+          "page": 103,
+          "bbox": [
+            86.22003173828125,
+            671.6402587890625,
+            526.6575317382812,
+            688.020263671875
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 27
+        },
+        {
+          "text": "33 Substituted with effect from October 1, 2026, consequent to Reserve Bank of India (Commercial",
+          "page": 103,
+          "bbox": [
+            72.0,
+            745.8792114257812,
+            526.10791015625,
+            759.5564575195312
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 28
+        },
+        {
+          "text": "Banks – Governance) Amendment Directions, 2026 dated July 14, 2026",
+          "page": 103,
+          "bbox": [
+            72.0,
+            757.3992309570312,
+            393.20111083984375,
+            771.0764770507812
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 29
+        },
+        {
+          "text": "Further, any instance of levy of penal charges and the reason thereof shall also be",
+          "page": 104,
+          "bbox": [
+            86.22000122070312,
+            70.79997253417969,
+            526.6572265625,
+            87.17996978759766
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 0
+        },
+        {
+          "text": "communicated.",
+          "page": 104,
+          "bbox": [
+            86.219970703125,
+            91.49998474121094,
+            170.97596740722656,
+            107.8799819946289
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 1
+        }
+      ],
+      "char_start": 204691,
+      "char_end": 205110,
+      "page_start": 103,
+      "page_end": 104
+    },
+    {
+      "clause_id": "RBI-DOR-2025-26-170::chapter-viii-responsible-lending-conduct::353::2",
+      "document_id": "RBI/DOR/2025-26/170",
+      "heading_path": [
+        "Chapter VIII – Responsible Lending Conduct",
+        "353.",
+        "(2)"
+      ],
+      "text": "(2) For all floating rate loans granted for business purpose to individuals and MSEs, with or without co-obligant(s), a bank shall not levy any pre-payment charges.",
+      "fragments": [
+        {
+          "text": "(2) For all floating rate loans granted for business purpose to individuals and MSEs,",
+          "page": 104,
+          "bbox": [
+            86.22000122070312,
+            349.2000427246094,
+            526.6575317382812,
+            365.5800476074219
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 12
+        },
+        {
+          "text": "with or without co-obligant(s), a bank shall not levy any pre-payment charges.",
+          "page": 104,
+          "bbox": [
+            86.22000122070312,
+            369.9000549316406,
+            500.4360046386719,
+            386.2800598144531
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 13
+        }
+      ],
+      "char_start": 205727,
+      "char_end": 205891,
+      "page_start": 104,
+      "page_end": 104
+    }
+  ],
+  "defined_terms": {
+    "Accounts with survivorship clause": "joint deposit accounts styled as",
+    "Annual Percentage Rate (APR)": "the annual cost of credit to the",
+    "Apostille": "a certificate that authenticates the origin of a public",
+    "Bank Rate": "the rate published by Reserve Bank in terms of Section",
+    "Bank induced transaction": "a transaction in the account initiated by",
+    "Customer": "a user or a potential user of bank services and may",
+    "Customer induced transaction": "the transaction in an account which",
+    "Financial transaction": "a monetary transaction in the savings /",
+    "High return": "higher risk including potential loss of entire money – Check your",
+    "Inoperative Account": "a savings / current account where there are",
+    "Key Facts Statement (KFS)": "a statement of key facts of a loan",
+    "Non-financial transaction": "an enquiry or request for any product /",
+    "Unclaimed Deposit": "the credit balance in any deposit account",
+    "Unclaimed Deposit Reference Number (UDRN)": "a unique"
+  },
+  "document_meta": {
+    "circular_no": "RBI/DOR/2025-26/170",
+    "dept_code": "DOR",
+    "issue_date": "November 28, 2025",
+    "subject": "RBI/DOR/2025-26/170"
+  }
+}

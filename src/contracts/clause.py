@@ -1,11 +1,7 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from src.contracts.enums import SourceKind
 from src.contracts.fragment import TextFragment
-
-
-def _normalise_ws(s: str) -> str:
-    return " ".join(s.split())
 
 
 def _normalise_ws_with_map(raw: str) -> tuple[str, list[int], list[int]]:
@@ -35,18 +31,42 @@ def _normalise_ws_with_map(raw: str) -> tuple[str, list[int], list[int]]:
 
 
 class Clause(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    """A legally addressable clause composed of one or more ordered fragments."""
 
-    clause_id: str  # "RBI-2025-26-170::para-9::h"   stable, deterministic
-    document_id: str  # "RBI/2025-26/170" or "KVB-MSME-2026-09"
-    heading_path: list[str]  # ["Part A", "9. Concessions to MSMEs", "(h)"]
-    text: str  # the clause as one string, fragments joined
-    fragments: list[TextFragment]
-    char_start: int  # offset of this clause inside the document's full text
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    clause_id: str
+    document_id: str
+    heading_path: tuple[str, ...]
+    text: str
+    fragments: tuple[TextFragment, ...]
+    char_start: int
     char_end: int
     page_start: int
     page_end: int
     requires_review: bool = False
+    review_reasons: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def _sync_review_flags(self) -> "Clause":
+        flagged = [
+            f
+            for f in self.fragments
+            if not f.groundable or f.low_confidence or f.lexical_doubt or bool(f.warnings)
+        ]
+        if flagged:
+            object.__setattr__(self, "requires_review", True)
+            derived: list[str] = []
+            for frag in flagged:
+                if frag.warnings:
+                    derived.extend(frag.warnings)
+                elif frag.low_confidence:
+                    derived.append(f"confidence: {frag.confidence:.4f} below floor")
+                else:
+                    derived.append("non-groundable fragment")
+            merged = tuple(dict.fromkeys([*self.review_reasons, *derived]))
+            object.__setattr__(self, "review_reasons", merged)
+        return self
 
     @property
     def min_confidence(self) -> float:
@@ -71,14 +91,39 @@ class Clause(BaseModel):
         return self.requires_review or self.has_non_groundable or self.has_lexical_doubt
 
 
+def _raw_fragment_spans(clause: Clause) -> list[tuple[int, int, TextFragment]]:
+    """Map non-empty clause fragments onto raw character offsets inside clause.text."""
+    norm_text, raw_starts, raw_ends = _normalise_ws_with_map(clause.text)
+    spans: list[tuple[int, int, TextFragment]] = []
+    cursor = 0
+    for frag in clause.fragments:
+        norm_frag, _, _ = _normalise_ws_with_map(frag.text)
+        if not norm_frag:
+            continue
+        pos = norm_text.find(norm_frag, cursor)
+        if pos == -1:
+            pos = norm_text.find(norm_frag)
+        if pos == -1:
+            spans.append((0, len(clause.text), frag))
+        else:
+            raw_s = raw_starts[pos]
+            raw_e = raw_ends[pos + len(norm_frag) - 1]
+            spans.append((raw_s, raw_e, frag))
+            cursor = pos + len(norm_frag)
+    return spans
+
+
 class ClauseRegistry(BaseModel):
+    """Indexed collection of segmented clauses and full text for one document."""
+
     model_config = ConfigDict(extra="forbid")
 
     document_id: str
     clauses: list[Clause]
-    full_text: str  # the whole document, clause texts joined in order
+    full_text: str
 
     def get(self, clause_id: str) -> Clause | None:
+        """Return the clause matching clause_id, or None if absent."""
         for clause in self.clauses:
             if clause.clause_id == clause_id:
                 return clause
@@ -86,7 +131,7 @@ class ClauseRegistry(BaseModel):
 
     def find_quote_spans(self, quote: str) -> list[tuple[str, int, int]]:
         """Return [(clause_id, raw_start, raw_end), ...] inside clause.text for EXACT matches."""
-        norm_quote = _normalise_ws(quote)
+        norm_quote, _, _ = _normalise_ws_with_map(quote)
         if not norm_quote:
             return []
 
@@ -105,5 +150,22 @@ class ClauseRegistry(BaseModel):
         return hits
 
     def find_quote(self, quote: str) -> list[tuple[str, int]]:
-        """Return [(clause_id, char_offset_within_clause), ...] for EXACT matches only."""
-        return [(cid, raw_start) for cid, raw_start, _raw_end in self.find_quote_spans(quote)]
+        """Find exact whitespace-normalised raw quote offsets across groundable fragments."""
+        spans = self.find_quote_spans(quote)
+        if not spans:
+            return []
+
+        clause_map = {c.clause_id: c for c in self.clauses}
+        frag_span_cache: dict[str, list[tuple[int, int, TextFragment]]] = {}
+        hits: list[tuple[str, int]] = []
+        for cid, raw_start, raw_end in spans:
+            clause = clause_map[cid]
+            if cid not in frag_span_cache:
+                frag_span_cache[cid] = _raw_fragment_spans(clause)
+            touched = [frag for s, e, frag in frag_span_cache[cid] if s < raw_end and e > raw_start]
+            if touched and any(not frag.groundable for frag in touched):
+                continue
+            if not touched and clause.has_non_groundable:
+                continue
+            hits.append((cid, raw_start))
+        return hits

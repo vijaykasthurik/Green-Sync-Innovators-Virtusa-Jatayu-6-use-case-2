@@ -1,0 +1,24 @@
+{
+  "manifest_version": "rbi_held_out_pdf_benchmark_v2",
+  "split": "held_out_unseen_pdf",
+  "frozen_at_utc": "2026-12-08T09:45:25.963602+00:00",
+  "gold_dataset": {
+    "path": "evaluation/held_out/rbi_pdf_v2/held_out_pdf_gold.json",
+    "version": "rbi_held_out_pdf_v2",
+    "sha256": "570665f804aa70287686b044365b637296395928d2ce2e58ef4b9758af6af15f"
+  },
+  "pdf_sources": [
+    {
+      "path": "tests/fixtures/track_a/pdfs/rbi_ucb_credit_facilities_2026.pdf",
+      "sha256": "1acf465a2628378042d2a62acb44bbbb992473f5c2603d1b54389059365c0160"
+    },
+    {
+      "path": "tests/fixtures/track_a/pdfs/rbi_msme_master_direction_2026.pdf",
+      "sha256": "ccc5c07c7e80c8a0ea5657bfd57f2ea5bb9634189cd14db2732b2ea204999d25"
+    }
+  ],
+  "frozen_prompt": {
+    "path": "src/agents/prompts/a1_extractor.md",
+    "sha256": "ed2369736e988905ad0a6daee8e249051258e4219c24a17aab32a2c976276e04"
+  }
+}

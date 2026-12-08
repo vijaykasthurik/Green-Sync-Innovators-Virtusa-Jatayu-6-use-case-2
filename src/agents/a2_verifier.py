@@ -31,17 +31,27 @@ class A2BlindVerifier:
         if not pack.target_clauses:
             return []
 
-        targets = [
-            f"[{idx}] ({c.heading_path[-1] if c.heading_path else c.clause_id})\n{c.text}"
-            for idx, c in enumerate(pack.target_clauses, start=1)
-        ]
+        targets: list[str] = []
+        for idx, c in enumerate(pack.target_clauses, start=1):
+            review_tag = (
+                " [REVIEW REQUIRED: unverified/low-confidence fragments present]"
+                if c.needs_human_review
+                else ""
+            )
+            label = c.heading_path[-1] if c.heading_path else c.clause_id
+            targets.append(f"[{idx}] ({label}){review_tag}\n{c.text}")
         neighbours = [f"- {c.text}" for c in pack.neighbour_clauses]
         meta_for_prompt = {
             k: v for k, v in pack.document_meta.items() if k not in _IDENTITY_META_KEYS
         }
+        review_section = ""
+        if pack.requires_review or pack.review_reasons:
+            reasons_txt = "; ".join(pack.review_reasons) or "flagged target clause(s)"
+            review_section = f"REVIEW WARNINGS:\nrequires_review=True; reasons={reasons_txt}\n\n"
         user_payload = (
             f"DOCUMENT META:\n{json.dumps(meta_for_prompt, sort_keys=True)}\n\n"
             f"DEFINED TERMS:\n{json.dumps(pack.defined_terms, sort_keys=True)}\n\n"
+            f"{review_section}"
             f"NEIGHBOUR CLAUSES:\n" + ("\n".join(neighbours) if neighbours else "(none)") + "\n\n"
             "TARGET CLAUSES:\n" + "\n\n".join(targets)
         )

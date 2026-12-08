@@ -149,7 +149,7 @@ def test_d_load_policy_rejects_invalid_contract_returns(
 def test_e_load_policy_missing_track_a_api_raises_explicit_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delitem(sys.modules, "src.docintel.api", raising=False)
+    monkeypatch.setitem(sys.modules, "src.docintel.api", None)  # type: ignore[arg-type]
     with pytest.raises(DocIntelError, match="src.docintel.api") as exc_info:
         load_policy("missing_track_a.pdf")
     assert exc_info.value.stage == "layer2_unavailable"

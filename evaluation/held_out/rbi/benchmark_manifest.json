@@ -1,5 +1,7 @@
 {
   "manifest_version": "rbi_held_out_benchmark_v1",
+  "split": "in_sample_calibrated",
+  "split_note": "Formerly held-out; promoted to in-sample after Round 3 prompt tuning on a1_extractor.md@ed2369736e98. Superseded for unbiased evaluation by evaluation/held_out/rbi_pdf_v2/.",
   "frozen_at_utc": "2026-12-07T05:39:00Z",
   "gold_dataset": {
     "path": "evaluation/held_out/rbi/held_out_gold.json",

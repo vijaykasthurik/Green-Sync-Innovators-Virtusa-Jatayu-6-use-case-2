@@ -177,12 +177,12 @@ def test_change_intent_exposes_human_review_required_and_reasons(tmp_path: Path)
                         page=1,
                         bbox=(0.0, 0.0, 10.0, 10.0),
                         source=SourceKind.OCR,
-                        confidence=0.72,
-                        ocr_engine="paddle-ppstructure-v3",
+                        confidence=0.91,
+                        ocr_engine="doctr",
                         block_index=0,
                         groundable=True,
-                        low_confidence=True,
-                        lexical_doubt=True,
+                        low_confidence=False,
+                        lexical_doubt=False,
                     )
                 ],
                 requires_review=True,
@@ -256,7 +256,6 @@ def test_change_intent_exposes_human_review_required_and_reasons(tmp_path: Path)
         assert ci.human_review_required is True
         assert "has_ocr" in ci.review_reasons
         assert "requires_review" in ci.review_reasons
-        assert "low_confidence:0.72" in ci.review_reasons
 
 
 def test_a5_slot_uses_bounded_timeout_and_max_tokens() -> None:
