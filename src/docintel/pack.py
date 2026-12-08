@@ -23,6 +23,12 @@ _DEF_RE = re.compile(
 )
 
 
+_URL_OR_CONTACT_RE = re.compile(
+    r"(?:https?://|www\.|\b[A-Za-z0-9.-]+\.(?:org\.in|co\.in|gov\.in|nic\.in|org|com|in)\b|@)",
+    re.IGNORECASE,
+)
+
+
 def extract_document_meta(registry: ClauseRegistry) -> dict[str, str]:
     """Derive deterministic document_meta fields from opening clauses without I/O."""
     head_text = " ".join(c.text for c in registry.clauses[:3])[:4000]
@@ -52,9 +58,12 @@ def extract_document_meta(registry: ClauseRegistry) -> dict[str, str]:
             if (
                 len(txt) >= 12
                 and "RESERVE BANK" not in txt.upper()
+                and not _URL_OR_CONTACT_RE.search(txt)
                 and not _CIRCULAR_RE.search(txt)
+                and not _DEPT_RE.search(txt)
                 and not _FULL_DATE_RE.search(txt)
                 and not _MONTH_YEAR_RE.search(txt)
+                and not txt.lstrip("_=- ").startswith("All ")
                 and any(ch.isascii() and ch.isalpha() for ch in txt)
             ):
                 subject = txt

@@ -10,6 +10,7 @@ from src.agents.a2_verifier import A2BlindVerifier
 from src.audit.c6 import AuditEvent, AuditLog
 from src.checks.c1_grounding import GroundingResult, ground
 from src.checks.c3_comparator import ComparisonResult, compare
+from src.checks.c3_coverage import CoverageReport, evaluate_clause_coverage
 from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.context import ContextPack
 from src.contracts.document import DocumentRecord
@@ -107,6 +108,8 @@ class MachineResult:
         default_factory=VerifiedObligationRegistry
     )
     verification_records: dict[str, VerificationRecord] = field(default_factory=dict)
+    coverage_report: CoverageReport | None = None
+    coverage_escalations: list[Escalation] = field(default_factory=list)
 
     @property
     def a2_rejected_count(self) -> int:
@@ -229,6 +232,24 @@ class PipelineMachine:
         if self._event_sink is not None:
             self._event_sink(ev)
 
+    def _finalize_coverage(
+        self,
+        res: MachineResult,
+        registry: ClauseRegistry,
+        tid: str,
+        doc_effective_date: date | None,
+    ) -> MachineResult:
+        covered_obs = [*res.verified_obligations, *res.disputed_obligations]
+        report, cov_escs = evaluate_clause_coverage(
+            registry,
+            covered_obs,
+            trace_id=tid,
+            deadline=doc_effective_date,
+        )
+        res.coverage_report = report
+        res.coverage_escalations = cov_escs
+        return res
+
     def _make_envelope(
         self,
         trace_id: str,
@@ -296,7 +317,7 @@ class PipelineMachine:
                 )
             )
             self._emit(tid, "A1", "extract", "BLOCKED", {"reason": reason}, a1_env.span_id)
-            return res
+            return self._finalize_coverage(res, registry, tid, doc_effective_date)
 
         # 2. C1 exact quote grounding — NO RETRY on failure
         grounded: list[tuple[ExtractedObligation, GroundingResult]] = []
@@ -366,7 +387,7 @@ class PipelineMachine:
                     )
                 )
                 self._emit(tid, "A2", "verify", "BLOCKED", {"reason": reason}, last_a2_span_id)
-                return res
+                return self._finalize_coverage(res, registry, tid, doc_effective_date)
 
             # C1 exact quote grounding on A2 output — NO RETRY on failure
             a2_grounded = []
@@ -715,7 +736,7 @@ class PipelineMachine:
                         blocking=["gate_1"],
                     )
                 )
-        return res
+        return self._finalize_coverage(res, registry, tid, doc_effective_date)
 
     def resolve_disagreement(
         self,

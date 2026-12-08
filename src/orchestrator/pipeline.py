@@ -30,6 +30,7 @@ from src.checks.c5_diff import (
     check_conflicts,
     diff_forms,
     obligation_to_normalised,
+    resolve_rule_for_obligation,
     select_best_policy_hit,
 )
 from src.contracts.clause import ClauseRegistry
@@ -139,8 +140,24 @@ class TrackBOrchestrator:
             )
         )
 
-        # Layer 3: A1 -> C1 -> ContextPack -> A2 -> C3
+        # Layer 3: A1 -> C1 -> ContextPack -> A2 -> C3 -> post-Layer-3 C3_coverage
         l3 = self.machine.run_layer3(registry, record=record, trace_id=tid)
+        if l3.coverage_report is not None:
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=tid,
+                    span_id="layer3-coverage",
+                    actor="C3_coverage",
+                    action="coverage_check",
+                    outcome=(
+                        "GAP_FLAGGED"
+                        if l3.coverage_report.clauses_with_language_no_obligation > 0
+                        else "CLEAR"
+                    ),
+                    payload=l3.coverage_report.model_dump(mode="json"),
+                )
+            )
+        all_l3_escalations = [*l3.escalations, *l3.coverage_escalations]
         rejected = [
             {"clause_id": ob.clause_id, "quote": ob.quote, "reason": g.reason}
             for ob, g in l3.rejected_quotes
@@ -170,7 +187,8 @@ class TrackBOrchestrator:
                 rejected_quotes=rejected,
                 c3_agree=False if blocking_l3 else True,
                 c3_summary="Halted at Layer 3 due to blocking escalation or 0 grounded quotes",
-                escalations=l3.escalations,
+                escalations=all_l3_escalations,
+                coverage_report=l3.coverage_report,
                 blocked=True,
                 findings=[],
                 pdf_path=str(pdf_path) if pdf_path else None,
@@ -182,7 +200,7 @@ class TrackBOrchestrator:
             return res
 
         # Layer 4 & Layer 5 per verified obligation
-        escalations = list(l3.escalations)
+        escalations = list(all_l3_escalations)
         debates: dict[str, DebateResult] = {}
         finding_inputs: list[dict] = []
         policy_forms = policy_forms or {}
@@ -465,9 +483,18 @@ class TrackBOrchestrator:
 
             circ_form = obligation_to_normalised(ob)
             pol_form = policy_forms.get(ob.clause_id) or policy_forms.get(policy_cid)
-            rule_form = rule_forms.get(ob.clause_id) or rule_forms.get(policy_cid)
-            matched_rule = (rule_records or {}).get(ob.clause_id) or (rule_records or {}).get(
-                policy_cid
+            rule_form, matched_rule, rule_res = resolve_rule_for_obligation(
+                ob, policy_cid, rule_forms, rule_records
+            )
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=tid,
+                    span_id=ob.obligation_id,
+                    actor="C5",
+                    action="rule_resolution",
+                    outcome="MATCHED" if rule_res.matched else "UNMATCHED",
+                    payload=rule_res.model_dump(mode="json"),
+                )
             )
             diff = diff_forms(circ_form, pol_form, rule_form)
             self.audit_log.append(
@@ -536,6 +563,7 @@ class TrackBOrchestrator:
                     "predicate": pred,
                     "applicability": app,
                     "debate": debate_res,
+                    "rule_resolution": rule_res,
                 }
             )
 
@@ -617,6 +645,7 @@ class TrackBOrchestrator:
                     "predicate": pred,
                     "applicability": app,
                     "debate": debate_res,
+                    "rule_resolution": None,
                 }
             )
 
@@ -651,6 +680,7 @@ class TrackBOrchestrator:
             ),
             debates=debates,
             escalations=escalations,
+            coverage_report=l3.coverage_report,
             blocked=False,
             findings=findings,
             pdf_path=str(pdf_path) if pdf_path else None,

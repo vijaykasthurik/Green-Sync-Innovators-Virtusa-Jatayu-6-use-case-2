@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from config.settings import settings
 from src.agents.a5_adjudicator import DebateResult
+from src.checks.c3_coverage import CoverageReport
 from src.contracts.document import DocumentRecord
 from src.contracts.obligation import Obligation
 from src.orchestrator.escalation import Escalation
@@ -29,6 +30,7 @@ class TrackBRunResult(BaseModel):
     c3_summary: str = ""
     debates: dict[str, DebateResult] = Field(default_factory=dict)
     escalations: list[Escalation] = Field(default_factory=list)
+    coverage_report: CoverageReport | None = None
     blocked: bool = False
     findings: list[Finding] = Field(default_factory=list)
     pdf_path: str | None = None

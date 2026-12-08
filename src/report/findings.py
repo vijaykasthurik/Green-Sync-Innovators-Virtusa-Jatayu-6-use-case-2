@@ -10,7 +10,7 @@ from src.agents.a5_adjudicator import DebateResult
 from src.agents.a6_gap_analyst import ChangeIntent
 from src.audit.c6 import AuditEvent, AuditLog
 from src.checks.c4_applicability import Applicability, Predicate
-from src.checks.c5_diff import DiffReport
+from src.checks.c5_diff import DiffReport, RuleResolution
 from src.contracts.clause import ClauseRegistry
 from src.contracts.document import DocumentRecord
 from src.contracts.obligation import Obligation
@@ -38,6 +38,7 @@ class Finding(BaseModel):
     applicability: Applicability | None = None
     debate: DebateResult | None = None
     conflicts: list[str] = Field(default_factory=list)
+    rule_resolution: RuleResolution | None = None
     decision_1: Literal["pending", "accepted", "rejected"] = "pending"
     decision_2: Literal["pending", "authorised", "not_authorised"] = "pending"
 
@@ -73,6 +74,7 @@ def assemble_findings(
                 applicability=item.get("applicability"),
                 debate=item.get("debate"),
                 conflicts=item.get("conflicts", []),
+                rule_resolution=item.get("rule_resolution"),
             )
         )
     findings.sort(key=lambda f: f.risk_score, reverse=True)

@@ -146,11 +146,29 @@ class RuleRecord(BaseModel):
     description: str = ""
     dsl: str = ""
     action: str | None = None
+    subject: str | None = None
+    document_id: str | None = None
+    keywords: list[str] = Field(default_factory=list)
     threshold: ThresholdSpec | None = None
     exceptions: list[str] = Field(default_factory=list)
     linked_policy_clause: str | None = None
     effective_date: date | None = None
     last_changed: date | None = None
+
+
+class RuleResolution(BaseModel):
+    """Explicit, auditable record of how a deployed rule resolved to a clause/obligation."""
+
+    matched: bool
+    rule_id: str | None = None
+    matched_via: Literal[
+        "exact_circular_clause_id",
+        "exact_policy_clause_id",
+        "obligation_semantic_match",
+        "unmatched",
+    ]
+    reason: str
+    matched_tokens: list[str] = Field(default_factory=list)
 
 
 _DSL_IF_THEN_RE = re.compile(
@@ -510,3 +528,127 @@ def check_conflicts(ob: Obligation, active_obligations: list[Obligation]) -> lis
                     f"{ob.action} vs {existing.action}"
                 )
     return conflicts
+
+
+def resolve_rule_for_obligation(
+    ob: Obligation,
+    policy_cid: str,
+    rule_forms: dict[str, NormalisedForm],
+    rule_records: dict[str, RuleRecord] | None = None,
+) -> tuple[NormalisedForm | None, RuleRecord | None, RuleResolution]:
+    """Resolve an obligation + matched policy clause to its deployed RuleRecord explicitly.
+
+    Tries exact clause ID keys first (preserving fixture IDs), then resolves against stable
+    obligation identity (subject/description/keywords/DSL topic alignment with cross-topic guards).
+    Never guesses when no rule meets alignment criteria so C5 keeps fail-closed missing statuses.
+    """
+    records_map = rule_records or {}
+    if ob.clause_id in rule_forms:
+        rec = records_map.get(ob.clause_id)
+        return (
+            rule_forms[ob.clause_id],
+            rec,
+            RuleResolution(
+                matched=True,
+                rule_id=rec.rule_id if rec else ob.clause_id,
+                matched_via="exact_circular_clause_id",
+                reason=f"Matched exact circular clause_id {ob.clause_id}",
+            ),
+        )
+    if policy_cid in rule_forms:
+        rec = records_map.get(policy_cid)
+        return (
+            rule_forms[policy_cid],
+            rec,
+            RuleResolution(
+                matched=True,
+                rule_id=rec.rule_id if rec else policy_cid,
+                matched_via="exact_policy_clause_id",
+                reason=f"Matched exact policy clause_id {policy_cid}",
+            ),
+        )
+
+    if not records_map:
+        return (
+            None,
+            None,
+            RuleResolution(
+                matched=False,
+                matched_via="unmatched",
+                reason="No rule repository loaded or all keys unmatched",
+            ),
+        )
+
+    # Deduplicate by rule_id (load_rule_repository stores both rule_id and linked_policy_clause)
+    unique_records: dict[str, RuleRecord] = {}
+    for rec in records_map.values():
+        unique_records[rec.rule_id] = rec
+
+    ob_topics = _topic_tokens(ob)
+    best_rec: RuleRecord | None = None
+    best_overlap: list[str] = []
+    best_score: tuple[int, float, str] = (0, 0.0, "")
+
+    for rec in unique_records.values():
+        nf = rule_forms.get(rec.rule_id)
+        if nf is None:
+            continue
+        rule_text = f"{rec.subject or ''} {rec.description} {' '.join(rec.keywords)} {rec.dsl}"
+        rule_topics = _topic_tokens_from_text(rule_text)
+        # Keep explicit domain cross-topic traps so prepayment/collateral/turnaround never collide
+        if "prepayment" in rule_topics and "prepayment" not in ob_topics:
+            continue
+        if "prepayment" in ob_topics and "prepayment" not in rule_topics:
+            continue
+        if "collateral" in ob_topics and not (
+            {"collateral", "composite", "security"} & rule_topics
+        ):
+            continue
+        if "collateral" in rule_topics and not (
+            {"collateral", "composite", "security"} & ob_topics
+        ):
+            continue
+        if ("turnaround" in rule_topics or "tat" in rule_topics) and not (
+            {"turnaround", "tat", "sanction"} & ob_topics
+        ):
+            continue
+
+        overlap = sorted(ob_topics & rule_topics)
+        if not overlap:
+            continue
+        jacc = len(overlap) / len(ob_topics | rule_topics)
+        kw_tokens = _topic_tokens_from_text(" ".join(rec.keywords))
+        kw_hit = len(ob_topics & kw_tokens)
+        if len(overlap) < 2 and kw_hit == 0:
+            continue
+        candidate = (len(overlap) + kw_hit, round(jacc, 4), rec.rule_id)
+        if candidate > best_score:
+            best_score = candidate
+            best_rec = rec
+            best_overlap = overlap
+
+    if best_rec is None:
+        return (
+            None,
+            None,
+            RuleResolution(
+                matched=False,
+                matched_via="unmatched",
+                reason="No rule matched stable obligation identity (subject/keywords/DSL)",
+            ),
+        )
+
+    return (
+        rule_forms[best_rec.rule_id],
+        best_rec,
+        RuleResolution(
+            matched=True,
+            rule_id=best_rec.rule_id,
+            matched_via="obligation_semantic_match",
+            reason=(
+                f"Resolved rule {best_rec.rule_id} via obligation topic alignment "
+                f"(tokens={best_overlap}, linked_clause={best_rec.linked_policy_clause})"
+            ),
+            matched_tokens=best_overlap,
+        ),
+    )

@@ -255,6 +255,9 @@ def run_end_to_end(
                 if f.applicability
                 else None,
                 "conflicts": f.conflicts,
+                "rule_resolution": f.rule_resolution.model_dump(mode="json")
+                if f.rule_resolution
+                else None,
                 "diff": f.diff.model_dump(mode="json"),
                 "change_intents": [ci.model_dump(mode="json") for ci in f.change_intents],
             }
@@ -273,6 +276,9 @@ def run_end_to_end(
         "blocked": res.blocked,
         "c3_agree": res.c3_agree,
         "c3_summary": res.c3_summary,
+        "coverage_report": res.coverage_report.model_dump(mode="json")
+        if res.coverage_report
+        else None,
         "audit_verified": audit_verified,
         "audit_db_path": str(audit_db),
         "elapsed_ms": res.elapsed_ms,
