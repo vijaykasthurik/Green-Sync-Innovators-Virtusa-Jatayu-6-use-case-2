@@ -5,7 +5,12 @@ from datetime import UTC, date, datetime
 from typing import Any
 from uuid import uuid4
 
-from src.agents.a1_extractor import A1Extractor, ExtractedObligation
+from src.agents.a1_extractor import (
+    A1Extractor,
+    AllObligationsInvalidError,
+    ExtractedObligation,
+    QuarantinedObligation,
+)
 from src.agents.a2_verifier import A2BlindVerifier
 from src.audit.c6 import AuditEvent, AuditLog
 from src.checks.c1_grounding import GroundingResult, ground
@@ -26,7 +31,7 @@ from src.orchestrator.registry import (
     VerifiedObligationRegistry,
 )
 
-# Reduced from 2 to 0: Round 3 measured 0.0 retry_attempt_agreement_rate (12 attempts, 0 converged).
+# Kept at 0: 0/12 retries on NVIDIA (R3) and 0/6 retries on Typhoon (R1+R4 & R2).
 C3_RETRY_CEILING = 0
 DEFAULT_CLAUSE_BATCH_SIZE = 4
 
@@ -111,6 +116,10 @@ class MachineResult:
     verification_records: dict[str, VerificationRecord] = field(default_factory=dict)
     coverage_report: CoverageReport | None = None
     coverage_escalations: list[Escalation] = field(default_factory=list)
+    quarantined_obligations: list[QuarantinedObligation] = field(default_factory=list)
+    context_packs: list[ContextPack] = field(default_factory=list)
+    dispute_details: dict[str, dict[str, Any]] = field(default_factory=dict)
+    disagreed_clauses: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @property
     def a2_rejected_count(self) -> int:
@@ -158,6 +167,62 @@ def _run_batch_calls(
         for batch_obs in pool.map(fn, items):
             out.extend(batch_obs)
     return out
+
+
+def _run_batch_calls_with_quarantine(
+    fn: Callable[[Any], list[ExtractedObligation]],
+    items: list[Any],
+    *,
+    quarantine_owner: Any = None,
+) -> tuple[list[ExtractedObligation], list[QuarantinedObligation]]:
+    """Run batch calls, preserving partial valid obligations alongside per-item quarantines.
+
+    Only halts (re-raises ``AllObligationsInvalidError``) when NO valid obligations
+    survived across the batches while at least one batch had all items invalidated.
+    Unparseable responses or endpoint errors (``AgentError``) always halt immediately.
+    """
+    if not items:
+        return [], []
+    if hasattr(quarantine_owner, "consume_quarantined"):
+        quarantine_owner.consume_quarantined()
+
+    halt_errors: list[AllObligationsInvalidError] = []
+
+    def _call_one(item: Any) -> list[ExtractedObligation]:
+        try:
+            return list(fn(item))
+        except AllObligationsInvalidError as exc:
+            halt_errors.append(exc)
+            return []
+
+    out: list[ExtractedObligation] = []
+    if len(items) == 1:
+        out.extend(_call_one(items[0]))
+    else:
+        with ThreadPoolExecutor(max_workers=min(4, len(items))) as pool:
+            for batch_obs in pool.map(_call_one, items):
+                out.extend(batch_obs)
+
+    quarantined: list[QuarantinedObligation] = []
+    if hasattr(quarantine_owner, "consume_quarantined"):
+        quarantined.extend(quarantine_owner.consume_quarantined())
+    seen_q = {(q.agent, q.clause_id, str(q.raw_action), q.quote, q.error) for q in quarantined}
+    for err in halt_errors:
+        for q in err.quarantined:
+            key = (q.agent, q.clause_id, str(q.raw_action), q.quote, q.error)
+            if key not in seen_q:
+                seen_q.add(key)
+                quarantined.append(q)
+
+    if not out and halt_errors:
+        primary_err = halt_errors[0]
+        raise AllObligationsInvalidError(
+            primary_err.agent,
+            primary_err.retry_index,
+            primary_err.detail,
+            quarantined=quarantined,
+        ) from primary_err
+    return out, quarantined
 
 
 def _resolve_document_effective_date(
@@ -212,6 +277,70 @@ class PipelineMachine:
         self._event_sink = event_sink
         self.batch_size = batch_size
         self.retry_ceiling = max(0, retry_ceiling)
+
+    def _record_quarantined(
+        self,
+        res: MachineResult,
+        registry: ClauseRegistry,
+        items: list[QuarantinedObligation],
+        *,
+        span_id: str,
+        trace_id: str,
+        blocking: list[str],
+    ) -> None:
+        existing = {
+            (q.agent, q.clause_id, str(q.raw_action), q.quote) for q in res.quarantined_obligations
+        }
+        for q in items:
+            key = (q.agent, q.clause_id, str(q.raw_action), q.quote)
+            if key in existing:
+                continue
+            existing.add(key)
+            res.quarantined_obligations.append(q)
+            clause = registry.get(q.clause_id)
+            frag = clause.fragments[0] if clause and clause.fragments else None
+            verb_part = (
+                f"rejected verb {q.raw_action!r}"
+                if q.raw_action is not None
+                else f"schema validation error ({q.error})"
+            )
+            self._emit(
+                trace_id,
+                q.agent.upper(),
+                "quarantine_obligation",
+                "quarantined",
+                {
+                    "clause_id": q.clause_id,
+                    "raw_action": q.raw_action,
+                    "quote": q.quote,
+                    "error": q.error,
+                },
+                span_id,
+            )
+            res.escalations.append(
+                Escalation(
+                    span_id=span_id,
+                    trace_id=trace_id,
+                    kind="schema",
+                    question=(
+                        f"Quarantined {q.agent.upper()} obligation in clause {q.clause_id}: "
+                        f"{verb_part}; verify and map manually."
+                    ),
+                    evidence=EvidenceBundle(
+                        quote=q.quote,
+                        clause_id=q.clause_id,
+                        page=frag.page if frag else (clause.page_start if clause else None),
+                        bbox=frag.bbox if frag else None,
+                        a1_answer=[q.raw_item] if q.agent == "a1" else [],
+                        a2_answer=[q.raw_item] if q.agent == "a2" else [],
+                        check_failed="schema_action_enum",
+                        reason=f"Quarantined out-of-enum/invalid item: {verb_part}",
+                        confidence=clause.min_confidence if clause else 1.0,
+                        source="OCR" if (clause and clause.has_ocr) else "NATIVE",
+                    ),
+                    blocking=blocking,
+                )
+            )
 
     def _emit(
         self,
@@ -295,6 +424,7 @@ class PipelineMachine:
         )
         for pack in packs:
             state.context_packs[pack.pack_id] = pack
+        res.context_packs = list(packs)
 
         # 1. A1 extraction
         a1_env = self._make_envelope(tid, "a1", "extractor", ["clauses:raw"])
@@ -303,8 +433,39 @@ class PipelineMachine:
         try:
             self.broker.assemble(a1_env.context_scope, registry, state, target_agent="a1")
             non_empty_batches = [batch for batch in batches if batch]
-            a1_obs = _run_batch_calls(self.a1.run, non_empty_batches)
-            self._emit(tid, "A1", "extract", "ok", {"count": len(a1_obs)}, a1_env.span_id)
+            a1_obs, a1_quarantined = _run_batch_calls_with_quarantine(
+                self.a1.run, non_empty_batches, quarantine_owner=self.a1
+            )
+            self._record_quarantined(
+                res,
+                registry,
+                a1_quarantined,
+                span_id=a1_env.span_id,
+                trace_id=tid,
+                blocking=["gate_1"],
+            )
+            self._emit(
+                tid,
+                "A1",
+                "extract",
+                "ok",
+                {"count": len(a1_obs), "quarantined": len(a1_quarantined)},
+                a1_env.span_id,
+            )
+        except AllObligationsInvalidError as exc:
+            self._record_quarantined(
+                res,
+                registry,
+                exc.quarantined,
+                span_id=a1_env.span_id,
+                trace_id=tid,
+                blocking=["layer3_extraction"],
+            )
+            reason = f"A1 failed: all obligations invalid ({exc.detail})"
+            self.queue.mark_blocked(a1_env.span_id, reason)
+            res.blocked_spans.append(a1_env.span_id)
+            self._emit(tid, "A1", "extract", "BLOCKED", {"reason": reason}, a1_env.span_id)
+            return self._finalize_coverage(res, registry, tid, doc_effective_date)
         except AgentError as exc:
             reason = f"A1 failed after retries/fallback: {exc.detail}"
             self.queue.mark_blocked(a1_env.span_id, reason)
@@ -372,8 +533,40 @@ class PipelineMachine:
                         a2_env.context_scope, registry, state, target_agent="a2"
                     )
                     assembled_packs.append(assembled["context_pack"])
-                a2_obs = _run_batch_calls(self.a2.run, assembled_packs)
-                self._emit(tid, "A2", "verify", "ok", {"count": len(a2_obs)}, last_a2_span_id)
+                a2_obs, a2_quarantined = _run_batch_calls_with_quarantine(
+                    self.a2.run, assembled_packs, quarantine_owner=self.a2
+                )
+                self._record_quarantined(
+                    res,
+                    registry,
+                    a2_quarantined,
+                    span_id=last_a2_span_id or f"a2-{tid}",
+                    trace_id=tid,
+                    blocking=["gate_1"],
+                )
+                self._emit(
+                    tid,
+                    "A2",
+                    "verify",
+                    "ok",
+                    {"count": len(a2_obs), "quarantined": len(a2_quarantined)},
+                    last_a2_span_id,
+                )
+            except AllObligationsInvalidError as exc:
+                self._record_quarantined(
+                    res,
+                    registry,
+                    exc.quarantined,
+                    span_id=last_a2_span_id or f"a2-{tid}",
+                    trace_id=tid,
+                    blocking=["maker_checker"],
+                )
+                reason = f"A2 failed: all obligations invalid ({exc.detail})"
+                if last_a2_span_id is not None:
+                    self.queue.mark_blocked(last_a2_span_id, reason)
+                    res.blocked_spans.append(last_a2_span_id)
+                self._emit(tid, "A2", "verify", "BLOCKED", {"reason": reason}, last_a2_span_id)
+                return self._finalize_coverage(res, registry, tid, doc_effective_date)
             except AgentError as exc:
                 reason = f"A2 failed after retries/fallback: {exc.detail}"
                 if last_a2_span_id is not None:
@@ -447,10 +640,41 @@ class PipelineMachine:
                 self.queue.enqueue(retry_env)
                 self.queue.mark_in_progress(retry_env.span_id)
                 try:
-                    a1_obs = _run_batch_calls(
+                    a1_obs, a1_retry_q = _run_batch_calls_with_quarantine(
                         lambda b, hint=summary: self.a1.run(b, disagreement_hint=hint),
                         non_empty_batches,
+                        quarantine_owner=self.a1,
                     )
+                    self._record_quarantined(
+                        res,
+                        registry,
+                        a1_retry_q,
+                        span_id=retry_env.span_id,
+                        trace_id=tid,
+                        blocking=["gate_1"],
+                    )
+                except AllObligationsInvalidError as exc:
+                    self._record_quarantined(
+                        res,
+                        registry,
+                        exc.quarantined,
+                        span_id=retry_env.span_id,
+                        trace_id=tid,
+                        blocking=["maker_checker"],
+                    )
+                    reason = f"A1 retry failed: all obligations invalid ({exc.detail})"
+                    retry_history.append(f"attempt={attempt} retry_failed: {exc.detail}")
+                    self.queue.mark_blocked(retry_env.span_id, reason)
+                    res.blocked_spans.append(retry_env.span_id)
+                    self._emit(
+                        tid,
+                        "A1",
+                        "extract_retry",
+                        "BLOCKED",
+                        {"reason": reason, "attempt": attempt},
+                        retry_env.span_id,
+                    )
+                    break
                 except AgentError as exc:
                     reason = f"A1 retry failed after retries/fallback: {exc.detail}"
                     retry_history.append(f"attempt={attempt} retry_failed: {exc.detail}")
@@ -543,7 +767,10 @@ class PipelineMachine:
                     reason=f"field_conflict:{fc.field}",
                 )
 
-            if not any(e.kind == "technical" for e in res.escalations):
+            if not any(
+                e.kind == "technical" or (e.kind == "schema" and "layer3_extraction" in e.blocking)
+                for e in res.escalations
+            ):
                 first_ob = (
                     grounded_obs[0]
                     if grounded_obs
@@ -551,13 +778,21 @@ class PipelineMachine:
                 )
                 clause_esc: Clause | None = registry.get(first_ob.clause_id)
                 frag = clause_esc.fragments[0] if clause_esc and clause_esc.fragments else None
+                retry_phrase = (
+                    "on initial pass (retry ceiling 0)"
+                    if res.retries_used == 0 and self.retry_ceiling == 0
+                    else (
+                        f"after {res.retries_used} "
+                        f"{'retry' if res.retries_used == 1 else 'retries'}"
+                    )
+                )
                 res.escalations.append(
                     Escalation(
                         span_id=a1_env.span_id,
                         trace_id=tid,
                         kind="disagreement",
                         question=(
-                            "A1 and A2 disagreed after 2 retries; confirm the correct obligation."
+                            f"A1 and A2 disagreed {retry_phrase}; confirm the correct obligation."
                         ),
                         evidence=EvidenceBundle(
                             quote=first_ob.quote,
@@ -676,24 +911,92 @@ class PipelineMachine:
         if cmp_res is not None and not cmp_res.agree:
             seen_disputed: set[tuple[str, str, str]] = set()
             disputed_idx = 0
-            disputed_candidates: list[tuple[ExtractedObligation, GroundingResult]] = []
-            for a1_idx in sorted(conflicted_a1) + list(cmp_res.only_in_a1):
-                disputed_candidates.append(grounded[a1_idx])
+            a1_by_clause: dict[str, list[dict[str, Any]]] = {}
+            a2_by_clause: dict[str, list[dict[str, Any]]] = {}
+            for ob_a1, g_a1 in grounded:
+                c_key = g_a1.clause_id or ob_a1.clause_id
+                a1_by_clause.setdefault(c_key, []).append(ob_a1.model_dump(mode="json"))
+            for ob_a2, g_a2 in a2_grounded:
+                c_key = g_a2.clause_id or ob_a2.clause_id
+                a2_by_clause.setdefault(c_key, []).append(ob_a2.model_dump(mode="json"))
+
+            # (ob, g, origin, a1_versions, a2_versions, field_conflicts)
+            disputed_candidates: list[
+                tuple[
+                    ExtractedObligation,
+                    GroundingResult,
+                    str,
+                    list[dict[str, Any]],
+                    list[dict[str, Any]],
+                    list[dict[str, Any]],
+                ]
+            ] = []
+            for a1_idx in sorted(conflicted_a1):
+                ob_c, g_c = grounded[a1_idx]
+                a2_idx = matched_a2_by_a1.get(a1_idx)
+                fconflicts = [
+                    {
+                        "field": fc.field,
+                        "a1_value": str(fc.a1_value),
+                        "a2_value": str(fc.a2_value),
+                    }
+                    for fc in cmp_res.field_conflicts
+                    if fc.a1_index == a1_idx
+                ]
+                disputed_candidates.append(
+                    (
+                        ob_c,
+                        g_c,
+                        "field_conflict",
+                        [ob_c.model_dump(mode="json")],
+                        [a2_grounded[a2_idx][0].model_dump(mode="json")]
+                        if a2_idx is not None
+                        else [],
+                        fconflicts,
+                    )
+                )
+            for a1_idx in cmp_res.only_in_a1:
+                ob_1, g_1 = grounded[a1_idx]
+                cid_1 = g_1.clause_id or ob_1.clause_id
+                disputed_candidates.append(
+                    (
+                        ob_1,
+                        g_1,
+                        "only_in_a1",
+                        [ob_1.model_dump(mode="json")],
+                        list(a2_by_clause.get(cid_1, [])),
+                        [],
+                    )
+                )
             for a2_idx in cmp_res.only_in_a2:
-                disputed_candidates.append(a2_grounded[a2_idx])
-            for d_ob, d_g in disputed_candidates:
-                key = (d_g.clause_id or d_ob.clause_id, d_ob.action, d_ob.quote)
+                ob_2, g_2 = a2_grounded[a2_idx]
+                cid_2 = g_2.clause_id or ob_2.clause_id
+                disputed_candidates.append(
+                    (
+                        ob_2,
+                        g_2,
+                        "only_in_a2",
+                        list(a1_by_clause.get(cid_2, [])),
+                        [ob_2.model_dump(mode="json")],
+                        [],
+                    )
+                )
+
+            for d_ob, d_g, origin, a1_vers, a2_vers, fconflicts in disputed_candidates:
+                cid_d = d_g.clause_id or d_ob.clause_id
+                key = (cid_d, d_ob.action, d_ob.quote)
                 if key in seen_disputed:
                     continue
                 seen_disputed.add(key)
                 disputed_idx += 1
-                clause = registry.get(d_g.clause_id or d_ob.clause_id)
+                ob_id = f"{tid}::disputed-{disputed_idx}"
+                clause = registry.get(cid_d)
                 res.disputed_obligations.append(
                     Obligation(
-                        obligation_id=f"{tid}::disputed-{disputed_idx}",
+                        obligation_id=ob_id,
                         version=1,
                         document_id=registry.document_id,
-                        clause_id=d_g.clause_id or d_ob.clause_id,
+                        clause_id=cid_d,
                         quote=d_ob.quote,
                         subject=d_ob.subject,
                         action=d_ob.action,
@@ -710,6 +1013,21 @@ class PipelineMachine:
                         model_used=d_ob.model_used,
                     )
                 )
+                res.dispute_details[ob_id] = {
+                    "origin": origin,
+                    "clause_id": cid_d,
+                    "a1_versions": a1_vers,
+                    "a2_versions": a2_vers,
+                    "field_conflicts": fconflicts,
+                    "retry_history": list(retry_history),
+                }
+                if cid_d not in res.disagreed_clauses:
+                    res.disagreed_clauses[cid_d] = {
+                        "clause_id": cid_d,
+                        "a1_obligations": list(a1_by_clause.get(cid_d, [])),
+                        "a2_obligations": list(a2_by_clause.get(cid_d, [])),
+                        "retry_history": list(retry_history),
+                    }
 
         escalated_clauses = {e.evidence.clause_id for e in res.escalations if e.evidence.clause_id}
         for clause in registry.clauses:

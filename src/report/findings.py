@@ -42,6 +42,11 @@ class Finding(BaseModel):
     l3_disagreements: list[str] = Field(default_factory=list)
     gate_blocks: list[str] = Field(default_factory=list)
     rule_resolution: RuleResolution | None = None
+    requires_review: bool = False
+    can_auto_pass: bool = True
+    a5_ruling: Literal["applies", "does_not_apply", "cannot_determine"] | None = None
+    a5_confidence: float | None = None
+    l3_dispute_detail: dict[str, Any] | None = None
     decision_1: Literal["pending", "accepted", "rejected"] = "pending"
     decision_2: Literal["pending", "authorised", "not_authorised"] = "pending"
 
@@ -52,6 +57,8 @@ def assemble_findings(
     record: DocumentRecord | None = None,
 ) -> list[Finding]:
     """Assemble risk-sorted Findings with full provenance from Layer 3-5 outputs."""
+    from src.checks.c4_applicability import can_auto_pass as _can_auto_pass
+
     findings: list[Finding] = []
     for idx, item in enumerate(items, start=1):
         ob: Obligation = item["obligation"]
@@ -60,6 +67,18 @@ def assemble_findings(
         clause = registry.get(ob.clause_id)
         frag = clause.fragments[0] if clause and clause.fragments else None
         risk = compute_risk_score(ob, diff, record)
+        app = item.get("applicability")
+        debate = item.get("debate")
+        auto_pass = item.get("can_auto_pass")
+        if auto_pass is None:
+            auto_pass = _can_auto_pass(ob, record, applicability=app, clause=clause)
+        requires_rev = item.get("requires_review")
+        if requires_rev is None:
+            requires_rev = bool(ob.requires_review or not auto_pass)
+        a5_ruling = item.get("a5_ruling") or (debate.ruling if debate is not None else None)
+        a5_conf = item.get("a5_confidence")
+        if a5_conf is None and debate is not None:
+            a5_conf = debate.confidence
         findings.append(
             Finding(
                 finding_id=f"F-{idx:03d}",
@@ -74,13 +93,18 @@ def assemble_findings(
                 page=frag.page if frag else None,
                 bbox=frag.bbox if frag else None,
                 predicate=item.get("predicate"),
-                applicability=item.get("applicability"),
-                debate=item.get("debate"),
+                applicability=app,
+                debate=debate,
                 conflicts=item.get("conflicts", []),
                 regulatory_conflicts=item.get("regulatory_conflicts", []),
                 l3_disagreements=item.get("l3_disagreements", []),
                 gate_blocks=item.get("gate_blocks", []),
                 rule_resolution=item.get("rule_resolution"),
+                requires_review=requires_rev,
+                can_auto_pass=bool(auto_pass),
+                a5_ruling=a5_ruling,
+                a5_confidence=a5_conf,
+                l3_dispute_detail=item.get("l3_dispute_detail"),
             )
         )
     findings.sort(key=lambda f: f.risk_score, reverse=True)

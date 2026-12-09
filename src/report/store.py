@@ -14,7 +14,54 @@ from src.contracts.obligation import Obligation
 from src.orchestrator.escalation import Escalation
 from src.report.findings import Finding
 
-ExecutionMode = Literal["offline_deterministic", "live_nim", "warm_cache_replay", "synthetic_demo"]
+ExecutionMode = Literal[
+    "offline_deterministic",
+    "live_nim",
+    "live_typhoon",
+    "live_hybrid",
+    "warm_cache_replay",
+    "synthetic_demo",
+]
+
+
+def resolve_execution_mode(
+    llm_records: list[dict[str, Any]],
+    configs: dict[str, Any] | None = None,
+    *,
+    offline: bool = False,
+) -> ExecutionMode:
+    """Derive actual execution mode dynamically from resolved providers / offline flag."""
+    if offline:
+        return "warm_cache_replay"
+    providers = {
+        str(r.get("provider") or "").strip().lower() for r in llm_records if r.get("provider")
+    }
+    if not providers and configs:
+        providers = {
+            str(getattr(cfg, "provider", "") or "").strip().lower()
+            for cfg in configs.values()
+            if getattr(cfg, "provider", None)
+        }
+    if len(providers) > 1:
+        return "live_hybrid"
+    if providers == {"typhoon"}:
+        return "live_typhoon"
+    return "live_nim"
+
+
+def resolve_model_ids(
+    llm_records: list[dict[str, Any]],
+    configs: dict[str, Any],
+) -> dict[str, str]:
+    """Return resolved winning model per slot from llm_records, or config if uncalled."""
+    out: dict[str, str] = {}
+    for slot in ("a1", "a2", "a3", "a4", "a5", "mid"):
+        cfg_model = str(getattr(configs.get(slot), "model", "") or "")
+        slot_models = [
+            str(r["model"]) for r in llm_records if r.get("slot") == slot and r.get("model")
+        ]
+        out[slot] = slot_models[-1] if slot_models else cfg_model
+    return out
 
 
 class TrackBRunResult(BaseModel):
@@ -39,6 +86,12 @@ class TrackBRunResult(BaseModel):
     http_429_by_key: dict[str, int] = Field(default_factory=dict)
     independence_status: dict[str, Any] = Field(default_factory=dict)
     maker_checker_deltas: dict[str, Any] = Field(default_factory=dict)
+    context_packs: list[dict[str, Any]] = Field(default_factory=list)
+    clauses: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    registry_full_text: str | None = None
+    disagreed_clauses: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    dispute_details: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    quarantined_obligations: list[dict[str, Any]] = Field(default_factory=list)
     blocked: bool = False
     findings: list[Finding] = Field(default_factory=list)
     pdf_path: str | None = None

@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from src.agents.base import load_model_configs
 from src.agents.client import LLMClient
+from src.audit.c6 import AuditEvent, AuditLog
 from src.checks.c5_diff import DiffReport
 
 PROMPT_PATH = Path(__file__).resolve().parent / "prompts" / "a6_gap_analyst.md"
@@ -39,12 +40,18 @@ class A6GapAnalyst:
     name = "A6 · Gap Analyst"
     slot = "mid"
 
-    def __init__(self, client: LLMClient | None = None) -> None:
+    def __init__(
+        self,
+        client: LLMClient | None = None,
+        *,
+        audit_log: AuditLog | None = None,
+    ) -> None:
         if client is not None:
             self.client = client
         else:
             configs = load_model_configs()
             self.client = LLMClient(slot="mid", config=configs["mid"])
+        self.audit_log = audit_log
         self._system_prompt = PROMPT_PATH.read_text(encoding="utf-8")
 
     def run(
@@ -56,6 +63,7 @@ class A6GapAnalyst:
         rule_id: str = "unknown-rule",
         rule_version: str = "v1",
         conflicts: list[str] | None = None,
+        trace_id: str = "gap",
     ) -> list[ChangeIntent]:
         evidence = [obligation_id, policy_clause_id, f"{rule_id}@{rule_version}"]
         if conflicts:
@@ -112,6 +120,21 @@ class A6GapAnalyst:
                     direction=first.kind,
                     evidence=evidence,
                     model_used=usage.model or self.client.config.model,
+                )
+            )
+        if self.audit_log is not None:
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=trace_id,
+                    span_id=obligation_id,
+                    actor="A6",
+                    action="draft_change_intent",
+                    outcome="ok",
+                    payload={
+                        "intent_count": len(intents),
+                        "gap_types": [ci.gap_type for ci in intents],
+                        "models_used": [ci.model_used for ci in intents if ci.model_used],
+                    },
                 )
             )
         return intents

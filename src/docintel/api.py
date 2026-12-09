@@ -2,11 +2,15 @@ import hashlib
 import logging
 import re
 import time
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 import pymupdf
 from sqlalchemy import create_engine
@@ -53,6 +57,20 @@ from src.ingestion.store import (
 from src.ingestion.watcher import _pick_opening_title
 
 logger = logging.getLogger(__name__)
+_TRACK_A_AUDIT_VAR: ContextVar[tuple[Any, str] | None] = ContextVar(
+    "_TRACK_A_AUDIT_VAR", default=None
+)
+
+
+@contextmanager
+def track_a_audit_context(audit_log: Any, trace_id: str) -> Iterator[None]:
+    """Bind an AuditLog + trace_id for Track A calls without altering process_document()."""
+    token = _TRACK_A_AUDIT_VAR.set((audit_log, trace_id))
+    try:
+        yield
+    finally:
+        _TRACK_A_AUDIT_VAR.reset(token)
+
 
 _UNTRUSTWORTHY_TEXT_REASONS = frozenset(
     {"outlined text", "image-only page", "garbled text layer", "bad encoding"}
@@ -677,9 +695,40 @@ def run_layer2_pipeline(
     path = Path(pdf_path)
     events: list[PipelineEvent] = []
     t_start = time.perf_counter()
+    bound_audit = _TRACK_A_AUDIT_VAR.get()
+
+    def _audit_emit(
+        action: str,
+        outcome: str,
+        payload: dict[str, Any] | None = None,
+        *,
+        span_id: str | None = None,
+    ) -> None:
+        if bound_audit is None:
+            return
+        from src.audit.c6 import AuditEvent
+
+        a_log, a_tid = bound_audit
+        a_log.append(
+            AuditEvent(
+                trace_id=a_tid,
+                span_id=span_id,
+                actor="TrackA",
+                action=action,
+                outcome=outcome,
+                payload=payload or {},
+            )
+        )
 
     def _emit(event: PipelineEvent) -> None:
         events.append(event)
+        if bound_audit is not None:
+            _audit_emit(
+                event.stage,
+                event.status,
+                {"detail": event.detail, "page": event.page, "file": path.name},
+                span_id=f"tracka-p{event.page}" if event.page else f"tracka-{event.stage}",
+            )
         if on_event is not None:
             on_event(event)
 
@@ -1093,6 +1142,68 @@ def run_layer2_pipeline(
             store_session.close()
         if store_engine is not None:
             store_engine.dispose()
+
+    if bound_audit is not None:
+        _audit_emit(
+            "ocr_routing",
+            "review_required"
+            if (failed_page_numbers or any(c.requires_review for c in registry.clauses))
+            else "ok",
+            {
+                "document_id": record.document_id,
+                "doc_type": record.doc_type.value,
+                "page_count": record.page_count,
+                "ocr_page_count": record.ocr_page_count,
+                "is_scanned_doc": record.is_scanned_doc,
+                "failed_pages": record.failed_pages,
+            },
+            span_id=record.document_id,
+        )
+        for pno, tr_list in sorted(ocr_traces.items()):
+            for idx_t, tr in enumerate(tr_list):
+                _audit_emit(
+                    "ocr_region_check",
+                    "ok" if tr.gate_passed else "flagged",
+                    {
+                        "document_id": record.document_id,
+                        "page": pno,
+                        "region_index": idx_t,
+                        "engine": tr.engine,
+                        "mean_confidence": tr.mean_confidence,
+                        "gate_passed": tr.gate_passed,
+                        "gate_failures": list(tr.gate_failures),
+                        "fell_back": tr.fell_back,
+                        "lexical_warnings": list(tr.lexical_warnings),
+                        "selection_reason": tr.selection_reason,
+                    },
+                    span_id=f"tracka-ocr-p{pno}-r{idx_t}",
+                )
+        for clause in registry.clauses:
+            if clause.requires_review or clause.has_non_groundable or clause.has_lexical_doubt:
+                _audit_emit(
+                    "review_flag",
+                    "requires_review",
+                    {
+                        "document_id": record.document_id,
+                        "clause_id": clause.clause_id,
+                        "page_start": clause.page_start,
+                        "min_confidence": clause.min_confidence,
+                        "review_reasons": list(clause.review_reasons),
+                    },
+                    span_id=clause.clause_id,
+                )
+        _audit_emit(
+            "process_document",
+            "ok",
+            {
+                "document_id": record.document_id,
+                "doc_type": record.doc_type.value,
+                "clause_count": len(registry.clauses),
+                "review_clause_count": sum(1 for c in registry.clauses if c.needs_human_review),
+                "warnings_count": len(record.warnings),
+            },
+            span_id=record.document_id,
+        )
 
     return Layer2Artifacts(
         record=record,

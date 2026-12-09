@@ -3,6 +3,7 @@ from pathlib import Path
 
 from src.agents.base import load_model_configs
 from src.agents.client import LLMClient
+from src.audit.c6 import AuditEvent, AuditLog
 from src.contracts.obligation import Obligation
 
 PROMPT_PATH = Path(__file__).resolve().parent / "prompts" / "a3_advocate.md"
@@ -14,21 +15,49 @@ class A3Advocate:
     name = "A3 · Advocate"
     slot = "a3"
 
-    def __init__(self, client: LLMClient | None = None) -> None:
+    def __init__(
+        self,
+        client: LLMClient | None = None,
+        *,
+        audit_log: AuditLog | None = None,
+    ) -> None:
         if client is not None:
             self.client = client
         else:
             configs = load_model_configs()
             cfg = configs.get("a3") or configs["mid"]
             self.client = LLMClient(slot="a3", config=cfg)
+        self.audit_log = audit_log
         self.last_model_used: str = self.client.config.model
         self._system_prompt = PROMPT_PATH.read_text(encoding="utf-8")
 
-    def run(self, ob: Obligation, profile_values: dict[str, object]) -> str:
+    def run(
+        self,
+        ob: Obligation,
+        profile_values: dict[str, object],
+        *,
+        trace_id: str = "debate",
+    ) -> str:
         user_msg = (
             f"OBLIGATION:\n{ob.model_dump_json()}\n\n"
             f"PROFILE VALUES:\n{json.dumps(profile_values, sort_keys=True, default=str)}"
         )
         out, usage = self.client.complete(self._system_prompt, user_msg)
         self.last_model_used = usage.model or self.client.config.model
-        return str(out).strip()
+        text = str(out).strip()
+        if self.audit_log is not None:
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=trace_id,
+                    span_id=ob.obligation_id,
+                    actor="A3",
+                    action="advocate_argument",
+                    outcome="ok",
+                    payload={
+                        "clause_id": ob.clause_id,
+                        "model_used": self.last_model_used,
+                        "argument_preview": text[:200],
+                    },
+                )
+            )
+        return text

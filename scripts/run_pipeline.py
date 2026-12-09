@@ -14,7 +14,7 @@ from typing import Any
 
 from config.settings import settings
 from scripts.track_b_e2e import _StrictTrackingClient
-from src.agents.a1_extractor import A1Extractor
+from src.agents.a1_extractor import A1Extractor, QuarantinedObligation
 from src.agents.a2_verifier import A2BlindVerifier
 from src.agents.a3_advocate import A3Advocate
 from src.agents.a4_challenger import A4Challenger
@@ -31,14 +31,15 @@ from src.audit.c6 import AuditLog
 from src.checks.c5_diff import NormalisedForm, RuleRecord, load_rule_repository
 from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.enums import DocType
-from src.docintel.api import process_document
+from src.docintel.api import process_document, track_a_audit_context
 from src.knowledge.embed import OllamaLocalEmbedder
 from src.knowledge.index import HybridIndex
 from src.knowledge.loader import extract_policy_forms, load_active_obligations, load_policy
 from src.knowledge.profile import BankProfile
-from src.orchestrator.escalation import compute_sla_status
+from src.orchestrator.escalation import Escalation, EvidenceBundle, compute_sla_status
+from src.orchestrator.machine import C3_RETRY_CEILING
 from src.orchestrator.pipeline import TrackBOrchestrator
-from src.report.store import RunStore
+from src.report.store import RunStore, resolve_execution_mode, resolve_model_ids
 
 
 def _fragment_trace_payload(
@@ -93,6 +94,9 @@ def run_end_to_end(
     active_obligations_path: str | Path | None = None,
     out_path: str | Path | None = None,
     offline: bool = False,
+    retry_ceiling: int | None = None,
+    seed: int | None = None,
+    use_cache: bool = True,
 ) -> dict[str, Any]:
     """Run Layer 1/2 Track A ingestion + Layer 3-6 Track B analysis on a real PDF."""
     pdf = Path(pdf_path)
@@ -103,7 +107,13 @@ def run_end_to_end(
         raise FileNotFoundError(f"BankProfile JSON not found: {prof_file}")
 
     profile = BankProfile.model_validate_json(prof_file.read_text(encoding="utf-8"))
-    record, registry = process_document(str(pdf), doc_type)
+    trace_id = f"run-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
+    audit_db = settings.storage_dir / "audit" / f"{trace_id}.db"
+    audit = AuditLog(db_path=audit_db)
+    store = RunStore(runs_dir=settings.storage_dir / "runs")
+
+    with track_a_audit_context(audit, trace_id):
+        record, registry = process_document(str(pdf), doc_type)
 
     configs = load_model_configs()
     llm_records: list[dict[str, Any]] = []
@@ -117,30 +127,27 @@ def run_end_to_end(
             slot=slot,
             config=cfg,
             cache_dir=cache_dir,
-            use_cache=True,
+            use_cache=use_cache,
             forbid_network=offline,
             records=llm_records,
             family_guard=family_guard,
             paired_config=paired_cfg,
+            seed=seed,
         )
-
-    trace_id = f"run-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
-    audit_db = settings.storage_dir / "audit" / f"{trace_id}.db"
-    audit = AuditLog(db_path=audit_db)
-    store = RunStore(runs_dir=settings.storage_dir / "runs")
 
     a1 = A1Extractor(_client("a1"))
     a2 = A2BlindVerifier(_client("a2"))
-    a3 = A3Advocate(_client("a3"))
-    a4 = A4Challenger(_client("a4"))
+    a3 = A3Advocate(_client("a3"), audit_log=audit)
+    a4 = A4Challenger(_client("a4"), audit_log=audit)
     a5 = A5Adjudicator(_client("a5"), audit_log=audit)
-    a6 = A6GapAnalyst(_client("mid"))
+    a6 = A6GapAnalyst(_client("mid"), audit_log=audit)
 
     policy_index: HybridIndex | None = None
     policy_forms: dict[str, NormalisedForm] = {}
     policy_record_dict: dict[str, Any] | None = None
+    policy_quarantined: list[QuarantinedObligation] = []
     if policy_pdf_path is not None:
-        pol_rec, pol_reg = load_policy(str(policy_pdf_path))
+        pol_rec, pol_reg = load_policy(str(policy_pdf_path), audit_log=audit, trace_id=trace_id)
         policy_record_dict = pol_rec.model_dump(mode="json")
         policy_index = HybridIndex(embedder=OllamaLocalEmbedder("bge-m3"))
         policy_index.add(pol_reg, DocType.POLICY)
@@ -168,7 +175,8 @@ def run_end_to_end(
             target_pol_reg,
             a1,
             audit_log=audit,
-            trace_id=f"{trace_id}-policy",
+            trace_id=trace_id,
+            quarantined_out=policy_quarantined,
         )
 
     rule_forms: dict[str, NormalisedForm] = {}
@@ -182,6 +190,7 @@ def run_end_to_end(
         else []
     )
 
+    eff_retry_ceiling = C3_RETRY_CEILING if retry_ceiling is None else max(0, retry_ceiling)
     orch = TrackBOrchestrator(
         a1=a1,
         a2=a2,
@@ -191,8 +200,9 @@ def run_end_to_end(
         a6=a6,
         audit_log=audit,
         run_store=store,
+        retry_ceiling=eff_retry_ceiling,
     )
-    run_mode = "warm_cache_replay" if offline else "live_nim"
+    initial_mode = resolve_execution_mode(llm_records, configs, offline=offline)
     res = orch.run(
         registry,
         record=record,
@@ -202,8 +212,8 @@ def run_end_to_end(
         rule_forms=rule_forms,
         rule_records=rule_records,
         active_obligations=active_obs,
-        mode=run_mode,
-        model_ids={s: configs[s].model for s in ("a1", "a2", "a3", "a4", "a5", "mid")},
+        mode=initial_mode,
+        model_ids=resolve_model_ids(llm_records, configs),
         llm_records=llm_records,
         pdf_path=pdf,
         trace_id=trace_id,
@@ -212,7 +222,31 @@ def run_end_to_end(
     if policy_index is not None:
         policy_index.close()
     audit_verified = audit.verify_chain()
+    audit_events = audit.list_events(trace_id)
     audit.close()
+
+    all_escalations = list(res.escalations)
+    for pq in policy_quarantined:
+        pq_verb = f"rejected verb {pq.raw_action!r}" if pq.raw_action is not None else pq.error
+        all_escalations.append(
+            Escalation(
+                span_id=f"policy-{pq.clause_id}",
+                trace_id=trace_id,
+                kind="schema",
+                question=(
+                    f"Quarantined POLICY obligation in clause {pq.clause_id}: {pq_verb}; "
+                    "verify and map manually."
+                ),
+                evidence=EvidenceBundle(
+                    quote=pq.quote,
+                    clause_id=pq.clause_id,
+                    a1_answer=[pq.raw_item],
+                    check_failed="schema_action_enum",
+                    reason=f"Policy extraction quarantined invalid item: {pq_verb}",
+                ),
+                blocking=["gate_1"],
+            )
+        )
 
     serialized_findings: list[dict[str, Any]] = []
     for f in res.findings:
@@ -221,7 +255,10 @@ def run_end_to_end(
         serialized_findings.append(
             {
                 "finding_id": f.finding_id,
+                "obligation_id": f.obligation.obligation_id,
                 "clause_id": f.obligation.clause_id,
+                "char_start": clause.char_start if clause else None,
+                "char_end": clause.char_end if clause else None,
                 "quote": f.obligation.quote,
                 "action": f.obligation.action,
                 "subject": f.obligation.subject,
@@ -237,11 +274,20 @@ def run_end_to_end(
                 "fragments": _fragment_trace_payload(clause, f.obligation.quote),
                 "source_kind": f.source_kind,
                 "min_confidence": f.min_confidence,
+                "verified_by": f.verified_by,
+                "requires_review": f.requires_review,
+                "can_auto_pass": f.can_auto_pass,
+                "decision_1": f.decision_1,
+                "decision_2": f.decision_2,
                 "risk_score": f.risk_score,
                 "is_drift": f.is_drift,
                 "applicability": f.applicability.model_dump(mode="json")
                 if f.applicability
                 else None,
+                "a5_ruling": f.a5_ruling,
+                "a5_confidence": f.a5_confidence,
+                "debate": f.debate.model_dump(mode="json") if f.debate else None,
+                "l3_dispute_detail": f.l3_dispute_detail,
                 "conflicts": f.conflicts,
                 "regulatory_conflicts": f.regulatory_conflicts,
                 "l3_disagreements": f.l3_disagreements,
@@ -263,10 +309,15 @@ def run_end_to_end(
         disputed_count=res.disputed_count,
         a1_a2_same_family=a1_a2_same,
     )
+    resolved_mode = resolve_execution_mode(llm_records, configs, offline=offline)
+    resolved_models = resolve_model_ids(llm_records, configs)
 
     artifact: dict[str, Any] = {
         "trace_id": trace_id,
-        "mode": run_mode,
+        "mode": resolved_mode,
+        "model_ids": resolved_models,
+        "retry_ceiling": eff_retry_ceiling,
+        "seed": seed,
         "pdf_path": str(pdf),
         "profile_path": str(prof_file),
         "policy_pdf_path": str(policy_pdf_path) if policy_pdf_path else None,
@@ -274,6 +325,13 @@ def run_end_to_end(
         "document_record": record.model_dump(mode="json"),
         "policy_record": policy_record_dict,
         "clause_count": len(registry.clauses),
+        "registry_full_text": res.registry_full_text,
+        "clauses": res.clauses,
+        "context_packs": res.context_packs,
+        "disagreed_clauses": res.disagreed_clauses,
+        "dispute_details": res.dispute_details,
+        "quarantined_obligations": res.quarantined_obligations,
+        "policy_quarantined_obligations": [q.model_dump(mode="json") for q in policy_quarantined],
         "blocked": res.blocked,
         "c3_agree": res.c3_agree,
         "c3_summary": res.c3_summary,
@@ -285,6 +343,8 @@ def run_end_to_end(
         "gate_blocks_count": res.gate_blocks_count,
         "disputed_count": res.disputed_count,
         "audit_verified": audit_verified,
+        "audit_event_count": len(audit_events),
+        "audit_actors": sorted({str(ev.get("actor")) for ev in audit_events}),
         "audit_db_path": str(audit_db),
         "elapsed_ms": res.elapsed_ms,
         "models": models_summary,
@@ -297,7 +357,7 @@ def run_end_to_end(
         "http_429_by_key": http_429_by_key,
         "verified_obligations": [ob.model_dump(mode="json") for ob in res.verified_obligations],
         "findings": serialized_findings,
-        "escalations": [esc.model_dump(mode="json") for esc in res.escalations],
+        "escalations": [esc.model_dump(mode="json") for esc in all_escalations],
         "rejected_quotes": res.rejected_quotes,
     }
 
@@ -330,6 +390,23 @@ def main() -> None:
         action="store_true",
         help="Replay strictly from warm LLM cache without external network calls",
     )
+    parser.add_argument(
+        "--retry-ceiling",
+        type=int,
+        default=None,
+        help="Override C3_RETRY_CEILING for this run",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Optional seed parameter forwarded to OpenAI-compatible chat calls",
+    )
+    parser.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="Bypass LLM response cache (forces fresh live requests)",
+    )
     args = parser.parse_args()
 
     out = run_end_to_end(
@@ -341,6 +418,9 @@ def main() -> None:
         active_obligations_path=args.active_obligations,
         out_path=args.out,
         offline=args.offline,
+        retry_ceiling=args.retry_ceiling,
+        seed=args.seed,
+        use_cache=not args.no_cache,
     )
     print(
         f"trace_id={out['trace_id']} doc={out['document_record']['document_id']} "

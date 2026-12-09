@@ -48,10 +48,16 @@ from src.contracts.obligation import Obligation
 from src.knowledge.index import HybridIndex
 from src.knowledge.profile import BankProfile
 from src.orchestrator.escalation import Escalation, EvidenceBundle, compute_sla_status
-from src.orchestrator.machine import PipelineMachine
+from src.orchestrator.machine import C3_RETRY_CEILING, PipelineMachine
 from src.report.findings import assemble_findings
 from src.report.risk import score as compute_risk_score
-from src.report.store import ExecutionMode, RunStore, TrackBRunResult
+from src.report.store import (
+    ExecutionMode,
+    RunStore,
+    TrackBRunResult,
+    resolve_execution_mode,
+    resolve_model_ids,
+)
 
 
 def compute_input_fingerprint(
@@ -98,6 +104,7 @@ class TrackBOrchestrator:
         audit_log: AuditLog,
         run_store: RunStore | None = None,
         pack_builder: Callable[[ClauseRegistry, list[str]], ContextPack] | None = None,
+        retry_ceiling: int = C3_RETRY_CEILING,
     ) -> None:
         self.a1 = a1
         self.a2 = a2
@@ -106,13 +113,181 @@ class TrackBOrchestrator:
         self.a5 = a5
         self.a6 = a6
         self.audit_log = audit_log
+        for ag in (a3, a4, a5, a6):
+            if hasattr(ag, "audit_log") and getattr(ag, "audit_log", None) is None:
+                ag.audit_log = audit_log
         self.run_store = run_store
         self.machine = PipelineMachine(
             a1,
             a2,
             audit_log=audit_log,
             pack_builder=pack_builder,
+            retry_ceiling=retry_ceiling,
         )
+
+    def _run_layer5_core(
+        self,
+        ob: Obligation,
+        *,
+        clause: Any,
+        record: DocumentRecord | None,
+        pred: Predicate,
+        app: Any,
+        debate_res: DebateResult | None,
+        policy_index: HybridIndex | None,
+        policy_forms: dict[str, NormalisedForm],
+        rule_forms: dict[str, NormalisedForm],
+        rule_records: dict[str, RuleRecord] | None,
+        active_obligations: list[Obligation] | None,
+        tid: str,
+        l3_disagreements: list[str] | None = None,
+        l3_dispute_detail: dict[str, Any] | None = None,
+        extra_review_reasons: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Run shared Layer 5 policy retrieval, conflict check, rule resolution, C5 diff & A6."""
+        l3_msgs = list(l3_disagreements or [])
+        policy_cid = "unmatched-policy"
+        if policy_index is not None:
+            search_query = f"{ob.subject} {ob.condition or ''} {ob.quote}".strip()
+            hits = policy_index.search(search_query, k=5, kind=DocType.POLICY)
+            policy_cid = select_best_policy_hit(ob, hits, policy_forms=policy_forms)
+
+        conflicts = check_conflicts(ob, active_obligations or [])
+        self.audit_log.append(
+            AuditEvent(
+                trace_id=tid,
+                span_id=ob.obligation_id,
+                actor="C5",
+                action="conflict_detected" if conflicts else "conflict_check",
+                outcome="CONFLICT" if conflicts else "CLEAR",
+                payload={"conflicts": conflicts},
+            )
+        )
+        base_meta: dict[str, Any] = {
+            "obligation": ob,
+            "predicate": pred,
+            "applicability": app,
+            "debate": debate_res,
+            "requires_review": bool(
+                ob.requires_review
+                or not can_auto_pass(ob, record, applicability=app, clause=clause)
+            ),
+            "can_auto_pass": can_auto_pass(ob, record, applicability=app, clause=clause),
+            "a5_ruling": debate_res.ruling if debate_res is not None else None,
+            "a5_confidence": debate_res.confidence if debate_res is not None else None,
+            "l3_dispute_detail": l3_dispute_detail,
+        }
+        if conflicts:
+            return {
+                **base_meta,
+                "diff": DiffReport(
+                    circular_vs_policy_status="skipped",
+                    circular_vs_rule_status="skipped",
+                    policy_vs_rule_status="skipped",
+                ),
+                "change_intents": [],
+                "conflicts": conflicts,
+                "regulatory_conflicts": conflicts,
+                "l3_disagreements": l3_msgs,
+                "gate_blocks": [],
+                "rule_resolution": None,
+            }
+
+        circ_form = obligation_to_normalised(ob)
+        pol_form = policy_forms.get(ob.clause_id) or policy_forms.get(policy_cid)
+        rule_form, matched_rule, rule_res = resolve_rule_for_obligation(
+            ob, policy_cid, rule_forms, rule_records
+        )
+        self.audit_log.append(
+            AuditEvent(
+                trace_id=tid,
+                span_id=ob.obligation_id,
+                actor="C5",
+                action="rule_resolution",
+                outcome="MATCHED" if rule_res.matched else "UNMATCHED",
+                payload=rule_res.model_dump(mode="json"),
+            )
+        )
+        diff = diff_forms(circ_form, pol_form, rule_form)
+        self.audit_log.append(
+            AuditEvent(
+                trace_id=tid,
+                span_id=ob.obligation_id,
+                actor="C5",
+                action="structural_diff",
+                outcome="DRIFT" if diff.has_drift else "GAP",
+                payload={
+                    "circular_vs_policy": len(diff.circular_vs_policy),
+                    "circular_vs_rule": len(diff.circular_vs_rule),
+                    "policy_vs_rule": len(diff.policy_vs_rule),
+                    "circular_vs_policy_status": diff.circular_vs_policy_status,
+                    "circular_vs_rule_status": diff.circular_vs_rule_status,
+                    "policy_vs_rule_status": diff.policy_vs_rule_status,
+                },
+            )
+        )
+        try:
+            raw_intents = self.a6.run(
+                ob.obligation_id,
+                diff,
+                policy_clause_id=policy_cid,
+                rule_id=matched_rule.rule_id if matched_rule else f"RULE_{ob.action.upper()}",
+                rule_version=f"v{matched_rule.version}" if matched_rule else "v3",
+                conflicts=conflicts,
+                trace_id=tid,
+            )
+        except TypeError:
+            raw_intents = self.a6.run(
+                ob.obligation_id,
+                diff,
+                policy_clause_id=policy_cid,
+                rule_id=matched_rule.rule_id if matched_rule else f"RULE_{ob.action.upper()}",
+                rule_version=f"v{matched_rule.version}" if matched_rule else "v3",
+                conflicts=conflicts,
+            )
+        ob_risk = compute_risk_score(ob, diff, record)
+        review_reasons: list[str] = list(extra_review_reasons or [])
+        if ob.has_ocr:
+            review_reasons.append("has_ocr")
+        if ob.is_scanned_doc or (record is not None and record.is_scanned_doc):
+            review_reasons.append("is_scanned_doc")
+        if ob.requires_review or (clause is not None and clause.needs_human_review):
+            review_reasons.append("requires_review")
+        if ob.min_confidence < 0.85:
+            review_reasons.append(f"low_confidence:{ob.min_confidence}")
+        if app.value != "TRUE":
+            review_reasons.append(f"applicability:{app.value}")
+        needs_human = not can_auto_pass(ob, record, applicability=app, clause=clause)
+        intents = [
+            ci.model_copy(
+                update={
+                    "risk_score": ob_risk,
+                    "human_review_required": needs_human,
+                    "review_reasons": review_reasons,
+                }
+            )
+            for ci in raw_intents
+        ]
+        self.audit_log.append(
+            AuditEvent(
+                trace_id=tid,
+                span_id=ob.obligation_id,
+                actor="A6",
+                action="explain_gaps",
+                outcome="ok",
+                payload={"intents": [ci.gap_type for ci in intents]},
+            )
+        )
+        return {
+            **base_meta,
+            "diff": diff,
+            "change_intents": intents,
+            "conflicts": [],
+            "regulatory_conflicts": [],
+            "l3_disagreements": l3_msgs,
+            "gate_blocks": [],
+            "rule_resolution": rule_res,
+        }
 
     def run(
         self,
@@ -158,7 +333,10 @@ class TrackBOrchestrator:
                     action="coverage_check",
                     outcome=(
                         "GAP_FLAGGED"
-                        if l3.coverage_report.clauses_with_language_no_obligation > 0
+                        if (
+                            l3.coverage_report.clauses_with_language_no_obligation > 0
+                            or l3.coverage_report.clauses_partial_coverage > 0
+                        )
                         else "CLEAR"
                     ),
                     payload=l3.coverage_report.model_dump(mode="json"),
@@ -170,10 +348,63 @@ class TrackBOrchestrator:
             for ob, g in l3.rejected_quotes
         ]
 
-        # Blocking technical escalations or 0 obligations halt downstream progression
-        blocking_l3 = [e for e in l3.escalations if e.kind in ("technical", "disagreement")]
+        # Blocking technical/total-schema halts or 0 obligations halt downstream progression
+        blocking_l3 = [
+            e
+            for e in l3.escalations
+            if e.kind in ("technical", "disagreement")
+            or (
+                e.kind == "schema"
+                and ("layer3_extraction" in e.blocking or "maker_checker" in e.blocking)
+            )
+        ]
         technical_l3 = [e for e in l3.escalations if e.kind == "technical"]
-        if technical_l3 or (not l3.verified_obligations and not l3.disputed_obligations):
+        fatal_schema_l3 = [
+            e
+            for e in l3.escalations
+            if e.kind == "schema"
+            and ("layer3_extraction" in e.blocking or "maker_checker" in e.blocking)
+        ]
+        clauses_meta = {
+            c.clause_id: {
+                "clause_id": c.clause_id,
+                "heading_path": list(c.heading_path),
+                "char_start": c.char_start,
+                "char_end": c.char_end,
+                "page_start": c.page_start,
+                "page_end": c.page_end,
+                "text": c.text,
+                "min_confidence": c.min_confidence,
+                "has_ocr": c.has_ocr,
+                "requires_review": c.requires_review,
+                "review_reasons": list(c.review_reasons),
+                "fragments": [f.model_dump(mode="json") for f in c.fragments],
+            }
+            for c in registry.clauses
+        }
+        packs_dump = [p.model_dump(mode="json") for p in l3.context_packs]
+        quar_dump = [q.model_dump(mode="json") for q in l3.quarantined_obligations]
+
+        def _resolved_meta() -> tuple[ExecutionMode, dict[str, str]]:
+            cfgs = load_model_configs()
+            eff_mode: ExecutionMode = mode
+            if mode in ("live_nim", "live_typhoon", "live_hybrid") and llm_records:
+                eff_mode = resolve_execution_mode(llm_records, cfgs, offline=False)
+            eff_models = dict(model_ids or {})
+            if llm_records:
+                dyn = resolve_model_ids(llm_records, cfgs)
+                for s, m in dyn.items():
+                    if any(r.get("slot") == s and r.get("model") for r in llm_records):
+                        eff_models[s] = m
+                    elif s not in eff_models:
+                        eff_models[s] = m
+            return eff_mode, eff_models
+
+        if (
+            technical_l3
+            or fatal_schema_l3
+            or (not l3.verified_obligations and not l3.disputed_obligations)
+        ):
             self.audit_log.append(
                 AuditEvent(
                     trace_id=tid,
@@ -184,11 +415,12 @@ class TrackBOrchestrator:
                     payload={"escalations": [e.kind for e in blocking_l3]},
                 )
             )
+            eff_mode, eff_models = _resolved_meta()
             res = TrackBRunResult(
                 trace_id=tid,
-                mode=mode,
+                mode=eff_mode,
                 document_record=record,
-                model_ids=model_ids or {},
+                model_ids=eff_models,
                 llm_records=llm_records or [],
                 verified_obligations=l3.verified_obligations,
                 rejected_quotes=rejected,
@@ -196,6 +428,12 @@ class TrackBOrchestrator:
                 c3_summary="Halted at Layer 3 due to blocking escalation or 0 grounded quotes",
                 escalations=all_l3_escalations,
                 coverage_report=l3.coverage_report,
+                context_packs=packs_dump,
+                clauses=clauses_meta,
+                registry_full_text=registry.full_text,
+                disagreed_clauses=l3.disagreed_clauses,
+                dispute_details=l3.dispute_details,
+                quarantined_obligations=quar_dump,
                 blocked=True,
                 findings=[],
                 pdf_path=str(pdf_path) if pdf_path else None,
@@ -455,133 +693,32 @@ class TrackBOrchestrator:
                 )
                 continue
 
-            # Layer 5: retrieve -> topic guard -> conflict check -> normalise -> C5 diff -> A6
-            policy_cid = "unmatched-policy"
-            if policy_index is not None:
-                search_query = f"{ob.subject} {ob.condition or ''} {ob.quote}".strip()
-                hits = policy_index.search(search_query, k=5, kind=DocType.POLICY)
-                policy_cid = select_best_policy_hit(ob, hits, policy_forms=policy_forms)
-
-            conflicts = check_conflicts(ob, active_obligations or [])
-            self.audit_log.append(
-                AuditEvent(
-                    trace_id=tid,
-                    span_id=ob.obligation_id,
-                    actor="C5",
-                    action="conflict_detected" if conflicts else "conflict_check",
-                    outcome="CONFLICT" if conflicts else "CLEAR",
-                    payload={"conflicts": conflicts},
-                )
-            )
-            if conflicts:
-                finding_inputs.append(
-                    {
-                        "obligation": ob,
-                        "diff": DiffReport(
-                            circular_vs_policy_status="skipped",
-                            circular_vs_rule_status="skipped",
-                            policy_vs_rule_status="skipped",
-                        ),
-                        "change_intents": [],
-                        "conflicts": conflicts,
-                        "regulatory_conflicts": conflicts,
-                        "l3_disagreements": [],
-                        "gate_blocks": [],
-                        "predicate": pred,
-                        "applicability": app,
-                        "debate": debate_res,
-                    }
-                )
-                continue
-
-            circ_form = obligation_to_normalised(ob)
-            pol_form = policy_forms.get(ob.clause_id) or policy_forms.get(policy_cid)
-            rule_form, matched_rule, rule_res = resolve_rule_for_obligation(
-                ob, policy_cid, rule_forms, rule_records
-            )
-            self.audit_log.append(
-                AuditEvent(
-                    trace_id=tid,
-                    span_id=ob.obligation_id,
-                    actor="C5",
-                    action="rule_resolution",
-                    outcome="MATCHED" if rule_res.matched else "UNMATCHED",
-                    payload=rule_res.model_dump(mode="json"),
-                )
-            )
-            diff = diff_forms(circ_form, pol_form, rule_form)
-            self.audit_log.append(
-                AuditEvent(
-                    trace_id=tid,
-                    span_id=ob.obligation_id,
-                    actor="C5",
-                    action="structural_diff",
-                    outcome="DRIFT" if diff.has_drift else "GAP",
-                    payload={
-                        "circular_vs_policy": len(diff.circular_vs_policy),
-                        "circular_vs_rule": len(diff.circular_vs_rule),
-                        "policy_vs_rule": len(diff.policy_vs_rule),
-                        "circular_vs_policy_status": diff.circular_vs_policy_status,
-                        "circular_vs_rule_status": diff.circular_vs_rule_status,
-                        "policy_vs_rule_status": diff.policy_vs_rule_status,
-                    },
-                )
-            )
-            raw_intents = self.a6.run(
-                ob.obligation_id,
-                diff,
-                policy_clause_id=policy_cid,
-                rule_id=matched_rule.rule_id if matched_rule else f"RULE_{ob.action.upper()}",
-                rule_version=f"v{matched_rule.version}" if matched_rule else "v3",
-                conflicts=conflicts,
-            )
-            ob_risk = compute_risk_score(ob, diff, record)
-            review_reasons: list[str] = []
-            if ob.has_ocr:
-                review_reasons.append("has_ocr")
-            if ob.is_scanned_doc or (record is not None and record.is_scanned_doc):
-                review_reasons.append("is_scanned_doc")
-            if ob.requires_review or (clause is not None and clause.needs_human_review):
-                review_reasons.append("requires_review")
-            if ob.min_confidence < 0.85:
-                review_reasons.append(f"low_confidence:{ob.min_confidence}")
-            if app.value != "TRUE":
-                review_reasons.append(f"applicability:{app.value}")
-            needs_human = not can_auto_pass(ob, record, applicability=app, clause=clause)
-            intents = [
-                ci.model_copy(
-                    update={
-                        "risk_score": ob_risk,
-                        "human_review_required": needs_human,
-                        "review_reasons": review_reasons,
-                    }
-                )
-                for ci in raw_intents
-            ]
-            self.audit_log.append(
-                AuditEvent(
-                    trace_id=tid,
-                    span_id=ob.obligation_id,
-                    actor="A6",
-                    action="explain_gaps",
-                    outcome="ok",
-                    payload={"intents": [ci.gap_type for ci in intents]},
-                )
-            )
             finding_inputs.append(
-                {
-                    "obligation": ob,
-                    "diff": diff,
-                    "change_intents": intents,
-                    "predicate": pred,
-                    "applicability": app,
-                    "debate": debate_res,
-                    "rule_resolution": rule_res,
-                }
+                self._run_layer5_core(
+                    ob,
+                    clause=clause,
+                    record=record,
+                    pred=pred,
+                    app=app,
+                    debate_res=debate_res,
+                    policy_index=policy_index,
+                    policy_forms=policy_forms,
+                    rule_forms=rule_forms,
+                    rule_records=rule_records,
+                    active_obligations=active_obligations,
+                    tid=tid,
+                )
             )
 
-        # B3: Route unresolved L3 disagreements through A3 -> A4 -> A5 debate & Findings
+        # Fix B: Route unresolved L3 disagreements through A3 -> A4 -> A5 debate,
+        # admitting `ruling == "applies"` to Layer 5 while closing `does_not_apply`
+        # and keeping `cannot_determine` out of Layer 5 with explicit escalation.
         for d_ob in l3.disputed_obligations:
+            d_ob = d_ob.model_copy(update={"requires_review": True})
+            clause = registry.get(d_ob.clause_id)
+            dispute_detail = dict(l3.dispute_details.get(d_ob.obligation_id) or {})
+            l3_msg = "Layer 3 A1 vs A2 disagreement exceeded retry ceiling"
+
             pred = predicates.get(d_ob.clause_id) or build_predicate(
                 d_ob, profile, document_context=registry.full_text
             )
@@ -600,6 +737,22 @@ class TrackBOrchestrator:
                     },
                 )
             )
+            if not can_auto_pass(d_ob, record, applicability=app, clause=clause):
+                self.audit_log.append(
+                    AuditEvent(
+                        trace_id=tid,
+                        span_id=d_ob.obligation_id,
+                        actor="Gate",
+                        action="confidence_floor_enforced",
+                        outcome="human_required",
+                        payload={
+                            "has_ocr": d_ob.has_ocr,
+                            "min_confidence": d_ob.min_confidence,
+                            "requires_review": d_ob.requires_review,
+                            "applicability": app.value,
+                        },
+                    )
+                )
             is_hi = d_ob.clause_id in high_impact
             trigger_flags = {
                 "UNKNOWN": app.value == "UNKNOWN",
@@ -639,30 +792,306 @@ class TrackBOrchestrator:
                     outcome=debate_res.ruling,
                     payload={
                         "reasoning": debate_res.reasoning,
+                        "confidence": debate_res.confidence,
                         "advocate_model": debate_res.advocate_model,
                         "challenger_model": debate_res.challenger_model,
                         "adjudicator_model": debate_res.adjudicator_model,
                     },
                 )
             )
+            dispute_detail["a5_ruling"] = debate_res.ruling
+            dispute_detail["a5_confidence"] = debate_res.confidence
+
+            if debate_res.ruling == "does_not_apply":
+                self.audit_log.append(
+                    AuditEvent(
+                        trace_id=tid,
+                        span_id=d_ob.obligation_id,
+                        actor="Layer4",
+                        action="disputed_obligation_closed",
+                        outcome="does_not_apply",
+                        payload={
+                            "clause_id": d_ob.clause_id,
+                            "confidence": debate_res.confidence,
+                        },
+                    )
+                )
+                finding_inputs.append(
+                    {
+                        "obligation": d_ob,
+                        "diff": DiffReport(
+                            circular_vs_policy_status="skipped",
+                            circular_vs_rule_status="skipped",
+                            policy_vs_rule_status="skipped",
+                        ),
+                        "change_intents": [],
+                        "conflicts": [],
+                        "regulatory_conflicts": [],
+                        "l3_disagreements": [l3_msg],
+                        "gate_blocks": ["Closed at Layer 4: A5 ruled does_not_apply"],
+                        "predicate": pred,
+                        "applicability": app,
+                        "debate": debate_res,
+                        "rule_resolution": None,
+                        "requires_review": True,
+                        "can_auto_pass": False,
+                        "a5_ruling": debate_res.ruling,
+                        "a5_confidence": debate_res.confidence,
+                        "l3_dispute_detail": dispute_detail,
+                    }
+                )
+                continue
+
+            if debate_res.ruling != "applies":
+                frag = clause.fragments[0] if clause and clause.fragments else None
+                escalations.append(
+                    Escalation(
+                        span_id=d_ob.obligation_id,
+                        trace_id=tid,
+                        kind="ambiguous",
+                        question=(
+                            f"A5 adjudicator could not determine disputed obligation in clause "
+                            f"{d_ob.clause_id}; confirm applicability and correct extraction."
+                        ),
+                        evidence=EvidenceBundle(
+                            quote=d_ob.quote,
+                            clause_id=d_ob.clause_id,
+                            page=frag.page if frag else (clause.page_start if clause else None),
+                            bbox=frag.bbox if frag else None,
+                            a1_answer=dispute_detail.get("a1_versions", []),
+                            a2_answer=dispute_detail.get("a2_versions", []),
+                            retry_history=dispute_detail.get("retry_history", []),
+                            check_failed="A5",
+                            reason=(
+                                f"A5 ruling={debate_res.ruling} "
+                                f"(confidence={debate_res.confidence}); excluded from Layer 5"
+                            ),
+                            confidence=d_ob.min_confidence,
+                            source="OCR" if d_ob.has_ocr else "NATIVE",
+                        ),
+                        blocking=["gate_1", "layer5_gap_analysis"],
+                        deadline=d_ob.effective_date,
+                        sla_status=compute_sla_status(d_ob.effective_date),
+                    )
+                )
+                finding_inputs.append(
+                    {
+                        "obligation": d_ob,
+                        "diff": DiffReport(
+                            circular_vs_policy_status="skipped",
+                            circular_vs_rule_status="skipped",
+                            policy_vs_rule_status="skipped",
+                        ),
+                        "change_intents": [],
+                        "conflicts": [l3_msg],
+                        "regulatory_conflicts": [],
+                        "l3_disagreements": [l3_msg],
+                        "gate_blocks": [f"Excluded from Layer 5: A5 ruled {debate_res.ruling}"],
+                        "predicate": pred,
+                        "applicability": app,
+                        "debate": debate_res,
+                        "rule_resolution": None,
+                        "requires_review": True,
+                        "can_auto_pass": False,
+                        "a5_ruling": debate_res.ruling,
+                        "a5_confidence": debate_res.confidence,
+                        "l3_dispute_detail": dispute_detail,
+                    }
+                )
+                continue
+
+            # debate_res.ruling == "applies" -> eligible for Layer 5 with review gate locked
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=tid,
+                    span_id=d_ob.obligation_id,
+                    actor="Layer4",
+                    action="disputed_obligation_admitted_l5",
+                    outcome="applies",
+                    payload={
+                        "clause_id": d_ob.clause_id,
+                        "confidence": debate_res.confidence,
+                        "requires_review": True,
+                    },
+                )
+            )
+            c2 = double_read_threshold(d_ob)
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=tid,
+                    span_id=d_ob.obligation_id,
+                    actor="C2",
+                    action="number_double_read",
+                    outcome="agree" if c2.agreed else "disagree",
+                    payload={
+                        "status": c2.status,
+                        "extracted": list(c2.extracted_normalised)
+                        if c2.extracted_normalised
+                        else None,
+                        "candidates": [
+                            c.model_dump(mode="json") for c in c2.independent_candidates
+                        ],
+                        "reason": c2.reason,
+                    },
+                )
+            )
+            if not c2.agreed:
+                escalations.append(
+                    Escalation(
+                        span_id=d_ob.obligation_id,
+                        trace_id=tid,
+                        kind="disagreement",
+                        question=(
+                            "C2 threshold double-read disagreed with extracted value; "
+                            "confirm threshold."
+                        ),
+                        evidence=EvidenceBundle(
+                            quote=d_ob.quote,
+                            clause_id=d_ob.clause_id,
+                            check_failed="C2",
+                            reason=c2.reason,
+                            confidence=d_ob.min_confidence,
+                            source="OCR" if d_ob.has_ocr else "NATIVE",
+                        ),
+                        blocking=["layer5_gap_analysis"],
+                        deadline=d_ob.effective_date,
+                        sla_status=compute_sla_status(d_ob.effective_date),
+                    )
+                )
+
+            if app.value == "UNKNOWN" and app.missing_fields:
+                escalations.append(
+                    Escalation(
+                        span_id=d_ob.obligation_id,
+                        trace_id=tid,
+                        kind="unknown_data",
+                        question=(
+                            f"Supply missing bank profile field(s): "
+                            f"{', '.join(app.missing_fields)}."
+                        ),
+                        evidence=EvidenceBundle(
+                            quote=d_ob.quote,
+                            clause_id=d_ob.clause_id,
+                            check_failed="C4",
+                            reason=app.reason,
+                            confidence=d_ob.min_confidence,
+                            source="OCR" if d_ob.has_ocr else "NATIVE",
+                        ),
+                        blocking=["layer5_gap_analysis"],
+                        deadline=d_ob.effective_date,
+                        sla_status=compute_sla_status(d_ob.effective_date),
+                    )
+                )
+                continue
+
+            if app.value == "FALSE":
+                finding_inputs.append(
+                    {
+                        "obligation": d_ob,
+                        "diff": DiffReport(
+                            circular_vs_policy_status="skipped",
+                            circular_vs_rule_status="skipped",
+                            policy_vs_rule_status="skipped",
+                        ),
+                        "change_intents": [],
+                        "conflicts": [],
+                        "regulatory_conflicts": [],
+                        "l3_disagreements": [l3_msg],
+                        "gate_blocks": [],
+                        "predicate": pred,
+                        "applicability": app,
+                        "debate": debate_res,
+                        "rule_resolution": None,
+                        "requires_review": True,
+                        "can_auto_pass": False,
+                        "a5_ruling": debate_res.ruling,
+                        "a5_confidence": debate_res.confidence,
+                        "l3_dispute_detail": dispute_detail,
+                    }
+                )
+                continue
+
+            touched_failed = clause_on_failed_page(clause, record)
+            if touched_failed:
+                frag = clause.fragments[0] if clause and clause.fragments else None
+                escalations.append(
+                    Escalation(
+                        span_id=d_ob.obligation_id,
+                        trace_id=tid,
+                        kind="low_confidence",
+                        question=(
+                            f"Source page(s) {touched_failed} failed OCR/extraction; "
+                            "verify document page before drafting ChangeIntents."
+                        ),
+                        evidence=EvidenceBundle(
+                            quote=d_ob.quote,
+                            clause_id=d_ob.clause_id,
+                            page=touched_failed[0],
+                            bbox=frag.bbox if frag else None,
+                            check_failed="failed_pages",
+                            reason=f"Clause overlaps DocumentRecord.failed_pages={touched_failed}",
+                            confidence=d_ob.min_confidence,
+                            source="OCR" if d_ob.has_ocr else "NATIVE",
+                        ),
+                        blocking=["layer5_gap_analysis"],
+                        deadline=d_ob.effective_date,
+                        sla_status=compute_sla_status(d_ob.effective_date),
+                    )
+                )
+                self.audit_log.append(
+                    AuditEvent(
+                        trace_id=tid,
+                        span_id=d_ob.obligation_id,
+                        actor="Gate",
+                        action="failed_pages_gate",
+                        outcome="blocked_change_intent",
+                        payload={"failed_pages": touched_failed, "clause_id": d_ob.clause_id},
+                    )
+                )
+                finding_inputs.append(
+                    {
+                        "obligation": d_ob,
+                        "diff": DiffReport(
+                            circular_vs_policy_status="skipped",
+                            circular_vs_rule_status="skipped",
+                            policy_vs_rule_status="skipped",
+                        ),
+                        "change_intents": [],
+                        "conflicts": [f"Blocked: clause touches failed_pages={touched_failed}"],
+                        "regulatory_conflicts": [],
+                        "l3_disagreements": [l3_msg],
+                        "gate_blocks": [f"Blocked: clause touches failed_pages={touched_failed}"],
+                        "predicate": pred,
+                        "applicability": app,
+                        "debate": debate_res,
+                        "rule_resolution": None,
+                        "requires_review": True,
+                        "can_auto_pass": False,
+                        "a5_ruling": debate_res.ruling,
+                        "a5_confidence": debate_res.confidence,
+                        "l3_dispute_detail": dispute_detail,
+                    }
+                )
+                continue
+
             finding_inputs.append(
-                {
-                    "obligation": d_ob,
-                    "diff": DiffReport(
-                        circular_vs_policy_status="skipped",
-                        circular_vs_rule_status="skipped",
-                        policy_vs_rule_status="skipped",
-                    ),
-                    "change_intents": [],
-                    "conflicts": ["Layer 3 A1 vs A2 disagreement exceeded retry ceiling"],
-                    "regulatory_conflicts": [],
-                    "l3_disagreements": ["Layer 3 A1 vs A2 disagreement exceeded retry ceiling"],
-                    "gate_blocks": [],
-                    "predicate": pred,
-                    "applicability": app,
-                    "debate": debate_res,
-                    "rule_resolution": None,
-                }
+                self._run_layer5_core(
+                    d_ob,
+                    clause=clause,
+                    record=record,
+                    pred=pred,
+                    app=app,
+                    debate_res=debate_res,
+                    policy_index=policy_index,
+                    policy_forms=policy_forms,
+                    rule_forms=rule_forms,
+                    rule_records=rule_records,
+                    active_obligations=active_obligations,
+                    tid=tid,
+                    l3_disagreements=[l3_msg],
+                    l3_dispute_detail=dispute_detail,
+                    extra_review_reasons=["l3_disputed_a5_applies"],
+                )
             )
 
         findings = assemble_findings(finding_inputs, registry, record=record)
@@ -696,11 +1125,12 @@ class TrackBOrchestrator:
         l3_disagrees_n = sum(len(f.l3_disagreements) for f in findings)
         gate_blocks_n = sum(len(f.gate_blocks) for f in findings)
 
+        eff_mode, eff_models = _resolved_meta()
         res = TrackBRunResult(
             trace_id=tid,
-            mode=mode,
+            mode=eff_mode,
             document_record=record,
-            model_ids=model_ids or {},
+            model_ids=eff_models,
             llm_records=llm_records or [],
             verified_obligations=l3.verified_obligations,
             rejected_quotes=rejected,
@@ -729,6 +1159,12 @@ class TrackBOrchestrator:
                 "family_guard_blocked_count": indep.get("family_guard_blocked_count", 0),
             },
             maker_checker_deltas=mc_deltas,
+            context_packs=packs_dump,
+            clauses=clauses_meta,
+            registry_full_text=registry.full_text,
+            disagreed_clauses=l3.disagreed_clauses,
+            dispute_details=l3.dispute_details,
+            quarantined_obligations=quar_dump,
             blocked=False,
             findings=findings,
             pdf_path=str(pdf_path) if pdf_path else None,

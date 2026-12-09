@@ -240,6 +240,7 @@ class LLMClient:
         replay_only: bool = False,
         family_guard: FamilyGuard | None = None,
         paired_config: ModelConfig | None = None,
+        seed: int | None = None,
     ) -> None:
         self.slot = slot
         self.config = config
@@ -252,6 +253,7 @@ class LLMClient:
         )
         self._family_guard = family_guard or _DEFAULT_FAMILY_GUARD
         self._paired_config = paired_config
+        self._seed = seed
         self._transports: dict[tuple[str, str], Any] = {}
         self._transport_lock = threading.Lock()
         self.last_used_fallback: bool = False
@@ -294,7 +296,8 @@ class LLMClient:
         """Hash slot, provider, model, schema, system, and user — NEVER include API key."""
         schema_tag = schema.__name__ if schema is not None else "text"
         prov = provider or self.config.provider
-        raw = f"{self.slot}|{prov}|{model}|{schema_tag}|{system}|{user}"
+        seed_tag = f"|seed={self._seed}" if self._seed is not None else ""
+        raw = f"{self.slot}|{prov}|{model}|{schema_tag}{seed_tag}|{system}|{user}"
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     def _read_cache(self, key: str) -> dict[str, Any] | None:
@@ -349,6 +352,8 @@ class LLMClient:
                 "max_tokens": self.config.max_tokens,
                 "timeout": timeout_s,
             }
+            if self._seed is not None:
+                req_kwargs["seed"] = self._seed
             if type(transport) is _REAL_OPENAI_CLS:
                 # Stream live HTTP completions so active generations >30s don't false-timeout.
                 req_kwargs["stream"] = True

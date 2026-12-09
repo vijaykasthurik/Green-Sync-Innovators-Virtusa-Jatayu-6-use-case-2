@@ -31,7 +31,11 @@ from src.knowledge.index import HybridIndex
 from src.knowledge.profile import synthetic_kvb_profile
 from src.orchestrator.pipeline import TrackBOrchestrator, compute_input_fingerprint
 from src.report.demo_workflow import ensure_synthetic_demo_pdf
-from src.report.store import RunStore, TrackBRunResult
+from src.report.store import (
+    RunStore,
+    TrackBRunResult,
+    resolve_execution_mode,
+)
 from tests.fixtures import load_registry
 
 
@@ -264,7 +268,7 @@ def run_track_b_e2e(
         model_ids = {k: "TEST_CONTROLLED_OFFLINE" for k in model_ids}
     else:
         forbid = mode == "replay"
-        exec_mode = "warm_cache_replay" if forbid else "live_nim"
+        exec_mode = resolve_execution_mode(llm_records, configs, offline=forbid)
         family_guard = FamilyGuard()
         c_a1 = _StrictTrackingClient(
             "a1",
@@ -359,10 +363,10 @@ def run_track_b_e2e(
     orch = TrackBOrchestrator(
         a1=A1Extractor(c_a1),
         a2=A2BlindVerifier(c_a2),
-        a3=A3Advocate(c_a3),
-        a4=A4Challenger(c_a4),
-        a5=A5Adjudicator(c_a5),
-        a6=A6GapAnalyst(c_a6),
+        a3=A3Advocate(c_a3, audit_log=audit),
+        a4=A4Challenger(c_a4, audit_log=audit),
+        a5=A5Adjudicator(c_a5, audit_log=audit),
+        a6=A6GapAnalyst(c_a6, audit_log=audit),
         audit_log=audit,
         run_store=store,
     )

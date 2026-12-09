@@ -205,12 +205,18 @@ def run_debate(
     state = PipelineState(trace_id=trace_id)
 
     broker.assemble(["clauses:raw"], registry, state, target_agent="a3")
-    a3_arg = advocate.run(ob, profile_values)
+    try:
+        a3_arg = advocate.run(ob, profile_values, trace_id=trace_id)
+    except TypeError:
+        a3_arg = advocate.run(ob, profile_values)
     state.spans["a3-1"] = {"argument": a3_arg}
     state.span_owners["a3-1"] = "a3"
 
     broker.assemble(["clauses:raw", "span:a3-1"], registry, state, target_agent="a4")
-    a4_arg = challenger.run(ob, a3_arg, profile_values)
+    try:
+        a4_arg = challenger.run(ob, a3_arg, profile_values, trace_id=trace_id)
+    except TypeError:
+        a4_arg = challenger.run(ob, a3_arg, profile_values)
     state.spans["a4-1"] = {"argument": a4_arg}
     state.span_owners["a4-1"] = "a4"
 

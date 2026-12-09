@@ -432,6 +432,79 @@ def _topic_tokens(ob: Obligation) -> set[str]:
     return _topic_tokens_from_text(f"{ob.subject} {ob.condition or ''} {ob.quote}")
 
 
+_GENERIC_RULE_MODIFIERS = frozenset(
+    {
+        "sanction",
+        "free",
+        "limit",
+        "limits",
+        "maximum",
+        "minimum",
+        "general",
+        "guidelines",
+        "guideline",
+        "circular",
+        "policy",
+        "norm",
+        "norms",
+        "terms",
+        "condition",
+        "conditions",
+        "provision",
+        "provisions",
+    }
+)
+_RULE_SEGMENT_TOKENS = frozenset(
+    {
+        "mse",
+        "msme",
+        "ucb",
+        "rrb",
+        "nbfc",
+        "gold",
+        "silver",
+        "ornaments",
+        "jewellery",
+        "deposit",
+        "deposits",
+        "fixed",
+        "housing",
+        "education",
+        "vehicle",
+    }
+)
+_COLLATERAL_FREE_RE = re.compile(r"\bcollateral[\s-]+free\b", re.IGNORECASE)
+_SUBJECT_NOISE_RE = re.compile(
+    r"\b(?:the|a|an|for|to|of|in|on|with|under|by|from|as|into|up|upto|per|"
+    r"case|sector|unit|units|loan|loans|credit|facility|facilities|bank|banks|"
+    r"borrower|borrowers|extended|sanctioned|accepting|acceptance|dispensing|"
+    r"increase|limit|limits|amount|prohibition|mandate)\b",
+    re.IGNORECASE,
+)
+
+
+def _rule_match_tokens(raw: str) -> tuple[set[str], set[str]]:
+    """Return (substantive_tokens, segment_tokens) for rule alignment without single-word traps."""
+    collapsed = _COLLATERAL_FREE_RE.sub("collateral", raw.lower())
+    norm = _normalise_domain_text(collapsed)
+    raw_words = {w for w in norm.split() if len(w) > 2}
+    segments = raw_words & _RULE_SEGMENT_TOKENS
+    substantive = {
+        w
+        for w in raw_words
+        if w not in _BOILERPLATE_TOKENS
+        and w not in _GENERIC_RULE_MODIFIERS
+        and w not in _RULE_SEGMENT_TOKENS
+    }
+    return substantive, segments
+
+
+def _clean_rule_subject(raw: str | None) -> str:
+    collapsed = _COLLATERAL_FREE_RE.sub("collateral", (raw or "").lower())
+    norm = _normalise_domain_text(collapsed)
+    return " ".join(w for w in norm.split() if not _SUBJECT_NOISE_RE.fullmatch(w))
+
+
 def select_best_policy_hit(
     ob: Obligation,
     hits: list[Any],
@@ -585,6 +658,10 @@ def resolve_rule_for_obligation(
         unique_records[rec.rule_id] = rec
 
     ob_topics = _topic_tokens(ob)
+    ob_substantive, ob_segments = _rule_match_tokens(
+        f"{ob.subject} {ob.condition or ''} {ob.quote}"
+    )
+    ob_subj_clean = _clean_rule_subject(ob.subject)
     best_rec: RuleRecord | None = None
     best_overlap: list[str] = []
     best_score: tuple[int, float, str] = (0, 0.0, "")
@@ -595,6 +672,7 @@ def resolve_rule_for_obligation(
             continue
         rule_text = f"{rec.subject or ''} {rec.description} {' '.join(rec.keywords)} {rec.dsl}"
         rule_topics = _topic_tokens_from_text(rule_text)
+        rule_substantive, rule_segments = _rule_match_tokens(rule_text)
         # Keep explicit domain cross-topic traps so prepayment/collateral/turnaround never collide
         if "prepayment" in rule_topics and "prepayment" not in ob_topics:
             continue
@@ -608,19 +686,40 @@ def resolve_rule_for_obligation(
             {"collateral", "composite", "security"} & ob_topics
         ):
             continue
+        # Never allow bare generic 'sanction' to bind a turnaround-time / TAT SLA rule.
         if ("turnaround" in rule_topics or "tat" in rule_topics) and not (
-            {"turnaround", "tat", "sanction"} & ob_topics
+            {"turnaround", "tat"} & ob_topics
         ):
             continue
 
-        overlap = sorted(ob_topics & rule_topics)
-        if not overlap:
+        # Segment compatibility guard: MSE/bank-segment rules must not bind unrelated products
+        # (e.g. gold/silver ornaments or UCB fixed-deposit prohibitions).
+        if rule_segments and ob_segments and not (rule_segments & ob_segments):
             continue
-        jacc = len(overlap) / len(ob_topics | rule_topics)
-        kw_tokens = _topic_tokens_from_text(" ".join(rec.keywords))
-        kw_hit = len(ob_topics & kw_tokens)
-        if len(overlap) < 2 and kw_hit == 0:
+        if "mse" in rule_segments and "mse" not in ob_segments:
             continue
+
+        # C3-style both_specific_subjects guard: refuse genuinely different regulated subjects
+        rec_subj = rec.subject or rec.description
+        if (
+            ob.subject
+            and rec_subj
+            and not _is_actor_subject(ob.subject)
+            and not _is_actor_subject(rec_subj)
+        ):
+            rec_subj_clean = _clean_rule_subject(rec_subj)
+            s_sim = _subject_similarity(ob_subj_clean, rec_subj_clean)
+            s_tok = _token_jaccard(ob_subj_clean, rec_subj_clean)
+            if s_sim < 0.45 and s_tok < 0.25:
+                continue
+
+        overlap = sorted(ob_substantive & rule_substantive)
+        # Require >= 2 substantive non-generic shared tokens; single-token binding is forbidden
+        if len(overlap) < 2:
+            continue
+        jacc = len(overlap) / len(ob_substantive | rule_substantive)
+        kw_tokens, _ = _rule_match_tokens(" ".join(rec.keywords))
+        kw_hit = len(ob_substantive & kw_tokens)
         candidate = (len(overlap) + kw_hit, round(jacc, 4), rec.rule_id)
         if candidate > best_score:
             best_score = candidate

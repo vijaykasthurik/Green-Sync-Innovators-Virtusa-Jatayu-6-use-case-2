@@ -23,8 +23,9 @@ from src.checks.c2_double_read import double_read_threshold
 from src.contracts.clause import ClauseRegistry
 from src.contracts.enums import DocType
 from src.contracts.obligation import Obligation, ThresholdSpec
-from src.docintel.api import process_document
+from src.docintel.api import process_document, track_a_audit_context
 from src.orchestrator.machine import PipelineMachine
+from src.report.store import resolve_execution_mode, resolve_model_ids
 from tests.eval.run import score_extraction_with_details
 
 HELD_OUT_V2_DIR = Path(__file__).resolve().parents[1] / "evaluation" / "held_out" / "rbi_pdf_v2"
@@ -120,6 +121,7 @@ def main() -> None:
     all_verified: list[Obligation] = []
     all_disputed: list[Obligation] = []
     all_rejected: list[dict] = []
+    all_quarantined: list[dict] = []
     all_escalations: list[dict] = []
     c2_checks: list[dict] = []
     coverage_reports: list[dict] = []
@@ -129,14 +131,15 @@ def main() -> None:
     machine = PipelineMachine(a1, a2, audit_log=audit)
 
     for rel_pdf in PDF_SOURCES:
-        rec, full_reg = process_document(str(repo_root / rel_pdf), DocType.CIRCULAR)
+        with track_a_audit_context(audit, run_id):
+            rec, full_reg = process_document(str(repo_root / rel_pdf), DocType.CIRCULAR)
         sub_clauses = [c for c in full_reg.clauses if c.clause_id in target_ids]
         sub_reg = ClauseRegistry(
             document_id=full_reg.document_id,
             clauses=sub_clauses,
             full_text="\n".join(c.text for c in sub_clauses),
         )
-        l3 = machine.run_layer3(sub_reg, record=rec, trace_id=f"{run_id}-{rec.document_id}")
+        l3 = machine.run_layer3(sub_reg, record=rec, trace_id=run_id)
         if l3.coverage_report is not None:
             coverage_reports.append(
                 {
@@ -146,6 +149,9 @@ def main() -> None:
             )
         all_verified.extend(l3.verified_obligations)
         all_disputed.extend(l3.disputed_obligations)
+        all_quarantined.extend(
+            q.model_dump(mode="json") for q in l3.quarantined_obligations
+        )
         all_rejected.extend(
             {"clause_id": r.obligation.clause_id, "quote": r.obligation.quote, "reason": r.reason}
             for r in l3.rejections
@@ -185,6 +191,8 @@ def main() -> None:
 
     out = {
         "run_id": run_id,
+        "mode": resolve_execution_mode(llm_records, configs, offline=False),
+        "model_ids": resolve_model_ids(llm_records, configs),
         "timestamp_utc": datetime.now(UTC).isoformat(),
         "dataset": "rbi_held_out_pdf_v2",
         "manifest_sha256": hashlib.sha256(MANIFEST_PATH.read_bytes()).hexdigest(),
@@ -208,6 +216,7 @@ def main() -> None:
             "missed_gold": v_missed,
         },
         "verified_plus_disputed_metrics": a_metrics.model_dump(mode="json"),
+        "quarantined_obligations": all_quarantined,
         "rejected_quotes": all_rejected,
         "escalations": all_escalations,
         "disputed_obligations": [ob.model_dump(mode="json") for ob in all_disputed],

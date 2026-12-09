@@ -1,7 +1,7 @@
 {
   "manifest_version": "rbi_held_out_pdf_benchmark_v2",
   "split": "held_out_unseen_pdf",
-  "frozen_at_utc": "2026-12-08T20:39:00.156310+00:00",
+  "frozen_at_utc": "2026-12-09T05:46:51.892437+00:00",
   "gold_dataset": {
     "path": "evaluation/held_out/rbi_pdf_v2/held_out_pdf_gold.json",
     "version": "rbi_held_out_pdf_v2",

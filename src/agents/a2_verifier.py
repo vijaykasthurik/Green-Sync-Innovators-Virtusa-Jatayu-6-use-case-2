@@ -1,7 +1,14 @@
 import json
+import threading
 from pathlib import Path
 
-from src.agents.a1_extractor import ExtractedObligation, _RawExtractionResponse
+from src.agents.a1_extractor import (
+    AllObligationsInvalidError,
+    ExtractedObligation,
+    QuarantinedObligation,
+    _RawExtractionEnvelope,
+    validate_extraction_items,
+)
 from src.agents.base import load_model_configs
 from src.agents.client import LLMClient
 from src.contracts.context import ContextPack
@@ -25,10 +32,21 @@ class A2BlindVerifier:
             configs = load_model_configs()
             self.client = LLMClient(slot="a2", config=configs["a2"])
         self._system_prompt = PROMPT_PATH.read_text(encoding="utf-8")
+        self._quarantine_lock = threading.Lock()
+        self._pending_quarantined: list[QuarantinedObligation] = []
+        self.last_quarantined: list[QuarantinedObligation] = []
+
+    def consume_quarantined(self) -> list[QuarantinedObligation]:
+        """Drain per-item schema quarantine records produced since the last consume call."""
+        with self._quarantine_lock:
+            items = list(self._pending_quarantined)
+            self._pending_quarantined.clear()
+            return items
 
     def run(self, pack: ContextPack) -> list[ExtractedObligation]:
         """Independently extract obligations from ContextPack text only (identity-blind)."""
         if not pack.target_clauses:
+            self.last_quarantined = []
             return []
 
         targets: list[str] = []
@@ -59,28 +77,28 @@ class A2BlindVerifier:
         parsed, usage = self.client.complete(
             self._system_prompt,
             user_payload,
-            schema=_RawExtractionResponse,
+            schema=_RawExtractionEnvelope,
         )
-        assert isinstance(parsed, _RawExtractionResponse)
+        assert isinstance(parsed, _RawExtractionEnvelope)
         resolved_model = usage.model or self.client.config.model
 
-        results: list[ExtractedObligation] = []
-        for item in parsed.obligations:
-            if 1 <= item.clause_index <= len(pack.target_clauses):
-                cid = pack.target_clauses[item.clause_index - 1].clause_id
-            else:
-                cid = pack.target_clauses[0].clause_id
-            results.append(
-                ExtractedObligation(
-                    quote=item.quote,
-                    clause_id=cid,
-                    subject=item.subject,
-                    action=item.action,
-                    condition=item.condition,
-                    threshold=item.threshold,
-                    exceptions=item.exceptions,
-                    effective_date=item.effective_date,
-                    model_used=resolved_model,
-                )
+        results, quarantined = validate_extraction_items(
+            parsed.obligations,
+            pack.target_clauses,
+            agent="a2",
+            resolved_model=resolved_model,
+            normalise_thresholds=False,
+        )
+        with self._quarantine_lock:
+            self.last_quarantined = list(quarantined)
+            self._pending_quarantined.extend(quarantined)
+
+        if parsed.obligations and not results:
+            verbs = ", ".join(repr(q.raw_action) for q in quarantined)
+            raise AllObligationsInvalidError(
+                self.slot,
+                0,
+                f"Every obligation in response failed validation (actions={verbs})",
+                quarantined=quarantined,
             )
         return results
