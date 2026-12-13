@@ -27,8 +27,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev  = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.5", "pre-commit>=3.7"]
-ocr  = ["python-doctr>=1.0"]
+dev   = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.5", "pre-commit>=3.7"]
+ocr   = ["python-doctr>=1.0"]
+ocria = ["liteparse==2.23.4"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -49,4 +50,7 @@ select = ["E", "F", "I", "UP", "B"]
 testpaths = ["tests"]
 addopts = "-q"
 asyncio_default_fixture_loop_scope = "function"
-markers = ["live_ollama: tests requiring a local Ollama server with bge-m3"]
+markers = [
+    "live_ollama: tests requiring a local Ollama server with bge-m3",
+    "ocria_weights: tests requiring local ocria-nano@1.5.0 weights (report not_run_missing_dependency if absent)",
+]

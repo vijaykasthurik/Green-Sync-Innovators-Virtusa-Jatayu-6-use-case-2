@@ -94,6 +94,9 @@ Gate 1 separates:
 2. Direct Hugging Face `sentence-transformers` download of `BAAI/bge-m3` failed (`WinError 10054`); satisfied via permitted local `ollama:bge-m3`.
 3. High-volume 6-agent concurrency (48 calls under 35 RPM limiter) is verified via `MOCKED_TEST` + 4-slot `LIVE_NIM` smoke test to protect NVIDIA free-tier quota.
 4. Track B tests use clearly labelled synthetic RBI/KVB fixtures (`*_synthetic*`).
+5. **Frozen Phase 1 OCR limitation (`docTR` + `RapidOCR`):** On a scanned RBI circular (`rbi_msme_amendment_2026_scanned.pdf`), the frozen Phase 1 OCR path fails C1 grounding on 4 of 7 canonical quotes, mainly by corrupting `₹` (`R20 lakh`, `20 lakh`, `R25 lakh`) on page 1 and dropping a middle clause line on page 2.
+6. **Degraded-scan quality (`§4.4`) & Gate B0 scope:** Gate B0 C1 re-grounding evidence (`7/7` quotes under `ocria-nano`) comes from 7 quotes on one clean synthetic scan (`rbi_msme_amendment_2026_scanned.pdf`) — directional rather than a statistical benchmark; real-world degraded camera/scanner circulars (§4.4) remain UNTESTED until supplied.
+7. **OCR weight licence & Paddle retirement:** OCR weights `ocria-nano` are under a modified Open RAIL-M licence: free for research, personal use and organisations under USD 2M revenue and funding. Production use by a larger organisation needs a commercial licence. The system runs fully on the Apache-2.0 RapidOCR path by changing one config value (`OCR_PRIMARY=rapidocr`). *(The earlier `"OCR_ENABLE_PADDLE must stay off"` constraint was retired 14 Dec 2026 — Paddle removed, protobuf unpinned.)*
 
 ## 17. Separate Project Status & Track A Integration Boundary
 - **Track B:** Functional assignment audited as **182 / 182 PASS** (**TRACK B FUNCTIONALLY COMPLETE WITH DOCUMENTED ENVIRONMENT LIMITATIONS**).

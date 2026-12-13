@@ -23,7 +23,7 @@
 ## Stage 1 — Dependencies (Completed)
 
 - Installed `python-doctr>=1.0` (`1.2.0`) alongside explicit three-way constraints `numpy==2.4.6`, `onnxruntime==1.32.0`, `streamlit==1.68.0`, `protobuf==7.36.2`, and `torch==2.15.0`, excluding `paddlepaddle` / `paddleocr` (`paddlepaddle==2.6.2` forces `protobuf<=3.20.2`, breaking `streamlit` / `onnxruntime`).
-- Updated `pyproject.toml` with explicit `numpy>=1.26,<3`, `onnxruntime>=1.20`, and `python-doctr>=1.0` (removed Paddle from active `ocr` extra with warning comment; `OCR_ENABLE_PADDLE` source comment will be added when `src/docintel/ocr/cascade.py` is imported in Stage 3).
+- Updated `pyproject.toml` with explicit `numpy>=1.26,<3`, `onnxruntime>=1.20`, and `python-doctr>=1.0` (removed Paddle from active `ocr` extra with warning comment; `OCR_ENABLE_PADDLE` source comment will be added when `src/docintel/ocr/cascade.py` is imported in Stage 3). *(Note: `"OCR_ENABLE_PADDLE must stay off"` constraint retired 14 Dec 2026 — Paddle removed, protobuf unpinned in `cleanup/remove-paddle` @ `5884805`.)*
 - **Resolved pinned versions in merged `.venv`:**
   `PyMuPDF==2.2`, `rapidocr-onnxruntime==1.4.4`, `python-doctr==1.2.0`, `torch==2.15.0`, `torchvision==0.29.2`, `onnx==1.23.2`, `onnxruntime==1.32.0`, `numpy==2.4.6`, `protobuf==7.36.2`, `openai==3.65.0`, `streamlit==1.68.0`, `pydantic==2.14.4`, `pydantic-settings==2.16.4`, `SQLAlchemy==2.1.10`, `httpx==0.29.0`, `tenacity==9.2.1`, `sentence-transformers==6.3.0`, `feedparser==6.0.14`, `beautifulsoup4==4.15.0`, `lxml==6.2.1`, `opencv-python-headless==5.1.0.95`.
 - **Exit Gate 1:** PASSED (`pip check` -> `No broken requirements found.`; `import fitz, rapidocr_onnxruntime, doctr, torch, openai, streamlit, onnxruntime, numpy` -> `ALL IMPORTS OK`).
@@ -63,7 +63,7 @@
   - `tests/test_docintel/*`, `tests/test_ingestion/*`, `scripts/susai_{inspector,make_fixtures}.py`, `scripts/validate_track_a_output.py`, `scripts/make_scanned_variant.py`
   - Fixtures isolated in `tests/fixtures/track_a/{pdfs,registries,packs}/` (preserving Track B's own `tests/fixtures/packs/CP-rbi-prepayment-0001.json` and synthetic registries); updated `tests/fixtures/__init__.py` to check `track_a/` when loading Track A registries/packs.
   - Isolated Track A storage in `src/ingestion/config.py` (`sqlite:///storage/track_a/pipeline.db`, `Path("./storage/track_a")`) and `src/docintel/ocr/cache.py` (`settings.ocr_cache_dir / "track_a"`).
-  - Added warning comments at `OCR_ENABLE_PADDLE` / `ocr_enable_paddle` in `src/docintel/ocr/cascade.py` explaining the `protobuf` incompatibility with Streamlit/ONNXRuntime.
+  - Added warning comments at `OCR_ENABLE_PADDLE` / `ocr_enable_paddle` in `src/docintel/ocr/cascade.py` explaining the `protobuf` incompatibility with Streamlit/ONNXRuntime. *(Constraint retired 14 Dec 2026 — Paddle removed, protobuf unpinned; see `docs/remove-paddle-report.md`.)*
 - **Standalone Track A run on real PDF (`tests/fixtures/track_a/pdfs/rbi_msme_amendment_2026.pdf`):**
   - Produced `DocumentRecord(document_id='RBI-MSME-AMENDMENT-2026-8bc69adf', doc_type=DocType.CIRCULAR, page_count=2, ocr_page_count=0, failed_pages=[])` and `ClauseRegistry` with `6` clauses and `1907` chars (`full_text`), validated against the reconciled contracts.
 - **Stage 3 Integration Findings (4 new failures diagnosed and resolved; 4 Track A pre-existing baseline failures preserved):**

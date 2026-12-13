@@ -690,6 +690,7 @@ def run_layer2_pipeline(
     existing_record: DocumentRecord | None = None,
     session: Session | None = None,
     persist_enriched: bool = True,
+    ocr_primary: str | None = None,
 ) -> Layer2Artifacts:
     """Execute the full Layer 2 pipeline page by page and return all artifacts."""
     path = Path(pdf_path)
@@ -812,7 +813,11 @@ def run_layer2_pipeline(
 
         has_ocr_pages = any(d.ocr_regions for d in decisions)
         if has_ocr_pages:
-            cascade = create_cascade()
+            cascade = (
+                create_cascade(ocr_primary=ocr_primary)
+                if ocr_primary is not None
+                else create_cascade()
+            )
         if not any(d.ocr_regions and should_preprocess(d, scanned) for d in decisions):
             emit_event(_emit, "preprocess", "skipped", "born-digital / non-scanned path")
         if not has_ocr_pages:
@@ -888,6 +893,19 @@ def run_layer2_pipeline(
                 if ocr_boxes:
                     table_bboxes_by_page.setdefault(decision.page, []).extend(ocr_boxes)
                 for tr in traces:
+                    if tr.fell_back:
+                        primary_lbl = cascade.primary.name if cascade is not None else "primary"
+                        fb_detail = (
+                            f"page {decision.page} OCR fallback ({primary_lbl} -> {tr.engine}): "
+                            f"{'; '.join(tr.gate_failures)} [{tr.selection_reason}]"
+                        )
+                        emit_event(_emit, "ocr", "fallback", fb_detail, page=decision.page)
+                        doc_notes.append(fb_detail)
+                        if any(
+                            "engine_error:" in f or "unavailable" in f.lower()
+                            for f in tr.gate_failures
+                        ):
+                            doc_warnings.append(fb_detail)
                     if not tr.gate_passed:
                         doc_notes.append(
                             f"page {decision.page} OCR gate failed ({tr.engine}); "

@@ -23,6 +23,15 @@ from src.docintel.ocr.lexical import (
     check_column_consistency,
     validate_ocr_lexically,
 )
+from src.docintel.ocr.ocria import (
+    OCRIA_NANO_SHA256,
+    OcriaAvailability,
+    OcriaEngine,
+    OcriaUnavailableError,
+    check_ocria_weights,
+    text_items_to_fragments,
+    text_items_to_ocr_results,
+)
 from src.docintel.ocr.rapid import RapidEngine
 
 __all__ = [
@@ -38,16 +47,23 @@ __all__ = [
     "OcrEngine",
     "OcrEscalation",
     "OcrResult",
+    "OCRIA_NANO_SHA256",
+    "OcriaAvailability",
+    "OcriaEngine",
+    "OcriaUnavailableError",
     "RapidEngine",
     "check_char_shape_heuristics",
     "check_closed_set_column",
     "check_column_consistency",
+    "check_ocria_weights",
     "compute_ocr_cache_key",
     "create_cascade",
     "quality_gate",
     "select_best_ocr_attempt",
     "select_best_ocr_attempt_with_reason",
     "should_run_fallback",
+    "text_items_to_fragments",
+    "text_items_to_ocr_results",
     "unit_confidence_warnings",
     "validate_ocr_lexically",
 ]

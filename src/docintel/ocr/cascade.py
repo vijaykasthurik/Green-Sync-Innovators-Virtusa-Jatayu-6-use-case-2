@@ -11,6 +11,7 @@ from src.contracts.errors import DocIntelError
 from src.docintel.ocr.base import OcrEngine, OcrResult, assemble_ocr_table
 from src.docintel.ocr.cache import OcrCache
 from src.docintel.ocr.doctr import DoctrEngine
+from src.docintel.ocr.ocria import OcriaEngine
 from src.docintel.ocr.rapid import RapidEngine
 
 _MIN_CONFIDENCE = 0.85
@@ -91,6 +92,7 @@ _KNOWN_DEPT_ABBREVS = frozenset(
 
 class _OcrRuntimeConfig(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # Default per §2.6: "rapidocr" (Apache-2.0 licence-clean) or "ocria-nano" (opt in).
     ocr_primary: str = "rapidocr"
 
 
@@ -696,12 +698,14 @@ def create_cascade(
     ocr_primary: str | None = None,
     use_cache: bool = True,
 ) -> OcrCascade:
-    """Build the configured OCR cascade (RapidOCR primary with docTR fallback, or swapped)."""
+    """Build the configured OCR cascade (rapidocr, doctr, or optional ocria-nano primary)."""
     cfg = _OcrRuntimeConfig()
     chosen = ocr_primary or os.environ.get("OCR_PRIMARY") or cfg.ocr_primary
     normalized = chosen.strip().lower()
 
     cache = OcrCache() if use_cache else None
+    if normalized in ("ocria", "ocria-nano"):
+        return OcrCascade(primary=OcriaEngine(), fallback=RapidEngine(), cache=cache)
     if normalized == "doctr":
         return OcrCascade(primary=DoctrEngine(), fallback=RapidEngine(), cache=cache)
     return OcrCascade(primary=RapidEngine(), fallback=DoctrEngine(), cache=cache)

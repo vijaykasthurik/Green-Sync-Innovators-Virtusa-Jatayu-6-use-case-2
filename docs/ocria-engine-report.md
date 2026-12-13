@@ -1,0 +1,98 @@
+# Work Order B — `ocria-nano` as a Cascade `OcrEngine` Report
+
+**Branch:** `ingestion/ocria-engine` (branched from merged `integration/fix-round-2` @ `5884805`)  
+**Date:** 2026-12-14  
+**Scope Guarantees:**
+- Work Order C (`cleanup/remove-paddle` @ `5884805`) fast-forward merged cleanly into `integration/fix-round-2`.
+- Zero edits to `src/agents/prompts/*.md` or `src/contracts/*.py` (`extra="forbid"` intact).
+- Zero `is_complex()` routing, `page.text`, `page.markdown`, or LiteParse native text used anywhere (`Only OCR TextItems` from Track A's existing OCR-routed pages).
+- `0` external LLM API calls, `0` held-out (`rbi_pdf_v2`) scoring runs, `0` new P/R/F1 numbers.
+
+---
+
+## 1. Diff Stat (`git diff --stat integration/fix-round-2`)
+
+```text
+ docs/TRACK_B_FINAL_SUBMISSION.md |  3 +++
+ docs/integration.md              |  4 ++--
+ pyproject.toml                   | 10 +++++++---
+ src/docintel/api.py              | 20 +++++++++++++++++++-
+ src/docintel/ocr/__init__.py     | 16 ++++++++++++++++
+ src/docintel/ocr/cascade.py      |  6 +++++-
+ 6 files changed, 52 insertions(+), 7 deletions(-)
+```
+
+**Added Files:**
+- `src/docintel/ocr/ocria.py` (`OcriaEngine`, `OcriaUnavailableError`, `OcriaAvailability`, `check_ocria_weights`, `text_items_to_ocr_results`, `text_items_to_fragments`, pinned SHA-256 checksums for all `21` files of `ocria-nano@1.5.0`; weights themselves not committed)
+- `tests/test_docintel/test_ocria_engine.py` (`P180`–`P189`)
+- `tests/README.md` (documents local Ollama `bge-m3` test requirement, optional `[ocria]`/`@pytest.mark.ocria_weights` usage, and Paddle constraint retirement note)
+- `docs/ocria-engine-report.md` (this report)
+
+**Dependency & Lint Proof:**
+- `[project.optional-dependencies]` in `pyproject.toml`: `ocria = ["liteparse==2.23.4"]` (not a core dependency).
+- `.venv\Scripts\python.exe -m pip check` -> `No broken requirements found.`
+- `.venv\Scripts\ruff.exe check src/docintel/ocr/ src/docintel/api.py tests/test_docintel/test_ocria_engine.py` -> `All checks passed!`
+
+---
+
+## 2. Full Test Suite Ledger (`P165′` + `P180`–`P189`)
+
+**Command (with local `D:\Ollama\ollama.exe serve` active for `bge-m3` offline embeddings; default `ocr_primary="rapidocr"`):**
+```powershell
+.venv\Scripts\python.exe -m pytest tests/ -v --tb=short --basetemp=storage\.pytest_tmp_b_final2
+```
+
+| State | Collected | Passed | Failed | Skipped | Delta Breakdown |
+|---|---:|---:|---:|---:|---|
+| Baseline (`integration/fix-round-2` @ `5884805`) | 324 | 320 | 4 | 0 | Merged Work Order C |
+| **After Work Order B (`ingestion/ocria-engine`)** | **334** | **330** | **4** | **0** | **`+10` new tests (`P180`–`P189`) in `1239.35s (0:20:39)`** |
+
+### Exact 4 Failures (Unchanged Pre-Existing Baseline Failures; Not Edited)
+1. `tests/test_docintel/test_api_and_pack.py::test_fix_h_retains_low_confidence_fragment_marks_clause_review_and_blocks_grounding` — `find_quote("collateral-free loans up to 20 lakh")` returned `[]` on synthetic `scanned_fix_h.pdf`.
+2. `tests/test_docintel/test_ocr.py::test_cascade_runs_fallback_once_and_escalates_on_double_failure` — stubbed `out == good_res` mismatch.
+3. `tests/test_docintel/test_ocr.py::test_kvb_page_25_recovers_4x60_table` — `RapidEngine` raw KVB p25 cell `'6'` (`0.6854 < 0.85`).
+4. `tests/test_docintel/test_ocr.py::test_quality_gate_fails_on_single_low_confidence_cell_in_fifty_cell_stub` — `Failed: DID NOT RAISE OcrEscalation`.
+
+*(Note on `OCR_PRIMARY=ocria-nano` across these 4 existing baseline tests: none of the 4 start passing under `OCR_PRIMARY=ocria-nano`, because `test_fix_h...` injects a synthetic `lambda` cascade, `test_cascade_runs...` and `test_quality_gate_fails...` use synthetic `_StubEngine` objects, and `test_kvb_page_25_recovers_4x60_table` directly instantiates `RapidEngine()`. Under `OcriaEngine` directly, KVB p25 table quality is verified separately in `P183` and `P186`.)*
+
+---
+
+## 3. `P180`–`P189` Itemised Test Ledger (`tests/test_docintel/test_ocria_engine.py`)
+
+| ID | Test Name | Requirement | Result |
+|---|---|---|---|
+| **P180** | `test_p180_adapter_maps_text_items_to_fragments_with_extra_forbid` | Adapter maps `TextItem`s to `TextFragment`, skips native items, rejects `confidence=None` on OCR items, enforces `extra="forbid"`, verifies `create_cascade(ocr_primary="ocria-nano")` (`ocria-nano -> rapidocr`) | **PASS** (pure unit) |
+| **P181** | `test_p181_weights_absent_falls_back_to_rapidocr_and_audits_reason` | Absent weights (`LOCALAPPDATA` empty) -> `OcriaUnavailableError`, cascade falls back cleanly to `rapidocr`, per-page `AuditLog` (`tracka-p1` + `ocr_region_check`), `DocumentRecord.warnings`, and `traces` name `"weights absent"` + `"rapidocr"` | **PASS** (pure unit) |
+| **P182** | `test_p182_checksum_mismatch_falls_back_to_rapidocr_and_audits_reason` | Corrupted stub weights -> SHA-256 check fails (`"checksum mismatch"`), cascade falls back cleanly to `rapidocr`, per-page `AuditLog`, `warnings`, and `traces` record exact reason | **PASS** (pure unit) |
+| **P183** | `test_p183_kvb_p25_ocria_nano_matches_rapidocr_table_and_delimiters` | KVB p25 with `ocria-nano`: `60` `\n` row breaks, `(61, 4)` table grid, `" \| "` delimiter count `== RapidOCR`'s (`183 == 183` OCR-only and identical clause `" \| "` count in `run_layer2_pipeline`) | **PASS** (`ocria_weights` present) |
+| **P184** | `test_p184_rbi_msme_scanned_grounds_all_7_canonical_quotes` | `rbi_msme_amendment_2026_scanned.pdf` under `ocr_primary="ocria-nano"`: `7/7` canonical Phase 1 quotes ground via `find_quote()` and C1 `ground()` | **PASS** (`ocria_weights` present) |
+| **P185** | `test_p185_ocria_nano_clause_offsets_byte_exact_on_p183_and_p184` | `full_text[char_start:char_end] == clause.text` across 100% of segmented clauses on KVB and R3 scanned | **PASS** (`ocria_weights` present) |
+| **P186** | `test_p186_ocria_nano_confidences_never_one_or_none` | `exact_1.0_count == 0`, `none_count == 0` across all OCR fragments on KVB and R3 scanned | **PASS** (`ocria_weights` present) |
+| **P187** | `test_p187_windows_same_process_ort_coexistence_ocria_then_rapidocr` | Windows same-process ORT proof: page 1 runs `OcriaEngine` (bundled `runtime/onnxruntime.dll`), page 2 falls back in the exact same process to `RapidEngine` (`onnxruntime==1.32.0`) cleanly | **PASS** (`ocria_weights` present) |
+| **P188** | `test_p188_rapidocr_primary_matches_c_baseline_7_of_7_byte_identical` | `ocr_primary="rapidocr"` across all `7/7` standard Track A PDFs is byte-identical (`SHA-256` & byte length) to Work Order C (`docs/remove-paddle-report.md` Proof 5) | **PASS** (`7/7` exact) |
+| **P189** | `test_p189_ocria_primary_keeps_native_pages_identical_and_changes_only_ocr_pages` | `ocr_primary="ocria-nano"` keeps 100% of native pages byte-identical to `rapidocr` baseline; only the `4` OCR-routed pages (`rbi_msme_amendment_2026_scanned` pp. 1–2, `kvb_msme_policy` p. 25, `scanned_sample` p. 1) differ | **PASS** (`4/4` OCR-routed pages) |
+
+---
+
+## 4. Large Document Ingestion Benchmark (`rbi_prepayment_charges.pdf`, 161 Pages, `0` LLM Calls)
+
+Measured in two fresh isolated subprocesses (`bench_prepayment_161.py`):
+
+| `ocr_primary` | Pages | OCR-Routed Pages | Fallbacks | Clauses | Wall Time (s) | Peak Working-Set RSS (MB) | Peak Python Heap (MB) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **`rapidocr`** | 161 | 0 (`[]`) | 0 | 987 | 195.196 | 420.28 | 32.64 |
+| **`ocria-nano`** | 161 | 0 (`[]`) | 0 | 987 | 200.832 | 418.85 | 32.64 |
+
+---
+
+## 5. Licence Note & Declared Evidence Limits (§1.3 & §2.5)
+
+### Licence Note (Verbatim)
+> OCR weights `ocria-nano` are under a modified Open RAIL-M licence: free for research, personal use and organisations under USD 2M revenue and funding. Production use by a larger organisation needs a commercial licence. The system runs fully on the Apache-2.0 RapidOCR path by changing one config value.
+
+### Honest Evidence Limits (Carried in `docs/TRACK_B_FINAL_SUBMISSION.md` §16)
+1. **Synthetic clean scan scope (§4.4):** `B0-4` / `P184` tests **7 quotes from one synthetic (clean) scan** (`rbi_msme_amendment_2026_scanned.pdf`). That is directional evidence, not a benchmark. Degraded-scan quality (§4.4) stays **UNTESTED** until real scanned RBI circulars arrive.
+2. **Frozen Phase 1 OCR limitation:** The current Phase 1 OCR path (`docTR` + `RapidOCR`) fails C1 grounding on 4 of 7 quotes on a scanned circular, mainly by corrupting `₹` (`R20 lakh`, `20 lakh`, `R25 lakh`) and dropping a line on page 2. This is recorded in `docs/TRACK_B_FINAL_SUBMISSION.md` §16 as a limitation of the frozen Phase 1 system.
+
+### Decision Pending from Vijay (§2.6)
+- Current default in `src/docintel/ocr/cascade.py::_OcrRuntimeConfig.ocr_primary` is `"rapidocr"` (Apache-2.0 licence-clean; `ocria-nano` opt-in via `OCR_PRIMARY=ocria-nano` or `ocr_primary="ocria-nano"`). Flipping the default to `"ocria-nano"` requires editing that single config line.
