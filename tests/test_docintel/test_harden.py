@@ -44,7 +44,7 @@ def test_ocr_cache_key_and_warm_hit_skips_engine(tmp_path: Path) -> None:
 
     k1 = compute_ocr_cache_key(img, region, "rapidocr")
     k2 = compute_ocr_cache_key(img, region, "rapidocr")
-    k_diff_engine = compute_ocr_cache_key(img, region, "paddle-ppstructure-v3")
+    k_diff_engine = compute_ocr_cache_key(img, region, "stub-structured")
     k_diff_region = compute_ocr_cache_key(img, (10.0, 10.0, 100.0, 70.0), "rapidocr")
 
     assert len(k1) == 64
@@ -54,7 +54,7 @@ def test_ocr_cache_key_and_warm_hit_skips_engine(tmp_path: Path) -> None:
 
     cache = OcrCache(cache_dir=tmp_path / "ocr_cache")
     primary = _CountingEngine("rapidocr")
-    fallback = _CountingEngine("paddle-ppstructure-v3")
+    fallback = _CountingEngine("stub-structured")
     cascade = OcrCascade(primary=primary, fallback=fallback, cache=cache)
 
     res1, eng1 = cascade.run(img, region)
@@ -88,7 +88,7 @@ def test_per_page_watchdog_skips_slow_page_and_continues(
 
     slow_cascade = OcrCascade(
         primary=_CountingEngine("rapidocr", delay=0.5),
-        fallback=_CountingEngine("paddle-ppstructure-v3"),
+        fallback=_CountingEngine("stub-structured"),
     )
     monkeypatch.setattr("src.docintel.api.create_cascade", lambda: slow_cascade)
     monkeypatch.setattr("src.docintel.api.should_preprocess", lambda _d, _s: False)

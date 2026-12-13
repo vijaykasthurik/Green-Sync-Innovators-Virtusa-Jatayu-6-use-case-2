@@ -126,7 +126,7 @@ def test_cascade_runs_fallback_once_and_escalates_on_double_failure() -> None:
         )
     ]
 
-    primary = _StubEngine("paddle-ppstructure-v3", bad_res)
+    primary = _StubEngine("stub-structured", bad_res)
     fallback = _StubEngine("rapidocr", good_res)
     cascade = OcrCascade(primary=primary, fallback=fallback)
 
@@ -138,7 +138,7 @@ def test_cascade_runs_fallback_once_and_escalates_on_double_failure() -> None:
     assert fallback.calls == 1
 
     # Both fail -> raise OcrEscalation (subclass of DocIntelError), no primary re-run.
-    primary2 = _StubEngine("paddle-ppstructure-v3", bad_res)
+    primary2 = _StubEngine("stub-structured", bad_res)
     fallback2 = _StubEngine("rapidocr", bad_res)
     cascade2 = OcrCascade(primary=primary2, fallback=fallback2)
     with pytest.raises(OcrEscalation) as exc_info:
@@ -150,13 +150,17 @@ def test_cascade_runs_fallback_once_and_escalates_on_double_failure() -> None:
 
 
 def test_create_cascade_swaps_engines_by_flag() -> None:
+    default_cascade = create_cascade()
+    assert default_cascade.primary.name == "rapidocr"
+    assert default_cascade.fallback.name == "doctr"
+
     rapid_first = create_cascade(ocr_primary="rapidocr")
     assert rapid_first.primary.name == "rapidocr"
     assert rapid_first.fallback.name == "doctr"
 
-    paddle_first = create_cascade(ocr_primary="paddle")
-    assert paddle_first.primary.name == "paddle-ppstructure-v3"
-    assert paddle_first.fallback.name == "rapidocr"
+    doctr_first = create_cascade(ocr_primary="doctr")
+    assert doctr_first.primary.name == "doctr"
+    assert doctr_first.fallback.name == "rapidocr"
 
 
 def test_kvb_page_25_recovers_4x60_table() -> None:
@@ -171,7 +175,7 @@ def test_kvb_page_25_recovers_4x60_table() -> None:
     finally:
         doc.close()
 
-    cascade = OcrCascade(primary=RapidEngine(), fallback=_StubEngine("paddle-ppstructure-v3", []))
+    cascade = OcrCascade(primary=RapidEngine(), fallback=_StubEngine("stub-structured", []))
     results, engine_name = cascade.run(img, region)
     assert engine_name == "rapidocr"
     assert quality_gate(results).passed is True
@@ -197,7 +201,7 @@ def test_scanned_sample_recovers_prose_not_table() -> None:
     finally:
         doc.close()
 
-    cascade = OcrCascade(primary=RapidEngine(), fallback=_StubEngine("paddle-ppstructure-v3", []))
+    cascade = OcrCascade(primary=RapidEngine(), fallback=_StubEngine("stub-structured", []))
     results, engine_name = cascade.run(img, region)
     assert engine_name == "rapidocr"
     assert len(results) > 10
@@ -287,7 +291,7 @@ def test_quality_gate_fails_on_single_low_confidence_cell_in_fifty_cell_stub() -
 
     assert len(cells) == 50
     stub = _StubEngine("rapidocr", cells)
-    empty_fb = _StubEngine("paddle-ppstructure-v3", [])
+    empty_fb = _StubEngine("stub-structured", [])
     cascade = OcrCascade(primary=stub, fallback=empty_fb)
 
     dummy_img = np.zeros((300, 500, 3), dtype=np.uint8)
@@ -301,15 +305,6 @@ def test_quality_gate_fails_on_single_low_confidence_cell_in_fifty_cell_stub() -
     assert assembled.col_count == 5
     assert assembled.rows[6][2] is cells[32]
     assert assembled.rows[6][2].confidence == 0.60
-
-
-def test_create_cascade_uses_doctr_fallback_by_default_and_gates_paddle() -> None:
-    default_cascade = create_cascade(ocr_primary="rapidocr")
-    assert default_cascade.primary.name == "rapidocr"
-    assert default_cascade.fallback.name == "doctr"
-
-    paddle_cascade = create_cascade(ocr_primary="rapidocr", enable_paddle=True)
-    assert paddle_cascade.fallback.name == "paddle-ppstructure-v3"
 
 
 def test_doctr_engine_fallback_runs_without_crashing_on_scanned_sample() -> None:

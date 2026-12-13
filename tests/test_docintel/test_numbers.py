@@ -70,7 +70,7 @@ def test_find_numeric_spans_matches_kvb_page_6_and_categories() -> None:
 
 def test_double_read_disagree_routes_to_human_regardless_of_confidence() -> None:
     img = _make_amount_img()
-    a = _StubNumEngine("paddle-ppstructure-v3", "₹20 lakh", confidence=0.99)
+    a = _StubNumEngine("stub-structured", "₹20 lakh", confidence=0.99)
     b = _StubNumEngine("rapidocr", "₹20 crore", confidence=0.65)
 
     res = double_read(img, a, b)
@@ -81,7 +81,7 @@ def test_double_read_disagree_routes_to_human_regardless_of_confidence() -> None
     assert res.resolved_value is None
 
     # Reverse confidence dominance — still DISAGREE, never resolved by confidence.
-    a2 = _StubNumEngine("paddle-ppstructure-v3", "₹20 lakh", confidence=0.60)
+    a2 = _StubNumEngine("stub-structured", "₹20 lakh", confidence=0.60)
     b2 = _StubNumEngine("rapidocr", "₹20 crore", confidence=0.99)
     res2 = double_read(img, a2, b2)
     assert res2.status is DoubleReadStatus.DISAGREE

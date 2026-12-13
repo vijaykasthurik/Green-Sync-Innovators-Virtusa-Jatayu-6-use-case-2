@@ -11,7 +11,6 @@ from src.contracts.errors import DocIntelError
 from src.docintel.ocr.base import OcrEngine, OcrResult, assemble_ocr_table
 from src.docintel.ocr.cache import OcrCache
 from src.docintel.ocr.doctr import DoctrEngine
-from src.docintel.ocr.paddle import PaddleEngine
 from src.docintel.ocr.rapid import RapidEngine
 
 _MIN_CONFIDENCE = 0.85
@@ -93,10 +92,6 @@ _KNOWN_DEPT_ABBREVS = frozenset(
 class _OcrRuntimeConfig(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     ocr_primary: str = "rapidocr"
-    # WARNING: Keeping OCR_ENABLE_PADDLE disabled is mandatory — enabling PaddleOCR requires
-    # paddlepaddle==2.6.2 (protobuf<=3.20.2), which conflicts with streamlit 1.68.0 /
-    # onnxruntime 1.32.0 (protobuf==7.36.2) and numpy 2.4.6 and breaks the UI.
-    ocr_enable_paddle: bool = False
 
 
 @dataclass(frozen=True)
@@ -700,29 +695,13 @@ def unit_confidence_warnings(
 def create_cascade(
     ocr_primary: str | None = None,
     use_cache: bool = True,
-    enable_paddle: bool | None = None,
 ) -> OcrCascade:
-    """Build the configured OCR cascade, keeping broken Paddle disabled behind a flag."""
+    """Build the configured OCR cascade (RapidOCR primary with docTR fallback, or swapped)."""
     cfg = _OcrRuntimeConfig()
     chosen = ocr_primary or os.environ.get("OCR_PRIMARY") or cfg.ocr_primary
     normalized = chosen.strip().lower()
-    if enable_paddle is None:
-        # WARNING: Do NOT set OCR_ENABLE_PADDLE=1; paddlepaddle==2.6.2 forces protobuf<=3.20.2,
-        # breaking streamlit 1.68.0 / onnxruntime 1.32.0 (protobuf==7.36.2) and numpy 2.4.6.
-        env_flag = os.environ.get("OCR_ENABLE_PADDLE")
-        paddle_enabled = (
-            env_flag.strip().lower() in ("1", "true", "yes", "on")
-            if env_flag is not None
-            else cfg.ocr_enable_paddle
-        )
-    else:
-        paddle_enabled = enable_paddle
 
     cache = OcrCache() if use_cache else None
-    if normalized in ("paddle", "paddleocr", "paddle-ppstructure-v3"):
-        return OcrCascade(primary=PaddleEngine(), fallback=RapidEngine(), cache=cache)
     if normalized == "doctr":
-        fallback: OcrEngine = RapidEngine()
-        return OcrCascade(primary=DoctrEngine(), fallback=fallback, cache=cache)
-    fallback_engine: OcrEngine = PaddleEngine() if paddle_enabled else DoctrEngine()
-    return OcrCascade(primary=RapidEngine(), fallback=fallback_engine, cache=cache)
+        return OcrCascade(primary=DoctrEngine(), fallback=RapidEngine(), cache=cache)
+    return OcrCascade(primary=RapidEngine(), fallback=DoctrEngine(), cache=cache)

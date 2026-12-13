@@ -23,7 +23,6 @@ from src.docintel.ocr.lexical import (
     check_column_consistency,
     validate_ocr_lexically,
 )
-from src.docintel.ocr.paddle import PaddleEngine
 from src.docintel.ocr.rapid import RapidEngine
 
 __all__ = [
@@ -39,7 +38,6 @@ __all__ = [
     "OcrEngine",
     "OcrEscalation",
     "OcrResult",
-    "PaddleEngine",
     "RapidEngine",
     "check_char_shape_heuristics",
     "check_closed_set_column",

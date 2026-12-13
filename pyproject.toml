@@ -28,8 +28,6 @@ dependencies = [
 
 [project.optional-dependencies]
 dev  = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.5", "pre-commit>=3.7"]
-# WARNING: paddlepaddle==2.6.2 constrains protobuf<=3.20.2 and conflicts with
-# streamlit 1.68.0 / onnxruntime 1.32.0 (protobuf==7.36.2) and numpy 2.4.6. Keep OCR_ENABLE_PADDLE off.
 ocr  = ["python-doctr>=1.0"]
 
 [build-system]
