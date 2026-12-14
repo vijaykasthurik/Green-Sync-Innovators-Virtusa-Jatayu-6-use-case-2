@@ -111,13 +111,13 @@ Fallback path (RapidOCR) — declared defect
 ### Default Backend Status & Full `ocr/primary-and-accuracy` Verification
 - In `ocr/primary-and-accuracy` (freeze commit `a9fc67f`), `_OcrRuntimeConfig.ocr_primary` was flipped to `"ocria-nano"` (`ocria-nano -> rapidocr`), and `OCR_BACKEND=rapidocr` restores `RapidEngine -> DoctrEngine` with one config/env value and zero code edits.
 
-#### Full Regression Matrix (`R1`–`R11`) & `P190`–`P194`
+#### Full Regression Matrix (`R1`–`R11`) & `P190`–`P214` (Re-run cleanly at code/test commit `8009324`)
 | Check | Scope / Config | Outcome | Notes |
 |---|---|---|---|
-| **R1** | Full suite (`pytest tests/`), default `ocria-nano` | **4 failed, 335 passed, 0 skipped** (`339` collected, `1213.26s`) | Exact same 4 baseline failures; includes `P180`–`P194` |
-| **R2** | Full suite, `OCR_BACKEND=rapidocr` | **4 failed, 335 passed, 0 skipped** (`339` collected, `1327.02s`) | Apache-2.0 path verified with 0 code edits |
-| **R3** | Full suite, weights absent + isolated `OCR_CACHE_DIR` | **4 failed, 328 passed, 7 skipped** (`not_run_missing_dependency`, `1091.60s`) | Exact 7 `@pytest.mark.ocria_weights` skipped; fallback + warnings verified |
-| **R4** | `P180`–`P189` under flipped default | **10 passed** | Re-verified in default mode (`ocria-nano`) |
+| **R1** | Full suite (`pytest tests/`), default `ocria-nano` (`8009324`) | **4 failed, 350 passed, 0 skipped** (`354` collected, `2090.38s`) | Exact same 4 baseline failures; includes `P180`–`P214` (`AppTest` timeout raised `60s -> 240s` in `test_events_and_inspector.py`) |
+| **R2** | Full suite, `OCR_BACKEND=rapidocr` (`8009324`) | **4 failed, 350 passed, 0 skipped** (`354` collected, `1220.61s`) | Apache-2.0 path verified with 0 code edits; includes `P180`–`P214` |
+| **R3** | Full suite, weights absent + isolated `OCR_CACHE_DIR` (`8009324`) | **4 failed, 343 passed, 7 skipped** (`not_run_missing_dependency`, `1006.23s`) | Exact 7 `@pytest.mark.ocria_weights` skipped; fallback + warnings verified |
+| **R4** | `P180`–`P189` under flipped default | **10 passed** | Re-verified inside R1 (`ocria-nano`) and standalone (`test_ocria_engine.py`) |
 | **R5** | `P188` explicit `rapidocr` byte-identity | **7/7 byte-identical** | Zero drift on Apache-2.0 baseline |
 | **R6** | `P189` native-page byte-identity | **100% native identical** | Only 4 OCR-routed pages differ |
 | **R7** | `pip check` | **Clean** (`No broken requirements found.`) | Zero dependency conflicts |
@@ -126,6 +126,7 @@ Fallback path (RapidOCR) — declared defect
 | **R10** | Audit chain on `rbi_msme_amendment_2026_scanned.pdf` | **`audit_verified: true`**, single `trace_id` (`28` events) | Records `ocr_backend: ocria-nano`, `ocr_backend_licence: modified-OpenRAIL-M` |
 | **R11** | `rbi_prepayment_charges.pdf` (161p, default `ocria-nano`) | `161` pages, `0` OCR-routed, `987` clauses | `227.678 s`, `418.67 MB` peak RSS, `32.64 MB` Python heap |
 | **P190–P194** | Default flip, artefact licence table, fallback §1.5 warning | **5/5 passed** | Tested in `tests/test_docintel/test_ocr_default_flip.py` |
+| **P200–P214** | OCR accuracy benchmark verification suite (`L0`–`L5`, `M1`–`M7`, §3.7) | **15/15 passed** | Tested in `tests/test_docintel/test_ocr_accuracy_bench.py` |
 
 #### Part 3–4 Accuracy Benchmark Summary (`P200`–`P214`)
 - Full 40-page × 6-level (`L0`–`L5`) × 2-engine (`ocria-nano` vs `rapidocr`) benchmark (**480 page-OCRs**, `2464.30 s / 41.1 min`, frozen config `scripts/bench/ocr_accuracy_config.json` at commit `a9fc67f`; `git diff a9fc67f HEAD -- scripts/bench/` is empty): see [docs/ocr-accuracy-report.md](docs/ocr-accuracy-report.md).
