@@ -2,6 +2,8 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
+
 from scripts.track_b_e2e import _TestControlledOpenAI
 from src.agents.a1_extractor import A1Extractor
 from src.agents.a2_verifier import A2BlindVerifier
@@ -85,8 +87,12 @@ def _build_orch(tmp_path: Path, quote: str, clause_index: int = 1) -> TrackBOrch
     )
 
 
-def test_stage5_real_track_a_non_groundable_fragment_fails_c1() -> None:
+def test_stage5_real_track_a_non_groundable_fragment_fails_c1(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Measured OCR confidence below floor on Track A real scanned PDF must fail C1."""
+    # Use rapidocr -> doctr so synthetic scan exhibits low-conf / corrupted-currency fragments.
+    monkeypatch.setenv("OCR_BACKEND", "rapidocr")
     _, scan_reg = process_document(
         "tests/fixtures/track_a/pdfs/rbi_msme_amendment_2026_scanned.pdf",
         DocType.CIRCULAR,

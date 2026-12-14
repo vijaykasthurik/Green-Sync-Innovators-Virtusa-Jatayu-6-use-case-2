@@ -1,6 +1,11 @@
 # Work Order B — `ocria-nano` as a Cascade `OcrEngine` Report
 
-**Branch:** `ingestion/ocria-engine` (branched from merged `integration/fix-round-2` @ `5884805`)  
+> **Licence Position (Default Path):**
+> Default OCR cascade is `ocria-nano -> rapidocr`. OCR weights `ocria-nano` are under a **modified Open RAIL-M licence**: free for research, personal use, and organisations under **USD 2M** revenue and funding; production use by a larger organisation needs a commercial licence. **The system runs fully on Apache-2.0 via `OCR_BACKEND=rapidocr` — one value, no code change.** Weights (`ocria-nano@1.5.0`) stay uncommitted.
+>
+> **Important Clone Note:** A clone that has not run `lit models pull ocria-nano` still runs cleanly on `RapidOCR` via automatic fallback (`OcriaUnavailableError` recorded in `AuditLog`, page record, and `DocumentRecord.warnings`). "Default is `ocria-nano`" must not be read as "every run uses `ocria-nano`."
+
+**Branch:** `ingestion/ocria-engine` (branched from merged `integration/fix-round-2` @ `5884805`; default flipped & audited in `ocr/primary-and-accuracy`)  
 **Date:** 2026-12-14  
 **Scope Guarantees:**
 - Work Order C (`cleanup/remove-paddle` @ `5884805`) fast-forward merged cleanly into `integration/fix-round-2`.
@@ -94,5 +99,14 @@ Measured in two fresh isolated subprocesses (`bench_prepayment_161.py`):
 1. **Synthetic clean scan scope (§4.4):** `B0-4` / `P184` tests **7 quotes from one synthetic (clean) scan** (`rbi_msme_amendment_2026_scanned.pdf`). That is directional evidence, not a benchmark. Degraded-scan quality (§4.4) stays **UNTESTED** until real scanned RBI circulars arrive.
 2. **Frozen Phase 1 OCR limitation:** The current Phase 1 OCR path (`docTR` + `RapidOCR`) fails C1 grounding on 4 of 7 quotes on a scanned circular, mainly by corrupting `₹` (`R20 lakh`, `20 lakh`, `R25 lakh`) and dropping a line on page 2. This is recorded in `docs/TRACK_B_FINAL_SUBMISSION.md` §16 as a limitation of the frozen Phase 1 system.
 
-### Decision Pending from Vijay (§2.6)
-- Current default in `src/docintel/ocr/cascade.py::_OcrRuntimeConfig.ocr_primary` is `"rapidocr"` (Apache-2.0 licence-clean; `ocria-nano` opt-in via `OCR_PRIMARY=ocria-nano` or `ocr_primary="ocria-nano"`). Flipping the default to `"ocria-nano"` requires editing that single config line.
+### Declared RapidOCR Fallback Defect (§1.6)
+```text
+Fallback path (RapidOCR) — declared defect
+  C1 grounding: 3/7 on rbi_msme_amendment_2026_scanned.pdf
+  Corruptions:  ₹20 lakh -> "R20 lakh" / "20 lakh"
+                ₹25 lakh -> "R25 lakh"
+                one line dropped on page 2
+```
+
+### Default Backend Status
+- In `ocr/primary-and-accuracy`, `_OcrRuntimeConfig.ocr_primary` was flipped to `"ocria-nano"` (`ocria-nano -> rapidocr`), and `OCR_BACKEND=rapidocr` restores `RapidEngine -> DoctrEngine` with one config/env value and zero code edits.

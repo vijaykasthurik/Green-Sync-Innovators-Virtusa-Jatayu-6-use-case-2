@@ -31,7 +31,7 @@ from src.audit.c6 import AuditLog
 from src.checks.c5_diff import NormalisedForm, RuleRecord, load_rule_repository
 from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.enums import DocType
-from src.docintel.api import process_document, track_a_audit_context
+from src.docintel.api import process_document, run_layer2_pipeline, track_a_audit_context
 from src.knowledge.embed import OllamaLocalEmbedder
 from src.knowledge.index import HybridIndex
 from src.knowledge.loader import extract_policy_forms, load_active_obligations, load_policy
@@ -113,7 +113,9 @@ def run_end_to_end(
     store = RunStore(runs_dir=settings.storage_dir / "runs")
 
     with track_a_audit_context(audit, trace_id):
-        record, registry = process_document(str(pdf), doc_type)
+        layer2 = run_layer2_pipeline(str(pdf), doc_type)
+    record, registry = layer2.record, layer2.registry
+    _ = process_document  # Contract surface kept imported.
 
     configs = load_model_configs()
     llm_records: list[dict[str, Any]] = []
@@ -323,6 +325,22 @@ def run_end_to_end(
         "policy_pdf_path": str(policy_pdf_path) if policy_pdf_path else None,
         "rules_path": str(rules_path) if rules_path else None,
         "document_record": record.model_dump(mode="json"),
+        "ocr_backend": layer2.ocr_backend,
+        "ocr_backend_licence": layer2.ocr_backend_licence,
+        "used_fallback": layer2.used_fallback,
+        "ocr_pages": [
+            {
+                "page": pno,
+                "ocr_backend": tr.ocr_backend or tr.engine,
+                "ocr_backend_licence": tr.ocr_backend_licence,
+                "used_fallback": tr.used_fallback,
+                "quality_warnings": list(tr.quality_warnings),
+                "gate_failures": list(tr.gate_failures),
+                "selection_reason": tr.selection_reason,
+            }
+            for pno, tr_list in sorted(layer2.ocr_traces.items())
+            for tr in tr_list
+        ],
         "policy_record": policy_record_dict,
         "clause_count": len(registry.clauses),
         "registry_full_text": res.registry_full_text,

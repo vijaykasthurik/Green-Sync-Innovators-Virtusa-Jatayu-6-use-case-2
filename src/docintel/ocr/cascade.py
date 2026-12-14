@@ -90,10 +90,52 @@ _KNOWN_DEPT_ABBREVS = frozenset(
 )
 
 
+OCR_BACKEND_LICENCES: dict[str, str] = {
+    "ocria-nano": "modified-OpenRAIL-M",
+    "rapidocr": "Apache-2.0",
+    "doctr": "Apache-2.0",
+}
+
+FALLBACK_CURRENCY_WARNING = (
+    "fallback OCR path has known currency-symbol corruption on scanned content; "
+    "amounts on this page are lower confidence"
+)
+
+
+def get_ocr_backend_licence(backend: str) -> str:
+    """Return declared licence identifier from OCR_BACKEND_LICENCES."""
+    key = backend.strip().lower()
+    if key not in OCR_BACKEND_LICENCES:
+        raise KeyError(
+            f"Unknown OCR backend {backend!r}; expected one of {sorted(OCR_BACKEND_LICENCES)}"
+        )
+    return OCR_BACKEND_LICENCES[key]
+
+
 class _OcrRuntimeConfig(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-    # Default per §2.6: "rapidocr" (Apache-2.0 licence-clean) or "ocria-nano" (opt in).
-    ocr_primary: str = "rapidocr"
+    ocr_primary: str = "ocria-nano"     # was "rapidocr"
+    ocr_backend: str | None = None
+
+
+def resolve_ocr_backend_name(ocr_primary: str | None = None) -> str:
+    """Resolve effective primary OCR backend from arg, OCR_BACKEND, OCR_PRIMARY, or default."""
+    cfg = _OcrRuntimeConfig()
+    chosen = (
+        ocr_primary
+        or os.environ.get("OCR_BACKEND")
+        or os.environ.get("OCR_PRIMARY")
+        or cfg.ocr_backend
+        or cfg.ocr_primary
+    )
+    normalized = chosen.strip().lower()
+    if normalized in ("ocria", "ocria-nano"):
+        return "ocria-nano"
+    if normalized == "doctr":
+        return "doctr"
+    if normalized == "rapidocr":
+        return "rapidocr"
+    return "ocria-nano"
 
 
 @dataclass(frozen=True)
@@ -698,14 +740,12 @@ def create_cascade(
     ocr_primary: str | None = None,
     use_cache: bool = True,
 ) -> OcrCascade:
-    """Build the configured OCR cascade (rapidocr, doctr, or optional ocria-nano primary)."""
-    cfg = _OcrRuntimeConfig()
-    chosen = ocr_primary or os.environ.get("OCR_PRIMARY") or cfg.ocr_primary
-    normalized = chosen.strip().lower()
+    """Build the configured OCR cascade (ocria-nano -> rapidocr default, or explicit override)."""
+    normalized = resolve_ocr_backend_name(ocr_primary)
 
     cache = OcrCache() if use_cache else None
-    if normalized in ("ocria", "ocria-nano"):
-        return OcrCascade(primary=OcriaEngine(), fallback=RapidEngine(), cache=cache)
+    if normalized == "rapidocr":
+        return OcrCascade(primary=RapidEngine(), fallback=DoctrEngine(), cache=cache)
     if normalized == "doctr":
         return OcrCascade(primary=DoctrEngine(), fallback=RapidEngine(), cache=cache)
-    return OcrCascade(primary=RapidEngine(), fallback=DoctrEngine(), cache=cache)
+    return OcrCascade(primary=OcriaEngine(), fallback=RapidEngine(), cache=cache)

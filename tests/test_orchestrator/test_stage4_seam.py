@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from scripts.track_b_e2e import _TestControlledOpenAI
 from src.agents.a1_extractor import A1Extractor
 from src.agents.a2_verifier import A2BlindVerifier
@@ -20,7 +22,10 @@ from src.orchestrator.pipeline import TrackBOrchestrator
 from tests.fixtures import load_registry
 
 
-def test_stage4_real_pdf_and_fixture_path_and_pack_review_markings(tmp_path: Path) -> None:
+def test_stage4_real_pdf_and_fixture_path_and_pack_review_markings(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     pdf_path = Path("tests/fixtures/track_a/pdfs/rbi_msme_amendment_2026.pdf")
     rec, reg = process_document(str(pdf_path), DocType.CIRCULAR)
     assert len(reg.clauses) >= 5
@@ -34,11 +39,14 @@ def test_stage4_real_pdf_and_fixture_path_and_pack_review_markings(tmp_path: Pat
     assert len(track_a_pack.neighbour_clauses) >= 1
     assert track_a_pack.document_meta.get("circular_no") == "RBI/2025-26/206"
 
-    # A2 receives Track A review markings when pack is built from a review-marked clause
+    # A2 receives Track A review markings when pack is built from a review-marked clause.
+    # Use rapidocr -> doctr here because ocria-nano resolves all currency tokens cleanly.
+    monkeypatch.setenv("OCR_BACKEND", "rapidocr")
     _, scan_reg = process_document(
         "tests/fixtures/track_a/pdfs/rbi_msme_amendment_2026_scanned.pdf",
         DocType.CIRCULAR,
     )
+    monkeypatch.delenv("OCR_BACKEND", raising=False)
     flagged_clause = next(c for c in scan_reg.clauses if c.requires_review)
     flagged_pack = build_context_pack(scan_reg, [flagged_clause.clause_id])
     assert flagged_pack.requires_review is True

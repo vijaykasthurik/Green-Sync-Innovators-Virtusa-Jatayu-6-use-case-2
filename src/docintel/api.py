@@ -28,9 +28,13 @@ from src.docintel.layout import StyleLookup, extract_native_fragments_with_style
 from src.docintel.merge import merge_page, strip_running_headers
 from src.docintel.ocr.base import assemble_ocr_table
 from src.docintel.ocr.cascade import (
+    FALLBACK_CURRENCY_WARNING,
+    OCR_BACKEND_LICENCES,
     OcrCascade,
     OcrEscalation,
     create_cascade,
+    get_ocr_backend_licence,
+    resolve_ocr_backend_name,
     unit_confidence_warnings,
 )
 from src.docintel.ocr.lexical import validate_ocr_lexically
@@ -138,6 +142,17 @@ class OcrTraceEntry:
     identifier_warnings: list[str] = field(default_factory=list)
     lexical_warnings: list[str] = field(default_factory=list)
     selection_reason: str = ""
+    ocr_backend: str = ""
+    ocr_backend_licence: str = ""
+    used_fallback: bool = False
+    quality_warnings: list[str] = field(default_factory=list)
+
+
+def _lookup_licence(backend: str) -> str:
+    key = backend.strip().lower()
+    if key in OCR_BACKEND_LICENCES:
+        return get_ocr_backend_licence(key)
+    return "test-stub"
 
 
 @dataclass(frozen=True)
@@ -168,6 +183,9 @@ class Layer2Artifacts:
     tables: list[ExtractedTable] = field(default_factory=list)
     failed_pages: list[FailedPageRecord] = field(default_factory=list)
     escalations: list[OcrEscalation] = field(default_factory=list)
+    ocr_backend: str = ""
+    ocr_backend_licence: str = ""
+    used_fallback: bool = False
 
 
 def _parse_calendar_date(text: str) -> date | None:
@@ -485,6 +503,10 @@ def _run_ocr_regions(
 
         # A region is usable iff it returned non-empty OCR units and passed the junk check.
         usable = bool(ocr_results) and gate_checks.get("junk", True)
+        page_quality_warnings = (
+            [FALLBACK_CURRENCY_WARNING] if (fell_back and engine_name == "rapidocr") else []
+        )
+        page_licence = _lookup_licence(engine_name)
         if not usable:
             traces.append(
                 OcrTraceEntry(
@@ -501,6 +523,10 @@ def _run_ocr_regions(
                     identifier_warnings=list(gate_for_diag.identifier_warnings),
                     lexical_warnings=[],
                     selection_reason=selection_reason,
+                    ocr_backend=engine_name,
+                    ocr_backend_licence=page_licence,
+                    used_fallback=fell_back,
+                    quality_warnings=list(page_quality_warnings),
                 )
             )
             unusable_escalations.append(
@@ -531,6 +557,10 @@ def _run_ocr_regions(
                 identifier_warnings=list(gate_for_diag.identifier_warnings),
                 lexical_warnings=lex_warn_msgs,
                 selection_reason=selection_reason,
+                ocr_backend=engine_name,
+                ocr_backend_licence=page_licence,
+                used_fallback=fell_back,
+                quality_warnings=list(page_quality_warnings),
             )
         )
         for idx, res in enumerate(ocr_results):
@@ -906,6 +936,17 @@ def run_layer2_pipeline(
                             for f in tr.gate_failures
                         ):
                             doc_warnings.append(fb_detail)
+                        for qw in tr.quality_warnings:
+                            if qw not in doc_warnings:
+                                doc_warnings.append(qw)
+                            doc_notes.append(f"page {decision.page}: {qw}")
+                            emit_event(
+                                _emit,
+                                "ocr",
+                                "fallback_quality_warning",
+                                qw,
+                                page=decision.page,
+                            )
                     if not tr.gate_passed:
                         doc_notes.append(
                             f"page {decision.page} OCR gate failed ({tr.engine}); "
@@ -1161,6 +1202,22 @@ def run_layer2_pipeline(
         if store_engine is not None:
             store_engine.dispose()
 
+    used_engines = [tr.engine for tr_list in ocr_traces.values() for tr in tr_list]
+    if used_engines:
+        unique_engines = sorted(set(used_engines))
+        if len(unique_engines) == 1:
+            run_ocr_backend = unique_engines[0]
+        elif "ocria-nano" in unique_engines:
+            run_ocr_backend = "ocria-nano"
+        else:
+            run_ocr_backend = unique_engines[0]
+    elif cascade is not None:
+        run_ocr_backend = cascade.primary.name
+    else:
+        run_ocr_backend = resolve_ocr_backend_name(ocr_primary)
+    run_ocr_licence = _lookup_licence(run_ocr_backend)
+    run_used_fallback = any(tr.fell_back for tr_list in ocr_traces.values() for tr in tr_list)
+
     if bound_audit is not None:
         _audit_emit(
             "ocr_routing",
@@ -1174,6 +1231,9 @@ def run_layer2_pipeline(
                 "ocr_page_count": record.ocr_page_count,
                 "is_scanned_doc": record.is_scanned_doc,
                 "failed_pages": record.failed_pages,
+                "ocr_backend": run_ocr_backend,
+                "ocr_backend_licence": run_ocr_licence,
+                "used_fallback": run_used_fallback,
             },
             span_id=record.document_id,
         )
@@ -1187,6 +1247,10 @@ def run_layer2_pipeline(
                         "page": pno,
                         "region_index": idx_t,
                         "engine": tr.engine,
+                        "ocr_backend": tr.ocr_backend or tr.engine,
+                        "ocr_backend_licence": tr.ocr_backend_licence or _lookup_licence(tr.engine),
+                        "used_fallback": tr.used_fallback,
+                        "quality_warnings": list(tr.quality_warnings),
                         "mean_confidence": tr.mean_confidence,
                         "gate_passed": tr.gate_passed,
                         "gate_failures": list(tr.gate_failures),
@@ -1219,6 +1283,9 @@ def run_layer2_pipeline(
                 "clause_count": len(registry.clauses),
                 "review_clause_count": sum(1 for c in registry.clauses if c.needs_human_review),
                 "warnings_count": len(record.warnings),
+                "ocr_backend": run_ocr_backend,
+                "ocr_backend_licence": run_ocr_licence,
+                "used_fallback": run_used_fallback,
             },
             span_id=record.document_id,
         )
@@ -1237,6 +1304,9 @@ def run_layer2_pipeline(
         tables=cleaned_tables,
         failed_pages=failed_page_records,
         escalations=escalations,
+        ocr_backend=run_ocr_backend,
+        ocr_backend_licence=run_ocr_licence,
+        used_fallback=run_used_fallback,
     )
 
 

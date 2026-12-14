@@ -1,0 +1,28 @@
+# Project Record — Jatayu Use Case 2 (Regulatory Compliance Analyzer)
+
+This record tracks major integration decisions, milestones, and declared limitations across Track A (Ingestion / DocIntel) and Track B (Extraction / Verification / Audit / Adjudication).
+
+---
+
+## 1–7. Architecture & Integration Milestones
+- **Layers 1–2 (`src/ingestion/`, `src/docintel/`):** Watch/store, PyMuPDF born-digital extractor, deterministic page router (`TEXT_ONLY`, `HYBRID`, `OCR_NEEDED`, `EMPTY`), two-engine OCR cascade, reading-order merge, deterministic segmentation, and Context Pack builder.
+- **Layers 3–6 (`src/knowledge/`, `src/agents/`, `src/checks/`, `src/orchestrator/`, `src/audit/`):** Hybrid `bge-m3` + BM25 policy index, dual-extractor maker-checker (`A1`/`A2`, `C1`, `C3`), 3-valued AST applicability (`C4`), multi-agent debate (`A3`/`A4`/`A5`), gap analysis (`A6`), and SHA-256 hash-chained SQLite audit log (`C6`).
+- **OCR History:** PaddleOCR / `OCR_ENABLE_PADDLE` was removed (`cleanup/remove-paddle` @ `5884805`, protobuf unpinned); `ocria-nano@1.5.0` was added as an optional `OcrEngine` (`ingestion/ocria-engine` @ `204fe2e`) and set as default primary (`ocria-nano -> rapidocr`) in `ocr/primary-and-accuracy`.
+
+---
+
+## 8. Declared Defects & Known Limitations
+
+### Fallback path (RapidOCR) — declared defect
+```text
+Fallback path (RapidOCR) — declared defect
+  C1 grounding: 3/7 on rbi_msme_amendment_2026_scanned.pdf
+  Corruptions:  ₹20 lakh -> "R20 lakh" / "20 lakh"
+                ₹25 lakh -> "R25 lakh"
+                one line dropped on page 2
+```
+
+### Runtime & Evaluation Caveats
+- A clone that has not run `lit models pull ocria-nano` automatically falls back to `RapidOCR` with unavailability and currency-corruption warnings recorded in `DocumentRecord.warnings`, page trace records, and `AuditLog`.
+- OCR weights `ocria-nano` are under a modified Open RAIL-M licence (free for research, personal use, and organisations under USD 2M revenue and funding; commercial licence required above that); `OCR_BACKEND=rapidocr` restores the Apache-2.0 path with one environment variable.
+- Degraded real-world RBI circular scans remain UNTESTED; simulated degradation curves (`L0`–`L5`) are documented in [docs/ocr-accuracy-report.md](docs/ocr-accuracy-report.md).

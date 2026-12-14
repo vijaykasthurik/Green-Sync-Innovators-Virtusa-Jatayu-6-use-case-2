@@ -1,0 +1,86 @@
+{
+  "frozen_date": "2026-12-14",
+  "seed": 20261214,
+  "preprocessing": "none (raw degraded RGB uint8 array passed identically to OcriaEngine and RapidEngine)",
+  "ocria_internal_pdf_dpi": 200,
+  "engines": {
+    "ocria-nano": {
+      "class": "src.docintel.ocr.ocria.OcriaEngine",
+      "dpi": 200,
+      "liteparse_version": "2.23.4",
+      "model_version": "1.5.0",
+      "licence": "modified-OpenRAIL-M"
+    },
+    "rapidocr": {
+      "class": "src.docintel.ocr.rapid.RapidEngine",
+      "rapidocr_onnxruntime_version": "1.4.4",
+      "onnxruntime_version": "1.32.0",
+      "licence": "Apache-2.0"
+    }
+  },
+  "levels": [
+    {"id": "L0", "dpi": 300, "format": "png", "jpeg_quality": null, "rotation_deg": 0.0, "gaussian_sigma": 0.0, "contrast": 1.0, "brightness": 0.0, "description": "300 DPI, PNG, no degradation"},
+    {"id": "L1", "dpi": 200, "format": "png", "jpeg_quality": null, "rotation_deg": 0.0, "gaussian_sigma": 0.0, "contrast": 1.0, "brightness": 0.0, "description": "200 DPI, PNG"},
+    {"id": "L2", "dpi": 150, "format": "jpg", "jpeg_quality": 60, "rotation_deg": 0.0, "gaussian_sigma": 0.0, "contrast": 1.0, "brightness": 0.0, "description": "150 DPI, JPEG quality 60"},
+    {"id": "L3", "dpi": 150, "format": "jpg", "jpeg_quality": 60, "rotation_deg": 0.8, "gaussian_sigma": 0.0, "contrast": 1.0, "brightness": 0.0, "description": "L2 + rotation 0.8 deg"},
+    {"id": "L4", "dpi": 150, "format": "jpg", "jpeg_quality": 60, "rotation_deg": 0.8, "gaussian_sigma": 6.0, "contrast": 1.0, "brightness": 0.0, "description": "L3 + Gaussian noise sigma=6"},
+    {"id": "L5", "dpi": 150, "format": "jpg", "jpeg_quality": 60, "rotation_deg": 0.8, "gaussian_sigma": 6.0, "contrast": 0.75, "brightness": 12.0, "description": "L4 + contrast x0.75, brightness +12 (photocopy simulation)"}
+  ],
+  "decision_rule": {
+    "min_l0_l2_m3_diff": 0.0,
+    "min_l0_l2_m4_diff": 0.0,
+    "max_l3_l5_m3_drop_below_rapid": 0.10,
+    "text": "KEEP ocria-nano as default IF M3(L0-L2) >= rapidocr AND M4(L0-L2) >= rapidocr AND at L3-L5 ocria-nano does not fall >10 pts below rapidocr on M3; OTHERWISE escalate to project lead."
+  },
+  "strata_counts": {
+    "text_heavy_prose": 15,
+    "table_heavy": 10,
+    "number_dense": 10,
+    "mixed_headers": 5
+  },
+  "pages": [
+    {"stratum": "text_heavy_prose", "slug": "rbi_msme_md", "pdf": "tests/fixtures/track_a/pdfs/rbi_msme_master_direction_2026.pdf", "page": 2},
+    {"stratum": "text_heavy_prose", "slug": "rbi_msme_md", "pdf": "tests/fixtures/track_a/pdfs/rbi_msme_master_direction_2026.pdf", "page": 3},
+    {"stratum": "text_heavy_prose", "slug": "rbi_msme_md", "pdf": "tests/fixtures/track_a/pdfs/rbi_msme_master_direction_2026.pdf", "page": 4},
+    {"stratum": "text_heavy_prose", "slug": "rbi_msme_md", "pdf": "tests/fixtures/track_a/pdfs/rbi_msme_master_direction_2026.pdf", "page": 5},
+    {"stratum": "text_heavy_prose", "slug": "rbi_msme_md", "pdf": "tests/fixtures/track_a/pdfs/rbi_msme_master_direction_2026.pdf", "page": 6},
+    {"stratum": "text_heavy_prose", "slug": "rbi_msme_md", "pdf": "tests/fixtures/track_a/pdfs/rbi_msme_master_direction_2026.pdf", "page": 7},
+    {"stratum": "text_heavy_prose", "slug": "rbi_msme_md", "pdf": "tests/fixtures/track_a/pdfs/rbi_msme_master_direction_2026.pdf", "page": 8},
+    {"stratum": "text_heavy_prose", "slug": "rbi_msme_md", "pdf": "tests/fixtures/track_a/pdfs/rbi_msme_master_direction_2026.pdf", "page": 9},
+    {"stratum": "text_heavy_prose", "slug": "rbi_msme_md", "pdf": "tests/fixtures/track_a/pdfs/rbi_msme_master_direction_2026.pdf", "page": 10},
+    {"stratum": "text_heavy_prose", "slug": "rbi_msme_md", "pdf": "tests/fixtures/track_a/pdfs/rbi_msme_master_direction_2026.pdf", "page": 11},
+    {"stratum": "text_heavy_prose", "slug": "rbi_ucb", "pdf": "tests/fixtures/track_a/pdfs/rbi_ucb_credit_facilities_2026.pdf", "page": 1},
+    {"stratum": "text_heavy_prose", "slug": "rbi_ucb", "pdf": "tests/fixtures/track_a/pdfs/rbi_ucb_credit_facilities_2026.pdf", "page": 2},
+    {"stratum": "text_heavy_prose", "slug": "rbi_prepayment", "pdf": "tests/fixtures/track_a/pdfs/rbi_prepayment_charges.pdf", "page": 3},
+    {"stratum": "text_heavy_prose", "slug": "rbi_prepayment", "pdf": "tests/fixtures/track_a/pdfs/rbi_prepayment_charges.pdf", "page": 81},
+    {"stratum": "text_heavy_prose", "slug": "rbi_prepayment", "pdf": "tests/fixtures/track_a/pdfs/rbi_prepayment_charges.pdf", "page": 85},
+
+    {"stratum": "table_heavy", "slug": "kvb_policy", "pdf": "tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf", "page": 2},
+    {"stratum": "table_heavy", "slug": "kvb_policy", "pdf": "tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf", "page": 10},
+    {"stratum": "table_heavy", "slug": "kvb_policy", "pdf": "tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf", "page": 11},
+    {"stratum": "table_heavy", "slug": "kvb_policy", "pdf": "tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf", "page": 14},
+    {"stratum": "table_heavy", "slug": "kvb_policy", "pdf": "tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf", "page": 25},
+    {"stratum": "table_heavy", "slug": "rbi_prepayment", "pdf": "tests/fixtures/track_a/pdfs/rbi_prepayment_charges.pdf", "page": 97},
+    {"stratum": "table_heavy", "slug": "rbi_prepayment", "pdf": "tests/fixtures/track_a/pdfs/rbi_prepayment_charges.pdf", "page": 98},
+    {"stratum": "table_heavy", "slug": "rbi_prepayment", "pdf": "tests/fixtures/track_a/pdfs/rbi_prepayment_charges.pdf", "page": 99},
+    {"stratum": "table_heavy", "slug": "rbi_prepayment", "pdf": "tests/fixtures/track_a/pdfs/rbi_prepayment_charges.pdf", "page": 132},
+    {"stratum": "table_heavy", "slug": "rbi_prepayment", "pdf": "tests/fixtures/track_a/pdfs/rbi_prepayment_charges.pdf", "page": 133},
+
+    {"stratum": "number_dense", "slug": "rbi_msme_amend", "pdf": "tests/fixtures/track_a/pdfs/rbi_msme_amendment_2026.pdf", "page": 1},
+    {"stratum": "number_dense", "slug": "rbi_ucb", "pdf": "tests/fixtures/track_a/pdfs/rbi_ucb_credit_facilities_2026.pdf", "page": 3},
+    {"stratum": "number_dense", "slug": "kvb_policy", "pdf": "tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf", "page": 4},
+    {"stratum": "number_dense", "slug": "kvb_policy", "pdf": "tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf", "page": 5},
+    {"stratum": "number_dense", "slug": "kvb_policy", "pdf": "tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf", "page": 6},
+    {"stratum": "number_dense", "slug": "kvb_policy", "pdf": "tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf", "page": 7},
+    {"stratum": "number_dense", "slug": "kvb_policy", "pdf": "tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf", "page": 22},
+    {"stratum": "number_dense", "slug": "kvb_policy", "pdf": "tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf", "page": 24},
+    {"stratum": "number_dense", "slug": "rbi_prepayment", "pdf": "tests/fixtures/track_a/pdfs/rbi_prepayment_charges.pdf", "page": 29},
+    {"stratum": "number_dense", "slug": "rbi_prepayment", "pdf": "tests/fixtures/track_a/pdfs/rbi_prepayment_charges.pdf", "page": 160},
+
+    {"stratum": "mixed_headers", "slug": "rbi_msme_md", "pdf": "tests/fixtures/track_a/pdfs/rbi_msme_master_direction_2026.pdf", "page": 1},
+    {"stratum": "mixed_headers", "slug": "rbi_msme_amend", "pdf": "tests/fixtures/track_a/pdfs/rbi_msme_amendment_2026.pdf", "page": 2},
+    {"stratum": "mixed_headers", "slug": "kvb_policy", "pdf": "tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf", "page": 1},
+    {"stratum": "mixed_headers", "slug": "rbi_prepayment", "pdf": "tests/fixtures/track_a/pdfs/rbi_prepayment_charges.pdf", "page": 1},
+    {"stratum": "mixed_headers", "slug": "rbi_prepayment", "pdf": "tests/fixtures/track_a/pdfs/rbi_prepayment_charges.pdf", "page": 2}
+  ]
+}

@@ -149,10 +149,12 @@ def test_cascade_runs_fallback_once_and_escalates_on_double_failure() -> None:
     assert fallback2.calls == 1
 
 
-def test_create_cascade_swaps_engines_by_flag() -> None:
+def test_create_cascade_swaps_engines_by_flag(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("OCR_BACKEND", raising=False)
+    monkeypatch.delenv("OCR_PRIMARY", raising=False)
     default_cascade = create_cascade()
-    assert default_cascade.primary.name == "rapidocr"
-    assert default_cascade.fallback.name == "doctr"
+    assert default_cascade.primary.name == "ocria-nano"
+    assert default_cascade.fallback.name == "rapidocr"
 
     rapid_first = create_cascade(ocr_primary="rapidocr")
     assert rapid_first.primary.name == "rapidocr"

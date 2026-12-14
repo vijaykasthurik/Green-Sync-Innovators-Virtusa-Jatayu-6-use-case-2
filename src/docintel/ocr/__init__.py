@@ -1,13 +1,17 @@
 from src.docintel.ocr.base import OcrEngine, OcrResult
 from src.docintel.ocr.cache import OcrCache, compute_ocr_cache_key
 from src.docintel.ocr.cascade import (
+    FALLBACK_CURRENCY_WARNING,
+    OCR_BACKEND_LICENCES,
     CascadeResult,
     CascadeTrace,
     GateResult,
     OcrCascade,
     OcrEscalation,
     create_cascade,
+    get_ocr_backend_licence,
     quality_gate,
+    resolve_ocr_backend_name,
     select_best_ocr_attempt,
     select_best_ocr_attempt_with_reason,
     should_run_fallback,
@@ -35,6 +39,7 @@ from src.docintel.ocr.ocria import (
 from src.docintel.ocr.rapid import RapidEngine
 
 __all__ = [
+    "FALLBACK_CURRENCY_WARNING",
     "CascadeResult",
     "CascadeTrace",
     "ColumnVocabSummary",
@@ -42,6 +47,7 @@ __all__ = [
     "GateResult",
     "LexicalFinding",
     "LexicalReport",
+    "OCR_BACKEND_LICENCES",
     "OcrCache",
     "OcrCascade",
     "OcrEngine",
@@ -58,7 +64,9 @@ __all__ = [
     "check_ocria_weights",
     "compute_ocr_cache_key",
     "create_cascade",
+    "get_ocr_backend_licence",
     "quality_gate",
+    "resolve_ocr_backend_name",
     "select_best_ocr_attempt",
     "select_best_ocr_attempt_with_reason",
     "should_run_fallback",

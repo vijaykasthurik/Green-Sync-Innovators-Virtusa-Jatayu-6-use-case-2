@@ -211,7 +211,12 @@ def test_streamlit_extracted_text_tab_digital_and_scanned_pdfs() -> None:
     all_code = "\n".join(c.value for c in at.code)
     assert "=== Page 1 (" in all_code
     assert "=== Page 25 (" in all_code
-    assert "OCR (rapidocr)" in all_code
+    expected_ocr_engine = next(
+        (f.ocr_engine for f in inspection.page_fragments[25] if f.ocr_engine),
+        None,
+    )
+    assert expected_ocr_engine in ("ocria-nano", "rapidocr")
+    assert f"OCR ({expected_ocr_engine})" in all_code
     assert "NATIVE | conf=1.00" in all_code
 
     # Switch document to scanned_sample.pdf (100% scanned OCR PDF) and verify Extracted Text tab.
