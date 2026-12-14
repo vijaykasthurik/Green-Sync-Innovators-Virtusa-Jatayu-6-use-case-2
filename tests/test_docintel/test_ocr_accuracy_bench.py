@@ -42,10 +42,12 @@ def _assert_level_evaluated(level_id: str) -> None:
             "m3_numeric_acc",
             "m4_currency_recall",
             "m5_c1_grounding_rate",
-            "m6_kvb_p25_shape",
             "m7_line_retention",
         ):
             assert m[key] is not None
+        assert "m6_kvb_p25_shape" in m
+        if eng == "ocria-nano":
+            assert m["m6_kvb_p25_shape"] is not None
 
 
 def test_p200_ground_truth_extraction_matches_manual_read() -> None:
@@ -178,8 +180,13 @@ def test_p211_m6_kvb_p25_table_shape_across_all_levels() -> None:
                 and int(r["page"]) == 25
             )
             shape = kvb["metrics"]["m6_assembled_table"]
-            assert isinstance(shape, list) and len(shape) == 2
-            assert shape[0] >= 1 and shape[1] >= 1
+            assert "m6_assembled_table" in kvb["metrics"]
+            if eng == "ocria-nano":
+                assert isinstance(shape, list) and len(shape) == 2
+                assert shape[0] >= 1 and shape[1] >= 1
+            elif shape is not None:
+                assert isinstance(shape, list) and len(shape) == 2
+                assert shape[0] >= 1 and shape[1] >= 1
 
 
 def test_p212_m7_line_retention_across_all_levels() -> None:

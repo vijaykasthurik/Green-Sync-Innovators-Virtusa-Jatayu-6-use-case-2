@@ -25,4 +25,4 @@ Fallback path (RapidOCR) — declared defect
 ### Runtime & Evaluation Caveats
 - A clone that has not run `lit models pull ocria-nano` automatically falls back to `RapidOCR` with unavailability and currency-corruption warnings recorded in `DocumentRecord.warnings`, page trace records, and `AuditLog`.
 - OCR weights `ocria-nano` are under a modified Open RAIL-M licence (free for research, personal use, and organisations under USD 2M revenue and funding; commercial licence required above that); `OCR_BACKEND=rapidocr` restores the Apache-2.0 path with one environment variable.
-- Degraded real-world RBI circular scans remain UNTESTED; simulated degradation curves (`L0`–`L5`) are documented in [docs/ocr-accuracy-report.md](docs/ocr-accuracy-report.md).
+- Degraded real-world RBI circular scans remain UNTESTED; simulated degradation curves (`L0`–`L5`, 40 pages × 6 levels × 2 engines = 480 page-OCRs, `2464.30 s`) are documented in [docs/ocr-accuracy-report.md](docs/ocr-accuracy-report.md) with pre-registered §3.7 decision-rule verdict **`KEEP_OCRIA_NANO_DEFAULT`** (`9/9` PASS).
