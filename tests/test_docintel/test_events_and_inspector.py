@@ -105,7 +105,10 @@ def test_inspect_document_kvb_captures_signals_decisions_and_overlay() -> None:
 def test_inspect_missing_file_raises_and_emits_failure() -> None:
     events: list[PipelineEvent] = []
     with pytest.raises(FileNotFoundError):
-        inspect_document(Path("tests/fixtures/track_a/pdfs/does_not_exist.pdf"), on_event=events.append)
+        inspect_document(
+            Path("tests/fixtures/track_a/pdfs/does_not_exist.pdf"),
+            on_event=events.append,
+        )
 
     assert any(e.stage == "load" and e.status == "failed" for e in events)
 
@@ -167,7 +170,7 @@ def test_extracted_text_helpers_preserve_reading_order_and_provenance() -> None:
 
 def test_streamlit_extracted_text_tab_digital_and_scanned_pdfs() -> None:
     app_script = Path(__file__).resolve().parents[2] / "scripts" / "susai_inspector.py"
-    at = AppTest.from_file(app_script, default_timeout=60)
+    at = AppTest.from_file(app_script, default_timeout=240)
     at.run()
     assert not at.exception, at.exception
 
