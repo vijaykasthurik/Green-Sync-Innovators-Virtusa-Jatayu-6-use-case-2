@@ -1,0 +1,4372 @@
+{
+  "trace_id": "run-20261215T111121Z",
+  "mode": "live_typhoon",
+  "created_at": "2026-12-15T11:16:15.863945Z",
+  "document_record": {
+    "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+    "doc_type": "circular",
+    "circular_no": "RBI/2025-26/206",
+    "dept_code": "FIDD",
+    "dept_ref": "FIDD.MSME & NFS.BC.No.12/06.02.31/2025-26",
+    "title": "Lending to Micro, Small & Medium Enterprises (MSME) Sector (Amendment) Directions, 2026",
+    "issue_date": "2026-02-09",
+    "issue_date_precision": "day",
+    "issue_date_source_text": "February 09, 2026",
+    "effective_date": "2026-04-01",
+    "source_url": null,
+    "pdf_sha256": "8bc69adf4c719a47ea90a061a88bf1a39f9d4926c5e093ba169cc0020d7eaf6d",
+    "storage_path": "tests\\fixtures\\track_a\\pdfs\\rbi_msme_amendment_2026.pdf",
+    "relation": "unknown",
+    "relates_to": [],
+    "page_count": 2,
+    "ocr_page_count": 0,
+    "is_scanned_doc": false,
+    "ingested_at": "2026-12-15T11:11:26.531430Z",
+    "failed_page_count": 0,
+    "failed_pages": [],
+    "warnings": []
+  },
+  "model_ids": {
+    "a1": "typhoon-v2.5-30b-a3b-instruct",
+    "a2": "typhoon-v2.5-30b-a3b-instruct",
+    "a3": "typhoon-v2.5-30b-a3b-instruct",
+    "a4": "typhoon-v2.5-30b-a3b-instruct",
+    "a5": "typhoon-v2.5-30b-a3b-instruct",
+    "mid": "typhoon-v2.5-30b-a3b-instruct"
+  },
+  "llm_records": [
+    {
+      "slot": "a1",
+      "provider": "typhoon",
+      "key_alias": "typhoon-3",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-1",
+      "attempt_number": 2,
+      "http_status": 200,
+      "used_fallback": true,
+      "fallback_reason": "typhoon-1/typhoon-v2.5-30b-a3b-instruct failed (APITimeoutError): Request timed out.",
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-1",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": null,
+          "latency_ms": 0.0,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": "typhoon-1/typhoon-v2.5-30b-a3b-instruct failed (APITimeoutError): Request timed out."
+        },
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-3",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 2,
+          "http_status": 200,
+          "latency_ms": 10724.68,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "b05ac828c29beb21d92bfeb10b1626306bca81243d7a931a2b6b2ac615d3d610",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 10724.68
+    },
+    {
+      "slot": "a1",
+      "provider": "typhoon",
+      "key_alias": "typhoon-3",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-1",
+      "attempt_number": 2,
+      "http_status": 200,
+      "used_fallback": true,
+      "fallback_reason": "typhoon-1/typhoon-v2.5-30b-a3b-instruct failed (APITimeoutError): Request timed out.",
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-1",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": null,
+          "latency_ms": 0.0,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": "typhoon-1/typhoon-v2.5-30b-a3b-instruct failed (APITimeoutError): Request timed out."
+        },
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-3",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 2,
+          "http_status": 200,
+          "latency_ms": 38071.82,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "3d0f043e727c9bcf58bc2169923f1c702fa50e8a622616e90d33c2265a268424",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 38071.82
+    },
+    {
+      "slot": "a2",
+      "provider": "typhoon",
+      "key_alias": "typhoon-2",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-2",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-2",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 8667.75,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "64fb22030efe67b7596889dcccd750deeaddcbf9f019cd823a1cf3243b60d785",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 8667.75
+    },
+    {
+      "slot": "a2",
+      "provider": "typhoon",
+      "key_alias": "typhoon-2",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-2",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-2",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 14274.23,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "20e44fd98b0987332172e5f187e615a10dd30c9c62dbdf9397d55eefa819c75d",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 14274.23
+    },
+    {
+      "slot": "a3",
+      "provider": "typhoon",
+      "key_alias": "typhoon-3",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-3",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-3",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 3864.33,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "7f62c4ac3b8280196c0e185c96886d6c9f84ec8d805989bbcf45862aefa83cdc",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 3864.33
+    },
+    {
+      "slot": "a4",
+      "provider": "typhoon",
+      "key_alias": "typhoon-4",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-4",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-4",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 4495.61,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "c6f7e06fcf7e4bb315e5df5b62c9cda45f1880c85f9a41ca469e1693d90546b7",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 4495.61
+    },
+    {
+      "slot": "a5",
+      "provider": "typhoon",
+      "key_alias": "typhoon-1",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-1",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-1",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 7019.04,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "27ab02e746203142c9b474821ddcd7fe9cb34e8799bd83506c383c258661311f",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 7019.04
+    },
+    {
+      "slot": "mid",
+      "provider": "typhoon",
+      "key_alias": "typhoon-2",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-2",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-2",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 4990.64,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "baa45696fefc024b2b97fef84da2df00960b7ea07ea76a88fc9a4a328ee23c49",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 4990.64
+    },
+    {
+      "slot": "a3",
+      "provider": "typhoon",
+      "key_alias": "typhoon-3",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-3",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-3",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 3912.14,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "9e4326d3dcebd83ee968466e1eb53a5987d0936f63009c406f28de9da1f43e5a",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 3912.14
+    },
+    {
+      "slot": "a4",
+      "provider": "typhoon",
+      "key_alias": "typhoon-4",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-4",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-4",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 3336.86,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "a8efc3c6b365be543767a92b2b24fc5a1efd681484a3df49c3d49687ee4b99d9",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 3336.86
+    },
+    {
+      "slot": "a5",
+      "provider": "typhoon",
+      "key_alias": "typhoon-1",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-1",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-1",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 14774.69,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "41976ae7238b5efb0aa37cfdebb1616bdbd53392e0f3ed23000f38471e5701cb",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 14774.69
+    },
+    {
+      "slot": "mid",
+      "provider": "typhoon",
+      "key_alias": "typhoon-2",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-2",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-2",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 18870.81,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "5be9c48bfbab65a1af8558b3f035224dcbf2fdf5f24994b397b7eab0723ed484",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 18870.81
+    },
+    {
+      "slot": "a3",
+      "provider": "typhoon",
+      "key_alias": "typhoon-3",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-3",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-3",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 4598.51,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "b9ebdf4370231d92283bd3f121a42a9b74a0e8c475864667cb093355d7b9896f",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 4598.51
+    },
+    {
+      "slot": "a4",
+      "provider": "typhoon",
+      "key_alias": "typhoon-4",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-4",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-4",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 5873.63,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "906b5d55004685919613c95c6ed9133a0b9d3faa2bfded09e3dec5652076f037",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 5873.63
+    },
+    {
+      "slot": "a5",
+      "provider": "typhoon",
+      "key_alias": "typhoon-1",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-1",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-1",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 11300.96,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "13666b1a5101d1bfc43ea58c6db287257c92a7ebbf3d6294a63c7626487bbd8c",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 11300.96
+    },
+    {
+      "slot": "a3",
+      "provider": "typhoon",
+      "key_alias": "typhoon-3",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-3",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-3",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 3560.22,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "b2d26f60c7a48be507c6bc72609ffb1ec0adf6c0b2c71596929701ba4f4b1573",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 3560.22
+    },
+    {
+      "slot": "a4",
+      "provider": "typhoon",
+      "key_alias": "typhoon-4",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-4",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-4",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 4332.75,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "abdca1ca5ea997e18c39e5b9457235917db502164e2b9e63faffb331f6e49cb2",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 4332.75
+    },
+    {
+      "slot": "a5",
+      "provider": "typhoon",
+      "key_alias": "typhoon-1",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-1",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-1",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 8611.64,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "25df3618f4fd2fcfc77a8e0fefe70a5c804f5feb8ba7286782c2ed32e4eb5a3f",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 8611.64
+    },
+    {
+      "slot": "a3",
+      "provider": "typhoon",
+      "key_alias": "typhoon-3",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-3",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-3",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 3095.32,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "2789ffd1e7d624362cdae747efd7ca492136845847fbe16aa99099058eee805a",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 3095.32
+    },
+    {
+      "slot": "a4",
+      "provider": "typhoon",
+      "key_alias": "typhoon-4",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-4",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-4",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 6508.09,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "714bd83cd4d9242ca79e124b75049cb2a8c38ea6ac999f3321d18d51ff1851a4",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 6508.09
+    },
+    {
+      "slot": "a5",
+      "provider": "typhoon",
+      "key_alias": "typhoon-1",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-1",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-1",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 9260.73,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "2a48398652521fb3329c249bdb39e2e358ce03e3dba89e184b10e2405d0315ed",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 9260.73
+    },
+    {
+      "slot": "a3",
+      "provider": "typhoon",
+      "key_alias": "typhoon-3",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-3",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-3",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 4015.0,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "9c9d95a2df7fdf130a949f3dd28a04a3fb0fc17c8ba498a2b7072ff7cc88d851",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 4015.0
+    },
+    {
+      "slot": "a4",
+      "provider": "typhoon",
+      "key_alias": "typhoon-4",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-4",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-4",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 2821.44,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "9494ffa5cbd41fa6a8043e977473f0052d952376937e09b4011311f14b9bcbec",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 2821.44
+    },
+    {
+      "slot": "a5",
+      "provider": "typhoon",
+      "key_alias": "typhoon-1",
+      "model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_model": "typhoon-v2.5-30b-a3b-instruct",
+      "configured_key_alias": "typhoon-1",
+      "attempt_number": 1,
+      "http_status": 200,
+      "used_fallback": false,
+      "fallback_reason": null,
+      "http_429_retries": 0,
+      "attempt_history": [
+        {
+          "provider": "typhoon",
+          "key_alias": "typhoon-1",
+          "model": "typhoon-v2.5-30b-a3b-instruct",
+          "attempt_number": 1,
+          "http_status": 200,
+          "latency_ms": 13626.66,
+          "http_429_retries": 0,
+          "blocked_by_family_guard": false,
+          "error": null
+        }
+      ],
+      "cache_key": "e01a1b8af1447c77958af1c87d8a1b7997cac477bacb2c59ce2c057a7547da5b",
+      "cached": false,
+      "tokens": 0,
+      "latency_ms": 13626.66
+    }
+  ],
+  "verified_obligations": [],
+  "rejected_quotes": [],
+  "c3_agree": false,
+  "c3_summary": "Partial verification: 0 agreed, 1 escalated",
+  "debates": {
+    "run-20261215T111121Z::disputed-1": {
+      "ruling": "applies",
+      "reasoning": "A3 correctly interprets the obligation: the clause explicitly prohibits banks from accepting 'collateral security' for loans up to ₹20 lakh to MSE units, with no exceptions listed. The threshold (≤ ₹2,000,000 INR) matches the loan amount in question. A4’s claim about alternative instruments (e.g., guarantees) being excluded lacks support—'collateral security' is narrowly defined in financial regulation contexts and does not encompass third-party guarantees unless explicitly stated. Furthermore, A4 cites potential exceptions for agriculture or export-oriented MSEs, but the obligation’s text contains no such carve-outs, and no referenced sectoral guidelines are provided. The absence of exceptions in the clause means they cannot be inferred. Therefore, the prohibition applies without exception. Evidence supports the clause’s plain language and effective date (2026-04-01).",
+      "advocate_argument": "The obligation applies because the bank is a scheduled commercial bank private that lends to MSE units, and the clause explicitly prohibits accepting collateral security for loans up to ₹20 lakh extended to such units. The threshold value of ₹20 lakh (≤ ₹2,000,000 INR) aligns with the loan size covered under the mandate. Since the bank engages in lending to MSEs and the effective date has passed, the prohibition is enforceable.",
+      "challenger_argument": "The obligation may not apply if the loan is secured by an instrument other than collateral security—such as guarantees or government-backed instruments—which fall outside the scope of the prohibition. Additionally, exceptions may exist for certain types of MSEs (e.g., those engaged in agriculture or export-oriented activities), which could be carved out under broader regulatory frameworks even if not explicitly listed. The absence of specific exceptions in the clause does not preclude interpretive latitude based on sectoral guidelines.",
+      "confidence": 0.95,
+      "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+      "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+      "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    "run-20261215T111121Z::disputed-2": {
+      "ruling": "applies",
+      "reasoning": "A3 correctly interprets the obligation: the clause permits scheduled commercial banks to dispense with collateral for MSE loans up to ₹25 lakh based on the unit’s good track record and financial position (Clause RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b). The threshold of ≤₹2,500,000 INR is met. A4’s challenge hinges on two unverified assumptions: (1) the bank’s internal policy lacks authority to increase limits, and (2) the MSE unit lacks documented good track record and financial position. However, the obligation does not require proof of these factors at adjudication; it merely permits action if they exist. Since no evidence contradicts the existence of such conditions or policy authority, and the core eligibility criteria are satisfied, the obligation applies. A4’s objections remain speculative without supporting documentation.",
+      "advocate_argument": "The obligation applies because the bank is a scheduled commercial bank private that lends to MSE units, and the clause permits such banks to dispense with collateral for loans up to ₹25 lakh based on the MSE unit’s good track record and financial position. The threshold of ₹25 lakh is met, as the loan limit does not exceed this amount. Therefore, the bank may increase the limit under its internal policy without collateral, provided the MSE unit meets the condition.",
+      "challenger_argument": "The obligation may not apply if the bank’s internal policy does not explicitly permit increasing limits beyond the standard collateral requirement for MSE units below ₹25 lakh. Additionally, the clause conditions dispensation on the MSE unit’s “good track record and financial position,” which may not be objectively satisfied or documented in this case. Without evidence of such compliance by the borrower, the exception cannot be invoked.",
+      "confidence": 0.95,
+      "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+      "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+      "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    "run-20261215T111121Z::disputed-3": {
+      "ruling": "cannot_determine",
+      "reasoning": "While A3 correctly identifies that the obligation targets banks participating in PMEGP and mandates collateral-free loans up to ₹20 lakh to eligible units, A4 raises a valid interpretive concern regarding the bank’s role: whether it acts as a direct financier or merely a facilitator/disbursing agent. The obligation’s trigger hinges on the bank being involved in financing units under PMEGP, but the evidence provided does not clarify whether the bank assumes credit risk or merely channels funds via KVIC. Without explicit confirmation of the bank’s financing role versus administrative facilitation, the applicability remains ambiguous. Clause RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a does not define 'financed' or distinguish between direct and indirect roles, leaving interpretation open. Thus, insufficient evidence exists to conclusively determine applicability.",
+      "advocate_argument": "The obligation applies because the bank is a scheduled commercial bank private and participates in the PMEGP, as confirmed by the profile. The clause explicitly states that banks must extend collateral-free loans up to ₹20 lakh to units financed under PMEGP administered by KVIC. Since the bank meets both the subject and condition criteria, the obligation is triggered effective 2026-04-01.",
+      "challenger_argument": "The obligation may not apply due to an implicit carve-out for banks that only act as facilitators or implementers of PMEGP, rather than direct financiers. The clause specifies \"units financed under PMEGP,\" which could exclude cases where the bank merely processes applications without providing the actual financing. Additionally, if the bank’s role is limited to disbursing funds through KVIC without assuming credit risk, it may fall outside the scope of the obligation.",
+      "confidence": 0.4,
+      "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+      "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+      "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    "run-20261215T111121Z::disputed-4": {
+      "ruling": "applies",
+      "reasoning": "A3 correctly identifies that the obligation targets banks financing units under PMEGP administered by KVIC, and the condition is satisfied if the unit is financed under this scheme. The use of 'advised' in the clause reflects guidance from RBI, but in regulatory contexts, such language often carries binding force when issued under statutory authority (per RBI Act, 1934). The obligation specifies no exceptions, and the threshold of ₹20 lakh is clearly defined and met. A4’s challenge mischaracterizes 'advised' as non-binding; however, regulatory advisories from RBI in formal amendments like this one are generally enforceable as part of compliance frameworks. Furthermore, A4’s claim about potential exclusion based on unit type lacks evidentiary support—no such exclusion is stated in the clause or referenced in the document. Thus, the obligation applies as written.",
+      "advocate_argument": "The obligation applies because the bank is a scheduled commercial bank private and participates in PMEGP, which satisfies the condition \"units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC\". The quote explicitly states that banks must permit collateral-free loans up to ₹20 lakh for such units, and the threshold of ₹20 lakh is met as per the profile. Therefore, the obligation is applicable without exception.",
+      "challenger_argument": "The obligation may not apply as the clause uses \"advised\" rather than a mandatory directive, suggesting a recommendation rather than a binding requirement. Additionally, the absence of exceptions in the clause does not preclude interpretive carve-outs where the loan purpose or unit type falls outside the intended scope of PMEGP financing. The obligation’s applicability hinges on whether the specific unit qualifies under KVIC’s PMEGP guidelines, which may exclude certain categories despite participation.",
+      "confidence": 0.95,
+      "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+      "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+      "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    "run-20261215T111121Z::disputed-5": {
+      "ruling": "cannot_determine",
+      "reasoning": "A3 asserts that private scheduled commercial banks are eligible for the Credit Guarantee Scheme, citing their inclusion under RBI regulations, but provides no specific regulatory reference or clause to support this claim. A4 counters that the scheme excludes private scheduled commercial banks per current RBI guidelines, yet also fails to cite a direct rule or document. Neither party provides verifiable evidence (e.g., a referenced RBI circular, notification, or official list of eligible entities) to confirm whether private scheduled commercial banks fall under 'applicable' coverage. The obligation hinges on the interpretation of 'where applicable,' which depends on external eligibility criteria not established by the cited clause. Without authoritative documentation confirming eligibility or exclusion, the applicability cannot be determined.",
+      "advocate_argument": "The obligation applies because the bank is a scheduled commercial bank, which falls within the scope of entities eligible for the Credit Guarantee Scheme under RBI regulations. The clause explicitly permits banks to avail the benefit “where applicable,” and private scheduled commercial banks are included in this category. Therefore, the condition “where applicable” is satisfied for this bank.",
+      "challenger_argument": "The obligation may not apply as the Credit Guarantee Scheme for MSMEs does not extend to private scheduled commercial banks under current RBI guidelines. While the clause states \"where applicable,\" the scheme’s eligibility criteria specifically exclude private sector banks from availing such cover. Thus, the condition “where applicable” is not met for this bank category.",
+      "confidence": 0.4,
+      "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+      "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+      "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct"
+    },
+    "run-20261215T111121Z::disputed-6": {
+      "ruling": "applies",
+      "reasoning": "The obligation explicitly permits banks to accept gold and silver as collateral up to the collateral free limit, stating that doing so 'will not be construed as a violation'. This creates a clear exception within the mandate, confirming that the action is allowed. A3 correctly identifies that the bank is a 'scheduled commercial bank private', falling under the subject 'Banks'. The condition in the clause matches the bank’s activity: voluntary pledging of gold and silver for loans within the collateral free limit. A4 mischaracterizes the situation by claiming the obligation does not apply due to the exception; however, the presence of an exception confirms the obligation is active but has a defined carve-out. Thus, the obligation applies, with the exception clarifying its scope. Evidence: Clause reference 'RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d' explicitly governs the scenario.",
+      "advocate_argument": "The obligation applies because the bank is a scheduled commercial bank private, which falls under the subject \"Banks\" specified in the clause. The condition—accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned up to the collateral free limit—is directly relevant to the bank’s operations. The quoted text explicitly permits such acceptance without constituting a violation. Therefore, the obligation applies to the bank.",
+      "challenger_argument": "The obligation does not apply because the exception explicitly permits banks to accept gold and silver as collateral up to the collateral free limit without violating the mandate. Since the bank’s actions fall squarely within this permitted scope, no violation occurs. The clause itself carves out this activity, rendering the broader obligation inapplicable in this context.",
+      "confidence": 0.95,
+      "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+      "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+      "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct"
+    }
+  },
+  "escalations": [
+    {
+      "span_id": "a1-8c6a56fc",
+      "trace_id": "run-20261215T111121Z",
+      "kind": "disagreement",
+      "question": "A1 and A2 disagreed on initial pass (retry ceiling 0); confirm the correct obligation.",
+      "evidence": {
+        "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+        "page": 1,
+        "bbox": [
+          108.0,
+          480.4800720214844,
+          541.9586181640625,
+          496.8600769042969
+        ],
+        "a1_answer": [
+          {
+            "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "collateral security for loans up to ₹20 lakh extended to units in the MSE sector",
+            "action": "prohibit",
+            "condition": null,
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "collateral-free loans up to ₹20 lakh to units financed under PMEGP administered by KVIC",
+            "action": "require",
+            "condition": null,
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to ₹25 lakh as per their internal policy.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+            "subject": "limit to dispense with the collateral requirement for loans up to ₹25 lakh",
+            "action": "permit",
+            "condition": "on the basis of good track record and financial position of the MSE units",
+            "threshold": {
+              "value": 2500000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "a2_answer": [
+          {
+            "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "Banks",
+            "action": "prohibit",
+            "condition": null,
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": "2026-02-09",
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "Banks",
+            "action": "permit",
+            "condition": "units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC",
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": "2026-02-09",
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to ₹25 lakh as per their internal policy.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+            "subject": "Banks",
+            "action": "permit",
+            "condition": "on the basis of good track record and financial position of the MSE units",
+            "threshold": {
+              "value": 2500000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": "2026-02-09",
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+            "subject": "Banks",
+            "action": "permit",
+            "condition": "where applicable",
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "However, accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks upto the collateral free limit, will not be construed as a violation of the above mandate”.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+            "subject": "Banks",
+            "action": "permit",
+            "condition": "accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks up to the collateral free limit",
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": "2026-04-01",
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "retry_history": [
+          "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+        ],
+        "check_failed": "C3",
+        "reason": "Maker-checker disagreement exceeded retry ceiling",
+        "confidence": 1.0,
+        "source": "NATIVE"
+      },
+      "blocking": [
+        "gate_1"
+      ],
+      "deadline": "2026-04-01",
+      "sla_status": "exception_record",
+      "created_at": "2026-12-15T11:13:55.304536Z"
+    },
+    {
+      "span_id": "run-20261215T111121Z::disputed-3",
+      "trace_id": "run-20261215T111121Z",
+      "kind": "ambiguous",
+      "question": "A5 adjudicator could not determine disputed obligation in clause RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a; confirm applicability and correct extraction.",
+      "evidence": {
+        "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+        "page": 1,
+        "bbox": [
+          108.0,
+          480.4800720214844,
+          541.9586181640625,
+          496.8600769042969
+        ],
+        "a1_answer": [
+          {
+            "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "collateral-free loans up to ₹20 lakh to units financed under PMEGP administered by KVIC",
+            "action": "require",
+            "condition": null,
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "a2_answer": [
+          {
+            "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "Banks",
+            "action": "prohibit",
+            "condition": null,
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": "2026-02-09",
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "Banks",
+            "action": "permit",
+            "condition": "units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC",
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": "2026-02-09",
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "retry_history": [
+          "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+        ],
+        "check_failed": "A5",
+        "reason": "A5 ruling=cannot_determine (confidence=0.4); excluded from Layer 5",
+        "confidence": 1.0,
+        "source": "NATIVE"
+      },
+      "blocking": [
+        "gate_1",
+        "layer5_gap_analysis"
+      ],
+      "deadline": "2026-04-01",
+      "sla_status": "exception_record",
+      "created_at": "2026-12-15T11:15:19.954787Z"
+    },
+    {
+      "span_id": "run-20261215T111121Z::disputed-5",
+      "trace_id": "run-20261215T111121Z",
+      "kind": "ambiguous",
+      "question": "A5 adjudicator could not determine disputed obligation in clause RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c; confirm applicability and correct extraction.",
+      "evidence": {
+        "quote": "Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable.",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+        "page": 1,
+        "bbox": [
+          108.00001525878906,
+          637.380126953125,
+          541.9586791992188,
+          653.7601318359375
+        ],
+        "a1_answer": [],
+        "a2_answer": [
+          {
+            "quote": "Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+            "subject": "Banks",
+            "action": "permit",
+            "condition": "where applicable",
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "retry_history": [
+          "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+        ],
+        "check_failed": "A5",
+        "reason": "A5 ruling=cannot_determine (confidence=0.4); excluded from Layer 5",
+        "confidence": 1.0,
+        "source": "NATIVE"
+      },
+      "blocking": [
+        "gate_1",
+        "layer5_gap_analysis"
+      ],
+      "deadline": "2026-04-01",
+      "sla_status": "exception_record",
+      "created_at": "2026-12-15T11:15:55.363434Z"
+    }
+  ],
+  "coverage_report": {
+    "total_clauses": 6,
+    "clauses_with_obligations": 4,
+    "clauses_with_language_no_obligation": 0,
+    "clauses_partial_coverage": 0,
+    "partial_flagged_clauses": [],
+    "flagged_clauses": []
+  },
+  "conflicts_found": 0,
+  "l3_disagreements_count": 6,
+  "gate_blocks_count": 2,
+  "disputed_count": 6,
+  "per_key_telemetry": {
+    "typhoon-1": {
+      "calls": 8,
+      "live_calls": 8,
+      "cache_hits": 0,
+      "http_429_retries": 0,
+      "fallbacks": 0,
+      "fallback_reasons": [],
+      "median_latency_ms": 10280.84,
+      "max_latency_ms": 14774.69
+    },
+    "typhoon-2": {
+      "calls": 4,
+      "live_calls": 4,
+      "cache_hits": 0,
+      "http_429_retries": 0,
+      "fallbacks": 0,
+      "fallback_reasons": [],
+      "median_latency_ms": 11470.99,
+      "max_latency_ms": 18870.81
+    },
+    "typhoon-3": {
+      "calls": 8,
+      "live_calls": 8,
+      "cache_hits": 0,
+      "http_429_retries": 0,
+      "fallbacks": 2,
+      "fallback_reasons": [
+        "typhoon-1/typhoon-v2.5-30b-a3b-instruct failed (APITimeoutError): Request timed out."
+      ],
+      "median_latency_ms": 3963.57,
+      "max_latency_ms": 38071.82
+    },
+    "typhoon-4": {
+      "calls": 6,
+      "live_calls": 6,
+      "cache_hits": 0,
+      "http_429_retries": 0,
+      "fallbacks": 0,
+      "fallback_reasons": [],
+      "median_latency_ms": 4414.18,
+      "max_latency_ms": 6508.09
+    }
+  },
+  "http_429_by_key": {
+    "typhoon-1": 0,
+    "typhoon-2": 0,
+    "typhoon-3": 0,
+    "typhoon-4": 0
+  },
+  "independence_status": {
+    "a1_a2_same_family": true,
+    "a3_a4_same_family": true,
+    "independence_note": "OpenTyphoon serves one chat model (typhoon-v2.5-30b-a3b-instruct). a1/a2 maker-checker and a3/a4 debate run on the same model family. Independent verification is reduced to prompt-level separation only.",
+    "family_guard_blocked_count": 0
+  },
+  "maker_checker_deltas": {
+    "verified_count": 0,
+    "disputed_count": 6,
+    "total_obligations_compared": 6,
+    "obligation_agreement_rate": 0.0,
+    "a1_a2_same_family": true,
+    "agreement_implies_independent_confirmation": false,
+    "caveat": "a1 and a2 share the same underlying model family (typhoon-v2.5-30b-a3b-instruct); agreement between a1 and a2 is prompt-level consistency only and is NO LONGER evidence of independent confirmation."
+  },
+  "context_packs": [
+    {
+      "pack_id": "CP-rbi-msme-amendment-2026-8bc69adf-0519",
+      "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+      "target_clauses": [
+        {
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::preamble",
+          "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+          "heading_path": [
+            "Preamble"
+          ],
+          "text": "भारतीय įरज़वर् बैंक _________________________RESERVE BANK OF INDIA____________________________ www.rbi.org.in RBI/2025-26/206 FIDD.MSME & NFS.BC.No.12/06.02.31/2025-26 February 09, 2026 Lending to Micro, Small & Medium Enterprises (MSME) Sector (Amendment) Directions, 2026 Please refer to the Master Direction - Lending to Micro, Small & Medium Enterprises (MSME) Sector (Updated as on July 23, 2025) (hereinafter referred to as “the Directions”). 2. On a review, in exercise of the powers conferred by Sections 21 and 35 A of the Banking Regulation Act, 1949, the Reserve Bank of India, being satisfied that it is necessary and expedient in the public interest to do so, hereby, issues the Amendment Directions hereinafter specified.",
+          "fragments": [
+            {
+              "text": "भारतीय įरज़वर् बैंक",
+              "page": 1,
+              "bbox": [
+                263.8205871582031,
+                79.24151611328125,
+                351.45599365234375,
+                96.6719741821289
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 0,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "_________________________RESERVE BANK OF INDIA____________________________",
+              "page": 1,
+              "bbox": [
+                72.0,
+                93.5279541015625,
+                567.7559814453125,
+                110.7120132446289
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 1,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "www.rbi.org.in",
+              "page": 1,
+              "bbox": [
+                267.7799987792969,
+                107.44509887695312,
+                347.2279052734375,
+                123.16845703125
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 2,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "RBI/2025-26/206",
+              "page": 1,
+              "bbox": [
+                72.0,
+                146.63999938964844,
+                166.05601501464844,
+                163.01998901367188
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 3,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "FIDD.MSME & NFS.BC.No.12/06.02.31/2025-26",
+              "page": 1,
+              "bbox": [
+                72.0,
+                160.4399871826172,
+                334.1159973144531,
+                176.81997680664062
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 4,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "February 09, 2026",
+              "page": 1,
+              "bbox": [
+                432.0,
+                160.24798583984375,
+                536.73583984375,
+                177.43197631835938
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 5,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "Lending to Micro, Small & Medium Enterprises (MSME) Sector (Amendment)",
+              "page": 1,
+              "bbox": [
+                71.99993896484375,
+                195.88800048828125,
+                541.9572143554688,
+                213.07199096679688
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 6,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "Directions, 2026",
+              "page": 1,
+              "bbox": [
+                71.99996948242188,
+                216.5880126953125,
+                167.37599182128906,
+                233.77200317382812
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 7,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "Please refer to the Master Direction - Lending to Micro, Small & Medium Enterprises",
+              "page": 1,
+              "bbox": [
+                71.99996948242188,
+                243.4800262451172,
+                541.95751953125,
+                259.8600158691406
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 8,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "(MSME) Sector (Updated as on July 23, 2025) (hereinafter referred to as “the",
+              "page": 1,
+              "bbox": [
+                72.0,
+                264.1799621582031,
+                541.9561767578125,
+                280.5599670410156
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 9,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "Directions”).",
+              "page": 1,
+              "bbox": [
+                72.0,
+                284.8799743652344,
+                140.01600646972656,
+                301.2599792480469
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 10,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "2. On a review, in exercise of the powers conferred by Sections 21 and 35 A of the",
+              "page": 1,
+              "bbox": [
+                72.0,
+                311.5799865722656,
+                541.9598388671875,
+                327.9599914550781
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 11,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "Banking Regulation Act, 1949, the Reserve Bank of India, being satisfied that it is",
+              "page": 1,
+              "bbox": [
+                72.0,
+                332.2799987792969,
+                541.9622192382812,
+                348.6600036621094
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 12,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "necessary and expedient in the public interest to do so, hereby, issues the Amendment",
+              "page": 1,
+              "bbox": [
+                72.0,
+                352.9800109863281,
+                541.9598999023438,
+                369.3600158691406
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 13,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "Directions hereinafter specified.",
+              "page": 1,
+              "bbox": [
+                72.0,
+                373.6800231933594,
+                243.45599365234375,
+                390.0600280761719
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 14,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            }
+          ],
+          "char_start": 0,
+          "char_end": 734,
+          "page_start": 1,
+          "page_end": 1,
+          "requires_review": false,
+          "review_reasons": []
+        },
+        {
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the",
+          "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+          "heading_path": [
+            "3. The Amendment Directions modify the Directions as below"
+          ],
+          "text": "3. The Amendment Directions modify the Directions as below: i. Paragraph 4.1 shall be substituted by the following, namely:- “4.1 Collateral",
+          "fragments": [
+            {
+              "text": "3. The Amendment Directions modify the Directions as below:",
+              "page": 1,
+              "bbox": [
+                72.0,
+                400.3800354003906,
+                403.47601318359375,
+                416.7600402832031
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 15,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "i.",
+              "page": 1,
+              "bbox": [
+                84.00003051757812,
+                427.0800476074219,
+                93.33602905273438,
+                443.4600524902344
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 16,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "Paragraph 4.1 shall be substituted by the following, namely:-",
+              "page": 1,
+              "bbox": [
+                108.00003051757812,
+                426.8880615234375,
+                435.5159912109375,
+                444.0720520019531
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 17,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "“4.1 Collateral",
+              "page": 1,
+              "bbox": [
+                108.0,
+                453.58807373046875,
+                190.05599975585938,
+                470.7720642089844
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 18,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            }
+          ],
+          "char_start": 735,
+          "char_end": 875,
+          "page_start": 1,
+          "page_end": 1,
+          "requires_review": false,
+          "review_reasons": []
+        },
+        {
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+          "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+          "heading_path": [
+            "3. The Amendment Directions modify the Directions as below",
+            "(a)"
+          ],
+          "text": "(a) Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector. Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+          "fragments": [
+            {
+              "text": "(a) Banks are mandated not to accept collateral security in the case of loans up to",
+              "page": 1,
+              "bbox": [
+                108.0,
+                480.4800720214844,
+                541.9586181640625,
+                496.8600769042969
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 19,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "₹20 lakh extended to units in the MSE sector. Banks are also advised to extend",
+              "page": 1,
+              "bbox": [
+                126.0,
+                501.1800842285156,
+                541.9612426757812,
+                517.5601196289062
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 20,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "collateral-free loans up to ₹20 lakh to all units financed under the Prime",
+              "page": 1,
+              "bbox": [
+                126.00000762939453,
+                521.880126953125,
+                541.957275390625,
+                538.2601318359375
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 21,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+              "page": 1,
+              "bbox": [
+                126.0,
+                542.5801391601562,
+                541.9559936523438,
+                558.9601440429688
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 22,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            }
+          ],
+          "char_start": 876,
+          "char_end": 1184,
+          "page_start": 1,
+          "page_end": 1,
+          "requires_review": false,
+          "review_reasons": []
+        },
+        {
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+          "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+          "heading_path": [
+            "3. The Amendment Directions modify the Directions as below",
+            "(b)"
+          ],
+          "text": "(b) Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to ₹25 lakh as per their internal policy.",
+          "fragments": [
+            {
+              "text": "(b) Banks may, on the basis of good track record and financial position of the MSE",
+              "page": 1,
+              "bbox": [
+                108.0,
+                569.2801513671875,
+                541.9586181640625,
+                585.66015625
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 23,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "units, increase the limit to dispense with the collateral requirement for loans up",
+              "page": 1,
+              "bbox": [
+                126.0,
+                589.9801025390625,
+                541.9586181640625,
+                606.360107421875
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 24,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "to ₹25 lakh as per their internal policy.",
+              "page": 1,
+              "bbox": [
+                126.0,
+                610.6801147460938,
+                331.416015625,
+                627.0601196289062
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 25,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            }
+          ],
+          "char_start": 1185,
+          "char_end": 1392,
+          "page_start": 1,
+          "page_end": 1,
+          "requires_review": false,
+          "review_reasons": []
+        }
+      ],
+      "neighbour_clauses": [
+        {
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+          "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+          "heading_path": [
+            "3. The Amendment Directions modify the Directions as below",
+            "(c)"
+          ],
+          "text": "(c) Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable.",
+          "fragments": [
+            {
+              "text": "(c) Banks may avail the benefit of Credit Guarantee Scheme cover, where",
+              "page": 1,
+              "bbox": [
+                108.00001525878906,
+                637.380126953125,
+                541.9586791992188,
+                653.7601318359375
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 26,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "applicable.",
+              "page": 1,
+              "bbox": [
+                126.00000762939453,
+                658.080078125,
+                186.69601440429688,
+                674.4600830078125
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 27,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            }
+          ],
+          "char_start": 1393,
+          "char_end": 1476,
+          "page_start": 1,
+          "page_end": 1,
+          "requires_review": false,
+          "review_reasons": []
+        }
+      ],
+      "defined_terms": {},
+      "document_meta": {
+        "circular_no": "RBI/2025-26/206",
+        "dept_code": "FIDD",
+        "issue_date": "February 09, 2026",
+        "subject": "Lending to Micro, Small & Medium Enterprises (MSME) Sector (Amendment)"
+      },
+      "requires_review": false,
+      "review_reasons": []
+    },
+    {
+      "pack_id": "CP-rbi-msme-amendment-2026-8bc69adf-8068",
+      "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+      "target_clauses": [
+        {
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+          "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+          "heading_path": [
+            "3. The Amendment Directions modify the Directions as below",
+            "(c)"
+          ],
+          "text": "(c) Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable.",
+          "fragments": [
+            {
+              "text": "(c) Banks may avail the benefit of Credit Guarantee Scheme cover, where",
+              "page": 1,
+              "bbox": [
+                108.00001525878906,
+                637.380126953125,
+                541.9586791992188,
+                653.7601318359375
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 26,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "applicable.",
+              "page": 1,
+              "bbox": [
+                126.00000762939453,
+                658.080078125,
+                186.69601440429688,
+                674.4600830078125
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 27,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            }
+          ],
+          "char_start": 1393,
+          "char_end": 1476,
+          "page_start": 1,
+          "page_end": 1,
+          "requires_review": false,
+          "review_reasons": []
+        },
+        {
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+          "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+          "heading_path": [
+            "3. The Amendment Directions modify the Directions as below",
+            "(d)"
+          ],
+          "text": "(d) However, accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks upto the collateral free limit, will not be construed as a violation of the above mandate”. ii. Paragraph 6.5 shall stand deleted. 4. The above amendment shall come into force for all loans to MSE borrowers sanctioned or renewed on or after April 01, 2026. Yours faithfully (R Giridharan) Chief General Manager",
+          "fragments": [
+            {
+              "text": "(d) However, accepting gold and silver as collateral pledged voluntarily by",
+              "page": 2,
+              "bbox": [
+                108.0,
+                67.73997497558594,
+                541.958740234375,
+                84.1199722290039
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 0,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "borrowers for loans sanctioned by the banks upto the collateral free limit, will",
+              "page": 2,
+              "bbox": [
+                126.0,
+                88.43998718261719,
+                541.9584350585938,
+                104.81998443603516
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 1,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "not be construed as a violation of the above mandate”.",
+              "page": 2,
+              "bbox": [
+                126.0,
+                109.13999938964844,
+                418.83599853515625,
+                125.5199966430664
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 2,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "ii.",
+              "page": 2,
+              "bbox": [
+                81.36000061035156,
+                156.54002380371094,
+                93.33599853515625,
+                172.92001342773438
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 3,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "Paragraph 6.5 shall stand deleted.",
+              "page": 2,
+              "bbox": [
+                108.0,
+                156.3480224609375,
+                297.45599365234375,
+                173.53201293945312
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 4,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "4. The above amendment shall come into force for all loans to MSE borrowers sanctioned",
+              "page": 2,
+              "bbox": [
+                72.0,
+                203.04002380371094,
+                541.9573974609375,
+                219.42001342773438
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 5,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "or renewed on or after April 01, 2026.",
+              "page": 2,
+              "bbox": [
+                72.00003051757812,
+                223.7400360107422,
+                274.176025390625,
+                240.12002563476562
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 6,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "Yours faithfully",
+              "page": 2,
+              "bbox": [
+                72.00003051757812,
+                286.98004150390625,
+                153.87603759765625,
+                303.36004638671875
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 7,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "(R Giridharan)",
+              "page": 2,
+              "bbox": [
+                72.00003814697266,
+                334.6200256347656,
+                151.3560333251953,
+                351.0000305175781
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 8,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "Chief General Manager",
+              "page": 2,
+              "bbox": [
+                72.00003051757812,
+                352.3800354003906,
+                199.11602783203125,
+                368.7600402832031
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 9,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            }
+          ],
+          "char_start": 1477,
+          "char_end": 1907,
+          "page_start": 2,
+          "page_end": 2,
+          "requires_review": false,
+          "review_reasons": []
+        }
+      ],
+      "neighbour_clauses": [
+        {
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+          "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+          "heading_path": [
+            "3. The Amendment Directions modify the Directions as below",
+            "(b)"
+          ],
+          "text": "(b) Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to ₹25 lakh as per their internal policy.",
+          "fragments": [
+            {
+              "text": "(b) Banks may, on the basis of good track record and financial position of the MSE",
+              "page": 1,
+              "bbox": [
+                108.0,
+                569.2801513671875,
+                541.9586181640625,
+                585.66015625
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 23,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "units, increase the limit to dispense with the collateral requirement for loans up",
+              "page": 1,
+              "bbox": [
+                126.0,
+                589.9801025390625,
+                541.9586181640625,
+                606.360107421875
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 24,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            },
+            {
+              "text": "to ₹25 lakh as per their internal policy.",
+              "page": 1,
+              "bbox": [
+                126.0,
+                610.6801147460938,
+                331.416015625,
+                627.0601196289062
+              ],
+              "source": "native",
+              "confidence": 1.0,
+              "ocr_engine": null,
+              "block_index": 25,
+              "warnings": [],
+              "low_confidence": false,
+              "lexical_doubt": false,
+              "lexical_checks": [],
+              "groundable": true
+            }
+          ],
+          "char_start": 1185,
+          "char_end": 1392,
+          "page_start": 1,
+          "page_end": 1,
+          "requires_review": false,
+          "review_reasons": []
+        }
+      ],
+      "defined_terms": {},
+      "document_meta": {
+        "circular_no": "RBI/2025-26/206",
+        "dept_code": "FIDD",
+        "issue_date": "February 09, 2026",
+        "subject": "Lending to Micro, Small & Medium Enterprises (MSME) Sector (Amendment)"
+      },
+      "requires_review": false,
+      "review_reasons": []
+    }
+  ],
+  "clauses": {
+    "RBI-MSME-AMENDMENT-2026-8bc69adf::preamble": {
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::preamble",
+      "heading_path": [
+        "Preamble"
+      ],
+      "char_start": 0,
+      "char_end": 734,
+      "page_start": 1,
+      "page_end": 1,
+      "text": "भारतीय įरज़वर् बैंक _________________________RESERVE BANK OF INDIA____________________________ www.rbi.org.in RBI/2025-26/206 FIDD.MSME & NFS.BC.No.12/06.02.31/2025-26 February 09, 2026 Lending to Micro, Small & Medium Enterprises (MSME) Sector (Amendment) Directions, 2026 Please refer to the Master Direction - Lending to Micro, Small & Medium Enterprises (MSME) Sector (Updated as on July 23, 2025) (hereinafter referred to as “the Directions”). 2. On a review, in exercise of the powers conferred by Sections 21 and 35 A of the Banking Regulation Act, 1949, the Reserve Bank of India, being satisfied that it is necessary and expedient in the public interest to do so, hereby, issues the Amendment Directions hereinafter specified.",
+      "min_confidence": 1.0,
+      "has_ocr": false,
+      "requires_review": false,
+      "review_reasons": [],
+      "fragments": [
+        {
+          "text": "भारतीय įरज़वर् बैंक",
+          "page": 1,
+          "bbox": [
+            263.8205871582031,
+            79.24151611328125,
+            351.45599365234375,
+            96.6719741821289
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 0,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "_________________________RESERVE BANK OF INDIA____________________________",
+          "page": 1,
+          "bbox": [
+            72.0,
+            93.5279541015625,
+            567.7559814453125,
+            110.7120132446289
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 1,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "www.rbi.org.in",
+          "page": 1,
+          "bbox": [
+            267.7799987792969,
+            107.44509887695312,
+            347.2279052734375,
+            123.16845703125
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 2,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "RBI/2025-26/206",
+          "page": 1,
+          "bbox": [
+            72.0,
+            146.63999938964844,
+            166.05601501464844,
+            163.01998901367188
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 3,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "FIDD.MSME & NFS.BC.No.12/06.02.31/2025-26",
+          "page": 1,
+          "bbox": [
+            72.0,
+            160.4399871826172,
+            334.1159973144531,
+            176.81997680664062
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 4,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "February 09, 2026",
+          "page": 1,
+          "bbox": [
+            432.0,
+            160.24798583984375,
+            536.73583984375,
+            177.43197631835938
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 5,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "Lending to Micro, Small & Medium Enterprises (MSME) Sector (Amendment)",
+          "page": 1,
+          "bbox": [
+            71.99993896484375,
+            195.88800048828125,
+            541.9572143554688,
+            213.07199096679688
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 6,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "Directions, 2026",
+          "page": 1,
+          "bbox": [
+            71.99996948242188,
+            216.5880126953125,
+            167.37599182128906,
+            233.77200317382812
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 7,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "Please refer to the Master Direction - Lending to Micro, Small & Medium Enterprises",
+          "page": 1,
+          "bbox": [
+            71.99996948242188,
+            243.4800262451172,
+            541.95751953125,
+            259.8600158691406
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 8,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "(MSME) Sector (Updated as on July 23, 2025) (hereinafter referred to as “the",
+          "page": 1,
+          "bbox": [
+            72.0,
+            264.1799621582031,
+            541.9561767578125,
+            280.5599670410156
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 9,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "Directions”).",
+          "page": 1,
+          "bbox": [
+            72.0,
+            284.8799743652344,
+            140.01600646972656,
+            301.2599792480469
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 10,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "2. On a review, in exercise of the powers conferred by Sections 21 and 35 A of the",
+          "page": 1,
+          "bbox": [
+            72.0,
+            311.5799865722656,
+            541.9598388671875,
+            327.9599914550781
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 11,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "Banking Regulation Act, 1949, the Reserve Bank of India, being satisfied that it is",
+          "page": 1,
+          "bbox": [
+            72.0,
+            332.2799987792969,
+            541.9622192382812,
+            348.6600036621094
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 12,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "necessary and expedient in the public interest to do so, hereby, issues the Amendment",
+          "page": 1,
+          "bbox": [
+            72.0,
+            352.9800109863281,
+            541.9598999023438,
+            369.3600158691406
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 13,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "Directions hereinafter specified.",
+          "page": 1,
+          "bbox": [
+            72.0,
+            373.6800231933594,
+            243.45599365234375,
+            390.0600280761719
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 14,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        }
+      ]
+    },
+    "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the": {
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the",
+      "heading_path": [
+        "3. The Amendment Directions modify the Directions as below"
+      ],
+      "char_start": 735,
+      "char_end": 875,
+      "page_start": 1,
+      "page_end": 1,
+      "text": "3. The Amendment Directions modify the Directions as below: i. Paragraph 4.1 shall be substituted by the following, namely:- “4.1 Collateral",
+      "min_confidence": 1.0,
+      "has_ocr": false,
+      "requires_review": false,
+      "review_reasons": [],
+      "fragments": [
+        {
+          "text": "3. The Amendment Directions modify the Directions as below:",
+          "page": 1,
+          "bbox": [
+            72.0,
+            400.3800354003906,
+            403.47601318359375,
+            416.7600402832031
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 15,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "i.",
+          "page": 1,
+          "bbox": [
+            84.00003051757812,
+            427.0800476074219,
+            93.33602905273438,
+            443.4600524902344
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 16,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "Paragraph 4.1 shall be substituted by the following, namely:-",
+          "page": 1,
+          "bbox": [
+            108.00003051757812,
+            426.8880615234375,
+            435.5159912109375,
+            444.0720520019531
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 17,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "“4.1 Collateral",
+          "page": 1,
+          "bbox": [
+            108.0,
+            453.58807373046875,
+            190.05599975585938,
+            470.7720642089844
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 18,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        }
+      ]
+    },
+    "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a": {
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+      "heading_path": [
+        "3. The Amendment Directions modify the Directions as below",
+        "(a)"
+      ],
+      "char_start": 876,
+      "char_end": 1184,
+      "page_start": 1,
+      "page_end": 1,
+      "text": "(a) Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector. Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+      "min_confidence": 1.0,
+      "has_ocr": false,
+      "requires_review": false,
+      "review_reasons": [],
+      "fragments": [
+        {
+          "text": "(a) Banks are mandated not to accept collateral security in the case of loans up to",
+          "page": 1,
+          "bbox": [
+            108.0,
+            480.4800720214844,
+            541.9586181640625,
+            496.8600769042969
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 19,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "₹20 lakh extended to units in the MSE sector. Banks are also advised to extend",
+          "page": 1,
+          "bbox": [
+            126.0,
+            501.1800842285156,
+            541.9612426757812,
+            517.5601196289062
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 20,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "collateral-free loans up to ₹20 lakh to all units financed under the Prime",
+          "page": 1,
+          "bbox": [
+            126.00000762939453,
+            521.880126953125,
+            541.957275390625,
+            538.2601318359375
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 21,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+          "page": 1,
+          "bbox": [
+            126.0,
+            542.5801391601562,
+            541.9559936523438,
+            558.9601440429688
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 22,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        }
+      ]
+    },
+    "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b": {
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+      "heading_path": [
+        "3. The Amendment Directions modify the Directions as below",
+        "(b)"
+      ],
+      "char_start": 1185,
+      "char_end": 1392,
+      "page_start": 1,
+      "page_end": 1,
+      "text": "(b) Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to ₹25 lakh as per their internal policy.",
+      "min_confidence": 1.0,
+      "has_ocr": false,
+      "requires_review": false,
+      "review_reasons": [],
+      "fragments": [
+        {
+          "text": "(b) Banks may, on the basis of good track record and financial position of the MSE",
+          "page": 1,
+          "bbox": [
+            108.0,
+            569.2801513671875,
+            541.9586181640625,
+            585.66015625
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 23,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "units, increase the limit to dispense with the collateral requirement for loans up",
+          "page": 1,
+          "bbox": [
+            126.0,
+            589.9801025390625,
+            541.9586181640625,
+            606.360107421875
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 24,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "to ₹25 lakh as per their internal policy.",
+          "page": 1,
+          "bbox": [
+            126.0,
+            610.6801147460938,
+            331.416015625,
+            627.0601196289062
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 25,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        }
+      ]
+    },
+    "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c": {
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+      "heading_path": [
+        "3. The Amendment Directions modify the Directions as below",
+        "(c)"
+      ],
+      "char_start": 1393,
+      "char_end": 1476,
+      "page_start": 1,
+      "page_end": 1,
+      "text": "(c) Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable.",
+      "min_confidence": 1.0,
+      "has_ocr": false,
+      "requires_review": false,
+      "review_reasons": [],
+      "fragments": [
+        {
+          "text": "(c) Banks may avail the benefit of Credit Guarantee Scheme cover, where",
+          "page": 1,
+          "bbox": [
+            108.00001525878906,
+            637.380126953125,
+            541.9586791992188,
+            653.7601318359375
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 26,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "applicable.",
+          "page": 1,
+          "bbox": [
+            126.00000762939453,
+            658.080078125,
+            186.69601440429688,
+            674.4600830078125
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 27,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        }
+      ]
+    },
+    "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d": {
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+      "heading_path": [
+        "3. The Amendment Directions modify the Directions as below",
+        "(d)"
+      ],
+      "char_start": 1477,
+      "char_end": 1907,
+      "page_start": 2,
+      "page_end": 2,
+      "text": "(d) However, accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks upto the collateral free limit, will not be construed as a violation of the above mandate”. ii. Paragraph 6.5 shall stand deleted. 4. The above amendment shall come into force for all loans to MSE borrowers sanctioned or renewed on or after April 01, 2026. Yours faithfully (R Giridharan) Chief General Manager",
+      "min_confidence": 1.0,
+      "has_ocr": false,
+      "requires_review": false,
+      "review_reasons": [],
+      "fragments": [
+        {
+          "text": "(d) However, accepting gold and silver as collateral pledged voluntarily by",
+          "page": 2,
+          "bbox": [
+            108.0,
+            67.73997497558594,
+            541.958740234375,
+            84.1199722290039
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 0,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "borrowers for loans sanctioned by the banks upto the collateral free limit, will",
+          "page": 2,
+          "bbox": [
+            126.0,
+            88.43998718261719,
+            541.9584350585938,
+            104.81998443603516
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 1,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "not be construed as a violation of the above mandate”.",
+          "page": 2,
+          "bbox": [
+            126.0,
+            109.13999938964844,
+            418.83599853515625,
+            125.5199966430664
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 2,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "ii.",
+          "page": 2,
+          "bbox": [
+            81.36000061035156,
+            156.54002380371094,
+            93.33599853515625,
+            172.92001342773438
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 3,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "Paragraph 6.5 shall stand deleted.",
+          "page": 2,
+          "bbox": [
+            108.0,
+            156.3480224609375,
+            297.45599365234375,
+            173.53201293945312
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 4,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "4. The above amendment shall come into force for all loans to MSE borrowers sanctioned",
+          "page": 2,
+          "bbox": [
+            72.0,
+            203.04002380371094,
+            541.9573974609375,
+            219.42001342773438
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 5,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "or renewed on or after April 01, 2026.",
+          "page": 2,
+          "bbox": [
+            72.00003051757812,
+            223.7400360107422,
+            274.176025390625,
+            240.12002563476562
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 6,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "Yours faithfully",
+          "page": 2,
+          "bbox": [
+            72.00003051757812,
+            286.98004150390625,
+            153.87603759765625,
+            303.36004638671875
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 7,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "(R Giridharan)",
+          "page": 2,
+          "bbox": [
+            72.00003814697266,
+            334.6200256347656,
+            151.3560333251953,
+            351.0000305175781
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 8,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        },
+        {
+          "text": "Chief General Manager",
+          "page": 2,
+          "bbox": [
+            72.00003051757812,
+            352.3800354003906,
+            199.11602783203125,
+            368.7600402832031
+          ],
+          "source": "native",
+          "confidence": 1.0,
+          "ocr_engine": null,
+          "block_index": 9,
+          "warnings": [],
+          "low_confidence": false,
+          "lexical_doubt": false,
+          "lexical_checks": [],
+          "groundable": true
+        }
+      ]
+    }
+  },
+  "registry_full_text": "भारतीय įरज़वर् बैंक _________________________RESERVE BANK OF INDIA____________________________ www.rbi.org.in RBI/2025-26/206 FIDD.MSME & NFS.BC.No.12/06.02.31/2025-26 February 09, 2026 Lending to Micro, Small & Medium Enterprises (MSME) Sector (Amendment) Directions, 2026 Please refer to the Master Direction - Lending to Micro, Small & Medium Enterprises (MSME) Sector (Updated as on July 23, 2025) (hereinafter referred to as “the Directions”). 2. On a review, in exercise of the powers conferred by Sections 21 and 35 A of the Banking Regulation Act, 1949, the Reserve Bank of India, being satisfied that it is necessary and expedient in the public interest to do so, hereby, issues the Amendment Directions hereinafter specified. 3. The Amendment Directions modify the Directions as below: i. Paragraph 4.1 shall be substituted by the following, namely:- “4.1 Collateral (a) Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector. Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC. (b) Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to ₹25 lakh as per their internal policy. (c) Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable. (d) However, accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks upto the collateral free limit, will not be construed as a violation of the above mandate”. ii. Paragraph 6.5 shall stand deleted. 4. The above amendment shall come into force for all loans to MSE borrowers sanctioned or renewed on or after April 01, 2026. Yours faithfully (R Giridharan) Chief General Manager",
+  "disagreed_clauses": {
+    "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a": {
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+      "a1_obligations": [
+        {
+          "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+          "subject": "collateral security for loans up to ₹20 lakh extended to units in the MSE sector",
+          "action": "prohibit",
+          "condition": null,
+          "threshold": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": null,
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        },
+        {
+          "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+          "subject": "collateral-free loans up to ₹20 lakh to units financed under PMEGP administered by KVIC",
+          "action": "require",
+          "condition": null,
+          "threshold": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": null,
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "a2_obligations": [
+        {
+          "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+          "subject": "Banks",
+          "action": "prohibit",
+          "condition": null,
+          "threshold": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": "2026-02-09",
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        },
+        {
+          "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+          "subject": "Banks",
+          "action": "permit",
+          "condition": "units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC",
+          "threshold": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": "2026-02-09",
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "retry_history": [
+        "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+      ]
+    },
+    "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b": {
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+      "a1_obligations": [
+        {
+          "quote": "Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to ₹25 lakh as per their internal policy.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+          "subject": "limit to dispense with the collateral requirement for loans up to ₹25 lakh",
+          "action": "permit",
+          "condition": "on the basis of good track record and financial position of the MSE units",
+          "threshold": {
+            "value": 2500000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": null,
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "a2_obligations": [
+        {
+          "quote": "Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to ₹25 lakh as per their internal policy.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+          "subject": "Banks",
+          "action": "permit",
+          "condition": "on the basis of good track record and financial position of the MSE units",
+          "threshold": {
+            "value": 2500000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": "2026-02-09",
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "retry_history": [
+        "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+      ]
+    },
+    "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c": {
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+      "a1_obligations": [],
+      "a2_obligations": [
+        {
+          "quote": "Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+          "subject": "Banks",
+          "action": "permit",
+          "condition": "where applicable",
+          "threshold": null,
+          "exceptions": [],
+          "effective_date": null,
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "retry_history": [
+        "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+      ]
+    },
+    "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d": {
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+      "a1_obligations": [],
+      "a2_obligations": [
+        {
+          "quote": "However, accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks upto the collateral free limit, will not be construed as a violation of the above mandate”.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+          "subject": "Banks",
+          "action": "permit",
+          "condition": "accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks up to the collateral free limit",
+          "threshold": null,
+          "exceptions": [],
+          "effective_date": "2026-04-01",
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "retry_history": [
+        "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+      ]
+    }
+  },
+  "dispute_details": {
+    "run-20261215T111121Z::disputed-1": {
+      "origin": "field_conflict",
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+      "a1_versions": [
+        {
+          "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+          "subject": "collateral security for loans up to ₹20 lakh extended to units in the MSE sector",
+          "action": "prohibit",
+          "condition": null,
+          "threshold": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": null,
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "a2_versions": [
+        {
+          "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+          "subject": "Banks",
+          "action": "prohibit",
+          "condition": null,
+          "threshold": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": "2026-02-09",
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "field_conflicts": [
+        {
+          "field": "effective_date",
+          "a1_value": "None",
+          "a2_value": "2026-02-09"
+        }
+      ],
+      "retry_history": [
+        "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+      ]
+    },
+    "run-20261215T111121Z::disputed-2": {
+      "origin": "field_conflict",
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+      "a1_versions": [
+        {
+          "quote": "Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to ₹25 lakh as per their internal policy.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+          "subject": "limit to dispense with the collateral requirement for loans up to ₹25 lakh",
+          "action": "permit",
+          "condition": "on the basis of good track record and financial position of the MSE units",
+          "threshold": {
+            "value": 2500000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": null,
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "a2_versions": [
+        {
+          "quote": "Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to ₹25 lakh as per their internal policy.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+          "subject": "Banks",
+          "action": "permit",
+          "condition": "on the basis of good track record and financial position of the MSE units",
+          "threshold": {
+            "value": 2500000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": "2026-02-09",
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "field_conflicts": [
+        {
+          "field": "effective_date",
+          "a1_value": "None",
+          "a2_value": "2026-02-09"
+        }
+      ],
+      "retry_history": [
+        "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+      ]
+    },
+    "run-20261215T111121Z::disputed-3": {
+      "origin": "only_in_a1",
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+      "a1_versions": [
+        {
+          "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+          "subject": "collateral-free loans up to ₹20 lakh to units financed under PMEGP administered by KVIC",
+          "action": "require",
+          "condition": null,
+          "threshold": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": null,
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "a2_versions": [
+        {
+          "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+          "subject": "Banks",
+          "action": "prohibit",
+          "condition": null,
+          "threshold": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": "2026-02-09",
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        },
+        {
+          "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+          "subject": "Banks",
+          "action": "permit",
+          "condition": "units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC",
+          "threshold": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": "2026-02-09",
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "field_conflicts": [],
+      "retry_history": [
+        "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+      ]
+    },
+    "run-20261215T111121Z::disputed-4": {
+      "origin": "only_in_a2",
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+      "a1_versions": [
+        {
+          "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+          "subject": "collateral security for loans up to ₹20 lakh extended to units in the MSE sector",
+          "action": "prohibit",
+          "condition": null,
+          "threshold": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": null,
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        },
+        {
+          "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+          "subject": "collateral-free loans up to ₹20 lakh to units financed under PMEGP administered by KVIC",
+          "action": "require",
+          "condition": null,
+          "threshold": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": null,
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "a2_versions": [
+        {
+          "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+          "subject": "Banks",
+          "action": "permit",
+          "condition": "units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC",
+          "threshold": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "exceptions": [],
+          "effective_date": "2026-02-09",
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "field_conflicts": [],
+      "retry_history": [
+        "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+      ]
+    },
+    "run-20261215T111121Z::disputed-5": {
+      "origin": "only_in_a2",
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+      "a1_versions": [],
+      "a2_versions": [
+        {
+          "quote": "Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+          "subject": "Banks",
+          "action": "permit",
+          "condition": "where applicable",
+          "threshold": null,
+          "exceptions": [],
+          "effective_date": null,
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "field_conflicts": [],
+      "retry_history": [
+        "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+      ]
+    },
+    "run-20261215T111121Z::disputed-6": {
+      "origin": "only_in_a2",
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+      "a1_versions": [],
+      "a2_versions": [
+        {
+          "quote": "However, accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks upto the collateral free limit, will not be construed as a violation of the above mandate”.",
+          "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+          "subject": "Banks",
+          "action": "permit",
+          "condition": "accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks up to the collateral free limit",
+          "threshold": null,
+          "exceptions": [],
+          "effective_date": "2026-04-01",
+          "model_used": "typhoon-v2.5-30b-a3b-instruct"
+        }
+      ],
+      "field_conflicts": [],
+      "retry_history": [
+        "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+      ]
+    }
+  },
+  "quarantined_obligations": [],
+  "blocked": false,
+  "findings": [
+    {
+      "finding_id": "F-001",
+      "obligation": {
+        "obligation_id": "run-20261215T111121Z::disputed-1",
+        "version": 1,
+        "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+        "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+        "subject": "collateral security for loans up to ₹20 lakh extended to units in the MSE sector",
+        "action": "prohibit",
+        "condition": null,
+        "threshold": {
+          "value": 2000000,
+          "unit": "INR",
+          "comparator": "<="
+        },
+        "exceptions": [],
+        "effective_date": "2026-04-01",
+        "has_ocr": false,
+        "min_confidence": 1.0,
+        "is_scanned_doc": false,
+        "requires_review": true,
+        "verified_by": "human",
+        "char_offset": 4,
+        "model_used": "typhoon-v2.5-30b-a3b-instruct"
+      },
+      "diff": {
+        "circular_vs_policy": [],
+        "circular_vs_rule": [
+          {
+            "field": "action",
+            "left": "prohibit",
+            "right": "require",
+            "kind": "action_differs"
+          },
+          {
+            "field": "threshold",
+            "left": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "right": {
+              "value": 500000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "kind": "threshold_moved"
+          },
+          {
+            "field": "condition",
+            "left": null,
+            "right": "borrower_class == 'MSE' AND facility_amount > 500000",
+            "kind": "condition_absent"
+          },
+          {
+            "field": "effective_date",
+            "left": "2026-04-01",
+            "right": "2024-03-11",
+            "kind": "date_differs"
+          }
+        ],
+        "policy_vs_rule": [],
+        "circular_vs_policy_status": "not_compared_missing_policy",
+        "circular_vs_rule_status": "compared",
+        "policy_vs_rule_status": "not_compared_missing_policy"
+      },
+      "change_intents": [
+        {
+          "intent_id": "ci-run-20261215T111121Z::disputed-1-rule_change",
+          "obligation_id": "run-20261215T111121Z::disputed-1",
+          "gap_type": "rule_change",
+          "is_drift": false,
+          "target": {
+            "kind": "rule",
+            "id": "RULE-MSE-COLLATERAL-01",
+            "version": "v7"
+          },
+          "current_state": "action=require",
+          "required_state": "action=prohibit (The rule change shifts from prohibiting actions below INR 2 million to requiring them when a borrower is an MSE with a facility amount exceeding INR 500,000, effective earlier (2024-03-11 vs 2026-04-01). This expands eligibility for the action to a broader group of smaller borrowers, increasing system exposure and operational risk if compliance checks are not updated. Borrowers previously excluded due to lower thresholds may now be subject to mandatory requirements, necessitating revised onboarding workflows and monitoring controls.)",
+          "direction": "action_differs",
+          "evidence": [
+            "run-20261215T111121Z::disputed-1",
+            "unmatched-policy",
+            "RULE-MSE-COLLATERAL-01@v7"
+          ],
+          "risk_score": 85,
+          "executable": false,
+          "model_used": "typhoon-v2.5-30b-a3b-instruct",
+          "human_review_required": true,
+          "review_reasons": [
+            "l3_disputed_a5_applies",
+            "requires_review"
+          ]
+        }
+      ],
+      "risk_score": 85,
+      "is_drift": false,
+      "source_kind": "NATIVE",
+      "min_confidence": 1.0,
+      "verified_by": "human",
+      "page": 1,
+      "bbox": [
+        108.0,
+        480.4800720214844,
+        541.9586181640625,
+        496.8600769042969
+      ],
+      "predicate": {
+        "expression": "bank_category in ('scheduled_commercial_bank', 'scheduled_commercial_bank_private', 'scheduled_commercial_bank_public') and lends_to_mse == True",
+        "fields": [
+          "bank_category",
+          "lends_to_mse"
+        ]
+      },
+      "applicability": {
+        "value": "TRUE",
+        "reason": "All predicate conditions satisfied",
+        "missing_fields": [],
+        "evaluated_with": {
+          "bank_category": "scheduled_commercial_bank_private",
+          "lends_to_mse": true
+        },
+        "requires_compliance_signoff": true
+      },
+      "debate": {
+        "ruling": "applies",
+        "reasoning": "A3 correctly interprets the obligation: the clause explicitly prohibits banks from accepting 'collateral security' for loans up to ₹20 lakh to MSE units, with no exceptions listed. The threshold (≤ ₹2,000,000 INR) matches the loan amount in question. A4’s claim about alternative instruments (e.g., guarantees) being excluded lacks support—'collateral security' is narrowly defined in financial regulation contexts and does not encompass third-party guarantees unless explicitly stated. Furthermore, A4 cites potential exceptions for agriculture or export-oriented MSEs, but the obligation’s text contains no such carve-outs, and no referenced sectoral guidelines are provided. The absence of exceptions in the clause means they cannot be inferred. Therefore, the prohibition applies without exception. Evidence supports the clause’s plain language and effective date (2026-04-01).",
+        "advocate_argument": "The obligation applies because the bank is a scheduled commercial bank private that lends to MSE units, and the clause explicitly prohibits accepting collateral security for loans up to ₹20 lakh extended to such units. The threshold value of ₹20 lakh (≤ ₹2,000,000 INR) aligns with the loan size covered under the mandate. Since the bank engages in lending to MSEs and the effective date has passed, the prohibition is enforceable.",
+        "challenger_argument": "The obligation may not apply if the loan is secured by an instrument other than collateral security—such as guarantees or government-backed instruments—which fall outside the scope of the prohibition. Additionally, exceptions may exist for certain types of MSEs (e.g., those engaged in agriculture or export-oriented activities), which could be carved out under broader regulatory frameworks even if not explicitly listed. The absence of specific exceptions in the clause does not preclude interpretive latitude based on sectoral guidelines.",
+        "confidence": 0.95,
+        "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+        "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+        "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct"
+      },
+      "conflicts": [],
+      "regulatory_conflicts": [],
+      "l3_disagreements": [
+        "Layer 3 A1 vs A2 disagreement exceeded retry ceiling"
+      ],
+      "gate_blocks": [],
+      "rule_resolution": {
+        "matched": true,
+        "rule_id": "RULE-MSE-COLLATERAL-01",
+        "matched_via": "obligation_semantic_match",
+        "reason": "Resolved rule RULE-MSE-COLLATERAL-01 via obligation topic alignment (tokens=['collateral', 'security'], linked_clause=KVB-MSME-POLICY-2026::para-9::a)",
+        "matched_tokens": [
+          "collateral",
+          "security"
+        ]
+      },
+      "requires_review": true,
+      "can_auto_pass": false,
+      "a5_ruling": "applies",
+      "a5_confidence": 0.95,
+      "l3_dispute_detail": {
+        "origin": "field_conflict",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+        "a1_versions": [
+          {
+            "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "collateral security for loans up to ₹20 lakh extended to units in the MSE sector",
+            "action": "prohibit",
+            "condition": null,
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "a2_versions": [
+          {
+            "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "Banks",
+            "action": "prohibit",
+            "condition": null,
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": "2026-02-09",
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "field_conflicts": [
+          {
+            "field": "effective_date",
+            "a1_value": "None",
+            "a2_value": "2026-02-09"
+          }
+        ],
+        "retry_history": [
+          "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+        ],
+        "a5_ruling": "applies",
+        "a5_confidence": 0.95
+      },
+      "decision_1": "pending",
+      "decision_2": "pending"
+    },
+    {
+      "finding_id": "F-002",
+      "obligation": {
+        "obligation_id": "run-20261215T111121Z::disputed-2",
+        "version": 1,
+        "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+        "quote": "Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to ₹25 lakh as per their internal policy.",
+        "subject": "limit to dispense with the collateral requirement for loans up to ₹25 lakh",
+        "action": "permit",
+        "condition": "on the basis of good track record and financial position of the MSE units",
+        "threshold": {
+          "value": 2500000,
+          "unit": "INR",
+          "comparator": "<="
+        },
+        "exceptions": [],
+        "effective_date": "2026-04-01",
+        "has_ocr": false,
+        "min_confidence": 1.0,
+        "is_scanned_doc": false,
+        "requires_review": true,
+        "verified_by": "human",
+        "char_offset": 4,
+        "model_used": "typhoon-v2.5-30b-a3b-instruct"
+      },
+      "diff": {
+        "circular_vs_policy": [],
+        "circular_vs_rule": [
+          {
+            "field": "action",
+            "left": "permit",
+            "right": "require",
+            "kind": "action_differs"
+          },
+          {
+            "field": "threshold",
+            "left": {
+              "value": 2500000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "right": {
+              "value": 500000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "kind": "threshold_moved"
+          },
+          {
+            "field": "condition",
+            "left": "on the basis of good track record and financial position of the MSE units",
+            "right": "borrower_class == 'MSE' AND facility_amount > 500000",
+            "kind": "condition_absent"
+          },
+          {
+            "field": "effective_date",
+            "left": "2026-04-01",
+            "right": "2024-03-11",
+            "kind": "date_differs"
+          }
+        ],
+        "policy_vs_rule": [],
+        "circular_vs_policy_status": "not_compared_missing_policy",
+        "circular_vs_rule_status": "compared",
+        "policy_vs_rule_status": "not_compared_missing_policy"
+      },
+      "change_intents": [
+        {
+          "intent_id": "ci-run-20261215T111121Z::disputed-2-rule_change",
+          "obligation_id": "run-20261215T111121Z::disputed-2",
+          "gap_type": "rule_change",
+          "is_drift": false,
+          "target": {
+            "kind": "rule",
+            "id": "RULE-MSE-COLLATERAL-01",
+            "version": "v7"
+          },
+          "current_state": "action=require",
+          "required_state": "action=permit (The rule change shifts from permitting lenient access based on a positive track record to requiring stricter eligibility criteria, including a higher threshold of INR 2.5 million (vs. INR 500,000) and explicit borrower classification as an MSE with loan amounts exceeding INR 500,000. The earlier effective date (2024-03-11) was replaced with a later one (2026-04-01), delaying compliance. Operationally, this restricts borrower access—especially smaller MSEs—to credit facilities unless they meet tighter financial thresholds and formal conditions, increasing system validation complexity and reducing approval flexibility.)",
+          "direction": "action_differs",
+          "evidence": [
+            "run-20261215T111121Z::disputed-2",
+            "unmatched-policy",
+            "RULE-MSE-COLLATERAL-01@v7"
+          ],
+          "risk_score": 60,
+          "executable": false,
+          "model_used": "typhoon-v2.5-30b-a3b-instruct",
+          "human_review_required": true,
+          "review_reasons": [
+            "l3_disputed_a5_applies",
+            "requires_review"
+          ]
+        }
+      ],
+      "risk_score": 60,
+      "is_drift": false,
+      "source_kind": "NATIVE",
+      "min_confidence": 1.0,
+      "verified_by": "human",
+      "page": 1,
+      "bbox": [
+        108.0,
+        569.2801513671875,
+        541.9586181640625,
+        585.66015625
+      ],
+      "predicate": {
+        "expression": "bank_category in ('scheduled_commercial_bank', 'scheduled_commercial_bank_private', 'scheduled_commercial_bank_public') and lends_to_mse == True",
+        "fields": [
+          "bank_category",
+          "lends_to_mse"
+        ]
+      },
+      "applicability": {
+        "value": "TRUE",
+        "reason": "All predicate conditions satisfied",
+        "missing_fields": [],
+        "evaluated_with": {
+          "bank_category": "scheduled_commercial_bank_private",
+          "lends_to_mse": true
+        },
+        "requires_compliance_signoff": true
+      },
+      "debate": {
+        "ruling": "applies",
+        "reasoning": "A3 correctly interprets the obligation: the clause permits scheduled commercial banks to dispense with collateral for MSE loans up to ₹25 lakh based on the unit’s good track record and financial position (Clause RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b). The threshold of ≤₹2,500,000 INR is met. A4’s challenge hinges on two unverified assumptions: (1) the bank’s internal policy lacks authority to increase limits, and (2) the MSE unit lacks documented good track record and financial position. However, the obligation does not require proof of these factors at adjudication; it merely permits action if they exist. Since no evidence contradicts the existence of such conditions or policy authority, and the core eligibility criteria are satisfied, the obligation applies. A4’s objections remain speculative without supporting documentation.",
+        "advocate_argument": "The obligation applies because the bank is a scheduled commercial bank private that lends to MSE units, and the clause permits such banks to dispense with collateral for loans up to ₹25 lakh based on the MSE unit’s good track record and financial position. The threshold of ₹25 lakh is met, as the loan limit does not exceed this amount. Therefore, the bank may increase the limit under its internal policy without collateral, provided the MSE unit meets the condition.",
+        "challenger_argument": "The obligation may not apply if the bank’s internal policy does not explicitly permit increasing limits beyond the standard collateral requirement for MSE units below ₹25 lakh. Additionally, the clause conditions dispensation on the MSE unit’s “good track record and financial position,” which may not be objectively satisfied or documented in this case. Without evidence of such compliance by the borrower, the exception cannot be invoked.",
+        "confidence": 0.95,
+        "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+        "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+        "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct"
+      },
+      "conflicts": [],
+      "regulatory_conflicts": [],
+      "l3_disagreements": [
+        "Layer 3 A1 vs A2 disagreement exceeded retry ceiling"
+      ],
+      "gate_blocks": [],
+      "rule_resolution": {
+        "matched": true,
+        "rule_id": "RULE-MSE-COLLATERAL-01",
+        "matched_via": "obligation_semantic_match",
+        "reason": "Resolved rule RULE-MSE-COLLATERAL-01 via obligation topic alignment (tokens=['collateral', 'requirement'], linked_clause=KVB-MSME-POLICY-2026::para-9::a)",
+        "matched_tokens": [
+          "collateral",
+          "requirement"
+        ]
+      },
+      "requires_review": true,
+      "can_auto_pass": false,
+      "a5_ruling": "applies",
+      "a5_confidence": 0.95,
+      "l3_dispute_detail": {
+        "origin": "field_conflict",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+        "a1_versions": [
+          {
+            "quote": "Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to ₹25 lakh as per their internal policy.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+            "subject": "limit to dispense with the collateral requirement for loans up to ₹25 lakh",
+            "action": "permit",
+            "condition": "on the basis of good track record and financial position of the MSE units",
+            "threshold": {
+              "value": 2500000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "a2_versions": [
+          {
+            "quote": "Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to ₹25 lakh as per their internal policy.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+            "subject": "Banks",
+            "action": "permit",
+            "condition": "on the basis of good track record and financial position of the MSE units",
+            "threshold": {
+              "value": 2500000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": "2026-02-09",
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "field_conflicts": [
+          {
+            "field": "effective_date",
+            "a1_value": "None",
+            "a2_value": "2026-02-09"
+          }
+        ],
+        "retry_history": [
+          "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+        ],
+        "a5_ruling": "applies",
+        "a5_confidence": 0.95
+      },
+      "decision_1": "pending",
+      "decision_2": "pending"
+    },
+    {
+      "finding_id": "F-003",
+      "obligation": {
+        "obligation_id": "run-20261215T111121Z::disputed-3",
+        "version": 1,
+        "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+        "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+        "subject": "collateral-free loans up to ₹20 lakh to units financed under PMEGP administered by KVIC",
+        "action": "require",
+        "condition": null,
+        "threshold": {
+          "value": 2000000,
+          "unit": "INR",
+          "comparator": "<="
+        },
+        "exceptions": [],
+        "effective_date": "2026-04-01",
+        "has_ocr": false,
+        "min_confidence": 1.0,
+        "is_scanned_doc": false,
+        "requires_review": true,
+        "verified_by": "human",
+        "char_offset": 130,
+        "model_used": "typhoon-v2.5-30b-a3b-instruct"
+      },
+      "diff": {
+        "circular_vs_policy": [],
+        "circular_vs_rule": [],
+        "policy_vs_rule": [],
+        "circular_vs_policy_status": "skipped",
+        "circular_vs_rule_status": "skipped",
+        "policy_vs_rule_status": "skipped"
+      },
+      "change_intents": [],
+      "risk_score": 50,
+      "is_drift": false,
+      "source_kind": "NATIVE",
+      "min_confidence": 1.0,
+      "verified_by": "human",
+      "page": 1,
+      "bbox": [
+        108.0,
+        480.4800720214844,
+        541.9586181640625,
+        496.8600769042969
+      ],
+      "predicate": {
+        "expression": "bank_category in ('scheduled_commercial_bank', 'scheduled_commercial_bank_private', 'scheduled_commercial_bank_public') and participates_pmegp == True",
+        "fields": [
+          "bank_category",
+          "participates_pmegp"
+        ]
+      },
+      "applicability": {
+        "value": "TRUE",
+        "reason": "All predicate conditions satisfied",
+        "missing_fields": [],
+        "evaluated_with": {
+          "bank_category": "scheduled_commercial_bank_private",
+          "participates_pmegp": true
+        },
+        "requires_compliance_signoff": true
+      },
+      "debate": {
+        "ruling": "cannot_determine",
+        "reasoning": "While A3 correctly identifies that the obligation targets banks participating in PMEGP and mandates collateral-free loans up to ₹20 lakh to eligible units, A4 raises a valid interpretive concern regarding the bank’s role: whether it acts as a direct financier or merely a facilitator/disbursing agent. The obligation’s trigger hinges on the bank being involved in financing units under PMEGP, but the evidence provided does not clarify whether the bank assumes credit risk or merely channels funds via KVIC. Without explicit confirmation of the bank’s financing role versus administrative facilitation, the applicability remains ambiguous. Clause RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a does not define 'financed' or distinguish between direct and indirect roles, leaving interpretation open. Thus, insufficient evidence exists to conclusively determine applicability.",
+        "advocate_argument": "The obligation applies because the bank is a scheduled commercial bank private and participates in the PMEGP, as confirmed by the profile. The clause explicitly states that banks must extend collateral-free loans up to ₹20 lakh to units financed under PMEGP administered by KVIC. Since the bank meets both the subject and condition criteria, the obligation is triggered effective 2026-04-01.",
+        "challenger_argument": "The obligation may not apply due to an implicit carve-out for banks that only act as facilitators or implementers of PMEGP, rather than direct financiers. The clause specifies \"units financed under PMEGP,\" which could exclude cases where the bank merely processes applications without providing the actual financing. Additionally, if the bank’s role is limited to disbursing funds through KVIC without assuming credit risk, it may fall outside the scope of the obligation.",
+        "confidence": 0.4,
+        "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+        "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+        "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct"
+      },
+      "conflicts": [
+        "Layer 3 A1 vs A2 disagreement exceeded retry ceiling"
+      ],
+      "regulatory_conflicts": [],
+      "l3_disagreements": [
+        "Layer 3 A1 vs A2 disagreement exceeded retry ceiling"
+      ],
+      "gate_blocks": [
+        "Excluded from Layer 5: A5 ruled cannot_determine"
+      ],
+      "rule_resolution": null,
+      "requires_review": true,
+      "can_auto_pass": false,
+      "a5_ruling": "cannot_determine",
+      "a5_confidence": 0.4,
+      "l3_dispute_detail": {
+        "origin": "only_in_a1",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+        "a1_versions": [
+          {
+            "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "collateral-free loans up to ₹20 lakh to units financed under PMEGP administered by KVIC",
+            "action": "require",
+            "condition": null,
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "a2_versions": [
+          {
+            "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "Banks",
+            "action": "prohibit",
+            "condition": null,
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": "2026-02-09",
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "Banks",
+            "action": "permit",
+            "condition": "units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC",
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": "2026-02-09",
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "field_conflicts": [],
+        "retry_history": [
+          "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+        ],
+        "a5_ruling": "cannot_determine",
+        "a5_confidence": 0.4
+      },
+      "decision_1": "pending",
+      "decision_2": "pending"
+    },
+    {
+      "finding_id": "F-004",
+      "obligation": {
+        "obligation_id": "run-20261215T111121Z::disputed-4",
+        "version": 1,
+        "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+        "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+        "subject": "Banks",
+        "action": "permit",
+        "condition": "units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC",
+        "threshold": {
+          "value": 2000000,
+          "unit": "INR",
+          "comparator": "<="
+        },
+        "exceptions": [],
+        "effective_date": "2026-02-09",
+        "has_ocr": false,
+        "min_confidence": 1.0,
+        "is_scanned_doc": false,
+        "requires_review": true,
+        "verified_by": "human",
+        "char_offset": 130,
+        "model_used": "typhoon-v2.5-30b-a3b-instruct"
+      },
+      "diff": {
+        "circular_vs_policy": [],
+        "circular_vs_rule": [],
+        "policy_vs_rule": [],
+        "circular_vs_policy_status": "not_compared_missing_policy",
+        "circular_vs_rule_status": "not_compared_missing_rule",
+        "policy_vs_rule_status": "not_compared_missing_both"
+      },
+      "change_intents": [],
+      "risk_score": 45,
+      "is_drift": false,
+      "source_kind": "NATIVE",
+      "min_confidence": 1.0,
+      "verified_by": "human",
+      "page": 1,
+      "bbox": [
+        108.0,
+        480.4800720214844,
+        541.9586181640625,
+        496.8600769042969
+      ],
+      "predicate": {
+        "expression": "bank_category in ('scheduled_commercial_bank', 'scheduled_commercial_bank_private', 'scheduled_commercial_bank_public') and participates_pmegp == True",
+        "fields": [
+          "bank_category",
+          "participates_pmegp"
+        ]
+      },
+      "applicability": {
+        "value": "TRUE",
+        "reason": "All predicate conditions satisfied",
+        "missing_fields": [],
+        "evaluated_with": {
+          "bank_category": "scheduled_commercial_bank_private",
+          "participates_pmegp": true
+        },
+        "requires_compliance_signoff": true
+      },
+      "debate": {
+        "ruling": "applies",
+        "reasoning": "A3 correctly identifies that the obligation targets banks financing units under PMEGP administered by KVIC, and the condition is satisfied if the unit is financed under this scheme. The use of 'advised' in the clause reflects guidance from RBI, but in regulatory contexts, such language often carries binding force when issued under statutory authority (per RBI Act, 1934). The obligation specifies no exceptions, and the threshold of ₹20 lakh is clearly defined and met. A4’s challenge mischaracterizes 'advised' as non-binding; however, regulatory advisories from RBI in formal amendments like this one are generally enforceable as part of compliance frameworks. Furthermore, A4’s claim about potential exclusion based on unit type lacks evidentiary support—no such exclusion is stated in the clause or referenced in the document. Thus, the obligation applies as written.",
+        "advocate_argument": "The obligation applies because the bank is a scheduled commercial bank private and participates in PMEGP, which satisfies the condition \"units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC\". The quote explicitly states that banks must permit collateral-free loans up to ₹20 lakh for such units, and the threshold of ₹20 lakh is met as per the profile. Therefore, the obligation is applicable without exception.",
+        "challenger_argument": "The obligation may not apply as the clause uses \"advised\" rather than a mandatory directive, suggesting a recommendation rather than a binding requirement. Additionally, the absence of exceptions in the clause does not preclude interpretive carve-outs where the loan purpose or unit type falls outside the intended scope of PMEGP financing. The obligation’s applicability hinges on whether the specific unit qualifies under KVIC’s PMEGP guidelines, which may exclude certain categories despite participation.",
+        "confidence": 0.95,
+        "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+        "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+        "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct"
+      },
+      "conflicts": [],
+      "regulatory_conflicts": [],
+      "l3_disagreements": [
+        "Layer 3 A1 vs A2 disagreement exceeded retry ceiling"
+      ],
+      "gate_blocks": [],
+      "rule_resolution": {
+        "matched": false,
+        "rule_id": null,
+        "matched_via": "unmatched",
+        "reason": "No rule matched stable obligation identity (subject/keywords/DSL)",
+        "matched_tokens": []
+      },
+      "requires_review": true,
+      "can_auto_pass": false,
+      "a5_ruling": "applies",
+      "a5_confidence": 0.95,
+      "l3_dispute_detail": {
+        "origin": "only_in_a2",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+        "a1_versions": [
+          {
+            "quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "collateral security for loans up to ₹20 lakh extended to units in the MSE sector",
+            "action": "prohibit",
+            "condition": null,
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          },
+          {
+            "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "collateral-free loans up to ₹20 lakh to units financed under PMEGP administered by KVIC",
+            "action": "require",
+            "condition": null,
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "a2_versions": [
+          {
+            "quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+            "subject": "Banks",
+            "action": "permit",
+            "condition": "units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC",
+            "threshold": {
+              "value": 2000000,
+              "unit": "INR",
+              "comparator": "<="
+            },
+            "exceptions": [],
+            "effective_date": "2026-02-09",
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "field_conflicts": [],
+        "retry_history": [
+          "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+        ],
+        "a5_ruling": "applies",
+        "a5_confidence": 0.95
+      },
+      "decision_1": "pending",
+      "decision_2": "pending"
+    },
+    {
+      "finding_id": "F-005",
+      "obligation": {
+        "obligation_id": "run-20261215T111121Z::disputed-5",
+        "version": 1,
+        "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+        "quote": "Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable.",
+        "subject": "Banks",
+        "action": "permit",
+        "condition": "where applicable",
+        "threshold": null,
+        "exceptions": [],
+        "effective_date": "2026-04-01",
+        "has_ocr": false,
+        "min_confidence": 1.0,
+        "is_scanned_doc": false,
+        "requires_review": true,
+        "verified_by": "human",
+        "char_offset": 4,
+        "model_used": "typhoon-v2.5-30b-a3b-instruct"
+      },
+      "diff": {
+        "circular_vs_policy": [],
+        "circular_vs_rule": [],
+        "policy_vs_rule": [],
+        "circular_vs_policy_status": "skipped",
+        "circular_vs_rule_status": "skipped",
+        "policy_vs_rule_status": "skipped"
+      },
+      "change_intents": [],
+      "risk_score": 45,
+      "is_drift": false,
+      "source_kind": "NATIVE",
+      "min_confidence": 1.0,
+      "verified_by": "human",
+      "page": 1,
+      "bbox": [
+        108.00001525878906,
+        637.380126953125,
+        541.9586791992188,
+        653.7601318359375
+      ],
+      "predicate": {
+        "expression": "bank_category in ('scheduled_commercial_bank', 'scheduled_commercial_bank_private', 'scheduled_commercial_bank_public')",
+        "fields": [
+          "bank_category"
+        ]
+      },
+      "applicability": {
+        "value": "TRUE",
+        "reason": "All predicate conditions satisfied",
+        "missing_fields": [],
+        "evaluated_with": {
+          "bank_category": "scheduled_commercial_bank_private"
+        },
+        "requires_compliance_signoff": true
+      },
+      "debate": {
+        "ruling": "cannot_determine",
+        "reasoning": "A3 asserts that private scheduled commercial banks are eligible for the Credit Guarantee Scheme, citing their inclusion under RBI regulations, but provides no specific regulatory reference or clause to support this claim. A4 counters that the scheme excludes private scheduled commercial banks per current RBI guidelines, yet also fails to cite a direct rule or document. Neither party provides verifiable evidence (e.g., a referenced RBI circular, notification, or official list of eligible entities) to confirm whether private scheduled commercial banks fall under 'applicable' coverage. The obligation hinges on the interpretation of 'where applicable,' which depends on external eligibility criteria not established by the cited clause. Without authoritative documentation confirming eligibility or exclusion, the applicability cannot be determined.",
+        "advocate_argument": "The obligation applies because the bank is a scheduled commercial bank, which falls within the scope of entities eligible for the Credit Guarantee Scheme under RBI regulations. The clause explicitly permits banks to avail the benefit “where applicable,” and private scheduled commercial banks are included in this category. Therefore, the condition “where applicable” is satisfied for this bank.",
+        "challenger_argument": "The obligation may not apply as the Credit Guarantee Scheme for MSMEs does not extend to private scheduled commercial banks under current RBI guidelines. While the clause states \"where applicable,\" the scheme’s eligibility criteria specifically exclude private sector banks from availing such cover. Thus, the condition “where applicable” is not met for this bank category.",
+        "confidence": 0.4,
+        "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+        "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+        "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct"
+      },
+      "conflicts": [
+        "Layer 3 A1 vs A2 disagreement exceeded retry ceiling"
+      ],
+      "regulatory_conflicts": [],
+      "l3_disagreements": [
+        "Layer 3 A1 vs A2 disagreement exceeded retry ceiling"
+      ],
+      "gate_blocks": [
+        "Excluded from Layer 5: A5 ruled cannot_determine"
+      ],
+      "rule_resolution": null,
+      "requires_review": true,
+      "can_auto_pass": false,
+      "a5_ruling": "cannot_determine",
+      "a5_confidence": 0.4,
+      "l3_dispute_detail": {
+        "origin": "only_in_a2",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+        "a1_versions": [],
+        "a2_versions": [
+          {
+            "quote": "Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+            "subject": "Banks",
+            "action": "permit",
+            "condition": "where applicable",
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": null,
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "field_conflicts": [],
+        "retry_history": [
+          "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+        ],
+        "a5_ruling": "cannot_determine",
+        "a5_confidence": 0.4
+      },
+      "decision_1": "pending",
+      "decision_2": "pending"
+    },
+    {
+      "finding_id": "F-006",
+      "obligation": {
+        "obligation_id": "run-20261215T111121Z::disputed-6",
+        "version": 1,
+        "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+        "quote": "However, accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks upto the collateral free limit, will not be construed as a violation of the above mandate”.",
+        "subject": "Banks",
+        "action": "permit",
+        "condition": "accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks up to the collateral free limit",
+        "threshold": null,
+        "exceptions": [],
+        "effective_date": "2026-04-01",
+        "has_ocr": false,
+        "min_confidence": 1.0,
+        "is_scanned_doc": false,
+        "requires_review": true,
+        "verified_by": "human",
+        "char_offset": 4,
+        "model_used": "typhoon-v2.5-30b-a3b-instruct"
+      },
+      "diff": {
+        "circular_vs_policy": [],
+        "circular_vs_rule": [],
+        "policy_vs_rule": [],
+        "circular_vs_policy_status": "not_compared_missing_policy",
+        "circular_vs_rule_status": "not_compared_missing_rule",
+        "policy_vs_rule_status": "not_compared_missing_both"
+      },
+      "change_intents": [],
+      "risk_score": 45,
+      "is_drift": false,
+      "source_kind": "NATIVE",
+      "min_confidence": 1.0,
+      "verified_by": "human",
+      "page": 2,
+      "bbox": [
+        108.0,
+        67.73997497558594,
+        541.958740234375,
+        84.1199722290039
+      ],
+      "predicate": {
+        "expression": "bank_category in ('scheduled_commercial_bank', 'scheduled_commercial_bank_private', 'scheduled_commercial_bank_public')",
+        "fields": [
+          "bank_category"
+        ]
+      },
+      "applicability": {
+        "value": "TRUE",
+        "reason": "All predicate conditions satisfied",
+        "missing_fields": [],
+        "evaluated_with": {
+          "bank_category": "scheduled_commercial_bank_private"
+        },
+        "requires_compliance_signoff": true
+      },
+      "debate": {
+        "ruling": "applies",
+        "reasoning": "The obligation explicitly permits banks to accept gold and silver as collateral up to the collateral free limit, stating that doing so 'will not be construed as a violation'. This creates a clear exception within the mandate, confirming that the action is allowed. A3 correctly identifies that the bank is a 'scheduled commercial bank private', falling under the subject 'Banks'. The condition in the clause matches the bank’s activity: voluntary pledging of gold and silver for loans within the collateral free limit. A4 mischaracterizes the situation by claiming the obligation does not apply due to the exception; however, the presence of an exception confirms the obligation is active but has a defined carve-out. Thus, the obligation applies, with the exception clarifying its scope. Evidence: Clause reference 'RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d' explicitly governs the scenario.",
+        "advocate_argument": "The obligation applies because the bank is a scheduled commercial bank private, which falls under the subject \"Banks\" specified in the clause. The condition—accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned up to the collateral free limit—is directly relevant to the bank’s operations. The quoted text explicitly permits such acceptance without constituting a violation. Therefore, the obligation applies to the bank.",
+        "challenger_argument": "The obligation does not apply because the exception explicitly permits banks to accept gold and silver as collateral up to the collateral free limit without violating the mandate. Since the bank’s actions fall squarely within this permitted scope, no violation occurs. The clause itself carves out this activity, rendering the broader obligation inapplicable in this context.",
+        "confidence": 0.95,
+        "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+        "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+        "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct"
+      },
+      "conflicts": [],
+      "regulatory_conflicts": [],
+      "l3_disagreements": [
+        "Layer 3 A1 vs A2 disagreement exceeded retry ceiling"
+      ],
+      "gate_blocks": [],
+      "rule_resolution": {
+        "matched": false,
+        "rule_id": null,
+        "matched_via": "unmatched",
+        "reason": "No rule matched stable obligation identity (subject/keywords/DSL)",
+        "matched_tokens": []
+      },
+      "requires_review": true,
+      "can_auto_pass": false,
+      "a5_ruling": "applies",
+      "a5_confidence": 0.95,
+      "l3_dispute_detail": {
+        "origin": "only_in_a2",
+        "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+        "a1_versions": [],
+        "a2_versions": [
+          {
+            "quote": "However, accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks upto the collateral free limit, will not be construed as a violation of the above mandate”.",
+            "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+            "subject": "Banks",
+            "action": "permit",
+            "condition": "accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks up to the collateral free limit",
+            "threshold": null,
+            "exceptions": [],
+            "effective_date": "2026-04-01",
+            "model_used": "typhoon-v2.5-30b-a3b-instruct"
+          }
+        ],
+        "field_conflicts": [],
+        "retry_history": [
+          "attempt=0: conflicts=2, only_a1=[1], only_a2=[1, 3, 4]"
+        ],
+        "a5_ruling": "applies",
+        "a5_confidence": 0.95
+      },
+      "decision_1": "pending",
+      "decision_2": "pending"
+    }
+  ],
+  "pdf_path": "tests\\fixtures\\track_a\\pdfs\\rbi_msme_amendment_2026.pdf",
+  "elapsed_ms": 289242.66,
+  "audit_verified": true
+}
