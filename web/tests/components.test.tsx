@@ -19,7 +19,7 @@ function wrap(ui: ReactNode) {
   const qc = new QueryClient();
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <MotionConfig reducedMotion="always">
           <RTooltip.Provider>{ui}</RTooltip.Provider>
         </MotionConfig>
