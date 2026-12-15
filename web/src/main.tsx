@@ -30,7 +30,7 @@ createRoot(document.getElementById('root') as HTMLElement).render(
       <QueryClientProvider client={qc}>
         <MotionConfig reducedMotion="user">
           <RTooltip.Provider>
-            <BrowserRouter>
+            <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
               <AuthProvider>
                 <App />
               </AuthProvider>
