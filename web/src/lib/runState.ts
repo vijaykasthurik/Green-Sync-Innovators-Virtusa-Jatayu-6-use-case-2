@@ -524,7 +524,7 @@ function apply(s: LiveState, e: UiEvent) {
 }
 
 export function reduce(state: LiveState, events: UiEvent[]): LiveState {
-  if (!events.length) return state;
+  if (!events.some((e) => e.seq > state.lastSeq)) return state; // nothing new (e.g. reconnect replay)
   const s: LiveState = structuredClone(state);
   for (const e of events) {
     if (e.seq <= s.lastSeq) continue;
