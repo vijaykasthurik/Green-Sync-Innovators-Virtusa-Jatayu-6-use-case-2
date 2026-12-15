@@ -183,7 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="glass sticky top-0 z-30 border-b border-line">
         <OfflineBanner />
         <div className="flex h-16 items-center gap-4 px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5 font-semibold text-ink-900">
+          <Link to="/" aria-label="Circular Check — home" className="flex items-center gap-2.5 font-semibold text-ink-900">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white">
               <ShieldCheck className="h-4.5 w-4.5" aria-hidden />
             </span>

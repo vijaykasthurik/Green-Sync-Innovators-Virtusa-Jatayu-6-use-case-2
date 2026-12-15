@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, FileText, Play, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, isApiError } from '@/api/client';
 import { useUpload } from '@/api/queries';
@@ -78,6 +78,18 @@ export default function NewCheck() {
   const [dupConfirm, setDupConfirm] = useState(false);
   const u = st.upload;
   useEffect(() => setDupConfirm(false), [st.token]);
+  // A file dropped on Home arrives here in router state and is uploaded straight away.
+  const loc = useLocation();
+  const handedOver = (loc.state as { file?: File } | null)?.file;
+  const { send } = st;
+  const taken = useRef<File | null>(null);
+  useEffect(() => {
+    if (handedOver instanceof File && taken.current !== handedOver) {
+      taken.current = handedOver;
+      nav('/new', { replace: true, state: null });
+      void send(handedOver);
+    }
+  }, [handedOver, nav, send]);
 
   const start = async (allowDuplicate: boolean) => {
     if (!st.token) return;

@@ -1,0 +1,18 @@
+{
+  "url_path": "/",
+  "form_factor": "mobile",
+  "throttling": "simulate",
+  "scores": {
+    "performance": 97,
+    "accessibility": 100,
+    "best-practices": 100
+  },
+  "metrics": {
+    "first-contentful-paint": "2.0 s",
+    "largest-contentful-paint": "2.3 s",
+    "total-blocking-time": "80 ms",
+    "cumulative-layout-shift": "0",
+    "speed-index": "2.0 s"
+  },
+  "lighthouse": "12.3.0"
+}

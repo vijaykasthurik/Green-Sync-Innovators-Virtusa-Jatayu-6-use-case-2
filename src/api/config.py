@@ -31,6 +31,8 @@ class ApiSettings(BaseSettings):
     max_pages: int = 300
     min_upload_bytes: int = 2048
     concurrency: int = 1
+    # false when a separate worker container runs `python -m src.api.supervisor`
+    run_supervisor: bool = True
     run_timeout_minutes: int = 240
     heartbeat_timeout_seconds: int = 90
     worker_start_grace_seconds: int = 180

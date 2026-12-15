@@ -81,7 +81,7 @@ export function Home() {
             <h2 className="text-lg font-semibold">Check a new circular</h2>
             <Button variant="ghost" icon={FilePlus2} onClick={() => nav('/new')}>Open New check</Button>
           </div>
-          <DropZone compact onFile={() => nav('/new')} />
+          <DropZone compact onFile={(file) => nav('/new', { state: { file } })} />
           <p className="mt-3 text-sm text-ink-500">You will see the file details and what it is compared against before the check starts.</p>
         </Card>
         {can('approver') && (

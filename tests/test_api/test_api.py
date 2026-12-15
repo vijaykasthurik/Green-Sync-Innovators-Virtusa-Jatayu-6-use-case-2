@@ -480,3 +480,21 @@ def test_worker_result_failure_surfaces_plain_message(api_env):
     jobs.Supervisor()._pump(jobs.load_job(SCANNED))
     j = jobs.load_job(SCANNED)
     assert j["status"] == "failed" and j["error"]["message"] == "The circular could not be read."
+
+
+def test_split_deployment_cancel_handoff(api_env):
+    """API without a local supervisor hands a cancel to the worker container's supervisor."""
+    import threading
+
+    from src.api import jobs
+
+    job = jobs.load_job(SCANNED)
+    job.update(status="queued", started_at=None, finished_at=None, queued_at=jobs.now_iso())
+    jobs.save_job(job)
+    worker_side = jobs.Supervisor()
+    worker_side._launch = lambda job: None  # keep it queued; we only test the hand-off
+    t = threading.Timer(0.6, worker_side.tick)
+    t.start()
+    out = jobs.request_cancel(SCANNED, "u-tester")  # this process runs no supervisor
+    t.join()
+    assert out["status"] == "cancelled" and out["cancelled_by"] == "u-tester"
