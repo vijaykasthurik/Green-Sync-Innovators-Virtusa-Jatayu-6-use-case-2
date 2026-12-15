@@ -161,7 +161,7 @@ function UserMenu() {
           <Dropdown.Separator className="my-1 h-px bg-line" />
           <Dropdown.Item
             onSelect={() => {
-              void logout().then(() => nav('/signin'));
+              void logout().then(() => nav('/signin', { replace: true, state: null }));
             }}
             className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink-700 outline-none data-[highlighted]:bg-subtle"
           >

@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { motion } from 'framer-motion';
 import { ArrowLeft, FileSearch, Gavel, ThumbsDown, ThumbsUp, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useRequirement } from '@/api/queries';
 import type { RequirementDetail } from '@/api/types';
@@ -97,6 +97,10 @@ function DebateView({ d }: { d: RequirementDetail }) {
 export function RequirementDrawer({ runId, rid, onClose }: { runId: string; rid: string | null; onClose: () => void }) {
   const q = useRequirement(runId, rid);
   const [showDoc, setShowDoc] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (rid && document.activeElement instanceof HTMLElement) opener.current = document.activeElement;
+  }, [rid]);
   const d = q.data;
   return (
     <Dialog.Root
@@ -110,7 +114,17 @@ export function RequirementDrawer({ runId, rid, onClose }: { runId: string; rid:
     >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-ink-900/20" />
-        <Dialog.Content asChild aria-describedby={undefined}>
+        <Dialog.Content
+          asChild
+          aria-describedby={undefined}
+          onCloseAutoFocus={(e) => {
+            // Return focus to the row that opened the drawer (it was opened by state, not a trigger).
+            if (opener.current?.isConnected) {
+              e.preventDefault();
+              opener.current.focus();
+            }
+          }}
+        >
           <motion.div
             initial={{ x: 40, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}

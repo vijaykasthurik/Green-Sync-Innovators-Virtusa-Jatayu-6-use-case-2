@@ -91,27 +91,32 @@ export function RequirementsTable({ rows, onOpen }: { rows: RequirementRow[]; on
         </div>
       </div>
       <div className="overflow-x-auto">
-        <div className="min-w-[760px]">
-          <div className={clsx(COLS, 'bg-subtle px-4 py-2.5 text-sm text-ink-500')} role="row">
-            {header('title', 'Requirement')}
-            {header('status', 'Status')}
-            {header('page', 'Page')}
-            {header(null, 'Numbers checked')}
-            {header(null, 'Source')}
+        <div className="min-w-[760px]" role="table" aria-label="Requirements" aria-rowcount={shown.length + 1}>
+          <div role="rowgroup">
+            <div className={clsx(COLS, 'bg-subtle px-4 py-2.5 text-sm text-ink-500')} role="row">
+              <div role="columnheader">{header('title', 'Requirement')}</div>
+              <div role="columnheader">{header('status', 'Status')}</div>
+              <div role="columnheader">{header('page', 'Page')}</div>
+              <div role="columnheader">{header(null, 'Numbers checked')}</div>
+              <div role="columnheader">{header(null, 'Source')}</div>
+            </div>
           </div>
           {shown.length === 0 ? (
-            <div className="p-6">
+            <div className="p-6" role="rowgroup">
+              <div role="row"><div role="cell">
               <EmptyState title={rows.length ? 'No requirements match this filter.' : 'No requirements were found in this circular.'} />
+              </div></div>
             </div>
           ) : (
-            <div ref={parent} className="max-h-[560px] overflow-y-auto" role="table" aria-label="Requirements" aria-rowcount={shown.length}>
-              <div style={{ height: virt.getTotalSize(), position: 'relative' }}>
+            <div ref={parent} className="max-h-[560px] overflow-y-auto" role="rowgroup">
+              <div role="presentation" style={{ height: virt.getTotalSize(), position: 'relative' }}>
                 {virt.getVirtualItems().map((v) => {
                   const r = shown[v.index] as RequirementRow;
                   return (
                     <div
                       key={r.id}
                       role="row"
+                      aria-rowindex={v.index + 2}
                       tabIndex={0}
                       onClick={() => onOpen(r.id)}
                       onKeyDown={(e) => {

@@ -78,3 +78,11 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+/* AA contrast: the mandated ink-500 (#64748B) is 4.76:1 on white but 4.47:1 on `subtle`.
+   On subtle surfaces secondary text uses a slightly darker shade (≥ 5:1). */
+.bg-subtle .text-ink-500,
+.bg-subtle.text-ink-500,
+.bg-neutral-bg .text-ink-500 {
+  color: #556074;
+}
