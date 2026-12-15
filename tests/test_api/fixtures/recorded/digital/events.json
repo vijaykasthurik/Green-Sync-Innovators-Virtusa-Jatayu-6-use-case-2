@@ -1,0 +1,1694 @@
+[
+ {
+  "seq": 1,
+  "actor": "TrackA",
+  "action": "load",
+  "outcome": "started",
+  "span": "tracka-load",
+  "payload": {
+   "detail": "opening rbi_msme_amendment_2026.pdf",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": null
+  },
+  "ts": "2026-12-15T11:11:21.447352+00:00",
+  "t_rel": 30.96
+ },
+ {
+  "seq": 2,
+  "actor": "TrackA",
+  "action": "load",
+  "outcome": "completed",
+  "span": "tracka-load",
+  "payload": {
+   "detail": "loaded 2 pages",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": null
+  },
+  "ts": "2026-12-15T11:11:21.459874+00:00",
+  "t_rel": 31.29
+ },
+ {
+  "seq": 3,
+  "actor": "TrackA",
+  "action": "measure",
+  "outcome": "started",
+  "span": "tracka-p1",
+  "payload": {
+   "detail": "measuring signals",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": 1
+  },
+  "ts": "2026-12-15T11:11:21.462874+00:00",
+  "t_rel": 31.29
+ },
+ {
+  "seq": 4,
+  "actor": "TrackA",
+  "action": "measure",
+  "outcome": "completed",
+  "span": "tracka-p1",
+  "payload": {
+   "detail": "chars=1514 t_cov=0.353 i_cov=0.004",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": 1
+  },
+  "ts": "2026-12-15T11:11:24.508563+00:00",
+  "t_rel": 34.26
+ },
+ {
+  "seq": 5,
+  "actor": "TrackA",
+  "action": "measure",
+  "outcome": "started",
+  "span": "tracka-p2",
+  "payload": {
+   "detail": "measuring signals",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": 2
+  },
+  "ts": "2026-12-15T11:11:24.510563+00:00",
+  "t_rel": 34.26
+ },
+ {
+  "seq": 6,
+  "actor": "TrackA",
+  "action": "measure",
+  "outcome": "completed",
+  "span": "tracka-p2",
+  "payload": {
+   "detail": "chars=451 t_cov=0.108 i_cov=0.003",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": 2
+  },
+  "ts": "2026-12-15T11:11:25.315019+00:00",
+  "t_rel": 34.94
+ },
+ {
+  "seq": 7,
+  "actor": "TrackA",
+  "action": "route",
+  "outcome": "started",
+  "span": "tracka-p1",
+  "payload": {
+   "detail": "evaluating ladder",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": 1
+  },
+  "ts": "2026-12-15T11:11:25.317016+00:00",
+  "t_rel": 34.94
+ },
+ {
+  "seq": 8,
+  "actor": "TrackA",
+  "action": "route",
+  "outcome": "completed",
+  "span": "tracka-p1",
+  "payload": {
+   "detail": "text_only: trustworthy native text",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": 1
+  },
+  "ts": "2026-12-15T11:11:25.319017+00:00",
+  "t_rel": 34.94
+ },
+ {
+  "seq": 9,
+  "actor": "TrackA",
+  "action": "route",
+  "outcome": "started",
+  "span": "tracka-p2",
+  "payload": {
+   "detail": "evaluating ladder",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": 2
+  },
+  "ts": "2026-12-15T11:11:25.320016+00:00",
+  "t_rel": 34.94
+ },
+ {
+  "seq": 10,
+  "actor": "TrackA",
+  "action": "route",
+  "outcome": "completed",
+  "span": "tracka-p2",
+  "payload": {
+   "detail": "text_only: trustworthy native text",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": 2
+  },
+  "ts": "2026-12-15T11:11:25.322016+00:00",
+  "t_rel": 34.94
+ },
+ {
+  "seq": 11,
+  "actor": "TrackA",
+  "action": "preprocess",
+  "outcome": "skipped",
+  "span": "tracka-preprocess",
+  "payload": {
+   "detail": "born-digital / non-scanned path",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": null
+  },
+  "ts": "2026-12-15T11:11:25.323016+00:00",
+  "t_rel": 34.94
+ },
+ {
+  "seq": 12,
+  "actor": "TrackA",
+  "action": "ocr",
+  "outcome": "skipped",
+  "span": "tracka-ocr",
+  "payload": {
+   "detail": "no OCR regions scheduled",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": null
+  },
+  "ts": "2026-12-15T11:11:25.325018+00:00",
+  "t_rel": 34.94
+ },
+ {
+  "seq": 13,
+  "actor": "TrackA",
+  "action": "merge",
+  "outcome": "started",
+  "span": "tracka-merge",
+  "payload": {
+   "detail": "normalising reading order",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": null
+  },
+  "ts": "2026-12-15T11:11:25.333016+00:00",
+  "t_rel": 34.95
+ },
+ {
+  "seq": 14,
+  "actor": "TrackA",
+  "action": "merge",
+  "outcome": "completed",
+  "span": "tracka-merge",
+  "payload": {
+   "detail": "merged 2 pages",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": null
+  },
+  "ts": "2026-12-15T11:11:25.335016+00:00",
+  "t_rel": 34.95
+ },
+ {
+  "seq": 15,
+  "actor": "TrackA",
+  "action": "strip_headers",
+  "outcome": "started",
+  "span": "tracka-strip_headers",
+  "payload": {
+   "detail": "stripping repeated headers/footers",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": null
+  },
+  "ts": "2026-12-15T11:11:25.336016+00:00",
+  "t_rel": 34.95
+ },
+ {
+  "seq": 16,
+  "actor": "TrackA",
+  "action": "strip_headers",
+  "outcome": "completed",
+  "span": "tracka-strip_headers",
+  "payload": {
+   "detail": "removed 0 header/footer fragment(s)",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": null
+  },
+  "ts": "2026-12-15T11:11:25.338016+00:00",
+  "t_rel": 34.95
+ },
+ {
+  "seq": 17,
+  "actor": "TrackA",
+  "action": "segment",
+  "outcome": "started",
+  "span": "tracka-segment",
+  "payload": {
+   "detail": "segmenting clauses",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": null
+  },
+  "ts": "2026-12-15T11:11:25.343016+00:00",
+  "t_rel": 34.95
+ },
+ {
+  "seq": 18,
+  "actor": "TrackA",
+  "action": "segment",
+  "outcome": "completed",
+  "span": "tracka-segment",
+  "payload": {
+   "detail": "segmented 6 clause(s)",
+   "file": "rbi_msme_amendment_2026.pdf",
+   "page": null
+  },
+  "ts": "2026-12-15T11:11:25.345015+00:00",
+  "t_rel": 34.95
+ },
+ {
+  "seq": 19,
+  "actor": "TrackA",
+  "action": "ocr_routing",
+  "outcome": "ok",
+  "span": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+  "payload": {
+   "doc_type": "circular",
+   "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+   "failed_pages": [],
+   "is_scanned_doc": false,
+   "ocr_backend": "ocria-nano",
+   "ocr_backend_licence": "modified-OpenRAIL-M",
+   "ocr_page_count": 0,
+   "page_count": 2,
+   "used_fallback": false
+  },
+  "ts": "2026-12-15T11:11:26.537430+00:00",
+  "t_rel": 36.08
+ },
+ {
+  "seq": 20,
+  "actor": "TrackA",
+  "action": "process_document",
+  "outcome": "ok",
+  "span": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+  "payload": {
+   "clause_count": 6,
+   "doc_type": "circular",
+   "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+   "ocr_backend": "ocria-nano",
+   "ocr_backend_licence": "modified-OpenRAIL-M",
+   "review_clause_count": 0,
+   "used_fallback": false,
+   "warnings_count": 0
+  },
+  "ts": "2026-12-15T11:11:26.538430+00:00",
+  "t_rel": 36.08
+ },
+ {
+  "seq": 21,
+  "actor": "Orchestrator",
+  "action": "pipeline_started",
+  "outcome": "live_hybrid",
+  "span": "layer3-start",
+  "payload": {
+   "clauses": 6,
+   "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf"
+  },
+  "ts": "2026-12-15T11:11:26.619460+00:00",
+  "t_rel": 36.34
+ },
+ {
+  "seq": 22,
+  "actor": "A1",
+  "action": "extract",
+  "outcome": "ok",
+  "span": "a1-8c6a56fc",
+  "payload": {
+   "count": 3,
+   "quarantined": 0
+  },
+  "ts": "2026-12-15T11:13:40.786502+00:00",
+  "t_rel": 170.59
+ },
+ {
+  "seq": 23,
+  "actor": "C1",
+  "action": "quote_grounding",
+  "outcome": "grounded",
+  "span": null,
+  "payload": {
+   "agent": "a1",
+   "char_offset": 4,
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+   "grounded": true,
+   "quote": "Banks are mandated not to accept collateral security in the case of loans up to \u20b920 lakh extended to units in the MSE sector.",
+   "reason": "exact_match"
+  },
+  "ts": "2026-12-15T11:13:40.789503+00:00",
+  "t_rel": 170.59
+ },
+ {
+  "seq": 24,
+  "actor": "C1",
+  "action": "quote_grounding",
+  "outcome": "grounded",
+  "span": null,
+  "payload": {
+   "agent": "a1",
+   "char_offset": 130,
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+   "grounded": true,
+   "quote": "Banks are also advised to extend collateral-free loans up to \u20b920 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+   "reason": "exact_match"
+  },
+  "ts": "2026-12-15T11:13:40.791502+00:00",
+  "t_rel": 170.59
+ },
+ {
+  "seq": 25,
+  "actor": "C1",
+  "action": "quote_grounding",
+  "outcome": "grounded",
+  "span": null,
+  "payload": {
+   "agent": "a1",
+   "char_offset": 4,
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+   "grounded": true,
+   "quote": "Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to \u20b925 lakh as per their internal policy.",
+   "reason": "exact_match"
+  },
+  "ts": "2026-12-15T11:13:40.794005+00:00",
+  "t_rel": 170.59
+ },
+ {
+  "seq": 26,
+  "actor": "A2",
+  "action": "verify",
+  "outcome": "ok",
+  "span": "a2-27c5999e",
+  "payload": {
+   "count": 5,
+   "quarantined": 0
+  },
+  "ts": "2026-12-15T11:13:55.290025+00:00",
+  "t_rel": 185.09
+ },
+ {
+  "seq": 27,
+  "actor": "C1",
+  "action": "quote_grounding",
+  "outcome": "grounded",
+  "span": null,
+  "payload": {
+   "agent": "a2",
+   "char_offset": 4,
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+   "grounded": true,
+   "quote": "Banks are mandated not to accept collateral security in the case of loans up to \u20b920 lakh extended to units in the MSE sector.",
+   "reason": "exact_match"
+  },
+  "ts": "2026-12-15T11:13:55.292025+00:00",
+  "t_rel": 185.09
+ },
+ {
+  "seq": 28,
+  "actor": "C1",
+  "action": "quote_grounding",
+  "outcome": "grounded",
+  "span": null,
+  "payload": {
+   "agent": "a2",
+   "char_offset": 130,
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+   "grounded": true,
+   "quote": "Banks are also advised to extend collateral-free loans up to \u20b920 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+   "reason": "exact_match"
+  },
+  "ts": "2026-12-15T11:13:55.294528+00:00",
+  "t_rel": 185.09
+ },
+ {
+  "seq": 29,
+  "actor": "C1",
+  "action": "quote_grounding",
+  "outcome": "grounded",
+  "span": null,
+  "payload": {
+   "agent": "a2",
+   "char_offset": 4,
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+   "grounded": true,
+   "quote": "Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to \u20b925 lakh as per their internal policy.",
+   "reason": "exact_match"
+  },
+  "ts": "2026-12-15T11:13:55.296532+00:00",
+  "t_rel": 185.09
+ },
+ {
+  "seq": 30,
+  "actor": "C1",
+  "action": "quote_grounding",
+  "outcome": "grounded",
+  "span": null,
+  "payload": {
+   "agent": "a2",
+   "char_offset": 4,
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+   "grounded": true,
+   "quote": "Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable.",
+   "reason": "exact_match"
+  },
+  "ts": "2026-12-15T11:13:55.297532+00:00",
+  "t_rel": 185.09
+ },
+ {
+  "seq": 31,
+  "actor": "C1",
+  "action": "quote_grounding",
+  "outcome": "grounded",
+  "span": null,
+  "payload": {
+   "agent": "a2",
+   "char_offset": 4,
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+   "grounded": true,
+   "quote": "However, accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks upto the collateral free limit, will not be construed as a violation of the above mandate\u201d.",
+   "reason": "exact_match"
+  },
+  "ts": "2026-12-15T11:13:55.300533+00:00",
+  "t_rel": 185.09
+ },
+ {
+  "seq": 32,
+  "actor": "C3",
+  "action": "compare",
+  "outcome": "disagree",
+  "span": null,
+  "payload": {
+   "a1_count": 3,
+   "a2_count": 5,
+   "agreed_count": 0,
+   "attempt": 0,
+   "conflicts": 2,
+   "matched_count": 2,
+   "only_in_a1": [
+    1
+   ],
+   "only_in_a2": [
+    1,
+    3,
+    4
+   ]
+  },
+  "ts": "2026-12-15T11:13:55.302538+00:00",
+  "t_rel": 185.09
+ },
+ {
+  "seq": 33,
+  "actor": "C3_coverage",
+  "action": "coverage_check",
+  "outcome": "CLEAR",
+  "span": "layer3-coverage",
+  "payload": {
+   "clauses_partial_coverage": 0,
+   "clauses_with_language_no_obligation": 0,
+   "clauses_with_obligations": 4,
+   "flagged_clauses": [],
+   "partial_flagged_clauses": [],
+   "total_clauses": 6
+  },
+  "ts": "2026-12-15T11:13:55.305535+00:00",
+  "t_rel": 185.09
+ },
+ {
+  "seq": 34,
+  "actor": "C4",
+  "action": "applicability_eval",
+  "outcome": "TRUE",
+  "span": "run-20261215T111121Z::disputed-1",
+  "payload": {
+   "evaluated_with": {
+    "bank_category": "scheduled_commercial_bank_private",
+    "lends_to_mse": true
+   },
+   "missing_fields": [],
+   "predicate": "bank_category in ('scheduled_commercial_bank', 'scheduled_commercial_bank_private', 'scheduled_commercial_bank_public') and lends_to_mse == True"
+  },
+  "ts": "2026-12-15T11:13:55.307533+00:00",
+  "t_rel": 185.09
+ },
+ {
+  "seq": 35,
+  "actor": "Gate",
+  "action": "confidence_floor_enforced",
+  "outcome": "human_required",
+  "span": "run-20261215T111121Z::disputed-1",
+  "payload": {
+   "applicability": "TRUE",
+   "has_ocr": false,
+   "min_confidence": 1.0,
+   "requires_review": true
+  },
+  "ts": "2026-12-15T11:13:55.309566+00:00",
+  "t_rel": 185.09
+ },
+ {
+  "seq": 36,
+  "actor": "Layer4",
+  "action": "debate_trigger_eval",
+  "outcome": "triggered",
+  "span": "run-20261215T111121Z::disputed-1",
+  "payload": {
+   "results": {
+    "UNKNOWN": false,
+    "has_l3_disagreement": true,
+    "is_high_impact": false,
+    "len(exceptions)>=2": false
+   },
+   "triggers_evaluated": [
+    "UNKNOWN",
+    "is_high_impact",
+    "len(exceptions)>=2",
+    "has_l3_disagreement"
+   ]
+  },
+  "ts": "2026-12-15T11:13:55.311573+00:00",
+  "t_rel": 185.09
+ },
+ {
+  "seq": 37,
+  "actor": "A3",
+  "action": "advocate_argument",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-1",
+  "payload": {
+   "argument_preview": "The obligation applies because the bank is a scheduled commercial bank private that lends to MSE units, and the clause explicitly prohibits accepting collateral security for loans up to \u20b920 lakh exten",
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+   "model_used": "typhoon-v2.5-30b-a3b-instruct"
+  },
+  "ts": "2026-12-15T11:13:59.182024+00:00",
+  "t_rel": 188.73
+ },
+ {
+  "seq": 38,
+  "actor": "A4",
+  "action": "challenger_argument",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-1",
+  "payload": {
+   "argument_preview": "The obligation may not apply if the loan is secured by an instrument other than collateral security\u2014such as guarantees or government-backed instruments\u2014which fall outside the scope of the prohibition.",
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+   "model_used": "typhoon-v2.5-30b-a3b-instruct"
+  },
+  "ts": "2026-12-15T11:14:03.683812+00:00",
+  "t_rel": 193.25
+ },
+ {
+  "seq": 39,
+  "actor": "A5",
+  "action": "adjudicate",
+  "outcome": "success",
+  "span": "adj-edadc15c4d8e",
+  "payload": {
+   "adjudication_id": "adj-edadc15c4d8e",
+   "attempt_role": "primary",
+   "evidence_refs": {
+    "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+    "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+    "obligation_id": "run-20261215T111121Z::disputed-1"
+   },
+   "fallback_reason": null,
+   "model_used": "typhoon-v2.5-30b-a3b-instruct",
+   "ruling": "applies",
+   "status": "success"
+  },
+  "ts": "2026-12-15T11:14:10.708770+00:00",
+  "t_rel": 200.48
+ },
+ {
+  "seq": 40,
+  "actor": "A5",
+  "action": "debate_ruling_recommendation",
+  "outcome": "applies",
+  "span": "run-20261215T111121Z::disputed-1",
+  "payload": {
+   "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct",
+   "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+   "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+   "confidence": 0.95,
+   "reasoning": "A3 correctly interprets the obligation: the clause explicitly prohibits banks from accepting 'collateral security' for loans up to \u20b920 lakh to MSE units, with no exceptions listed. The threshold (\u2264 \u20b92,000,000 INR) matches the loan amount in question. A4\u2019s claim about alternative instruments (e.g., guarantees) being excluded lacks support\u2014'collateral security' is narrowly defined in financial regulation contexts and does not encompass third-party guarantees unless explicitly stated. Furthermore, A4 cites potential exceptions for agriculture or export-oriented MSEs, but the obligation\u2019s text contains no such carve-outs, and no referenced sectoral guidelines are provided. The absence of exceptions in the clause means they cannot be inferred. Therefore, the prohibition applies without exception. Evidence supports the clause\u2019s plain language and effective date (2026-04-01)."
+  },
+  "ts": "2026-12-15T11:14:10.711772+00:00",
+  "t_rel": 200.48
+ },
+ {
+  "seq": 41,
+  "actor": "Layer4",
+  "action": "disputed_obligation_admitted_l5",
+  "outcome": "applies",
+  "span": "run-20261215T111121Z::disputed-1",
+  "payload": {
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+   "confidence": 0.95,
+   "requires_review": true
+  },
+  "ts": "2026-12-15T11:14:10.713771+00:00",
+  "t_rel": 200.48
+ },
+ {
+  "seq": 42,
+  "actor": "C2",
+  "action": "number_double_read",
+  "outcome": "agree",
+  "span": "run-20261215T111121Z::disputed-1",
+  "payload": {
+   "candidates": [
+    {
+     "comparator": "<=",
+     "unit": "INR",
+     "value": 2000000
+    }
+   ],
+   "extracted": [
+    2000000.0,
+    "inr",
+    "<="
+   ],
+   "reason": "Extractor and independent double-read agreed on value, unit, and comparator.",
+   "status": "agree"
+  },
+  "ts": "2026-12-15T11:14:10.715770+00:00",
+  "t_rel": 200.48
+ },
+ {
+  "seq": 43,
+  "actor": "C5",
+  "action": "conflict_check",
+  "outcome": "CLEAR",
+  "span": "run-20261215T111121Z::disputed-1",
+  "payload": {
+   "conflicts": []
+  },
+  "ts": "2026-12-15T11:14:10.717772+00:00",
+  "t_rel": 200.48
+ },
+ {
+  "seq": 44,
+  "actor": "C5",
+  "action": "rule_resolution",
+  "outcome": "MATCHED",
+  "span": "run-20261215T111121Z::disputed-1",
+  "payload": {
+   "matched": true,
+   "matched_tokens": [
+    "collateral",
+    "security"
+   ],
+   "matched_via": "obligation_semantic_match",
+   "reason": "Resolved rule RULE-MSE-COLLATERAL-01 via obligation topic alignment (tokens=['collateral', 'security'], linked_clause=KVB-MSME-POLICY-2026::para-9::a)",
+   "rule_id": "RULE-MSE-COLLATERAL-01"
+  },
+  "ts": "2026-12-15T11:14:10.720772+00:00",
+  "t_rel": 200.48
+ },
+ {
+  "seq": 45,
+  "actor": "C5",
+  "action": "structural_diff",
+  "outcome": "GAP",
+  "span": "run-20261215T111121Z::disputed-1",
+  "payload": {
+   "circular_vs_policy": 0,
+   "circular_vs_policy_status": "not_compared_missing_policy",
+   "circular_vs_rule": 4,
+   "circular_vs_rule_status": "compared",
+   "policy_vs_rule": 0,
+   "policy_vs_rule_status": "not_compared_missing_policy"
+  },
+  "ts": "2026-12-15T11:14:10.723771+00:00",
+  "t_rel": 200.48
+ },
+ {
+  "seq": 46,
+  "actor": "A6",
+  "action": "draft_change_intent",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-1",
+  "payload": {
+   "gap_types": [
+    "rule_change"
+   ],
+   "intent_count": 1,
+   "models_used": [
+    "typhoon-v2.5-30b-a3b-instruct"
+   ]
+  },
+  "ts": "2026-12-15T11:14:15.721059+00:00",
+  "t_rel": 205.3
+ },
+ {
+  "seq": 47,
+  "actor": "A6",
+  "action": "explain_gaps",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-1",
+  "payload": {
+   "intents": [
+    "rule_change"
+   ]
+  },
+  "ts": "2026-12-15T11:14:15.724058+00:00",
+  "t_rel": 205.3
+ },
+ {
+  "seq": 48,
+  "actor": "C4",
+  "action": "applicability_eval",
+  "outcome": "TRUE",
+  "span": "run-20261215T111121Z::disputed-2",
+  "payload": {
+   "evaluated_with": {
+    "bank_category": "scheduled_commercial_bank_private",
+    "lends_to_mse": true
+   },
+   "missing_fields": [],
+   "predicate": "bank_category in ('scheduled_commercial_bank', 'scheduled_commercial_bank_private', 'scheduled_commercial_bank_public') and lends_to_mse == True"
+  },
+  "ts": "2026-12-15T11:14:15.727058+00:00",
+  "t_rel": 205.3
+ },
+ {
+  "seq": 49,
+  "actor": "Gate",
+  "action": "confidence_floor_enforced",
+  "outcome": "human_required",
+  "span": "run-20261215T111121Z::disputed-2",
+  "payload": {
+   "applicability": "TRUE",
+   "has_ocr": false,
+   "min_confidence": 1.0,
+   "requires_review": true
+  },
+  "ts": "2026-12-15T11:14:15.729568+00:00",
+  "t_rel": 205.3
+ },
+ {
+  "seq": 50,
+  "actor": "Layer4",
+  "action": "debate_trigger_eval",
+  "outcome": "triggered",
+  "span": "run-20261215T111121Z::disputed-2",
+  "payload": {
+   "results": {
+    "UNKNOWN": false,
+    "has_l3_disagreement": true,
+    "is_high_impact": false,
+    "len(exceptions)>=2": false
+   },
+   "triggers_evaluated": [
+    "UNKNOWN",
+    "is_high_impact",
+    "len(exceptions)>=2",
+    "has_l3_disagreement"
+   ]
+  },
+  "ts": "2026-12-15T11:14:15.731568+00:00",
+  "t_rel": 205.3
+ },
+ {
+  "seq": 51,
+  "actor": "A3",
+  "action": "advocate_argument",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-2",
+  "payload": {
+   "argument_preview": "The obligation applies because the bank is a scheduled commercial bank private that lends to MSE units, and the clause permits such banks to dispense with collateral for loans up to \u20b925 lakh based on ",
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+   "model_used": "typhoon-v2.5-30b-a3b-instruct"
+  },
+  "ts": "2026-12-15T11:14:19.648909+00:00",
+  "t_rel": 209.27
+ },
+ {
+  "seq": 52,
+  "actor": "A4",
+  "action": "challenger_argument",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-2",
+  "payload": {
+   "argument_preview": "The obligation may not apply if the bank\u2019s internal policy does not explicitly permit increasing limits beyond the standard collateral requirement for MSE units below \u20b925 lakh. Additionally, the claus",
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+   "model_used": "typhoon-v2.5-30b-a3b-instruct"
+  },
+  "ts": "2026-12-15T11:14:22.989455+00:00",
+  "t_rel": 212.62
+ },
+ {
+  "seq": 53,
+  "actor": "A5",
+  "action": "adjudicate",
+  "outcome": "success",
+  "span": "adj-3e9833ac8020",
+  "payload": {
+   "adjudication_id": "adj-3e9833ac8020",
+   "attempt_role": "primary",
+   "evidence_refs": {
+    "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+    "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+    "obligation_id": "run-20261215T111121Z::disputed-2"
+   },
+   "fallback_reason": null,
+   "model_used": "typhoon-v2.5-30b-a3b-instruct",
+   "ruling": "applies",
+   "status": "success"
+  },
+  "ts": "2026-12-15T11:14:37.768796+00:00",
+  "t_rel": 227.32
+ },
+ {
+  "seq": 54,
+  "actor": "A5",
+  "action": "debate_ruling_recommendation",
+  "outcome": "applies",
+  "span": "run-20261215T111121Z::disputed-2",
+  "payload": {
+   "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct",
+   "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+   "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+   "confidence": 0.95,
+   "reasoning": "A3 correctly interprets the obligation: the clause permits scheduled commercial banks to dispense with collateral for MSE loans up to \u20b925 lakh based on the unit\u2019s good track record and financial position (Clause RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b). The threshold of \u2264\u20b92,500,000 INR is met. A4\u2019s challenge hinges on two unverified assumptions: (1) the bank\u2019s internal policy lacks authority to increase limits, and (2) the MSE unit lacks documented good track record and financial position. However, the obligation does not require proof of these factors at adjudication; it merely permits action if they exist. Since no evidence contradicts the existence of such conditions or policy authority, and the core eligibility criteria are satisfied, the obligation applies. A4\u2019s objections remain speculative without supporting documentation."
+  },
+  "ts": "2026-12-15T11:14:37.770795+00:00",
+  "t_rel": 227.32
+ },
+ {
+  "seq": 55,
+  "actor": "Layer4",
+  "action": "disputed_obligation_admitted_l5",
+  "outcome": "applies",
+  "span": "run-20261215T111121Z::disputed-2",
+  "payload": {
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+   "confidence": 0.95,
+   "requires_review": true
+  },
+  "ts": "2026-12-15T11:14:37.772795+00:00",
+  "t_rel": 227.32
+ },
+ {
+  "seq": 56,
+  "actor": "C2",
+  "action": "number_double_read",
+  "outcome": "agree",
+  "span": "run-20261215T111121Z::disputed-2",
+  "payload": {
+   "candidates": [
+    {
+     "comparator": "<=",
+     "unit": "INR",
+     "value": 2500000
+    }
+   ],
+   "extracted": [
+    2500000.0,
+    "inr",
+    "<="
+   ],
+   "reason": "Extractor and independent double-read agreed on value, unit, and comparator.",
+   "status": "agree"
+  },
+  "ts": "2026-12-15T11:14:37.774795+00:00",
+  "t_rel": 227.32
+ },
+ {
+  "seq": 57,
+  "actor": "C5",
+  "action": "conflict_check",
+  "outcome": "CLEAR",
+  "span": "run-20261215T111121Z::disputed-2",
+  "payload": {
+   "conflicts": []
+  },
+  "ts": "2026-12-15T11:14:37.777802+00:00",
+  "t_rel": 227.32
+ },
+ {
+  "seq": 58,
+  "actor": "C5",
+  "action": "rule_resolution",
+  "outcome": "MATCHED",
+  "span": "run-20261215T111121Z::disputed-2",
+  "payload": {
+   "matched": true,
+   "matched_tokens": [
+    "collateral",
+    "requirement"
+   ],
+   "matched_via": "obligation_semantic_match",
+   "reason": "Resolved rule RULE-MSE-COLLATERAL-01 via obligation topic alignment (tokens=['collateral', 'requirement'], linked_clause=KVB-MSME-POLICY-2026::para-9::a)",
+   "rule_id": "RULE-MSE-COLLATERAL-01"
+  },
+  "ts": "2026-12-15T11:14:37.780796+00:00",
+  "t_rel": 227.32
+ },
+ {
+  "seq": 59,
+  "actor": "C5",
+  "action": "structural_diff",
+  "outcome": "GAP",
+  "span": "run-20261215T111121Z::disputed-2",
+  "payload": {
+   "circular_vs_policy": 0,
+   "circular_vs_policy_status": "not_compared_missing_policy",
+   "circular_vs_rule": 4,
+   "circular_vs_rule_status": "compared",
+   "policy_vs_rule": 0,
+   "policy_vs_rule_status": "not_compared_missing_policy"
+  },
+  "ts": "2026-12-15T11:14:37.783796+00:00",
+  "t_rel": 227.32
+ },
+ {
+  "seq": 60,
+  "actor": "A6",
+  "action": "draft_change_intent",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-2",
+  "payload": {
+   "gap_types": [
+    "rule_change"
+   ],
+   "intent_count": 1,
+   "models_used": [
+    "typhoon-v2.5-30b-a3b-instruct"
+   ]
+  },
+  "ts": "2026-12-15T11:14:56.658022+00:00",
+  "t_rel": 246.35
+ },
+ {
+  "seq": 61,
+  "actor": "A6",
+  "action": "explain_gaps",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-2",
+  "payload": {
+   "intents": [
+    "rule_change"
+   ]
+  },
+  "ts": "2026-12-15T11:14:56.660024+00:00",
+  "t_rel": 246.35
+ },
+ {
+  "seq": 62,
+  "actor": "C4",
+  "action": "applicability_eval",
+  "outcome": "TRUE",
+  "span": "run-20261215T111121Z::disputed-3",
+  "payload": {
+   "evaluated_with": {
+    "bank_category": "scheduled_commercial_bank_private",
+    "participates_pmegp": true
+   },
+   "missing_fields": [],
+   "predicate": "bank_category in ('scheduled_commercial_bank', 'scheduled_commercial_bank_private', 'scheduled_commercial_bank_public') and participates_pmegp == True"
+  },
+  "ts": "2026-12-15T11:14:56.661020+00:00",
+  "t_rel": 246.36
+ },
+ {
+  "seq": 63,
+  "actor": "Gate",
+  "action": "confidence_floor_enforced",
+  "outcome": "human_required",
+  "span": "run-20261215T111121Z::disputed-3",
+  "payload": {
+   "applicability": "TRUE",
+   "has_ocr": false,
+   "min_confidence": 1.0,
+   "requires_review": true
+  },
+  "ts": "2026-12-15T11:14:56.662021+00:00",
+  "t_rel": 246.36
+ },
+ {
+  "seq": 64,
+  "actor": "Layer4",
+  "action": "debate_trigger_eval",
+  "outcome": "triggered",
+  "span": "run-20261215T111121Z::disputed-3",
+  "payload": {
+   "results": {
+    "UNKNOWN": false,
+    "has_l3_disagreement": true,
+    "is_high_impact": false,
+    "len(exceptions)>=2": false
+   },
+   "triggers_evaluated": [
+    "UNKNOWN",
+    "is_high_impact",
+    "len(exceptions)>=2",
+    "has_l3_disagreement"
+   ]
+  },
+  "ts": "2026-12-15T11:14:56.663021+00:00",
+  "t_rel": 246.36
+ },
+ {
+  "seq": 65,
+  "actor": "A3",
+  "action": "advocate_argument",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-3",
+  "payload": {
+   "argument_preview": "The obligation applies because the bank is a scheduled commercial bank private and participates in the PMEGP, as confirmed by the profile. The clause explicitly states that banks must extend collatera",
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+   "model_used": "typhoon-v2.5-30b-a3b-instruct"
+  },
+  "ts": "2026-12-15T11:15:01.263637+00:00",
+  "t_rel": 252.29
+ },
+ {
+  "seq": 66,
+  "actor": "A4",
+  "action": "challenger_argument",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-3",
+  "payload": {
+   "argument_preview": "The obligation may not apply due to an implicit carve-out for banks that only act as facilitators or implementers of PMEGP, rather than direct financiers. The clause specifies \"units financed under PM",
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+   "model_used": "typhoon-v2.5-30b-a3b-instruct"
+  },
+  "ts": "2026-12-15T11:15:08.648010+00:00",
+  "t_rel": 258.32
+ },
+ {
+  "seq": 67,
+  "actor": "A5",
+  "action": "adjudicate",
+  "outcome": "success",
+  "span": "adj-cd190afe4358",
+  "payload": {
+   "adjudication_id": "adj-cd190afe4358",
+   "attempt_role": "primary",
+   "evidence_refs": {
+    "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+    "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+    "obligation_id": "run-20261215T111121Z::disputed-3"
+   },
+   "fallback_reason": null,
+   "model_used": "typhoon-v2.5-30b-a3b-instruct",
+   "ruling": "cannot_determine",
+   "status": "success"
+  },
+  "ts": "2026-12-15T11:15:19.951788+00:00",
+  "t_rel": 269.62
+ },
+ {
+  "seq": 68,
+  "actor": "A5",
+  "action": "debate_ruling_recommendation",
+  "outcome": "cannot_determine",
+  "span": "run-20261215T111121Z::disputed-3",
+  "payload": {
+   "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct",
+   "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+   "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+   "confidence": 0.4,
+   "reasoning": "While A3 correctly identifies that the obligation targets banks participating in PMEGP and mandates collateral-free loans up to \u20b920 lakh to eligible units, A4 raises a valid interpretive concern regarding the bank\u2019s role: whether it acts as a direct financier or merely a facilitator/disbursing agent. The obligation\u2019s trigger hinges on the bank being involved in financing units under PMEGP, but the evidence provided does not clarify whether the bank assumes credit risk or merely channels funds via KVIC. Without explicit confirmation of the bank\u2019s financing role versus administrative facilitation, the applicability remains ambiguous. Clause RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a does not define 'financed' or distinguish between direct and indirect roles, leaving interpretation open. Thus, insufficient evidence exists to conclusively determine applicability."
+  },
+  "ts": "2026-12-15T11:15:19.953784+00:00",
+  "t_rel": 269.62
+ },
+ {
+  "seq": 69,
+  "actor": "C4",
+  "action": "applicability_eval",
+  "outcome": "TRUE",
+  "span": "run-20261215T111121Z::disputed-4",
+  "payload": {
+   "evaluated_with": {
+    "bank_category": "scheduled_commercial_bank_private",
+    "participates_pmegp": true
+   },
+   "missing_fields": [],
+   "predicate": "bank_category in ('scheduled_commercial_bank', 'scheduled_commercial_bank_private', 'scheduled_commercial_bank_public') and participates_pmegp == True"
+  },
+  "ts": "2026-12-15T11:15:19.955786+00:00",
+  "t_rel": 269.62
+ },
+ {
+  "seq": 70,
+  "actor": "Gate",
+  "action": "confidence_floor_enforced",
+  "outcome": "human_required",
+  "span": "run-20261215T111121Z::disputed-4",
+  "payload": {
+   "applicability": "TRUE",
+   "has_ocr": false,
+   "min_confidence": 1.0,
+   "requires_review": true
+  },
+  "ts": "2026-12-15T11:15:19.956785+00:00",
+  "t_rel": 269.62
+ },
+ {
+  "seq": 71,
+  "actor": "Layer4",
+  "action": "debate_trigger_eval",
+  "outcome": "triggered",
+  "span": "run-20261215T111121Z::disputed-4",
+  "payload": {
+   "results": {
+    "UNKNOWN": false,
+    "has_l3_disagreement": true,
+    "is_high_impact": false,
+    "len(exceptions)>=2": false
+   },
+   "triggers_evaluated": [
+    "UNKNOWN",
+    "is_high_impact",
+    "len(exceptions)>=2",
+    "has_l3_disagreement"
+   ]
+  },
+  "ts": "2026-12-15T11:15:19.957785+00:00",
+  "t_rel": 269.62
+ },
+ {
+  "seq": 72,
+  "actor": "A3",
+  "action": "advocate_argument",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-4",
+  "payload": {
+   "argument_preview": "The obligation applies because the bank is a scheduled commercial bank private and participates in PMEGP, which satisfies the condition \"units financed under the Prime Minister Employment Generation P",
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+   "model_used": "typhoon-v2.5-30b-a3b-instruct"
+  },
+  "ts": "2026-12-15T11:15:23.521649+00:00",
+  "t_rel": 273.13
+ },
+ {
+  "seq": 73,
+  "actor": "A4",
+  "action": "challenger_argument",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-4",
+  "payload": {
+   "argument_preview": "The obligation may not apply as the clause uses \"advised\" rather than a mandatory directive, suggesting a recommendation rather than a binding requirement. Additionally, the absence of exceptions in t",
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+   "model_used": "typhoon-v2.5-30b-a3b-instruct"
+  },
+  "ts": "2026-12-15T11:15:27.857154+00:00",
+  "t_rel": 277.4
+ },
+ {
+  "seq": 74,
+  "actor": "A5",
+  "action": "adjudicate",
+  "outcome": "success",
+  "span": "adj-cae85601e5f6",
+  "payload": {
+   "adjudication_id": "adj-cae85601e5f6",
+   "attempt_role": "primary",
+   "evidence_refs": {
+    "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+    "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+    "obligation_id": "run-20261215T111121Z::disputed-4"
+   },
+   "fallback_reason": null,
+   "model_used": "typhoon-v2.5-30b-a3b-instruct",
+   "ruling": "applies",
+   "status": "success"
+  },
+  "ts": "2026-12-15T11:15:36.471986+00:00",
+  "t_rel": 286.19
+ },
+ {
+  "seq": 75,
+  "actor": "A5",
+  "action": "debate_ruling_recommendation",
+  "outcome": "applies",
+  "span": "run-20261215T111121Z::disputed-4",
+  "payload": {
+   "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct",
+   "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+   "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+   "confidence": 0.95,
+   "reasoning": "A3 correctly identifies that the obligation targets banks financing units under PMEGP administered by KVIC, and the condition is satisfied if the unit is financed under this scheme. The use of 'advised' in the clause reflects guidance from RBI, but in regulatory contexts, such language often carries binding force when issued under statutory authority (per RBI Act, 1934). The obligation specifies no exceptions, and the threshold of \u20b920 lakh is clearly defined and met. A4\u2019s challenge mischaracterizes 'advised' as non-binding; however, regulatory advisories from RBI in formal amendments like this one are generally enforceable as part of compliance frameworks. Furthermore, A4\u2019s claim about potential exclusion based on unit type lacks evidentiary support\u2014no such exclusion is stated in the clause or referenced in the document. Thus, the obligation applies as written."
+  },
+  "ts": "2026-12-15T11:15:36.474001+00:00",
+  "t_rel": 286.19
+ },
+ {
+  "seq": 76,
+  "actor": "Layer4",
+  "action": "disputed_obligation_admitted_l5",
+  "outcome": "applies",
+  "span": "run-20261215T111121Z::disputed-4",
+  "payload": {
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+   "confidence": 0.95,
+   "requires_review": true
+  },
+  "ts": "2026-12-15T11:15:36.475071+00:00",
+  "t_rel": 286.19
+ },
+ {
+  "seq": 77,
+  "actor": "C2",
+  "action": "number_double_read",
+  "outcome": "agree",
+  "span": "run-20261215T111121Z::disputed-4",
+  "payload": {
+   "candidates": [
+    {
+     "comparator": "<=",
+     "unit": "INR",
+     "value": 2000000
+    }
+   ],
+   "extracted": [
+    2000000.0,
+    "inr",
+    "<="
+   ],
+   "reason": "Extractor and independent double-read agreed on value, unit, and comparator.",
+   "status": "agree"
+  },
+  "ts": "2026-12-15T11:15:36.477992+00:00",
+  "t_rel": 286.19
+ },
+ {
+  "seq": 78,
+  "actor": "C5",
+  "action": "conflict_check",
+  "outcome": "CLEAR",
+  "span": "run-20261215T111121Z::disputed-4",
+  "payload": {
+   "conflicts": []
+  },
+  "ts": "2026-12-15T11:15:36.478992+00:00",
+  "t_rel": 286.19
+ },
+ {
+  "seq": 79,
+  "actor": "C5",
+  "action": "rule_resolution",
+  "outcome": "UNMATCHED",
+  "span": "run-20261215T111121Z::disputed-4",
+  "payload": {
+   "matched": false,
+   "matched_tokens": [],
+   "matched_via": "unmatched",
+   "reason": "No rule matched stable obligation identity (subject/keywords/DSL)",
+   "rule_id": null
+  },
+  "ts": "2026-12-15T11:15:36.480990+00:00",
+  "t_rel": 286.19
+ },
+ {
+  "seq": 80,
+  "actor": "C5",
+  "action": "structural_diff",
+  "outcome": "GAP",
+  "span": "run-20261215T111121Z::disputed-4",
+  "payload": {
+   "circular_vs_policy": 0,
+   "circular_vs_policy_status": "not_compared_missing_policy",
+   "circular_vs_rule": 0,
+   "circular_vs_rule_status": "not_compared_missing_rule",
+   "policy_vs_rule": 0,
+   "policy_vs_rule_status": "not_compared_missing_both"
+  },
+  "ts": "2026-12-15T11:15:36.481991+00:00",
+  "t_rel": 286.19
+ },
+ {
+  "seq": 81,
+  "actor": "A6",
+  "action": "draft_change_intent",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-4",
+  "payload": {
+   "gap_types": [],
+   "intent_count": 0,
+   "models_used": []
+  },
+  "ts": "2026-12-15T11:15:36.482994+00:00",
+  "t_rel": 286.19
+ },
+ {
+  "seq": 82,
+  "actor": "A6",
+  "action": "explain_gaps",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-4",
+  "payload": {
+   "intents": []
+  },
+  "ts": "2026-12-15T11:15:36.484500+00:00",
+  "t_rel": 286.19
+ },
+ {
+  "seq": 83,
+  "actor": "C4",
+  "action": "applicability_eval",
+  "outcome": "TRUE",
+  "span": "run-20261215T111121Z::disputed-5",
+  "payload": {
+   "evaluated_with": {
+    "bank_category": "scheduled_commercial_bank_private"
+   },
+   "missing_fields": [],
+   "predicate": "bank_category in ('scheduled_commercial_bank', 'scheduled_commercial_bank_private', 'scheduled_commercial_bank_public')"
+  },
+  "ts": "2026-12-15T11:15:36.485509+00:00",
+  "t_rel": 286.19
+ },
+ {
+  "seq": 84,
+  "actor": "Gate",
+  "action": "confidence_floor_enforced",
+  "outcome": "human_required",
+  "span": "run-20261215T111121Z::disputed-5",
+  "payload": {
+   "applicability": "TRUE",
+   "has_ocr": false,
+   "min_confidence": 1.0,
+   "requires_review": true
+  },
+  "ts": "2026-12-15T11:15:36.487507+00:00",
+  "t_rel": 286.19
+ },
+ {
+  "seq": 85,
+  "actor": "Layer4",
+  "action": "debate_trigger_eval",
+  "outcome": "triggered",
+  "span": "run-20261215T111121Z::disputed-5",
+  "payload": {
+   "results": {
+    "UNKNOWN": false,
+    "has_l3_disagreement": true,
+    "is_high_impact": false,
+    "len(exceptions)>=2": false
+   },
+   "triggers_evaluated": [
+    "UNKNOWN",
+    "is_high_impact",
+    "len(exceptions)>=2",
+    "has_l3_disagreement"
+   ]
+  },
+  "ts": "2026-12-15T11:15:36.488509+00:00",
+  "t_rel": 286.19
+ },
+ {
+  "seq": 86,
+  "actor": "A3",
+  "action": "advocate_argument",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-5",
+  "payload": {
+   "argument_preview": "The obligation applies because the bank is a scheduled commercial bank, which falls within the scope of entities eligible for the Credit Guarantee Scheme under RBI regulations. The clause explicitly p",
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+   "model_used": "typhoon-v2.5-30b-a3b-instruct"
+  },
+  "ts": "2026-12-15T11:15:39.586940+00:00",
+  "t_rel": 289.21
+ },
+ {
+  "seq": 87,
+  "actor": "A4",
+  "action": "challenger_argument",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-5",
+  "payload": {
+   "argument_preview": "The obligation may not apply as the Credit Guarantee Scheme for MSMEs does not extend to private scheduled commercial banks under current RBI guidelines. While the clause states \"where applicable,\" th",
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+   "model_used": "typhoon-v2.5-30b-a3b-instruct"
+  },
+  "ts": "2026-12-15T11:15:46.097481+00:00",
+  "t_rel": 295.73
+ },
+ {
+  "seq": 88,
+  "actor": "A5",
+  "action": "adjudicate",
+  "outcome": "success",
+  "span": "adj-6f0a7818b14c",
+  "payload": {
+   "adjudication_id": "adj-6f0a7818b14c",
+   "attempt_role": "primary",
+   "evidence_refs": {
+    "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+    "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+    "obligation_id": "run-20261215T111121Z::disputed-5"
+   },
+   "fallback_reason": null,
+   "model_used": "typhoon-v2.5-30b-a3b-instruct",
+   "ruling": "cannot_determine",
+   "status": "success"
+  },
+  "ts": "2026-12-15T11:15:55.361435+00:00",
+  "t_rel": 305.02
+ },
+ {
+  "seq": 89,
+  "actor": "A5",
+  "action": "debate_ruling_recommendation",
+  "outcome": "cannot_determine",
+  "span": "run-20261215T111121Z::disputed-5",
+  "payload": {
+   "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct",
+   "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+   "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+   "confidence": 0.4,
+   "reasoning": "A3 asserts that private scheduled commercial banks are eligible for the Credit Guarantee Scheme, citing their inclusion under RBI regulations, but provides no specific regulatory reference or clause to support this claim. A4 counters that the scheme excludes private scheduled commercial banks per current RBI guidelines, yet also fails to cite a direct rule or document. Neither party provides verifiable evidence (e.g., a referenced RBI circular, notification, or official list of eligible entities) to confirm whether private scheduled commercial banks fall under 'applicable' coverage. The obligation hinges on the interpretation of 'where applicable,' which depends on external eligibility criteria not established by the cited clause. Without authoritative documentation confirming eligibility or exclusion, the applicability cannot be determined."
+  },
+  "ts": "2026-12-15T11:15:55.362431+00:00",
+  "t_rel": 305.02
+ },
+ {
+  "seq": 90,
+  "actor": "C4",
+  "action": "applicability_eval",
+  "outcome": "TRUE",
+  "span": "run-20261215T111121Z::disputed-6",
+  "payload": {
+   "evaluated_with": {
+    "bank_category": "scheduled_commercial_bank_private"
+   },
+   "missing_fields": [],
+   "predicate": "bank_category in ('scheduled_commercial_bank', 'scheduled_commercial_bank_private', 'scheduled_commercial_bank_public')"
+  },
+  "ts": "2026-12-15T11:15:55.363434+00:00",
+  "t_rel": 305.02
+ },
+ {
+  "seq": 91,
+  "actor": "Gate",
+  "action": "confidence_floor_enforced",
+  "outcome": "human_required",
+  "span": "run-20261215T111121Z::disputed-6",
+  "payload": {
+   "applicability": "TRUE",
+   "has_ocr": false,
+   "min_confidence": 1.0,
+   "requires_review": true
+  },
+  "ts": "2026-12-15T11:15:55.364433+00:00",
+  "t_rel": 305.02
+ },
+ {
+  "seq": 92,
+  "actor": "Layer4",
+  "action": "debate_trigger_eval",
+  "outcome": "triggered",
+  "span": "run-20261215T111121Z::disputed-6",
+  "payload": {
+   "results": {
+    "UNKNOWN": false,
+    "has_l3_disagreement": true,
+    "is_high_impact": false,
+    "len(exceptions)>=2": false
+   },
+   "triggers_evaluated": [
+    "UNKNOWN",
+    "is_high_impact",
+    "len(exceptions)>=2",
+    "has_l3_disagreement"
+   ]
+  },
+  "ts": "2026-12-15T11:15:55.365433+00:00",
+  "t_rel": 305.02
+ },
+ {
+  "seq": 93,
+  "actor": "A3",
+  "action": "advocate_argument",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-6",
+  "payload": {
+   "argument_preview": "The obligation applies because the bank is a scheduled commercial bank private, which falls under the subject \"Banks\" specified in the clause. The condition\u2014accepting gold and silver as collateral ple",
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+   "model_used": "typhoon-v2.5-30b-a3b-instruct"
+  },
+  "ts": "2026-12-15T11:15:59.382226+00:00",
+  "t_rel": 309.04
+ },
+ {
+  "seq": 94,
+  "actor": "A4",
+  "action": "challenger_argument",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-6",
+  "payload": {
+   "argument_preview": "The obligation does not apply because the exception explicitly permits banks to accept gold and silver as collateral up to the collateral free limit without violating the mandate. Since the bank\u2019s act",
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+   "model_used": "typhoon-v2.5-30b-a3b-instruct"
+  },
+  "ts": "2026-12-15T11:16:02.207733+00:00",
+  "t_rel": 311.8
+ },
+ {
+  "seq": 95,
+  "actor": "A5",
+  "action": "adjudicate",
+  "outcome": "success",
+  "span": "adj-920bac92944c",
+  "payload": {
+   "adjudication_id": "adj-920bac92944c",
+   "attempt_role": "primary",
+   "evidence_refs": {
+    "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+    "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+    "obligation_id": "run-20261215T111121Z::disputed-6"
+   },
+   "fallback_reason": null,
+   "model_used": "typhoon-v2.5-30b-a3b-instruct",
+   "ruling": "applies",
+   "status": "success"
+  },
+  "ts": "2026-12-15T11:16:15.837531+00:00",
+  "t_rel": 325.38
+ },
+ {
+  "seq": 96,
+  "actor": "A5",
+  "action": "debate_ruling_recommendation",
+  "outcome": "applies",
+  "span": "run-20261215T111121Z::disputed-6",
+  "payload": {
+   "adjudicator_model": "typhoon-v2.5-30b-a3b-instruct",
+   "advocate_model": "typhoon-v2.5-30b-a3b-instruct",
+   "challenger_model": "typhoon-v2.5-30b-a3b-instruct",
+   "confidence": 0.95,
+   "reasoning": "The obligation explicitly permits banks to accept gold and silver as collateral up to the collateral free limit, stating that doing so 'will not be construed as a violation'. This creates a clear exception within the mandate, confirming that the action is allowed. A3 correctly identifies that the bank is a 'scheduled commercial bank private', falling under the subject 'Banks'. The condition in the clause matches the bank\u2019s activity: voluntary pledging of gold and silver for loans within the collateral free limit. A4 mischaracterizes the situation by claiming the obligation does not apply due to the exception; however, the presence of an exception confirms the obligation is active but has a defined carve-out. Thus, the obligation applies, with the exception clarifying its scope. Evidence: Clause reference 'RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d' explicitly governs the scenario."
+  },
+  "ts": "2026-12-15T11:16:15.839515+00:00",
+  "t_rel": 325.38
+ },
+ {
+  "seq": 97,
+  "actor": "Layer4",
+  "action": "disputed_obligation_admitted_l5",
+  "outcome": "applies",
+  "span": "run-20261215T111121Z::disputed-6",
+  "payload": {
+   "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+   "confidence": 0.95,
+   "requires_review": true
+  },
+  "ts": "2026-12-15T11:16:15.840516+00:00",
+  "t_rel": 325.38
+ },
+ {
+  "seq": 98,
+  "actor": "C2",
+  "action": "number_double_read",
+  "outcome": "agree",
+  "span": "run-20261215T111121Z::disputed-6",
+  "payload": {
+   "candidates": [],
+   "extracted": null,
+   "reason": "Both extractor and independent double-read found no threshold.",
+   "status": "agree_no_threshold"
+  },
+  "ts": "2026-12-15T11:16:15.842516+00:00",
+  "t_rel": 325.38
+ },
+ {
+  "seq": 99,
+  "actor": "C5",
+  "action": "conflict_check",
+  "outcome": "CLEAR",
+  "span": "run-20261215T111121Z::disputed-6",
+  "payload": {
+   "conflicts": []
+  },
+  "ts": "2026-12-15T11:16:15.844515+00:00",
+  "t_rel": 325.38
+ },
+ {
+  "seq": 100,
+  "actor": "C5",
+  "action": "rule_resolution",
+  "outcome": "UNMATCHED",
+  "span": "run-20261215T111121Z::disputed-6",
+  "payload": {
+   "matched": false,
+   "matched_tokens": [],
+   "matched_via": "unmatched",
+   "reason": "No rule matched stable obligation identity (subject/keywords/DSL)",
+   "rule_id": null
+  },
+  "ts": "2026-12-15T11:16:15.845515+00:00",
+  "t_rel": 325.38
+ },
+ {
+  "seq": 101,
+  "actor": "C5",
+  "action": "structural_diff",
+  "outcome": "GAP",
+  "span": "run-20261215T111121Z::disputed-6",
+  "payload": {
+   "circular_vs_policy": 0,
+   "circular_vs_policy_status": "not_compared_missing_policy",
+   "circular_vs_rule": 0,
+   "circular_vs_rule_status": "not_compared_missing_rule",
+   "policy_vs_rule": 0,
+   "policy_vs_rule_status": "not_compared_missing_both"
+  },
+  "ts": "2026-12-15T11:16:15.846527+00:00",
+  "t_rel": 325.38
+ },
+ {
+  "seq": 102,
+  "actor": "A6",
+  "action": "draft_change_intent",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-6",
+  "payload": {
+   "gap_types": [],
+   "intent_count": 0,
+   "models_used": []
+  },
+  "ts": "2026-12-15T11:16:15.855944+00:00",
+  "t_rel": 325.38
+ },
+ {
+  "seq": 103,
+  "actor": "A6",
+  "action": "explain_gaps",
+  "outcome": "ok",
+  "span": "run-20261215T111121Z::disputed-6",
+  "payload": {
+   "intents": []
+  },
+  "ts": "2026-12-15T11:16:15.856943+00:00",
+  "t_rel": 325.38
+ },
+ {
+  "seq": 104,
+  "actor": "Layer6",
+  "action": "assemble_findings",
+  "outcome": "ok",
+  "span": "layer6-findings",
+  "payload": {
+   "count": 6
+  },
+  "ts": "2026-12-15T11:16:15.858943+00:00",
+  "t_rel": 325.38
+ }
+]
