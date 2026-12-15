@@ -30,6 +30,14 @@ dependencies = [
 dev   = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.5", "pre-commit>=3.7"]
 ocr   = ["python-doctr>=1.0"]
 ocria = ["liteparse==2.23.4"]
+# Web UI adapter (src/api). Optional; the backend and the Streamlit UI do not need it.
+api   = [
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+  "python-multipart>=0.0.9",
+  "argon2-cffi>=23.1",
+  "psutil>=5.9",
+]
 
 [build-system]
 requires = ["setuptools>=68"]
