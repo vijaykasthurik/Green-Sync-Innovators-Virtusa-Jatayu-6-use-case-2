@@ -22,15 +22,30 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+_write_lock = threading.Lock()
+
+
 def _write(path: Path, data: dict) -> None:
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, default=str), encoding="utf-8")
-    for _ in range(20):
-        try:
-            os.replace(tmp, path)
-            return
-        except PermissionError:
-            time.sleep(0.05)
+    """Atomic write. Serialised and with a unique temp name: the heartbeat thread and the main
+    thread both write the heartbeat file, and on Windows a shared temp name made them collide."""
+    with _write_lock:
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        tmp.write_text(json.dumps(data, default=str), encoding="utf-8")
+        for _ in range(40):
+            try:
+                os.replace(tmp, path)
+                return
+            except PermissionError:  # a reader has the target open for a moment
+                time.sleep(0.05)
+        tmp.unlink(missing_ok=True)
+
+
+def _beat(path: Path, data: dict) -> None:
+    """A missed heartbeat must never stop a check; the supervisor tolerates gaps."""
+    try:
+        _write(path, data)
+    except OSError:
+        pass
 
 
 class _Heartbeat(threading.Thread):
@@ -42,12 +57,12 @@ class _Heartbeat(threading.Thread):
 
     def run(self) -> None:
         while not self._stop.is_set():
-            _write(self.path, {"ts": time.time(), "phase": self.phase, "pid": os.getpid()})
+            _beat(self.path, {"ts": time.time(), "phase": self.phase, "pid": os.getpid()})
             self._stop.wait(2.0)
 
     def set_phase(self, phase: str) -> None:
         self.phase = phase
-        _write(self.path, {"ts": time.time(), "phase": phase, "pid": os.getpid()})
+        _beat(self.path, {"ts": time.time(), "phase": phase, "pid": os.getpid()})
 
     def stop(self) -> None:
         self._stop.set()
