@@ -1,0 +1,31 @@
+Running 26 tests using 1 worker
+[1/26] [chromium] › flow.spec.ts:35:5 › sign in shows a clear error, then succeeds without console errors
+[2/26] [chromium] › flow.spec.ts:49:5 › results → drawer → PDF highlight
+[3/26] [chromium] › flow.spec.ts:73:5 › keyboard only: open a requirement from the table
+[4/26] [chromium] › flow.spec.ts:84:5 › live run screen rebuilds from replay and survives refresh
+[5/26] [chromium] › flow.spec.ts:98:5 › maker-checker: the starter cannot approve, a different approver can, audit shows it
+[6/26] [chromium] › flow.spec.ts:142:9 › upload matrix through the UI › rejects empty.pdf with a clear message
+[7/26] [chromium] › flow.spec.ts:142:9 › upload matrix through the UI › rejects letter.docx.pdf with a clear message
+[8/26] [chromium] › flow.spec.ts:142:9 › upload matrix through the UI › rejects corrupt.pdf with a clear message
+[9/26] [chromium] › flow.spec.ts:142:9 › upload matrix through the UI › rejects locked.pdf with a clear message
+[10/26] [chromium] › flow.spec.ts:151:7 › upload matrix through the UI › accepts a Tamil/Hindi file name and shows real page types
+[11/26] [chromium] › flow.spec.ts:161:7 › upload matrix through the UI › 161-page PDF shows page-type progress from real counts
+[12/26] [chromium] › flow.spec.ts:169:7 › upload matrix through the UI › duplicate file points to the earlier result
+[13/26] [chromium] › flow.spec.ts:178:5 › every main screen passes axe (no serious/critical)
+[14/26] [firefox] › flow.spec.ts:35:5 › sign in shows a clear error, then succeeds without console errors
+[15/26] [firefox] › flow.spec.ts:49:5 › results → drawer → PDF highlight
+[16/26] [firefox] › flow.spec.ts:73:5 › keyboard only: open a requirement from the table
+[17/26] [firefox] › flow.spec.ts:84:5 › live run screen rebuilds from replay and survives refresh
+[18/26] [firefox] › flow.spec.ts:98:5 › maker-checker: the starter cannot approve, a different approver can, audit shows it
+[19/26] [firefox] › flow.spec.ts:142:9 › upload matrix through the UI › rejects empty.pdf with a clear message
+[20/26] [firefox] › flow.spec.ts:142:9 › upload matrix through the UI › rejects letter.docx.pdf with a clear message
+[21/26] [firefox] › flow.spec.ts:142:9 › upload matrix through the UI › rejects corrupt.pdf with a clear message
+[22/26] [firefox] › flow.spec.ts:142:9 › upload matrix through the UI › rejects locked.pdf with a clear message
+[23/26] [firefox] › flow.spec.ts:151:7 › upload matrix through the UI › accepts a Tamil/Hindi file name and shows real page types
+[24/26] [firefox] › flow.spec.ts:161:7 › upload matrix through the UI › 161-page PDF shows page-type progress from real counts
+[25/26] [firefox] › flow.spec.ts:169:7 › upload matrix through the UI › duplicate file points to the earlier result
+[26/26] [firefox] › flow.spec.ts:178:5 › every main screen passes axe (no serious/critical)
+  Slow test file: [firefox] › flow.spec.ts (2.0m)
+  Slow test file: [chromium] › flow.spec.ts (1.2m)
+  Consider splitting slow test files to speed up parallel execution
+  26 passed (3.9m)

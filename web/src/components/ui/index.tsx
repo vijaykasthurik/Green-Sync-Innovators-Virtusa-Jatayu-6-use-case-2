@@ -76,7 +76,7 @@ const TONE: Record<Tone, string> = {
   success: 'bg-success-bg text-success border-success/20',
   danger: 'bg-danger-bg text-danger border-danger/20',
   review: 'bg-review-bg text-review border-review/25',
-  neutral: 'bg-neutral-bg text-neutral border-neutral/20',
+  neutral: 'bg-neutral-bg text-[#556074] border-neutral/20', // AA: #64748B on #F1F5F9 is 4.34:1
   accent: 'bg-accent-soft text-accent border-accent/20',
 };
 const TONE_ICON: Record<Tone, LucideIcon> = {

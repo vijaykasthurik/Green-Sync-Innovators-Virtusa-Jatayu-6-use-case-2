@@ -18,7 +18,7 @@ const HowItWorks = lazy(() => import('./pages/HowItWorks'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 function Protected({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, signedOut } = useAuth();
   const loc = useLocation();
   if (loading) {
     return (
@@ -27,7 +27,7 @@ function Protected({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  if (!user) return <Navigate to="/signin" replace state={{ from: loc.pathname + loc.search }} />;
+  if (!user) return <Navigate to="/signin" replace state={signedOut() ? null : { from: loc.pathname + loc.search }} />;
   return (
     <AppShell>
       <ErrorBoundary>

@@ -1,0 +1,1930 @@
+[
+{
+"seq": 1,
+"ts": "2026-12-15T11:16:35.160050+00:00",
+"stage": "run",
+"kind": "run_queued",
+"status": "info",
+"message": "Waiting to start",
+"role": null,
+"page": null,
+"clause": null,
+"detail": {
+"policy_included": false,
+"policy_reason": "the policy comparison service was not running",
+"pages": 2
+}
+},
+{
+"seq": 2,
+"ts": "2026-12-15T11:16:35.160050+00:00",
+"stage": "run",
+"kind": "run_started",
+"status": "started",
+"message": "Check started",
+"role": null,
+"page": null,
+"clause": null,
+"detail": {}
+},
+{
+"seq": 3,
+"ts": "2026-12-15T11:16:35.160050+00:00",
+"stage": "read",
+"kind": "read_started",
+"status": "started",
+"message": "Opening the circular",
+"role": "reader",
+"page": null,
+"clause": null,
+"detail": {
+"raw": "TrackA · load · started"
+}
+},
+{
+"seq": 4,
+"ts": "2026-12-15T11:16:35.165078+00:00",
+"stage": "read",
+"kind": "pages_total",
+"status": "progress",
+"message": "The circular has 2 pages",
+"role": "reader",
+"page": null,
+"clause": null,
+"detail": {
+"pages": 2,
+"raw": "TrackA · load · completed"
+}
+},
+{
+"seq": 5,
+"ts": "2026-12-15T11:16:35.167051+00:00",
+"stage": "read",
+"kind": "page_reading",
+"status": "started",
+"message": "Reading page 1",
+"role": "reader",
+"page": 1,
+"clause": null,
+"detail": {
+"raw": "TrackA · measure · started"
+}
+},
+{
+"seq": 6,
+"ts": "2026-12-15T11:16:36.344569+00:00",
+"stage": "read",
+"kind": "page_read",
+"status": "progress",
+"message": "Page 1 read",
+"role": "reader",
+"page": 1,
+"clause": null,
+"detail": {
+"raw": "TrackA · measure · completed"
+}
+},
+{
+"seq": 7,
+"ts": "2026-12-15T11:16:36.347568+00:00",
+"stage": "read",
+"kind": "page_reading",
+"status": "started",
+"message": "Reading page 2",
+"role": "reader",
+"page": 2,
+"clause": null,
+"detail": {
+"raw": "TrackA · measure · started"
+}
+},
+{
+"seq": 8,
+"ts": "2026-12-15T11:16:36.547261+00:00",
+"stage": "read",
+"kind": "page_read",
+"status": "progress",
+"message": "Page 2 read",
+"role": "reader",
+"page": 2,
+"clause": null,
+"detail": {
+"raw": "TrackA · measure · completed"
+}
+},
+{
+"seq": 9,
+"ts": "2026-12-15T11:16:36.549262+00:00",
+"stage": "read",
+"kind": "page_routing",
+"status": "started",
+"message": "Classifying page 1",
+"role": "reader",
+"page": 1,
+"clause": null,
+"detail": {
+"raw": "TrackA · route · started"
+}
+},
+{
+"seq": 10,
+"ts": "2026-12-15T11:16:36.550262+00:00",
+"stage": "read",
+"kind": "page_routed",
+"status": "progress",
+"message": "Page 1: scanned image — will be read with OCR",
+"role": "reader",
+"page": 1,
+"clause": null,
+"detail": {
+"route": "scanned",
+"raw": "TrackA · route · completed"
+}
+},
+{
+"seq": 11,
+"ts": "2026-12-15T11:16:36.552262+00:00",
+"stage": "read",
+"kind": "page_routing",
+"status": "started",
+"message": "Classifying page 2",
+"role": "reader",
+"page": 2,
+"clause": null,
+"detail": {
+"raw": "TrackA · route · started"
+}
+},
+{
+"seq": 12,
+"ts": "2026-12-15T11:16:36.553261+00:00",
+"stage": "read",
+"kind": "page_routed",
+"status": "progress",
+"message": "Page 2: scanned image — will be read with OCR",
+"role": "reader",
+"page": 2,
+"clause": null,
+"detail": {
+"route": "scanned",
+"raw": "TrackA · route · completed"
+}
+},
+{
+"seq": 13,
+"ts": "2026-12-15T11:16:36.692311+00:00",
+"stage": "read",
+"kind": "page_ocr_prep",
+"status": "started",
+"message": "Preparing scanned page 1",
+"role": "reader",
+"page": 1,
+"clause": null,
+"detail": {
+"raw": "TrackA · preprocess · started"
+}
+},
+{
+"seq": 14,
+"ts": "2026-12-15T11:16:39.403060+00:00",
+"stage": "read",
+"kind": "page_ocr_prep",
+"status": "progress",
+"message": "Scanned page 1 prepared",
+"role": "reader",
+"page": 1,
+"clause": null,
+"detail": {
+"raw": "TrackA · preprocess · completed"
+}
+},
+{
+"seq": 15,
+"ts": "2026-12-15T11:16:39.406060+00:00",
+"stage": "read",
+"kind": "page_ocr_started",
+"status": "started",
+"message": "Reading scanned page 1 (OCR)",
+"role": "reader",
+"page": 1,
+"clause": null,
+"detail": {
+"raw": "TrackA · ocr · started"
+}
+},
+{
+"seq": 16,
+"ts": "2026-12-15T11:16:39.419576+00:00",
+"stage": "read",
+"kind": "page_ocr_done",
+"status": "progress",
+"message": "Scanned page 1 read",
+"role": "reader",
+"page": 1,
+"clause": null,
+"detail": {
+"raw": "TrackA · ocr · completed"
+}
+},
+{
+"seq": 17,
+"ts": "2026-12-15T11:16:39.538109+00:00",
+"stage": "read",
+"kind": "page_ocr_prep",
+"status": "started",
+"message": "Preparing scanned page 2",
+"role": "reader",
+"page": 2,
+"clause": null,
+"detail": {
+"raw": "TrackA · preprocess · started"
+}
+},
+{
+"seq": 18,
+"ts": "2026-12-15T11:16:40.284537+00:00",
+"stage": "read",
+"kind": "page_ocr_prep",
+"status": "progress",
+"message": "Scanned page 2 prepared",
+"role": "reader",
+"page": 2,
+"clause": null,
+"detail": {
+"raw": "TrackA · preprocess · completed"
+}
+},
+{
+"seq": 19,
+"ts": "2026-12-15T11:16:40.285541+00:00",
+"stage": "read",
+"kind": "page_ocr_started",
+"status": "started",
+"message": "Reading scanned page 2 (OCR)",
+"role": "reader",
+"page": 2,
+"clause": null,
+"detail": {
+"raw": "TrackA · ocr · started"
+}
+},
+{
+"seq": 20,
+"ts": "2026-12-15T11:16:40.347536+00:00",
+"stage": "read",
+"kind": "page_ocr_done",
+"status": "progress",
+"message": "Scanned page 2 read",
+"role": "reader",
+"page": 2,
+"clause": null,
+"detail": {
+"raw": "TrackA · ocr · completed"
+}
+},
+{
+"seq": 21,
+"ts": "2026-12-15T11:16:40.349540+00:00",
+"stage": "read",
+"kind": "read_step",
+"status": "started",
+"message": "Putting the text in reading order",
+"role": "reader",
+"page": null,
+"clause": null,
+"detail": {
+"raw": "TrackA · merge · started"
+}
+},
+{
+"seq": 22,
+"ts": "2026-12-15T11:16:40.350538+00:00",
+"stage": "read",
+"kind": "read_step",
+"status": "progress",
+"message": "Putting the text in reading order",
+"role": "reader",
+"page": null,
+"clause": null,
+"detail": {
+"raw": "TrackA · merge · completed"
+}
+},
+{
+"seq": 23,
+"ts": "2026-12-15T11:16:40.352540+00:00",
+"stage": "read",
+"kind": "read_step",
+"status": "started",
+"message": "Removing repeated headers and footers",
+"role": "reader",
+"page": null,
+"clause": null,
+"detail": {
+"raw": "TrackA · strip_headers · started"
+}
+},
+{
+"seq": 24,
+"ts": "2026-12-15T11:16:40.353538+00:00",
+"stage": "read",
+"kind": "read_step",
+"status": "progress",
+"message": "Removing repeated headers and footers",
+"role": "reader",
+"page": null,
+"clause": null,
+"detail": {
+"raw": "TrackA · strip_headers · completed"
+}
+},
+{
+"seq": 25,
+"ts": "2026-12-15T11:16:40.357539+00:00",
+"stage": "read",
+"kind": "read_step",
+"status": "started",
+"message": "Splitting the text into clauses",
+"role": "reader",
+"page": null,
+"clause": null,
+"detail": {
+"raw": "TrackA · segment · started"
+}
+},
+{
+"seq": 26,
+"ts": "2026-12-15T11:16:40.360540+00:00",
+"stage": "read",
+"kind": "clauses_found",
+"status": "progress",
+"message": "Split into 8 clauses",
+"role": "reader",
+"page": null,
+"clause": null,
+"detail": {
+"clauses": 8,
+"raw": "TrackA · segment · completed"
+}
+},
+{
+"seq": 27,
+"ts": "2026-12-15T11:16:40.914916+00:00",
+"stage": "read",
+"kind": "read_summary",
+"status": "progress",
+"message": "Scanned document",
+"role": "reader",
+"page": null,
+"clause": null,
+"detail": {
+"pages": 2,
+"scanned_pages": 2,
+"failed_pages": [],
+"backup_reader_used": false,
+"raw": "TrackA · ocr_routing · ok"
+}
+},
+{
+"seq": 28,
+"ts": "2026-12-15T11:16:40.916919+00:00",
+"stage": "read",
+"kind": "page_ocr_checked",
+"status": "progress",
+"message": "Scanned page 1 passed the reading quality check",
+"role": "reader",
+"page": 1,
+"clause": null,
+"detail": {
+"confidence": 0.9841,
+"backup_reader_used": false,
+"gate_passed": true,
+"quality_warnings": [],
+"raw": "TrackA · ocr_region_check · ok"
+}
+},
+{
+"seq": 29,
+"ts": "2026-12-15T11:16:40.918918+00:00",
+"stage": "read",
+"kind": "page_ocr_checked",
+"status": "progress",
+"message": "Scanned page 2 passed the reading quality check",
+"role": "reader",
+"page": 2,
+"clause": null,
+"detail": {
+"confidence": 0.9904,
+"backup_reader_used": false,
+"gate_passed": true,
+"quality_warnings": [],
+"raw": "TrackA · ocr_region_check · ok"
+}
+},
+{
+"seq": 30,
+"ts": "2026-12-15T11:16:40.919919+00:00",
+"stage": "read",
+"kind": "read_done",
+"status": "done",
+"message": "Circular read — 8 clauses ready",
+"role": "reader",
+"page": null,
+"clause": null,
+"detail": {
+"clauses": 8,
+"clauses_needing_review": 0,
+"backup_reader_used": false,
+"warnings": 0,
+"raw": "TrackA · process_document · ok"
+}
+},
+{
+"seq": 31,
+"ts": "2026-12-15T11:16:40.923917+00:00",
+"stage": "find",
+"kind": "find_started",
+"status": "started",
+"message": "First reader is listing every requirement in 8 clauses",
+"role": "first",
+"page": null,
+"clause": null,
+"detail": {
+"clauses": 8,
+"raw": "Orchestrator · pipeline_started · live_hybrid"
+}
+},
+{
+"seq": 32,
+"ts": "2026-12-15T11:16:52.457435+00:00",
+"stage": "find",
+"kind": "first_reader_done",
+"status": "done",
+"message": "First reader listed 2 requirements",
+"role": "first",
+"page": null,
+"clause": null,
+"detail": {
+"count": 2,
+"set_aside": 0,
+"raw": "A1 · extract · ok"
+}
+},
+{
+"seq": 33,
+"ts": "2026-12-15T11:16:53.103052+00:00",
+"stage": "find",
+"kind": "quote_checked",
+"status": "progress",
+"message": "Exact wording found",
+"role": "fact",
+"page": null,
+"clause": "Clause 3(a)",
+"detail": {
+"reader": "first",
+"found": true,
+"quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+"clause_id": "RBI-MSME-AMENDMENT-2026-SCANNED-da8c8751::3-the-amendment-directions-modify-the::a",
+"raw": "C1 · quote_grounding · grounded"
+}
+},
+{
+"seq": 34,
+"ts": "2026-12-15T11:16:53.104042+00:00",
+"stage": "find",
+"kind": "quote_checked",
+"status": "progress",
+"message": "Exact wording found",
+"role": "fact",
+"page": null,
+"clause": "Clause 3(a)",
+"detail": {
+"reader": "first",
+"found": true,
+"quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+"clause_id": "RBI-MSME-AMENDMENT-2026-SCANNED-da8c8751::3-the-amendment-directions-modify-the::a",
+"raw": "C1 · quote_grounding · grounded"
+}
+},
+{
+"seq": 35,
+"ts": "2026-12-15T11:17:09.915951+00:00",
+"stage": "check",
+"kind": "second_reader_done",
+"status": "done",
+"message": "Second reader listed 5 requirements",
+"role": "second",
+"page": null,
+"clause": null,
+"detail": {
+"count": 5,
+"set_aside": 0,
+"raw": "A2 · verify · ok"
+}
+},
+{
+"seq": 36,
+"ts": "2026-12-15T11:17:09.919950+00:00",
+"stage": "check",
+"kind": "quote_checked",
+"status": "progress",
+"message": "Exact wording found",
+"role": "fact",
+"page": null,
+"clause": "Clause 3(a)",
+"detail": {
+"reader": "second",
+"found": true,
+"quote": "Banks are mandated not to accept collateral security in the case of loans up to ₹20 lakh extended to units in the MSE sector.",
+"clause_id": "RBI-MSME-AMENDMENT-2026-SCANNED-da8c8751::3-the-amendment-directions-modify-the::a",
+"raw": "C1 · quote_grounding · grounded"
+}
+},
+{
+"seq": 37,
+"ts": "2026-12-15T11:17:09.921008+00:00",
+"stage": "check",
+"kind": "quote_checked",
+"status": "progress",
+"message": "Exact wording found",
+"role": "fact",
+"page": null,
+"clause": "Clause 3(a)",
+"detail": {
+"reader": "second",
+"found": true,
+"quote": "Banks are also advised to extend collateral-free loans up to ₹20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+"clause_id": "RBI-MSME-AMENDMENT-2026-SCANNED-da8c8751::3-the-amendment-directions-modify-the::a",
+"raw": "C1 · quote_grounding · grounded"
+}
+},
+{
+"seq": 38,
+"ts": "2026-12-15T11:17:09.922949+00:00",
+"stage": "check",
+"kind": "quote_checked",
+"status": "progress",
+"message": "Exact wording found",
+"role": "fact",
+"page": null,
+"clause": "Clause 3(b)",
+"detail": {
+"reader": "second",
+"found": true,
+"quote": "Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to ₹25 lakh as per their internal policy.",
+"clause_id": "RBI-MSME-AMENDMENT-2026-SCANNED-da8c8751::3-the-amendment-directions-modify-the::b",
+"raw": "C1 · quote_grounding · grounded"
+}
+},
+{
+"seq": 39,
+"ts": "2026-12-15T11:17:09.925949+00:00",
+"stage": "check",
+"kind": "quote_checked",
+"status": "progress",
+"message": "Exact wording found",
+"role": "fact",
+"page": null,
+"clause": "Clause 3(c)",
+"detail": {
+"reader": "second",
+"found": true,
+"quote": "Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable.",
+"clause_id": "RBI-MSME-AMENDMENT-2026-SCANNED-da8c8751::3-the-amendment-directions-modify-the::c",
+"raw": "C1 · quote_grounding · grounded"
+}
+},
+{
+"seq": 40,
+"ts": "2026-12-15T11:17:09.927457+00:00",
+"stage": "check",
+"kind": "quote_checked",
+"status": "progress",
+"message": "Exact wording found",
+"role": "fact",
+"page": null,
+"clause": "Clause 3(d)",
+"detail": {
+"reader": "second",
+"found": true,
+"quote": "However, accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks upto the collateral free limit, will not be construed as a violation of the above mandate”.",
+"clause_id": "RBI-MSME-AMENDMENT-2026-SCANNED-da8c8751::3-the-amendment-directions-modify-the::d",
+"raw": "C1 · quote_grounding · grounded"
+}
+},
+{
+"seq": 41,
+"ts": "2026-12-15T11:17:09.929457+00:00",
+"stage": "readers",
+"kind": "readers_compared",
+"status": "done",
+"message": "The readers agree on 0 and disagree on the rest",
+"role": null,
+"page": null,
+"clause": null,
+"detail": {
+"agree": false,
+"agreed": 0,
+"first_count": 2,
+"second_count": 5,
+"conflicts": 1,
+"attempt": 0,
+"raw": "C3 · compare · disagree"
+}
+},
+{
+"seq": 42,
+"ts": "2026-12-15T11:17:09.932457+00:00",
+"stage": "readers",
+"kind": "coverage_checked",
+"status": "warning",
+"message": "1 clause(s) may contain a requirement nobody listed — flagged for review",
+"role": "gap",
+"page": null,
+"clause": null,
+"detail": {
+"flagged": 1,
+"total_clauses": 8,
+"clauses": [
+{
+"clause": "Clause 4",
+"page": 2,
+"quote": "The above amendment shall come into force for all loans to MSE borrowers sanctioned or renewed on or after April 01, 2026."
+}
+],
+"raw": "C3_coverage · coverage_check · GAP_FLAGGED"
+}
+},
+{
+"seq": 43,
+"ts": "2026-12-15T11:17:09.933458+00:00",
+"stage": "opinion",
+"kind": "applicability",
+"status": "progress",
+"message": "Applies to your bank",
+"role": "applicability",
+"page": null,
+"clause": "D1",
+"detail": {
+"result": "TRUE",
+"missing": [],
+"raw": "C4 · applicability_eval · TRUE"
+}
+},
+{
+"seq": 44,
+"ts": "2026-12-15T11:17:09.936968+00:00",
+"stage": "opinion",
+"kind": "needs_person",
+"status": "info",
+"message": "Marked for a person to confirm",
+"role": "applicability",
+"page": null,
+"clause": "D1",
+"detail": {
+"raw": "Gate · confidence_floor_enforced · human_required"
+}
+},
+{
+"seq": 45,
+"ts": "2026-12-15T11:17:09.941969+00:00",
+"stage": "opinion",
+"kind": "debate_requested",
+"status": "started",
+"message": "Second opinion requested — the readers disagreed",
+"role": null,
+"page": null,
+"clause": "D1",
+"detail": {
+"raw": "Layer4 · debate_trigger_eval · triggered"
+}
+},
+{
+"seq": 46,
+"ts": "2026-12-15T11:17:14.101149+00:00",
+"stage": "opinion",
+"kind": "advocate_done",
+"status": "progress",
+"message": "Advocate argued why it applies",
+"role": "advocate",
+"page": null,
+"clause": "D1",
+"detail": {
+"argument": "The obligation applies because the bank is a scheduled commercial bank private that lends to MSE units, and the clause explicitly prohibits accepting collateral security for loans up to ₹20 lakh exten",
+"raw": "A3 · advocate_argument · ok"
+}
+},
+{
+"seq": 47,
+"ts": "2026-12-15T11:17:17.856515+00:00",
+"stage": "opinion",
+"kind": "challenger_done",
+"status": "progress",
+"message": "Challenger argued why it may not apply",
+"role": "challenger",
+"page": null,
+"clause": "D1",
+"detail": {
+"argument": "The obligation may not apply due to potential carve-outs for certain types of secured lending not explicitly covered under the prohibition. The clause does not clarify whether it excludes specific loa",
+"raw": "A4 · challenger_argument · ok"
+}
+},
+{
+"seq": 48,
+"ts": "2026-12-15T11:17:35.356442+00:00",
+"stage": "opinion",
+"kind": "judge_weighed",
+"status": "progress",
+"message": "Judge weighed both sides",
+"role": "judge",
+"page": null,
+"clause": null,
+"detail": {
+"clause": "Clause 3(a)",
+"raw": "A5 · adjudicate · success"
+}
+},
+{
+"seq": 49,
+"ts": "2026-12-15T11:17:35.360341+00:00",
+"stage": "opinion",
+"kind": "ruling",
+"status": "done",
+"message": "Judge's ruling: applies",
+"role": "judge",
+"page": null,
+"clause": "D1",
+"detail": {
+"ruling": "applies",
+"confidence": 0.99,
+"reasoning": "A3 correctly interprets the obligation: the clause explicitly prohibits banks from accepting collateral security for loans up to ₹20 lakh extended to MSE units, with no exceptions listed. The threshold condition (≤ ₹2,000,000 INR) is met, and the effective date (2026-04-01) governs applicability. A4’s challenge cites potential carve-outs and transitional arrangements, but the obligation contains no such provisions—no mention of government-guaranteed loans, non-traditional collateral, or transitional periods. Absent explicit language permitting exceptions, the prohibition applies uniformly. Evidence supports full compliance requirement per clause RBI-MSME-AMENDMENT-2026-SCANNED-da8c8751::3-the-amendment-directions-modify-the::a.",
+"raw": "A5 · debate_ruling_recommendation · applies"
+}
+},
+{
+"seq": 50,
+"ts": "2026-12-15T11:17:35.362388+00:00",
+"stage": "opinion",
+"kind": "disputed_continues",
+"status": "info",
+"message": "Kept for comparison — still needs your review",
+"role": null,
+"page": null,
+"clause": "D1",
+"detail": {
+"clause": "Clause 3(a)",
+"raw": "Layer4 · disputed_obligation_admitted_l5 · applies"
+}
+},
+{
+"seq": 51,
+"ts": "2026-12-15T11:17:35.365336+00:00",
+"stage": "compare",
+"kind": "numbers_checked",
+"status": "progress",
+"message": "Numbers checked twice — they match",
+"role": "fact",
+"page": null,
+"clause": "D1",
+"detail": {
+"match": true,
+"status": "agree",
+"raw": "C2 · number_double_read · agree"
+}
+},
+{
+"seq": 52,
+"ts": "2026-12-15T11:17:35.368335+00:00",
+"stage": "compare",
+"kind": "conflict_check",
+"status": "progress",
+"message": "No conflict with requirements already in force",
+"role": "compare",
+"page": null,
+"clause": "D1",
+"detail": {
+"conflicts": 0,
+"raw": "C5 · conflict_check · CLEAR"
+}
+},
+{
+"seq": 53,
+"ts": "2026-12-15T11:17:35.371350+00:00",
+"stage": "compare",
+"kind": "rule_matched",
+"status": "progress",
+"message": "System rule found: RULE-MSE-COLLATERAL-01",
+"role": "compare",
+"page": null,
+"clause": "D1",
+"detail": {
+"matched": true,
+"rule_id": "RULE-MSE-COLLATERAL-01",
+"raw": "C5 · rule_resolution · MATCHED"
+}
+},
+{
+"seq": 54,
+"ts": "2026-12-15T11:17:35.373336+00:00",
+"stage": "compare",
+"kind": "compared",
+"status": "progress",
+"message": "Circular, policy and rule compared",
+"role": "compare",
+"page": null,
+"clause": "D1",
+"detail": {
+"pairs": {
+"circular_policy": {
+"status": "not_compared_missing_policy",
+"differences": 0
+},
+"circular_rule": {
+"status": "compared",
+"differences": 4
+},
+"policy_rule": {
+"status": "not_compared_missing_policy",
+"differences": 0
+}
+},
+"drift": false,
+"raw": "C5 · structural_diff · GAP"
+}
+},
+{
+"seq": 55,
+"ts": "2026-12-15T11:17:40.187125+00:00",
+"stage": "changes",
+"kind": "change_drafted",
+"status": "progress",
+"message": "1 suggested change(s) drafted",
+"role": "drafter",
+"page": null,
+"clause": "D1",
+"detail": {
+"count": 1,
+"types": [
+"rule_change"
+],
+"raw": "A6 · draft_change_intent · ok"
+}
+},
+{
+"seq": 56,
+"ts": "2026-12-15T11:17:40.188142+00:00",
+"stage": "changes",
+"kind": "changes_listed",
+"status": "info",
+"message": "Suggested changes recorded",
+"role": "drafter",
+"page": null,
+"clause": "D1",
+"detail": {
+"raw": "A6 · explain_gaps · ok"
+}
+},
+{
+"seq": 57,
+"ts": "2026-12-15T11:17:40.190134+00:00",
+"stage": "opinion",
+"kind": "applicability",
+"status": "progress",
+"message": "Applies to your bank",
+"role": "applicability",
+"page": null,
+"clause": "D2",
+"detail": {
+"result": "TRUE",
+"missing": [],
+"raw": "C4 · applicability_eval · TRUE"
+}
+},
+{
+"seq": 58,
+"ts": "2026-12-15T11:17:40.191134+00:00",
+"stage": "opinion",
+"kind": "needs_person",
+"status": "info",
+"message": "Marked for a person to confirm",
+"role": "applicability",
+"page": null,
+"clause": "D2",
+"detail": {
+"raw": "Gate · confidence_floor_enforced · human_required"
+}
+},
+{
+"seq": 59,
+"ts": "2026-12-15T11:17:40.192136+00:00",
+"stage": "opinion",
+"kind": "debate_requested",
+"status": "started",
+"message": "Second opinion requested — the readers disagreed",
+"role": null,
+"page": null,
+"clause": "D2",
+"detail": {
+"raw": "Layer4 · debate_trigger_eval · triggered"
+}
+},
+{
+"seq": 60,
+"ts": "2026-12-15T11:17:43.601131+00:00",
+"stage": "opinion",
+"kind": "advocate_done",
+"status": "progress",
+"message": "Advocate argued why it applies",
+"role": "advocate",
+"page": null,
+"clause": "D2",
+"detail": {
+"argument": "The obligation applies because the bank is a scheduled commercial bank private and participates in PMEGP, which falls under the condition specified in the clause. The quote explicitly states that bank",
+"raw": "A3 · advocate_argument · ok"
+}
+},
+{
+"seq": 61,
+"ts": "2026-12-15T11:17:48.760844+00:00",
+"stage": "opinion",
+"kind": "challenger_done",
+"status": "progress",
+"message": "Challenger argued why it may not apply",
+"role": "challenger",
+"page": null,
+"clause": "D2",
+"detail": {
+"argument": "The obligation may not apply as KVIC-administered PMEGP units typically fall under a separate credit guarantee framework, which could exempt banks from extending collateral-free loans under this speci",
+"raw": "A4 · challenger_argument · ok"
+}
+},
+{
+"seq": 62,
+"ts": "2026-12-15T11:17:55.203554+00:00",
+"stage": "opinion",
+"kind": "judge_weighed",
+"status": "progress",
+"message": "Judge weighed both sides",
+"role": "judge",
+"page": null,
+"clause": null,
+"detail": {
+"clause": "Clause 3(a)",
+"raw": "A5 · adjudicate · success"
+}
+},
+{
+"seq": 63,
+"ts": "2026-12-15T11:17:55.204419+00:00",
+"stage": "opinion",
+"kind": "ruling",
+"status": "done",
+"message": "Judge's ruling: applies",
+"role": "judge",
+"page": null,
+"clause": "D2",
+"detail": {
+"ruling": "applies",
+"confidence": 0.96,
+"reasoning": "A3 correctly identifies that the obligation applies to banks participating in PMEGP administered by KVIC, as per the clause's condition. The obligation is triggered solely by the existence of financed units under PMEGP, not by active disbursement post-effective date. A4’s claim about a separate credit guarantee framework lacks evidentiary support in the provided document; no exceptions are listed in the clause, and the absence of such exceptions means the obligation stands unless overridden by a higher-level rule—none cited here. The condition 'units financed under PMEGP' is met by participation, as confirmed by A3 and consistent with standard interpretation of similar regulatory directives. Thus, the obligation applies as written.",
+"raw": "A5 · debate_ruling_recommendation · applies"
+}
+},
+{
+"seq": 64,
+"ts": "2026-12-15T11:17:55.206493+00:00",
+"stage": "opinion",
+"kind": "disputed_continues",
+"status": "info",
+"message": "Kept for comparison — still needs your review",
+"role": null,
+"page": null,
+"clause": "D2",
+"detail": {
+"clause": "Clause 3(a)",
+"raw": "Layer4 · disputed_obligation_admitted_l5 · applies"
+}
+},
+{
+"seq": 65,
+"ts": "2026-12-15T11:17:55.207533+00:00",
+"stage": "compare",
+"kind": "numbers_checked",
+"status": "progress",
+"message": "Numbers checked twice — they match",
+"role": "fact",
+"page": null,
+"clause": "D2",
+"detail": {
+"match": true,
+"status": "agree",
+"raw": "C2 · number_double_read · agree"
+}
+},
+{
+"seq": 66,
+"ts": "2026-12-15T11:17:55.208528+00:00",
+"stage": "compare",
+"kind": "conflict_check",
+"status": "progress",
+"message": "No conflict with requirements already in force",
+"role": "compare",
+"page": null,
+"clause": "D2",
+"detail": {
+"conflicts": 0,
+"raw": "C5 · conflict_check · CLEAR"
+}
+},
+{
+"seq": 67,
+"ts": "2026-12-15T11:17:55.209465+00:00",
+"stage": "compare",
+"kind": "rule_matched",
+"status": "progress",
+"message": "No matching system rule found",
+"role": "compare",
+"page": null,
+"clause": "D2",
+"detail": {
+"matched": false,
+"rule_id": null,
+"raw": "C5 · rule_resolution · UNMATCHED"
+}
+},
+{
+"seq": 68,
+"ts": "2026-12-15T11:17:55.210457+00:00",
+"stage": "compare",
+"kind": "compared",
+"status": "progress",
+"message": "Circular, policy and rule compared",
+"role": "compare",
+"page": null,
+"clause": "D2",
+"detail": {
+"pairs": {
+"circular_policy": {
+"status": "not_compared_missing_policy",
+"differences": 0
+},
+"circular_rule": {
+"status": "not_compared_missing_rule",
+"differences": 0
+},
+"policy_rule": {
+"status": "not_compared_missing_both",
+"differences": 0
+}
+},
+"drift": false,
+"raw": "C5 · structural_diff · GAP"
+}
+},
+{
+"seq": 69,
+"ts": "2026-12-15T11:17:55.211452+00:00",
+"stage": "changes",
+"kind": "change_drafted",
+"status": "progress",
+"message": "No change needed for this item",
+"role": "drafter",
+"page": null,
+"clause": "D2",
+"detail": {
+"count": 0,
+"types": [],
+"raw": "A6 · draft_change_intent · ok"
+}
+},
+{
+"seq": 70,
+"ts": "2026-12-15T11:17:55.212463+00:00",
+"stage": "changes",
+"kind": "changes_listed",
+"status": "info",
+"message": "Suggested changes recorded",
+"role": "drafter",
+"page": null,
+"clause": "D2",
+"detail": {
+"raw": "A6 · explain_gaps · ok"
+}
+},
+{
+"seq": 71,
+"ts": "2026-12-15T11:17:55.213454+00:00",
+"stage": "opinion",
+"kind": "applicability",
+"status": "progress",
+"message": "Applies to your bank",
+"role": "applicability",
+"page": null,
+"clause": "D3",
+"detail": {
+"result": "TRUE",
+"missing": [],
+"raw": "C4 · applicability_eval · TRUE"
+}
+},
+{
+"seq": 72,
+"ts": "2026-12-15T11:17:55.214448+00:00",
+"stage": "opinion",
+"kind": "needs_person",
+"status": "info",
+"message": "Marked for a person to confirm",
+"role": "applicability",
+"page": null,
+"clause": "D3",
+"detail": {
+"raw": "Gate · confidence_floor_enforced · human_required"
+}
+},
+{
+"seq": 73,
+"ts": "2026-12-15T11:17:55.215521+00:00",
+"stage": "opinion",
+"kind": "debate_requested",
+"status": "started",
+"message": "Second opinion requested — the readers disagreed",
+"role": null,
+"page": null,
+"clause": "D3",
+"detail": {
+"raw": "Layer4 · debate_trigger_eval · triggered"
+}
+},
+{
+"seq": 74,
+"ts": "2026-12-15T11:17:58.493028+00:00",
+"stage": "opinion",
+"kind": "advocate_done",
+"status": "progress",
+"message": "Advocate argued why it applies",
+"role": "advocate",
+"page": null,
+"clause": "D3",
+"detail": {
+"argument": "The obligation applies because the bank is a scheduled commercial bank private and participates in PMEGP, satisfying the subject and condition criteria. The clause explicitly states that banks must pe",
+"raw": "A3 · advocate_argument · ok"
+}
+},
+{
+"seq": 75,
+"ts": "2026-12-15T11:18:01.537219+00:00",
+"stage": "opinion",
+"kind": "challenger_done",
+"status": "progress",
+"message": "Challenger argued why it may not apply",
+"role": "challenger",
+"page": null,
+"clause": "D3",
+"detail": {
+"argument": "The obligation may not apply as the clause uses \"advised\" rather than a mandatory directive, indicating a recommendation rather than a binding requirement. Additionally, the term \"all units financed u",
+"raw": "A4 · challenger_argument · ok"
+}
+},
+{
+"seq": 76,
+"ts": "2026-12-15T11:18:08.326999+00:00",
+"stage": "opinion",
+"kind": "judge_weighed",
+"status": "progress",
+"message": "Judge weighed both sides",
+"role": "judge",
+"page": null,
+"clause": null,
+"detail": {
+"clause": "Clause 3(a)",
+"raw": "A5 · adjudicate · success"
+}
+},
+{
+"seq": 77,
+"ts": "2026-12-15T11:18:08.329002+00:00",
+"stage": "opinion",
+"kind": "ruling",
+"status": "done",
+"message": "Judge's ruling: applies",
+"role": "judge",
+"page": null,
+"clause": "D3",
+"detail": {
+"ruling": "applies",
+"confidence": 0.96,
+"reasoning": "The obligation uses 'are also advised' which, while permissive in tone, operates within a regulatory framework where advisory directions from RBI carry binding effect when issued under statutory authority (as per RBI Act, 1934). The clause explicitly targets 'banks' as subjects and specifies 'all units financed under PMEGP administered by KVIC' as the condition. A3 correctly identifies that the bank is a scheduled commercial bank participating in PMEGP, satisfying both subject and condition. A4’s claim that 'advised' implies non-binding lacks evidentiary support in the context of RBI directives—such language is standard in regulatory instruments and does not negate compliance obligations. Furthermore, the absence of exceptions and the presence of a clear threshold (₹20 lakh) reinforce applicability. No evidence supports exclusion of any unit merely due to unmet eligibility criteria beyond the scope of the clause. Thus, the obligation applies.",
+"raw": "A5 · debate_ruling_recommendation · applies"
+}
+},
+{
+"seq": 78,
+"ts": "2026-12-15T11:18:08.329999+00:00",
+"stage": "opinion",
+"kind": "disputed_continues",
+"status": "info",
+"message": "Kept for comparison — still needs your review",
+"role": null,
+"page": null,
+"clause": "D3",
+"detail": {
+"clause": "Clause 3(a)",
+"raw": "Layer4 · disputed_obligation_admitted_l5 · applies"
+}
+},
+{
+"seq": 79,
+"ts": "2026-12-15T11:18:08.330999+00:00",
+"stage": "compare",
+"kind": "numbers_checked",
+"status": "progress",
+"message": "Numbers checked twice — they match",
+"role": "fact",
+"page": null,
+"clause": "D3",
+"detail": {
+"match": true,
+"status": "agree",
+"raw": "C2 · number_double_read · agree"
+}
+},
+{
+"seq": 80,
+"ts": "2026-12-15T11:18:08.330999+00:00",
+"stage": "compare",
+"kind": "conflict_check",
+"status": "progress",
+"message": "No conflict with requirements already in force",
+"role": "compare",
+"page": null,
+"clause": "D3",
+"detail": {
+"conflicts": 0,
+"raw": "C5 · conflict_check · CLEAR"
+}
+},
+{
+"seq": 81,
+"ts": "2026-12-15T11:18:08.333689+00:00",
+"stage": "compare",
+"kind": "rule_matched",
+"status": "progress",
+"message": "No matching system rule found",
+"role": "compare",
+"page": null,
+"clause": "D3",
+"detail": {
+"matched": false,
+"rule_id": null,
+"raw": "C5 · rule_resolution · UNMATCHED"
+}
+},
+{
+"seq": 82,
+"ts": "2026-12-15T11:18:08.334348+00:00",
+"stage": "compare",
+"kind": "compared",
+"status": "progress",
+"message": "Circular, policy and rule compared",
+"role": "compare",
+"page": null,
+"clause": "D3",
+"detail": {
+"pairs": {
+"circular_policy": {
+"status": "not_compared_missing_policy",
+"differences": 0
+},
+"circular_rule": {
+"status": "not_compared_missing_rule",
+"differences": 0
+},
+"policy_rule": {
+"status": "not_compared_missing_both",
+"differences": 0
+}
+},
+"drift": false,
+"raw": "C5 · structural_diff · GAP"
+}
+},
+{
+"seq": 83,
+"ts": "2026-12-15T11:18:08.335498+00:00",
+"stage": "changes",
+"kind": "change_drafted",
+"status": "progress",
+"message": "No change needed for this item",
+"role": "drafter",
+"page": null,
+"clause": "D3",
+"detail": {
+"count": 0,
+"types": [],
+"raw": "A6 · draft_change_intent · ok"
+}
+},
+{
+"seq": 84,
+"ts": "2026-12-15T11:18:08.336486+00:00",
+"stage": "changes",
+"kind": "changes_listed",
+"status": "info",
+"message": "Suggested changes recorded",
+"role": "drafter",
+"page": null,
+"clause": "D3",
+"detail": {
+"raw": "A6 · explain_gaps · ok"
+}
+},
+{
+"seq": 85,
+"ts": "2026-12-15T11:18:08.337649+00:00",
+"stage": "opinion",
+"kind": "applicability",
+"status": "progress",
+"message": "Applies to your bank",
+"role": "applicability",
+"page": null,
+"clause": "D4",
+"detail": {
+"result": "TRUE",
+"missing": [],
+"raw": "C4 · applicability_eval · TRUE"
+}
+},
+{
+"seq": 86,
+"ts": "2026-12-15T11:18:08.338630+00:00",
+"stage": "opinion",
+"kind": "needs_person",
+"status": "info",
+"message": "Marked for a person to confirm",
+"role": "applicability",
+"page": null,
+"clause": "D4",
+"detail": {
+"raw": "Gate · confidence_floor_enforced · human_required"
+}
+},
+{
+"seq": 87,
+"ts": "2026-12-15T11:18:08.338630+00:00",
+"stage": "opinion",
+"kind": "debate_requested",
+"status": "started",
+"message": "Second opinion requested — the readers disagreed",
+"role": null,
+"page": null,
+"clause": "D4",
+"detail": {
+"raw": "Layer4 · debate_trigger_eval · triggered"
+}
+},
+{
+"seq": 88,
+"ts": "2026-12-15T11:18:11.255822+00:00",
+"stage": "opinion",
+"kind": "advocate_done",
+"status": "progress",
+"message": "Advocate argued why it applies",
+"role": "advocate",
+"page": null,
+"clause": "D4",
+"detail": {
+"argument": "The obligation applies because the bank is a scheduled commercial bank private that lends to MSE units, and the clause permits such banks to dispense with collateral for loans up to ₹25 lakh based on ",
+"raw": "A3 · advocate_argument · ok"
+}
+},
+{
+"seq": 89,
+"ts": "2026-12-15T11:18:14.057811+00:00",
+"stage": "opinion",
+"kind": "challenger_done",
+"status": "progress",
+"message": "Challenger argued why it may not apply",
+"role": "challenger",
+"page": null,
+"clause": "D4",
+"detail": {
+"argument": "The obligation permits but does not require banks to dispense with collateral; it is conditional on the MSE unit having a good track record and sound financial position. If the specific MSE unit lacks",
+"raw": "A4 · challenger_argument · ok"
+}
+},
+{
+"seq": 90,
+"ts": "2026-12-15T11:18:21.430208+00:00",
+"stage": "opinion",
+"kind": "judge_weighed",
+"status": "progress",
+"message": "Judge weighed both sides",
+"role": "judge",
+"page": null,
+"clause": null,
+"detail": {
+"clause": "Clause 3(b)",
+"raw": "A5 · adjudicate · success"
+}
+},
+{
+"seq": 91,
+"ts": "2026-12-15T11:18:21.432208+00:00",
+"stage": "opinion",
+"kind": "ruling",
+"status": "done",
+"message": "Judge's ruling: applies",
+"role": "judge",
+"page": null,
+"clause": "D4",
+"detail": {
+"ruling": "applies",
+"confidence": 0.98,
+"reasoning": "A3 correctly interprets the obligation: the clause permits banks to dispense with collateral for loans up to ₹25 lakh based on the MSE unit’s good track record and financial position, which falls within the threshold (≤ ₹2,500,000 INR). The obligation uses 'may', indicating permissiveness, not compulsion—consistent with A4’s point. However, A4 incorrectly asserts that the absence of documented evidence triggers an exception by default; the clause contains no such exception mechanism. Instead, the condition ('good track record and financial position') is a prerequisite for application, not a default exclusion. Since A3 establishes that the bank operates under internal policy allowing such discretion and the loan amount meets the threshold, the obligation applies where the MSE unit satisfies the condition. No evidence contradicts this. A4’s claim of automatic exception lacks support in the clause text or structure.",
+"raw": "A5 · debate_ruling_recommendation · applies"
+}
+},
+{
+"seq": 92,
+"ts": "2026-12-15T11:18:21.433245+00:00",
+"stage": "opinion",
+"kind": "disputed_continues",
+"status": "info",
+"message": "Kept for comparison — still needs your review",
+"role": null,
+"page": null,
+"clause": "D4",
+"detail": {
+"clause": "Clause 3(b)",
+"raw": "Layer4 · disputed_obligation_admitted_l5 · applies"
+}
+},
+{
+"seq": 93,
+"ts": "2026-12-15T11:18:21.435208+00:00",
+"stage": "compare",
+"kind": "numbers_checked",
+"status": "progress",
+"message": "Numbers checked twice — they match",
+"role": "fact",
+"page": null,
+"clause": "D4",
+"detail": {
+"match": true,
+"status": "agree",
+"raw": "C2 · number_double_read · agree"
+}
+},
+{
+"seq": 94,
+"ts": "2026-12-15T11:18:21.436206+00:00",
+"stage": "compare",
+"kind": "conflict_check",
+"status": "progress",
+"message": "No conflict with requirements already in force",
+"role": "compare",
+"page": null,
+"clause": "D4",
+"detail": {
+"conflicts": 0,
+"raw": "C5 · conflict_check · CLEAR"
+}
+},
+{
+"seq": 95,
+"ts": "2026-12-15T11:18:21.437207+00:00",
+"stage": "compare",
+"kind": "rule_matched",
+"status": "progress",
+"message": "System rule found: RULE-MSE-COLLATERAL-01",
+"role": "compare",
+"page": null,
+"clause": "D4",
+"detail": {
+"matched": true,
+"rule_id": "RULE-MSE-COLLATERAL-01",
+"raw": "C5 · rule_resolution · MATCHED"
+}
+},
+{
+"seq": 96,
+"ts": "2026-12-15T11:18:21.438231+00:00",
+"stage": "compare",
+"kind": "compared",
+"status": "progress",
+"message": "Circular, policy and rule compared",
+"role": "compare",
+"page": null,
+"clause": "D4",
+"detail": {
+"pairs": {
+"circular_policy": {
+"status": "not_compared_missing_policy",
+"differences": 0
+},
+"circular_rule": {
+"status": "compared",
+"differences": 4
+},
+"policy_rule": {
+"status": "not_compared_missing_policy",
+"differences": 0
+}
+},
+"drift": false,
+"raw": "C5 · structural_diff · GAP"
+}
+},
+{
+"seq": 97,
+"ts": "2026-12-15T11:18:21.445208+00:00",
+"stage": "changes",
+"kind": "change_drafted",
+"status": "progress",
+"message": "1 suggested change(s) drafted",
+"role": "drafter",
+"page": null,
+"clause": "D4",
+"detail": {
+"count": 1,
+"types": [
+"rule_change"
+],
+"raw": "A6 · draft_change_intent · ok"
+}
+},
+{
+"seq": 98,
+"ts": "2026-12-15T11:18:21.446214+00:00",
+"stage": "changes",
+"kind": "changes_listed",
+"status": "info",
+"message": "Suggested changes recorded",
+"role": "drafter",
+"page": null,
+"clause": "D4",
+"detail": {
+"raw": "A6 · explain_gaps · ok"
+}
+},
+{
+"seq": 99,
+"ts": "2026-12-15T11:18:21.448208+00:00",
+"stage": "opinion",
+"kind": "applicability",
+"status": "progress",
+"message": "Applies to your bank",
+"role": "applicability",
+"page": null,
+"clause": "D5",
+"detail": {
+"result": "TRUE",
+"missing": [],
+"raw": "C4 · applicability_eval · TRUE"
+}
+},
+{
+"seq": 100,
+"ts": "2026-12-15T11:18:21.448208+00:00",
+"stage": "opinion",
+"kind": "needs_person",
+"status": "info",
+"message": "Marked for a person to confirm",
+"role": "applicability",
+"page": null,
+"clause": "D5",
+"detail": {
+"raw": "Gate · confidence_floor_enforced · human_required"
+}
+},
+{
+"seq": 101,
+"ts": "2026-12-15T11:18:21.450208+00:00",
+"stage": "opinion",
+"kind": "debate_requested",
+"status": "started",
+"message": "Second opinion requested — the readers disagreed",
+"role": null,
+"page": null,
+"clause": "D5",
+"detail": {
+"raw": "Layer4 · debate_trigger_eval · triggered"
+}
+},
+{
+"seq": 102,
+"ts": "2026-12-15T11:18:24.482055+00:00",
+"stage": "opinion",
+"kind": "advocate_done",
+"status": "progress",
+"message": "Advocate argued why it applies",
+"role": "advocate",
+"page": null,
+"clause": "D5",
+"detail": {
+"argument": "The obligation applies because the clause explicitly permits banks to avail the benefit of Credit Guarantee Scheme cover where applicable. The bank’s profile as a scheduled commercial bank private con",
+"raw": "A3 · advocate_argument · ok"
+}
+},
+{
+"seq": 103,
+"ts": "2026-12-15T11:18:29.294430+00:00",
+"stage": "opinion",
+"kind": "challenger_done",
+"status": "progress",
+"message": "Challenger argued why it may not apply",
+"role": "challenger",
+"page": null,
+"clause": "D5",
+"detail": {
+"argument": "The obligation states banks may avail the benefit \"where applicable,\" which implies the Credit Guarantee Scheme must first be relevant to the specific transaction or borrower type. Scheduled commercia",
+"raw": "A4 · challenger_argument · ok"
+}
+},
+{
+"seq": 104,
+"ts": "2026-12-15T11:18:36.896568+00:00",
+"stage": "opinion",
+"kind": "judge_weighed",
+"status": "progress",
+"message": "Judge weighed both sides",
+"role": "judge",
+"page": null,
+"clause": null,
+"detail": {
+"clause": "Clause 3(c)",
+"raw": "A5 · adjudicate · success"
+}
+},
+{
+"seq": 105,
+"ts": "2026-12-15T11:18:36.898551+00:00",
+"stage": "opinion",
+"kind": "ruling",
+"status": "done",
+"message": "Judge's ruling: cannot decide — needs your review",
+"role": "judge",
+"page": null,
+"clause": "D5",
+"detail": {
+"ruling": "cannot_determine",
+"confidence": 0.45,
+"reasoning": "While A3 correctly interprets the clause's permissive language ('may avail... where applicable') and identifies the subject (scheduled commercial banks, including private ones), A4 raises a valid point about the conditional applicability of the Credit Guarantee Scheme based on transaction type, borrower segment, or exclusions in the parent framework. However, the provided evidence does not specify whether the scheme applies to private scheduled commercial banks, nor does it clarify the scope of 'applicable' in context. Without OCR-verified details on scheme eligibility criteria or referenced carve-outs from the parent framework, the condition 'where applicable' cannot be objectively assessed. Thus, the evidentiary basis is insufficient to confirm or deny applicability.",
+"raw": "A5 · debate_ruling_recommendation · cannot_determine"
+}
+},
+{
+"seq": 106,
+"ts": "2026-12-15T11:18:36.899552+00:00",
+"stage": "opinion",
+"kind": "applicability",
+"status": "progress",
+"message": "Applies to your bank",
+"role": "applicability",
+"page": null,
+"clause": "D6",
+"detail": {
+"result": "TRUE",
+"missing": [],
+"raw": "C4 · applicability_eval · TRUE"
+}
+},
+{
+"seq": 107,
+"ts": "2026-12-15T11:18:36.900570+00:00",
+"stage": "opinion",
+"kind": "needs_person",
+"status": "info",
+"message": "Marked for a person to confirm",
+"role": "applicability",
+"page": null,
+"clause": "D6",
+"detail": {
+"raw": "Gate · confidence_floor_enforced · human_required"
+}
+},
+{
+"seq": 108,
+"ts": "2026-12-15T11:18:36.901551+00:00",
+"stage": "opinion",
+"kind": "debate_requested",
+"status": "started",
+"message": "Second opinion requested — the readers disagreed",
+"role": null,
+"page": null,
+"clause": "D6",
+"detail": {
+"raw": "Layer4 · debate_trigger_eval · triggered"
+}
+},
+{
+"seq": 109,
+"ts": "2026-12-15T11:18:41.190456+00:00",
+"stage": "opinion",
+"kind": "advocate_done",
+"status": "progress",
+"message": "Advocate argued why it applies",
+"role": "advocate",
+"page": null,
+"clause": "D6",
+"detail": {
+"argument": "The obligation applies because the bank is a scheduled commercial bank private, which falls under the subject \"Banks\" specified in the clause. The condition—accepting gold and silver as collateral ple",
+"raw": "A3 · advocate_argument · ok"
+}
+},
+{
+"seq": 110,
+"ts": "2026-12-15T11:18:47.825779+00:00",
+"stage": "opinion",
+"kind": "challenger_done",
+"status": "progress",
+"message": "Challenger argued why it may not apply",
+"role": "challenger",
+"page": null,
+"clause": "D6",
+"detail": {
+"argument": "The obligation does not apply because the exception explicitly permits banks to accept gold and silver as collateral within the collateral free limit, thereby carving out this specific activity from t",
+"raw": "A4 · challenger_argument · ok"
+}
+},
+{
+"seq": 111,
+"ts": "2026-12-15T11:19:04.851083+00:00",
+"stage": "opinion",
+"kind": "judge_weighed",
+"status": "progress",
+"message": "Judge weighed both sides",
+"role": "judge",
+"page": null,
+"clause": null,
+"detail": {
+"clause": "Clause 3(d)",
+"raw": "A5 · adjudicate · success"
+}
+},
+{
+"seq": 112,
+"ts": "2026-12-15T11:19:04.852083+00:00",
+"stage": "opinion",
+"kind": "ruling",
+"status": "done",
+"message": "Judge's ruling: applies",
+"role": "judge",
+"page": null,
+"clause": "D6",
+"detail": {
+"ruling": "applies",
+"confidence": 0.96,
+"reasoning": "The obligation explicitly states that accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned up to the collateral free limit 'will not be construed as a violation' of the mandate. This confirms the activity is permitted, but the clause still imposes a disclosure requirement ('action': 'disclose') on banks under the specified condition. A4 incorrectly interprets the exception as negating the obligation entirely; however, the exception only clarifies that such acceptance is not a violation—it does not remove the need to disclose the practice. A3 correctly identifies that the subject (banks) includes private scheduled commercial banks and that the condition aligns with the clause’s scope. The presence of an exception does not negate the applicability of a disclosure obligation. Evidence: Clause reference 'RBI-MSME-AMENDMENT-2026-SCANNED-da8c8751::3-the-amendment-directions-modify-the::d' mandates disclosure when the condition is met, regardless of the exception.",
+"raw": "A5 · debate_ruling_recommendation · applies"
+}
+},
+{
+"seq": 113,
+"ts": "2026-12-15T11:19:04.854083+00:00",
+"stage": "opinion",
+"kind": "disputed_continues",
+"status": "info",
+"message": "Kept for comparison — still needs your review",
+"role": null,
+"page": null,
+"clause": "D6",
+"detail": {
+"clause": "Clause 3(d)",
+"raw": "Layer4 · disputed_obligation_admitted_l5 · applies"
+}
+},
+{
+"seq": 114,
+"ts": "2026-12-15T11:19:04.855084+00:00",
+"stage": "compare",
+"kind": "numbers_checked",
+"status": "progress",
+"message": "Numbers checked twice — they match",
+"role": "fact",
+"page": null,
+"clause": "D6",
+"detail": {
+"match": true,
+"status": "agree_no_threshold",
+"raw": "C2 · number_double_read · agree"
+}
+},
+{
+"seq": 115,
+"ts": "2026-12-15T11:19:04.857082+00:00",
+"stage": "compare",
+"kind": "conflict_check",
+"status": "progress",
+"message": "No conflict with requirements already in force",
+"role": "compare",
+"page": null,
+"clause": "D6",
+"detail": {
+"conflicts": 0,
+"raw": "C5 · conflict_check · CLEAR"
+}
+},
+{
+"seq": 116,
+"ts": "2026-12-15T11:19:04.858082+00:00",
+"stage": "compare",
+"kind": "rule_matched",
+"status": "progress",
+"message": "No matching system rule found",
+"role": "compare",
+"page": null,
+"clause": "D6",
+"detail": {
+"matched": false,
+"rule_id": null,
+"raw": "C5 · rule_resolution · UNMATCHED"
+}
+},
+{
+"seq": 117,
+"ts": "2026-12-15T11:19:04.859083+00:00",
+"stage": "compare",
+"kind": "compared",
+"status": "progress",
+"message": "Circular, policy and rule compared",
+"role": "compare",
+"page": null,
+"clause": "D6",
+"detail": {
+"pairs": {
+"circular_policy": {
+"status": "not_compared_missing_policy",
+"differences": 0
+},
+"circular_rule": {
+"status": "not_compared_missing_rule",
+"differences": 0
+},
+"policy_rule": {
+"status": "not_compared_missing_both",
+"differences": 0
+}
+},
+"drift": false,
+"raw": "C5 · structural_diff · GAP"
+}
+},
+{
+"seq": 118,
+"ts": "2026-12-15T11:19:04.861083+00:00",
+"stage": "changes",
+"kind": "change_drafted",
+"status": "progress",
+"message": "No change needed for this item",
+"role": "drafter",
+"page": null,
+"clause": "D6",
+"detail": {
+"count": 0,
+"types": [],
+"raw": "A6 · draft_change_intent · ok"
+}
+},
+{
+"seq": 119,
+"ts": "2026-12-15T11:19:04.862082+00:00",
+"stage": "changes",
+"kind": "changes_listed",
+"status": "info",
+"message": "Suggested changes recorded",
+"role": "drafter",
+"page": null,
+"clause": "D6",
+"detail": {
+"raw": "A6 · explain_gaps · ok"
+}
+},
+{
+"seq": 120,
+"ts": "2026-12-15T11:19:04.863083+00:00",
+"stage": "changes",
+"kind": "analysis_done",
+"status": "done",
+"message": "Analysis complete — 6 requirements in the results",
+"role": null,
+"page": null,
+"clause": null,
+"detail": {
+"requirements": 6,
+"raw": "Layer6 · assemble_findings · ok"
+}
+},
+{
+"seq": 121,
+"ts": "2026-12-15T11:19:04.863083+00:00",
+"stage": "run",
+"kind": "run_done",
+"status": "done",
+"message": "Check complete",
+"role": null,
+"page": null,
+"clause": null,
+"detail": {}
+}
+]

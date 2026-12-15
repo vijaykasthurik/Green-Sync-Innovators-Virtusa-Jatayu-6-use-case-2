@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode } from 'react';
 import { api, isApiError } from '@/api/client';
 import type { Session, SessionState, User } from '@/api/types';
 
@@ -9,12 +9,15 @@ interface AuthValue {
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   can: (role: 'analyst' | 'approver' | 'admin') => boolean;
+  /** True after an explicit sign-out: the next sign-in starts at Home, not the old page. */
+  signedOut: () => boolean;
 }
 
 const Ctx = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
+  const signedOutRef = useRef(false);
   const me = useQuery({
     queryKey: ['me'],
     queryFn: async () => {
@@ -28,16 +31,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string) => {
       const s = await api<Session>('/api/auth/login', { json: { email, password } });
-      qc.clear();
+      signedOutRef.current = false;
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
       qc.setQueryData(['me'], s);
     },
     [qc],
   );
   const logout = useCallback(async () => {
+    signedOutRef.current = true;
     try {
       await api('/api/auth/logout', { method: 'POST' });
     } finally {
-      qc.clear();
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
       qc.setQueryData(['me'], null);
     }
   }, [qc]);
@@ -49,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading: me.isLoading,
       login,
       logout,
+      signedOut: () => signedOutRef.current,
       can: (role) => {
         if (!user) return false;
         if (user.role === 'admin') return true;
