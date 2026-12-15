@@ -199,7 +199,7 @@ def reference(jobs: list[dict[str, Any]]) -> schemas.ReferenceOut:
                 name="System rules",
                 version=_sha(rules),
                 date=latest,
-                detail=f"{len(rules_out)} live rules",
+                detail=f"{len(rules_out)} live rule{'' if len(rules_out) == 1 else 's'}",
                 available=True,
                 used_by=_used_by(jobs, "rules_sha", _sha(rules)),
             )
@@ -214,7 +214,7 @@ def reference(jobs: list[dict[str, Any]]) -> schemas.ReferenceOut:
                 name="Requirements already in force",
                 version=_sha(act),
                 date=_mdate(act),
-                detail=f"{n} requirements used to spot conflicts",
+                detail=f"{n} requirement{'' if n == 1 else 's'} used to spot conflicts",
                 available=True,
                 used_by=_used_by(jobs, "active_sha", _sha(act)),
             )

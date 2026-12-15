@@ -209,9 +209,19 @@ class Supervisor:
             except Exception:  # noqa: BLE001
                 log.exception("supervisor tick failed")
             self.last_tick = time.time()
+            try:
+                hb = get_settings().data_dir / "supervisor.heartbeat"
+                hb.write_text(str(self.last_tick), encoding="utf-8")
+            except OSError:
+                log.warning("supervisor heartbeat not writable")
             self._stop.wait(0.5)
 
     def tick(self) -> None:
+        # Cancels requested by an API process that does not run the supervisor (split deployment).
+        for job in list_jobs():
+            req = RunPaths(job["run_id"]).root / "cancel.request"
+            if job.get("status") not in TERMINAL and req.exists():
+                self.cancel(job["run_id"], req.read_text(encoding="utf-8").strip() or "unknown")
         with self._lock:
             jobs = list_jobs()
             active = [j for j in jobs if j.get("status") in ACTIVE]
@@ -387,6 +397,33 @@ def _parse(ts: str | None) -> float | None:
 
 
 SUPERVISOR = Supervisor()
+
+
+def supervisor_alive() -> bool:
+    """True when a supervisor (in this process or the worker container) ticked recently."""
+    if SUPERVISOR.alive():
+        return True
+    try:
+        hb = float((get_settings().data_dir / "supervisor.heartbeat").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return time.time() - hb < 10
+
+
+def request_cancel(run_id: str, user_id: str) -> dict[str, Any] | None:
+    """Cancel in-process when this process runs the supervisor; otherwise hand it over."""
+    if SUPERVISOR.alive():
+        return SUPERVISOR.cancel(run_id, user_id)
+    job = load_job(run_id)
+    if job is None or job["status"] in TERMINAL:
+        return job
+    (RunPaths(run_id).root / "cancel.request").write_text(user_id, encoding="utf-8")
+    for _ in range(40):  # the supervisor ticks every 0.5 s
+        time.sleep(0.25)
+        job = load_job(run_id)
+        if job and job["status"] in TERMINAL:
+            break
+    return job
 
 
 def ensure_dirs() -> None:

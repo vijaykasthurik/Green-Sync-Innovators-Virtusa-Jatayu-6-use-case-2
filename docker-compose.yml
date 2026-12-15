@@ -1,0 +1,47 @@
+# api: HTTP + read models (no supervisor) · worker: job supervisor spawning one process per check
+# web: nginx serving the SPA and proxying /api. All three share the storage volume.
+x-backend-env: &backend-env
+  API_DATA_DIR: /app/storage/api
+  API_LLM_CACHE_DIR: /app/storage/llm_cache
+  API_OCR_CACHE_DIR: /app/storage/ocr_cache
+  API_INGESTION_DB: /app/storage/pipeline.db
+  API_USERS_FILE: /app/storage/api/users.json
+  API_SESSION_SECRET: ${API_SESSION_SECRET:?set API_SESSION_SECRET}
+  API_SECURE_COOKIES: ${API_SECURE_COOKIES:-true}
+  API_CONCURRENCY: ${API_CONCURRENCY:-1}
+  API_MAX_UPLOAD_MB: ${API_MAX_UPLOAD_MB:-50}
+  API_MAX_PAGES: ${API_MAX_PAGES:-300}
+  API_POLICY_MODE: ${API_POLICY_MODE:-auto}
+  API_EMBED_HEALTH_URL: ${API_EMBED_HEALTH_URL:-http://ollama:11434/api/tags}
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434/v1}
+
+services:
+  api:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    env_file: [.env]            # backend AI keys; never baked into the image
+    environment:
+      <<: *backend-env
+      API_RUN_SUPERVISOR: "false"
+    volumes: [storage:/app/storage]
+    expose: ["8000"]
+    restart: unless-stopped
+
+  worker:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    command: ["python", "-m", "src.api.supervisor"]
+    env_file: [.env]
+    environment: *backend-env
+    volumes: [storage:/app/storage]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import time,sys;sys.exit(0 if time.time()-float(open('/app/storage/api/supervisor.heartbeat').read())<15 else 1)"]
+      interval: 30s
+    restart: unless-stopped
+
+  web:
+    build: { context: ., dockerfile: docker/web.Dockerfile }
+    ports: ["${WEB_PORT:-8080}:8080"]
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  storage:

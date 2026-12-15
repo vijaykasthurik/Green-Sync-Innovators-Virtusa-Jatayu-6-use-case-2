@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -38,7 +39,8 @@ CSP = (
 async def lifespan(_: FastAPI):
     setup_logging()
     jobs.ensure_dirs()
-    jobs.SUPERVISOR.start()
+    if get_settings().run_supervisor:
+        jobs.SUPERVISOR.start()
     yield
     jobs.SUPERVISOR.stop()
 
@@ -117,6 +119,9 @@ def create_app() -> FastAPI:
             allow_methods=["GET", "POST"],
             allow_headers=["content-type", auth.CSRF_HEADER, "last-event-id"],
         )
+
+    # Compresses JSON and the SPA's assets; Starlette skips text/event-stream so SSE still streams.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -469,7 +474,7 @@ def create_app() -> FastAPI:
     @app.post("/api/runs/{run_id}/cancel", response_model=schemas.RunSummary)
     def cancel_run(run_id: str, ctx: SessionCtx = Depends(require("analyst"))):
         _job_or_404(run_id)
-        job = jobs.SUPERVISOR.cancel(run_id, ctx.user.id)
+        job = jobs.request_cancel(run_id, ctx.user.id)
         _action(ctx.user, "cancel", "", run_id=run_id)
         return readmodels.run_summary(job, ctx.user, _user_names())
 
@@ -643,7 +648,7 @@ def create_app() -> FastAPI:
         except OSError:
             writable = False
         js = jobs.list_jobs()
-        alive = jobs.SUPERVISOR.alive()
+        alive = jobs.supervisor_alive()
         out = schemas.HealthOut(
             ok=writable and alive,
             storage_writable=writable,
