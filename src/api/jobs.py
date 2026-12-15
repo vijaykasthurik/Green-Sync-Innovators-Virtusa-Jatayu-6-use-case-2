@@ -1,0 +1,395 @@
+"""Job store, queue and supervisor. One worker process per run; state persisted on disk.
+
+The supervisor is the single writer of each run's ``events.jsonl``: it tails the backend audit
+database, normalises each event, and appends it with a monotonically increasing ``seq``.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import secrets
+import signal
+import subprocess
+import sys
+import threading
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import psutil
+
+from src.api import audit_reader
+from src.api.config import REPO_ROOT, get_settings
+from src.api.normalise import lifecycle, normalise
+from src.api.storage import RunPaths, lock_for, read_json, write_json_atomic
+
+log = logging.getLogger("api.jobs")
+
+TERMINAL = {"succeeded", "failed", "cancelled"}
+ACTIVE = {"starting", "running"}
+
+
+def now_iso() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def new_run_id() -> str:
+    return "r-" + secrets.token_hex(8)
+
+
+# --------------------------------------------------------------------------- job records
+
+
+def load_job(run_id: str) -> dict[str, Any] | None:
+    try:
+        paths = RunPaths(run_id)
+    except ValueError:
+        return None
+    return read_json(paths.job)
+
+
+def save_job(job: dict[str, Any]) -> None:
+    write_json_atomic(RunPaths(job["run_id"]).job, job)
+
+
+def list_jobs() -> list[dict[str, Any]]:
+    root = get_settings().runs_dir
+    if not root.is_dir():
+        return []
+    out = []
+    for d in root.iterdir():
+        if d.is_dir() and d.name.startswith("r-"):
+            j = read_json(d / "job.json")
+            if j:
+                out.append(j)
+    out.sort(key=lambda j: j.get("created_at", ""), reverse=True)
+    return out
+
+
+def queue_position(run_id: str) -> int | None:
+    queued = sorted(
+        (j for j in list_jobs() if j.get("status") == "queued"),
+        key=lambda j: j.get("queued_at", ""),
+    )
+    for idx, j in enumerate(queued, start=1):
+        if j["run_id"] == run_id:
+            return idx
+    return None
+
+
+# --------------------------------------------------------------------------- events.jsonl
+
+
+def read_events(run_id: str, after: int = 0) -> list[dict[str, Any]]:
+    path = RunPaths(run_id).events
+    if not path.exists():
+        return []
+    out = []
+    with path.open(encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                ev = json.loads(line)
+            except json.JSONDecodeError:
+                break  # partially written last line; picked up next poll
+            if ev.get("seq", 0) > after:
+                out.append(ev)
+    return out
+
+
+def append_events(
+    job: dict[str, Any], events: list[dict[str, Any]], ts: list[str] | None = None
+) -> None:
+    if not events:
+        return
+    paths = RunPaths(job["run_id"])
+    with lock_for(f"events:{job['run_id']}"):
+        seq = int(job.get("events_seq", 0))
+        lines = []
+        for i, ev in enumerate(events):
+            seq += 1
+            rec = {"seq": seq, "ts": (ts[i] if ts else None) or now_iso(), **ev}
+            lines.append(json.dumps(rec, default=str))
+        paths.root.mkdir(parents=True, exist_ok=True)
+        with paths.events.open("a", encoding="utf-8") as fh:
+            fh.write("\n".join(lines) + "\n")
+        job["events_seq"] = seq
+
+
+def add_lifecycle(
+    job: dict[str, Any], kind: str, message: str, status: str, detail: dict[str, Any] | None = None
+) -> None:
+    append_events(job, [lifecycle(kind, message, status, detail)])
+
+
+# --------------------------------------------------------------------------- process helpers
+
+
+def _pid_alive(pid: int | None) -> bool:
+    if not pid:
+        return False
+    try:
+        p = psutil.Process(pid)
+        return p.is_running() and p.status() != psutil.STATUS_ZOMBIE
+    except (psutil.NoSuchProcess, psutil.AccessDenied):
+        return False
+
+
+def _kill_tree(pid: int | None) -> None:
+    if not pid:
+        return
+    try:
+        parent = psutil.Process(pid)
+        children = parent.children(recursive=True)
+        for c in children:
+            c.kill()
+        parent.kill()
+        psutil.wait_procs([parent, *children], timeout=5)
+    except psutil.NoSuchProcess:
+        pass
+    except psutil.AccessDenied:
+        if os.name != "nt":
+            os.kill(pid, signal.SIGKILL)
+
+
+# --------------------------------------------------------------------------- supervisor
+
+
+class Supervisor:
+    def __init__(self) -> None:
+        self._thread: threading.Thread | None = None
+        self._stop = threading.Event()
+        self._procs: dict[str, subprocess.Popen[bytes]] = {}
+        self.last_tick: float = 0.0
+        self._lock = threading.Lock()
+
+    # lifecycle ------------------------------------------------------------
+    def start(self) -> None:
+        if self._thread and self._thread.is_alive():
+            return
+        self._recover()
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._loop, name="api-supervisor", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread:
+            self._thread.join(timeout=5)
+
+    def alive(self) -> bool:
+        return (
+            bool(self._thread and self._thread.is_alive()) and (time.time() - self.last_tick) < 10
+        )
+
+    def _recover(self) -> None:
+        """After an API restart: re-adopt live workers, fail dead ones. Never leave 'running'."""
+        for job in list_jobs():
+            if job.get("status") in ACTIVE:
+                paths = RunPaths(job["run_id"])
+                if paths.result.exists():
+                    continue  # finalised on first tick
+                if not _pid_alive(job.get("pid")):
+                    self._fail(
+                        job,
+                        "The check stopped unexpectedly while the service restarted.",
+                        technical="worker process not alive at API start",
+                    )
+
+    # loop -----------------------------------------------------------------
+    def _loop(self) -> None:
+        while not self._stop.is_set():
+            try:
+                self.tick()
+            except Exception:  # noqa: BLE001
+                log.exception("supervisor tick failed")
+            self.last_tick = time.time()
+            self._stop.wait(0.5)
+
+    def tick(self) -> None:
+        with self._lock:
+            jobs = list_jobs()
+            active = [j for j in jobs if j.get("status") in ACTIVE]
+            for job in active:
+                self._pump(job)
+            running = sum(1 for j in list_jobs() if j.get("status") in ACTIVE)
+            capacity = max(1, get_settings().concurrency) - running
+            if capacity > 0:
+                queued = sorted(
+                    (j for j in jobs if j.get("status") == "queued"),
+                    key=lambda j: j.get("queued_at", ""),
+                )
+                for job in queued[:capacity]:
+                    self._launch(job)
+
+    # launching ------------------------------------------------------------
+    def _launch(self, job: dict[str, Any]) -> None:
+        s = get_settings()
+        paths = RunPaths(job["run_id"])
+        py = s.python_executable or sys.executable
+        log_fh = paths.worker_log.open("ab")
+        kwargs: dict[str, Any] = {"cwd": str(REPO_ROOT), "stdout": log_fh, "stderr": log_fh}
+        if os.name == "nt":
+            kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP  # type: ignore[attr-defined]
+        else:
+            kwargs["start_new_session"] = True
+        env = dict(os.environ)
+        env["PYTHONUNBUFFERED"] = "1"
+        env["PYTHONIOENCODING"] = "utf-8"
+        proc = subprocess.Popen([py, "-m", "src.api.worker", str(paths.root)], env=env, **kwargs)
+        self._procs[job["run_id"]] = proc
+        job.update(status="starting", pid=proc.pid, started_at=now_iso(), last_phase="starting")
+        add_lifecycle(job, "run_started", "Check started", "started")
+        save_job(job)
+        log.info("worker launched", extra={"run_id": job["run_id"], "pid": proc.pid})
+
+    # pumping --------------------------------------------------------------
+    def _pump(self, job: dict[str, Any]) -> None:
+        s = get_settings()
+        paths = RunPaths(job["run_id"])
+        changed = False
+
+        hb = read_json(paths.heartbeat, {}) or {}
+        phase = hb.get("phase")
+        if phase and phase != job.get("last_phase"):
+            if phase == "loading":
+                add_lifecycle(job, "engine_loading", "Starting the reading engine", "started")
+            elif phase == "running":
+                job["status"] = "running"
+                add_lifecycle(job, "engine_ready", "Reading engine ready", "progress")
+            job["last_phase"] = phase
+            changed = True
+
+        changed |= self._tail_audit(job, paths)
+
+        result = read_json(paths.result)
+        if result:
+            self._tail_audit(job, paths)
+            self._finish(job, result)
+            return
+
+        proc = self._procs.get(job["run_id"])
+        alive = proc.poll() is None if proc is not None else _pid_alive(job.get("pid"))
+        if not alive:
+            time.sleep(0.3)
+            result = read_json(paths.result)
+            if result:
+                self._finish(job, result)
+            else:
+                self._fail(
+                    job,
+                    "The check stopped unexpectedly.",
+                    technical=f"worker exited without a result (pid {job.get('pid')})",
+                )
+            return
+
+        started = _parse(job.get("started_at"))
+        age = time.time() - started if started else 0
+        hb_age = time.time() - float(hb.get("ts", 0) or 0) if hb else age
+        if hb_age > s.heartbeat_timeout_seconds and age > s.worker_start_grace_seconds:
+            _kill_tree(job.get("pid"))
+            self._fail(
+                job,
+                "The check stopped responding and was ended.",
+                technical=f"no heartbeat for {int(hb_age)} s",
+            )
+            return
+        if age > s.run_timeout_minutes * 60:
+            _kill_tree(job.get("pid"))
+            self._fail(
+                job,
+                "The check took longer than the allowed time and was ended.",
+                technical=f"run exceeded {s.run_timeout_minutes} min",
+            )
+            return
+        if changed:
+            save_job(job)
+
+    def _tail_audit(self, job: dict[str, Any], paths: RunPaths) -> bool:
+        db = paths.audit_db()
+        if db is None:
+            return False
+        if not job.get("trace_id"):
+            job["trace_id"] = db.stem
+        cursor = int(job.get("audit_cursor", 0))
+        raw = audit_reader.read_events(db, cursor)
+        if not raw:
+            return False
+        evs = [normalise(r) for r in raw]
+        append_events(job, evs, [r["created_at"] for r in raw])
+        job["audit_cursor"] = raw[-1]["seq"]
+        return True
+
+    def _finish(self, job: dict[str, Any], result: dict[str, Any]) -> None:
+        self._procs.pop(job["run_id"], None)
+        job["finished_at"] = result.get("finished_at") or now_iso()
+        job["trace_id"] = result.get("trace_id") or job.get("trace_id")
+        if job.get("status") == "cancelled":
+            save_job(job)
+            return
+        if result.get("status") == "succeeded":
+            job["status"] = "succeeded"
+            job["error"] = None
+            add_lifecycle(job, "run_done", "Check complete", "done")
+        else:
+            job["status"] = "failed"
+            job["error"] = {
+                "message": result.get("message") or "The check stopped.",
+                "error_type": result.get("error_type"),
+                "file": result.get("file"),
+                "function": result.get("function"),
+                "line": result.get("line"),
+            }
+            add_lifecycle(job, "run_failed", job["error"]["message"], "failed")
+        save_job(job)
+
+    def _fail(self, job: dict[str, Any], message: str, technical: str = "") -> None:
+        self._procs.pop(job["run_id"], None)
+        job["status"] = "failed"
+        job["finished_at"] = now_iso()
+        job["error"] = {"message": message, "error_type": "WorkerFailure", "detail": technical}
+        add_lifecycle(job, "run_failed", message, "failed", {"reason": technical})
+        save_job(job)
+
+    # cancel ---------------------------------------------------------------
+    def cancel(self, run_id: str, user_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            job = load_job(run_id)
+            if job is None:
+                return None
+            if job["status"] in TERMINAL:
+                return job
+            was = job["status"]
+            if was in ACTIVE:
+                _kill_tree(job.get("pid"))
+                self._procs.pop(run_id, None)
+                self._tail_audit(job, RunPaths(run_id))
+            job.update(status="cancelled", finished_at=now_iso(), cancelled_by=user_id)
+            add_lifecycle(
+                job, "run_cancelled", "Check cancelled", "failed", {"was": was, "by": user_id}
+            )
+            save_job(job)
+            return job
+
+
+def _parse(ts: str | None) -> float | None:
+    if not ts:
+        return None
+    try:
+        return datetime.fromisoformat(ts).timestamp()
+    except ValueError:
+        return None
+
+
+SUPERVISOR = Supervisor()
+
+
+def ensure_dirs() -> None:
+    s = get_settings()
+    for p in (s.data_dir, s.runs_dir, s.data_dir / "uploads"):
+        Path(p).mkdir(parents=True, exist_ok=True)

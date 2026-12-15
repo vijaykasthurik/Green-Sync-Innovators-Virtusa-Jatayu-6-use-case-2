@@ -1,0 +1,358 @@
+"""Response/request models. The frontend's TypeScript types are generated from these."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+RunStatus = Literal["queued", "starting", "running", "succeeded", "failed", "cancelled"]
+ReqStatus = Literal["confirmed", "needs_review", "set_aside"]
+CompareState = Literal["no_differences", "differences", "not_checked", "partial"]
+DecisionState = Literal["pending", "approved", "rejected"]
+
+
+class Problem(BaseModel):
+    code: str
+    message: str
+
+
+class UserOut(BaseModel):
+    id: str
+    email: str
+    name: str
+    role: Literal["analyst", "approver", "admin"]
+
+
+class LoginIn(BaseModel):
+    email: str = Field(min_length=3, max_length=200)
+    password: str = Field(min_length=1, max_length=500)
+
+
+class SessionOut(BaseModel):
+    user: UserOut
+    csrf: str
+
+
+class SessionState(BaseModel):
+    user: UserOut | None
+    csrf: str | None
+
+
+class PageCounts(BaseModel):
+    digital: int = 0
+    scanned: int = 0
+    mixed: int = 0
+    empty: int = 0
+
+
+class RunRef(BaseModel):
+    run_id: str
+    display_name: str
+    created_at: str
+    status: RunStatus
+
+
+class UploadOut(BaseModel):
+    token: str
+    display_name: str
+    size_bytes: int
+    pages: int
+    classified: int
+    counts: PageCounts
+    classify_done: bool
+    classify_error: str | None = None
+    duplicate_of: RunRef | None = None
+
+
+class StartRunIn(BaseModel):
+    upload_token: str
+    allow_duplicate: bool = False
+
+
+class StageTiming(BaseModel):
+    stage: str
+    label: str
+    status: Literal["waiting", "active", "done", "failed", "skipped"]
+    started_at: str | None = None
+    finished_at: str | None = None
+    duration_s: float | None = None
+
+
+class Counts(BaseModel):
+    requirements: int
+    confirmed: int
+    needs_review: int
+    set_aside: int
+    changes: int
+    changes_pending: int
+    mismatches: int
+    flagged_clauses: int
+
+
+class HealthFlag(BaseModel):
+    code: str
+    message: str
+
+
+class RunError(BaseModel):
+    message: str
+    technical: str | None = None
+
+
+class ReferenceUse(BaseModel):
+    policy_included: bool
+    policy_reason: str | None = None
+    rules_included: bool
+    profile_name: str | None = None
+
+
+class RunSummary(BaseModel):
+    run_id: str
+    check_id: str
+    display_name: str
+    status: RunStatus
+    status_label: str
+    created_at: str
+    started_at: str | None = None
+    finished_at: str | None = None
+    duration_s: float | None = None
+    created_by: str
+    created_by_me: bool
+    queue_position: int | None = None
+    pages: int
+    page_counts: PageCounts
+    counts: Counts | None = None
+    stage_timings: list[StageTiming] = []
+    error: RunError | None = None
+    health_flags: list[HealthFlag] = []
+    reference: ReferenceUse
+    events_seq: int = 0
+
+
+class RunList(BaseModel):
+    items: list[RunSummary]
+    total: int
+    page: int
+    page_size: int
+
+
+class UiEvent(BaseModel):
+    seq: int
+    ts: str
+    stage: str
+    kind: str
+    status: str
+    message: str
+    role: str | None = None
+    page: int | None = None
+    clause: str | None = None
+    detail: dict[str, Any] = {}
+
+
+class PageOut(BaseModel):
+    page: int
+    kind: Literal["digital", "scanned", "mixed", "empty", "unknown"]
+    label: str
+    ocr_confidence: float | None = None
+    confidence_band: Literal["high", "low"] | None = None
+    needs_check: bool = False
+    backup_reader_used: bool = False
+
+
+class PagesOut(BaseModel):
+    total: int
+    pages: list[PageOut]
+
+
+class ReaderVersion(BaseModel):
+    subject: str | None = None
+    action: str | None = None
+    condition: str | None = None
+    threshold: str | None = None
+    exceptions: list[str] = []
+    effective_date: str | None = None
+    quote: str | None = None
+
+
+class FieldDifference(BaseModel):
+    field: str
+    first: str | None
+    second: str | None
+
+
+class Debate(BaseModel):
+    advocate: str | None = None
+    challenger: str | None = None
+    judge: str | None = None
+    ruling: Literal["applies", "does_not_apply", "cannot_determine"] | None = None
+    ruling_label: str | None = None
+    confidence: float | None = None
+
+
+class CheckResult(BaseModel):
+    code: str
+    label: str
+    state: Literal["passed", "failed", "not_applicable", "not_run"]
+    detail: str | None = None
+
+
+class Highlight(BaseModel):
+    page: int
+    bbox: list[float]
+
+
+class RequirementRow(BaseModel):
+    id: str
+    status: ReqStatus
+    status_label: str
+    status_tooltip: str
+    title: str
+    quote: str
+    page: int | None = None
+    clause: str | None = None
+    source: Literal["digital", "scanned"] | None = None
+    numbers: Literal["match", "mismatch", "no_numbers", "not_checked"]
+    numbers_label: str
+    wording_found: bool | None = None
+    ruling_label: str | None = None
+    needs_approval: bool = False
+    scanned_double_check: bool = False
+
+
+class RequirementDetail(RequirementRow):
+    plain: str
+    action_label: str | None = None
+    threshold: str | None = None
+    effective_date: str | None = None
+    applies: str | None = None
+    applies_reason: str | None = None
+    char_start: int | None = None
+    char_end: int | None = None
+    highlights: list[Highlight] = []
+    first_reader: ReaderVersion | None = None
+    second_reader: ReaderVersion | None = None
+    differences: list[FieldDifference] = []
+    debate: Debate | None = None
+    checks: list[CheckResult] = []
+    change_ids: list[str] = []
+    technical: dict[str, Any] = {}
+
+
+class RequirementList(BaseModel):
+    items: list[RequirementRow]
+    flagged_clauses: list[dict[str, Any]] = []
+
+
+class Comparison(BaseModel):
+    key: Literal["circular_policy", "circular_rule", "policy_rule"]
+    label: str
+    state: CompareState
+    state_label: str
+    tooltip: str
+    differences: int
+    compared: int
+    not_compared: int
+    reasons: list[str] = []
+
+
+class ComparisonsOut(BaseModel):
+    items: list[Comparison]
+
+
+class DecisionRecord(BaseModel):
+    decision: Literal["approved", "rejected"]
+    by: str
+    at: str
+    note: str
+    audit_hash: str | None = None
+    message: str
+
+
+class ChangeOut(BaseModel):
+    id: str
+    type: Literal["policy", "rule", "mismatch", "conflict"]
+    type_label: str
+    title: str
+    target: str
+    before: str | None = None
+    after: str | None = None
+    why: str | None = None
+    evidence_quote: str | None = None
+    page: int | None = None
+    requirement_ids: list[str] = []
+    needs_approval: bool
+    review_reasons: list[str] = []
+    state: DecisionState
+    history: list[DecisionRecord] = []
+    can_decide: bool
+    cannot_decide_reason: str | None = None
+
+
+class ChangesOut(BaseModel):
+    items: list[ChangeOut]
+
+
+class DecisionIn(BaseModel):
+    decision: Literal["approve", "reject"]
+    note: str = Field(default="", max_length=2000)
+
+
+class AuditEventOut(BaseModel):
+    seq: int
+    ts: str
+    who: str
+    what: str
+    outcome: str
+    seal: str
+
+
+class UserAction(BaseModel):
+    ts: str
+    user: str
+    action: str
+    detail: str
+
+
+class AuditOut(BaseModel):
+    available: bool
+    verified: bool | None = None
+    verified_label: str
+    event_count: int
+    break_at_seq: int | None = None
+    break_reason: str | None = None
+    events: list[AuditEventOut]
+    user_actions: list[UserAction]
+    user_actions_verified: bool
+
+
+class RuleOut(BaseModel):
+    rule_id: str
+    version: str
+    status: str
+    subject: str
+    last_changed: str | None = None
+
+
+class ReferenceItem(BaseModel):
+    kind: Literal["policy", "rules", "profile", "active_requirements"]
+    name: str
+    version: str | None = None
+    date: str | None = None
+    detail: str
+    available: bool
+    unavailable_reason: str | None = None
+    used_by: list[RunRef] = []
+
+
+class ReferenceOut(BaseModel):
+    items: list[ReferenceItem]
+    rules: list[RuleOut]
+
+
+class HealthOut(BaseModel):
+    ok: bool
+    storage_writable: bool
+    worker_supervisor_alive: bool
+    queued: int
+    running: int

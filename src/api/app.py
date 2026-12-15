@@ -1,0 +1,700 @@
+# ruff: noqa: B008  (FastAPI dependency-injection defaults)
+"""FastAPI application: auth, uploads, job control, read models, SSE, static SPA."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import shutil
+import time
+from contextlib import asynccontextmanager
+from typing import Any
+from urllib.parse import urlparse
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from src.api import auth, decisions, jobs, readmodels, reference, schemas, uploads
+from src.api.auth import CSRF_COOKIE, LIMITER, SESSION_COOKIE, SessionCtx, current_session, require
+from src.api.config import get_settings
+from src.api.logs import setup_logging
+from src.api.storage import RunPaths, data_path
+
+log = logging.getLogger("api")
+
+CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; "
+    "worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; "
+    "frame-ancestors 'none'"
+)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    setup_logging()
+    jobs.ensure_dirs()
+    jobs.SUPERVISOR.start()
+    yield
+    jobs.SUPERVISOR.stop()
+
+
+def _user_names() -> dict[str, str]:
+    out: dict[str, str] = {}
+    try:
+        data = json.loads(get_settings().resolved_users_file.read_text(encoding="utf-8"))
+        for u in data.get("users", []):
+            out[u["id"]] = u.get("name") or u["email"]
+    except (OSError, json.JSONDecodeError, KeyError):
+        pass
+    return out
+
+
+def _action(
+    user: auth.User | None,
+    action: str,
+    detail: str = "",
+    run_id: str | None = None,
+    user_id: str | None = None,
+) -> None:
+    readmodels.actions_log().append(
+        {
+            "ts": jobs.now_iso(),
+            "user_id": user.id if user else (user_id or "anonymous"),
+            "user_name": user.name if user else (user_id or "anonymous"),
+            "action": action,
+            "detail": detail[:500],
+            "run_id": run_id,
+        }
+    )
+    log.info(
+        "user action",
+        extra={"user_id": user.id if user else user_id, "run_id": run_id, "action": action},
+    )
+
+
+def _job_or_404(run_id: str) -> dict[str, Any]:
+    job = jobs.load_job(run_id)
+    if job is None:
+        raise HTTPException(
+            404, detail={"code": "not_found", "message": "This check does not exist."}
+        )
+    return job
+
+
+def _not_ready(job: dict[str, Any]) -> HTTPException:
+    if job["status"] in ("failed", "cancelled"):
+        return HTTPException(
+            409,
+            detail={
+                "code": "no_results",
+                "message": "This check stopped before results were produced.",
+            },
+        )
+    return HTTPException(409, detail={"code": "not_ready", "message": "Results are not ready yet."})
+
+
+def create_app() -> FastAPI:
+    s = get_settings()
+    app = FastAPI(
+        title="Circular Check API",
+        version="1.0.0",
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url="/api/openapi.json",
+    )
+
+    if s.allowed_origins.strip():
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=[o.strip() for o in s.allowed_origins.split(",") if o.strip()],
+            allow_credentials=True,
+            allow_methods=["GET", "POST"],
+            allow_headers=["content-type", auth.CSRF_HEADER, "last-event-id"],
+        )
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        t0 = time.perf_counter()
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = CSP
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        if s.secure_cookies:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        if request.url.path.startswith("/api/"):
+            response.headers.setdefault("Cache-Control", "no-store")
+            log.info(
+                "request",
+                extra={
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status": response.status_code,
+                    "ms": round((time.perf_counter() - t0) * 1000, 1),
+                    "user_id": getattr(request.state, "user_id", None),
+                },
+            )
+        return response
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(_: Request, exc: StarletteHTTPException):
+        detail = (
+            exc.detail
+            if isinstance(exc.detail, dict)
+            else {
+                "code": "error",
+                "message": str(exc.detail) if exc.status_code < 500 else "Something went wrong.",
+            }
+        )
+        if exc.status_code == 404 and detail.get("code") == "error":
+            detail = {"code": "not_found", "message": "Not found."}
+        return JSONResponse(
+            status_code=exc.status_code, content=detail, headers=getattr(exc, "headers", None)
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(_: Request, exc: RequestValidationError):
+        return JSONResponse(
+            status_code=422,
+            content={"code": "invalid", "message": "Some of the information sent was not valid."},
+        )
+
+    @app.exception_handler(Exception)
+    async def unhandled(_: Request, exc: Exception):
+        log.exception("unhandled error")
+        return JSONResponse(
+            status_code=500,
+            content={
+                "code": "internal",
+                "message": "Something went wrong on our side. Please try again.",
+            },
+        )
+
+    # ------------------------------------------------------------------ auth
+
+    def _set_cookies(resp: Response, sid: str, csrf: str) -> None:
+        ttl = s.session_ttl_minutes * 60
+        resp.set_cookie(
+            SESSION_COOKIE,
+            sid,
+            max_age=ttl,
+            httponly=True,
+            secure=s.secure_cookies,
+            samesite="strict",
+            path="/",
+        )
+        resp.set_cookie(
+            CSRF_COOKIE,
+            csrf,
+            max_age=ttl,
+            httponly=False,
+            secure=s.secure_cookies,
+            samesite="strict",
+            path="/",
+        )
+
+    def _same_origin(request: Request) -> bool:
+        origin = request.headers.get("origin")
+        if not origin:
+            return True
+        allowed = {o.strip() for o in s.allowed_origins.split(",") if o.strip()}
+        if origin in allowed:
+            return True
+        host = request.headers.get("host", "")
+        return urlparse(origin).netloc == host
+
+    @app.post(
+        "/api/auth/login",
+        response_model=schemas.SessionOut,
+        responses={401: {"model": schemas.Problem}, 429: {"model": schemas.Problem}},
+    )
+    def login(body: schemas.LoginIn, request: Request, response: Response):
+        ip = request.client.host if request.client else "?"
+        if not _same_origin(request):
+            raise HTTPException(403, detail={"code": "origin", "message": "Sign-in refused."})
+        if not (
+            LIMITER.check(f"login-ip:{ip}", s.login_rate_per_minute)
+            and LIMITER.check(f"login-email:{body.email.lower()}", s.login_rate_per_minute)
+        ):
+            raise HTTPException(
+                429,
+                detail={
+                    "code": "rate_limited",
+                    "message": "Too many sign-in attempts. Wait a minute and try again.",
+                },
+            )
+        user = auth.PROVIDER.authenticate(body.email, body.password)
+        if user is None:
+            _action(None, "login_failed", f"email={body.email[:80]}", user_id=body.email[:80])
+            raise HTTPException(
+                401,
+                detail={
+                    "code": "bad_credentials",
+                    "message": "That e-mail and password do not match.",
+                },
+            )
+        sid, csrf = auth.create_session(user)
+        _set_cookies(response, sid, csrf)
+        _action(user, "login")
+        return schemas.SessionOut(user=schemas.UserOut(**user.__dict__), csrf=csrf)
+
+    @app.post("/api/auth/logout", status_code=204)
+    def logout(request: Request, ctx: SessionCtx = Depends(current_session)):
+        auth.drop_session(request.cookies.get(SESSION_COOKIE))
+        _action(ctx.user, "logout")
+        resp = Response(status_code=204)
+        resp.delete_cookie(SESSION_COOKIE, path="/")
+        resp.delete_cookie(CSRF_COOKIE, path="/")
+        return resp
+
+    @app.get("/api/auth/me", response_model=schemas.SessionOut)
+    def me(ctx: SessionCtx = Depends(current_session)):
+        return schemas.SessionOut(user=schemas.UserOut(**ctx.user.__dict__), csrf=ctx.csrf)
+
+    @app.get("/api/auth/session", response_model=schemas.SessionState)
+    def session_state(request: Request):
+        """Signed-in state without a 401, so the sign-in page loads with a clean console."""
+        try:
+            ctx = current_session(request)
+        except HTTPException:
+            return schemas.SessionState(user=None, csrf=None)
+        return schemas.SessionState(user=schemas.UserOut(**ctx.user.__dict__), csrf=ctx.csrf)
+
+    # ------------------------------------------------------------------ uploads & runs
+
+    def _upload_out(meta: dict[str, Any]) -> schemas.UploadOut:
+        dup = None
+        for j in jobs.list_jobs():
+            if j.get("sha256") == meta["sha256"] and j["status"] not in ("failed", "cancelled"):
+                dup = schemas.RunRef(
+                    run_id=j["run_id"],
+                    display_name=j.get("display_name", ""),
+                    created_at=j["created_at"],
+                    status=j["status"],
+                )
+                break
+        return schemas.UploadOut(
+            token=meta["token"],
+            display_name=meta["display_name"],
+            size_bytes=meta["size_bytes"],
+            pages=meta["pages"],
+            classified=meta["classified"],
+            counts=schemas.PageCounts(**meta["counts"]),
+            classify_done=meta["classify_done"],
+            classify_error=meta.get("classify_error"),
+            duplicate_of=dup,
+        )
+
+    async def _read_upload(file: UploadFile) -> bytes:
+        limit = s.max_upload_mb * 1024 * 1024
+        body = await file.read(limit + 1)
+        if len(body) > limit:
+            raise HTTPException(
+                413,
+                detail={
+                    "code": "too_large",
+                    "message": f"The file is larger than {s.max_upload_mb} MB.",
+                },
+            )
+        return body
+
+    @app.post(
+        "/api/uploads",
+        response_model=schemas.UploadOut,
+        responses={413: {"model": schemas.Problem}, 422: {"model": schemas.Problem}},
+    )
+    async def stage_upload(
+        file: UploadFile = File(...), ctx: SessionCtx = Depends(require("analyst"))
+    ):
+        if not LIMITER.check(f"upload:{ctx.user.id}", s.upload_rate_per_minute):
+            raise HTTPException(
+                429,
+                detail={
+                    "code": "rate_limited",
+                    "message": "Too many uploads. Wait a minute and try again.",
+                },
+            )
+        body = await _read_upload(file)
+        name = (file.filename or "circular.pdf").replace("\\", "/").rsplit("/", 1)[-1]
+        try:
+            meta = await asyncio.to_thread(uploads.inspect_and_stage, body, name, ctx.user.id)
+        except uploads.UploadRejected as exc:
+            _action(ctx.user, "upload_rejected", f"{name}: {exc.code}")
+            raise HTTPException(
+                exc.status, detail={"code": exc.code, "message": exc.message}
+            ) from exc
+        _action(ctx.user, "upload", f"{name} ({meta['pages']} pages)")
+        return _upload_out(meta)
+
+    @app.get("/api/uploads/{token}", response_model=schemas.UploadOut)
+    def get_upload(token: str, ctx: SessionCtx = Depends(require("analyst"))):
+        try:
+            return _upload_out(uploads.get_staged(token, ctx.user.id))
+        except uploads.UploadRejected as exc:
+            raise HTTPException(
+                exc.status, detail={"code": exc.code, "message": exc.message}
+            ) from exc
+
+    @app.post(
+        "/api/runs",
+        response_model=schemas.RunSummary,
+        status_code=201,
+        responses={409: {"model": schemas.Problem}, 422: {"model": schemas.Problem}},
+    )
+    async def start_run(
+        file: UploadFile | None = File(None),
+        upload_token: str | None = Form(None),
+        allow_duplicate: bool = Form(False),
+        ctx: SessionCtx = Depends(require("analyst")),
+    ):
+        if file is not None:
+            if not LIMITER.check(f"upload:{ctx.user.id}", s.upload_rate_per_minute):
+                raise HTTPException(
+                    429,
+                    detail={
+                        "code": "rate_limited",
+                        "message": "Too many uploads. Wait a minute and try again.",
+                    },
+                )
+            body = await _read_upload(file)
+            name = (file.filename or "circular.pdf").replace("\\", "/").rsplit("/", 1)[-1]
+            try:
+                meta = await asyncio.to_thread(uploads.inspect_and_stage, body, name, ctx.user.id)
+            except uploads.UploadRejected as exc:
+                raise HTTPException(
+                    exc.status, detail={"code": exc.code, "message": exc.message}
+                ) from exc
+            upload_token = meta["token"]
+        if not upload_token:
+            raise HTTPException(422, detail={"code": "no_file", "message": "Add a circular first."})
+        try:
+            meta = uploads.get_staged(upload_token, ctx.user.id)
+        except uploads.UploadRejected as exc:
+            raise HTTPException(
+                exc.status, detail={"code": exc.code, "message": exc.message}
+            ) from exc
+        dup = _upload_out(meta).duplicate_of
+        if dup and not allow_duplicate:
+            raise HTTPException(
+                409,
+                detail={
+                    "code": "duplicate",
+                    "message": "This exact file was already checked. Open the earlier result or check it again.",
+                    "run_id": dup.run_id,
+                },
+            )
+
+        snap = reference.snapshot_for_run()
+        run_id = jobs.new_run_id()
+        paths = RunPaths(run_id)
+        paths.root.mkdir(parents=True, exist_ok=True)
+        uploads.consume_staged(upload_token, ctx.user.id, paths.upload)
+        job = {
+            "run_id": run_id,
+            "display_name": meta["display_name"],
+            "sha256": meta["sha256"],
+            "size_bytes": meta["size_bytes"],
+            "pages": meta["pages"],
+            "page_counts": meta["counts"] if meta.get("classify_done") else {},
+            "created_by": ctx.user.id,
+            "created_by_name": ctx.user.name,
+            "created_at": jobs.now_iso(),
+            "queued_at": jobs.now_iso(),
+            "status": "queued",
+            "reference": snap,
+            "worker_config": reference.worker_config(snap),
+            "events_seq": 0,
+            "audit_cursor": 0,
+            "trace_id": None,
+            "error": None,
+        }
+        jobs.add_lifecycle(
+            job,
+            "run_queued",
+            "Waiting to start",
+            "info",
+            {
+                "policy_included": snap["policy_included"],
+                "policy_reason": snap["policy_reason"],
+                "pages": meta["pages"],
+            },
+        )
+        jobs.save_job(job)
+        _action(ctx.user, "start_check", meta["display_name"], run_id=run_id)
+        return readmodels.run_summary(job, ctx.user, _user_names())
+
+    @app.get("/api/runs", response_model=schemas.RunList)
+    def list_runs(
+        page: int = Query(1, ge=1),
+        page_size: int = Query(20, ge=1, le=100),
+        status: str | None = Query(None, max_length=20),
+        q: str | None = Query(None, max_length=200),
+        needs_review: bool = False,
+        ctx: SessionCtx = Depends(current_session),
+    ):
+        all_jobs = jobs.list_jobs()
+        if status:
+            all_jobs = [j for j in all_jobs if j["status"] == status]
+        if q:
+            ql = q.lower()
+            all_jobs = [
+                j
+                for j in all_jobs
+                if ql in j.get("display_name", "").lower()
+                or ql in (j.get("trace_id") or "").lower()
+                or ql in j["run_id"]
+            ]
+        names = _user_names()
+        items = [readmodels.run_summary(j, ctx.user, names) for j in all_jobs]
+        if needs_review:
+            items = [i for i in items if i.counts and i.counts.needs_review > 0]
+        total = len(items)
+        start = (page - 1) * page_size
+        return schemas.RunList(
+            items=items[start : start + page_size], total=total, page=page, page_size=page_size
+        )
+
+    @app.get("/api/runs/{run_id}", response_model=schemas.RunSummary)
+    def get_run(run_id: str, ctx: SessionCtx = Depends(current_session)):
+        return readmodels.run_summary(_job_or_404(run_id), ctx.user, _user_names())
+
+    @app.post("/api/runs/{run_id}/cancel", response_model=schemas.RunSummary)
+    def cancel_run(run_id: str, ctx: SessionCtx = Depends(require("analyst"))):
+        _job_or_404(run_id)
+        job = jobs.SUPERVISOR.cancel(run_id, ctx.user.id)
+        _action(ctx.user, "cancel", "", run_id=run_id)
+        return readmodels.run_summary(job, ctx.user, _user_names())
+
+    @app.get(
+        "/api/runs/{run_id}/events",
+        response_class=StreamingResponse,
+        responses={200: {"content": {"text/event-stream": {}}}},
+    )
+    async def run_events(
+        run_id: str,
+        request: Request,
+        after: int = Query(0, ge=0),
+        ctx: SessionCtx = Depends(current_session),
+    ):
+        _job_or_404(run_id)
+        last = request.headers.get("last-event-id")
+        start = int(last) if last and last.isdigit() else after
+
+        async def gen():
+            sent = start
+            path = RunPaths(run_id).events
+            offset = 0
+            buf = ""
+            last_ping = time.time()
+            yield "retry: 2000\n\n"
+            while True:
+                if await request.is_disconnected():
+                    return
+                new_lines: list[str] = []
+                if path.exists():
+                    with path.open("rb") as fh:
+                        fh.seek(offset)
+                        chunk = fh.read()
+                    if chunk:
+                        offset += len(chunk)
+                        buf += chunk.decode("utf-8", errors="replace")
+                        *new_lines, buf = buf.split("\n")
+                for line in new_lines:
+                    if not line.strip():
+                        continue
+                    try:
+                        ev = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    if ev["seq"] <= sent:
+                        continue
+                    sent = ev["seq"]
+                    yield f"id: {ev['seq']}\nevent: ui\ndata: {json.dumps(ev, separators=(',', ':'))}\n\n"
+                if not new_lines:
+                    job = jobs.load_job(run_id) or {}
+                    if job.get("status") in jobs.TERMINAL and sent >= int(job.get("events_seq", 0)):
+                        yield f"event: end\ndata: {json.dumps({'status': job.get('status')})}\n\n"
+                        return
+                    if time.time() - last_ping > 15:
+                        last_ping = time.time()
+                        yield ": ping\n\n"
+                    await asyncio.sleep(0.4)
+
+        return StreamingResponse(
+            gen(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+        )
+
+    @app.get("/api/runs/{run_id}/events/log", response_model=list[schemas.UiEvent])
+    def run_events_log(
+        run_id: str,
+        after: int = Query(0, ge=0),
+        ctx: SessionCtx = Depends(current_session),
+    ):
+        """Same normalised events as the SSE stream, as JSON (fallback when SSE is blocked)."""
+        _job_or_404(run_id)
+        return jobs.read_events(run_id, after)
+
+    @app.get("/api/runs/{run_id}/pages", response_model=schemas.PagesOut)
+    def run_pages(run_id: str, ctx: SessionCtx = Depends(current_session)):
+        return readmodels.pages(_job_or_404(run_id))
+
+    @app.get("/api/runs/{run_id}/requirements", response_model=schemas.RequirementList)
+    def run_requirements(run_id: str, ctx: SessionCtx = Depends(current_session)):
+        job = _job_or_404(run_id)
+        out = readmodels.requirements(run_id) if job["status"] == "succeeded" else None
+        if out is None:
+            raise _not_ready(job)
+        return out
+
+    @app.get("/api/runs/{run_id}/requirements/{rid}", response_model=schemas.RequirementDetail)
+    def run_requirement(run_id: str, rid: str, ctx: SessionCtx = Depends(current_session)):
+        job = _job_or_404(run_id)
+        if job["status"] != "succeeded":
+            raise _not_ready(job)
+        out = readmodels.requirement_detail(run_id, rid)
+        if out is None:
+            raise HTTPException(
+                404, detail={"code": "not_found", "message": "Requirement not found."}
+            )
+        return out
+
+    @app.get("/api/runs/{run_id}/comparisons", response_model=schemas.ComparisonsOut)
+    def run_comparisons(run_id: str, ctx: SessionCtx = Depends(current_session)):
+        job = _job_or_404(run_id)
+        out = readmodels.comparisons(run_id, job) if job["status"] == "succeeded" else None
+        if out is None:
+            raise _not_ready(job)
+        return out
+
+    @app.get("/api/runs/{run_id}/changes", response_model=schemas.ChangesOut)
+    def run_changes(run_id: str, ctx: SessionCtx = Depends(current_session)):
+        job = _job_or_404(run_id)
+        out = readmodels.changes(run_id, job, ctx.user) if job["status"] == "succeeded" else None
+        if out is None:
+            raise _not_ready(job)
+        return out
+
+    @app.post(
+        "/api/runs/{run_id}/changes/{change_id}/decision",
+        response_model=schemas.DecisionRecord,
+        responses={403: {"model": schemas.Problem}, 409: {"model": schemas.Problem}},
+    )
+    def decide(
+        run_id: str,
+        change_id: str,
+        body: schemas.DecisionIn,
+        ctx: SessionCtx = Depends(current_session),
+    ):
+        job = _job_or_404(run_id)
+        rec = decisions.decide(job, change_id, body, ctx.user)
+        _action(
+            ctx.user,
+            "decision",
+            f"{change_id}: {rec.decision}" + (f" — {body.note[:200]}" if body.note else ""),
+            run_id=run_id,
+        )
+        return rec
+
+    @app.get("/api/runs/{run_id}/audit", response_model=schemas.AuditOut)
+    def run_audit(run_id: str, ctx: SessionCtx = Depends(current_session)):
+        _job_or_404(run_id)
+        return readmodels.audit(run_id)
+
+    @app.get(
+        "/api/runs/{run_id}/document",
+        response_class=FileResponse,
+        responses={200: {"content": {"application/pdf": {}}}},
+    )
+    def run_document(run_id: str, ctx: SessionCtx = Depends(current_session)):
+        _job_or_404(run_id)
+        p = RunPaths(run_id).upload
+        if not p.is_file():
+            raise HTTPException(404, detail={"code": "not_found", "message": "Document not found."})
+        return FileResponse(
+            p,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": 'inline; filename="circular.pdf"',
+                "Cache-Control": "private, max-age=300",
+            },
+        )
+
+    @app.get("/api/reference", response_model=schemas.ReferenceOut)
+    def get_reference(ctx: SessionCtx = Depends(current_session)):
+        return reference.reference(jobs.list_jobs())
+
+    @app.get("/api/health", response_model=schemas.HealthOut)
+    def health():
+        writable = True
+        try:
+            probe = data_path(".health")
+            probe.write_text(str(time.time()), encoding="utf-8")
+            probe.unlink()
+        except OSError:
+            writable = False
+        js = jobs.list_jobs()
+        alive = jobs.SUPERVISOR.alive()
+        out = schemas.HealthOut(
+            ok=writable and alive,
+            storage_writable=writable,
+            worker_supervisor_alive=alive,
+            queued=sum(j["status"] == "queued" for j in js),
+            running=sum(j["status"] in jobs.ACTIVE for j in js),
+        )
+        return JSONResponse(out.model_dump(), status_code=200 if out.ok else 503)
+
+    # ------------------------------------------------------------------ SPA
+
+    dist = s.web_dist
+    if dist.is_dir() and (dist / "index.html").is_file():
+        index = (dist / "index.html").resolve()
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def spa(full_path: str):
+            if full_path.startswith("api/"):
+                raise HTTPException(404)
+            target = (dist / full_path).resolve()
+            if full_path and target.is_file() and dist.resolve() in target.parents:
+                cache = (
+                    "public, max-age=31536000, immutable"
+                    if "/assets/" in f"/{full_path}"
+                    else "no-cache"
+                )
+                return FileResponse(target, headers={"Cache-Control": cache})
+            return FileResponse(index, headers={"Cache-Control": "no-cache"})
+
+    return app
+
+
+def cleanup_run_dir(run_id: str) -> None:  # used by tests
+    shutil.rmtree(RunPaths(run_id).root, ignore_errors=True)
+
+
+app = create_app()
+
+
+def main() -> None:
+    import os
+
+    import uvicorn
+
+    uvicorn.run(
+        "src.api.app:app",
+        host=os.environ.get("API_HOST", "127.0.0.1"),
+        port=int(os.environ.get("API_PORT", "8000")),
+        log_config=None,
+    )
+
+
+if __name__ == "__main__":
+    main()

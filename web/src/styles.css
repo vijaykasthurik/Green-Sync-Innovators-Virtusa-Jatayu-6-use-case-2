@@ -1,0 +1,80 @@
+@import '@fontsource-variable/inter';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background: #ffffff;
+    color: #1f2937;
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-bg font-sans text-base text-ink-700;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-ink-900;
+  }
+  :focus-visible {
+    outline: 2px solid #1e40af;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: #eff4ff;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-card border border-line bg-white shadow-card;
+  }
+  .glass {
+    background: rgba(255, 255, 255, 0.78);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .shimmer-border {
+    background:
+      linear-gradient(#fff, #fff) padding-box,
+      linear-gradient(90deg, #c7d2fe, #1e40af, #c7d2fe) border-box;
+    background-size:
+      100% 100%,
+      200% 100%;
+    border: 1.5px solid transparent;
+    animation: shimmer 2.2s linear infinite;
+  }
+  .skeleton {
+    @apply rounded-md bg-neutral-bg;
+    background-image: linear-gradient(90deg, #f1f5f9 0%, #e9eef5 50%, #f1f5f9 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
