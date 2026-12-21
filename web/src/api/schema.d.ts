@@ -540,6 +540,18 @@ export interface components {
             outcome: string;
             /** Seal */
             seal: string;
+            /**
+             * Actor
+             * @default
+             */
+            actor: string;
+            /**
+             * Action
+             * @default
+             */
+            action: string;
+            /** Span Id */
+            span_id?: string | null;
         };
         /** AuditOut */
         AuditOut: {
@@ -644,6 +656,15 @@ export interface components {
              * @default []
              */
             review_reasons: string[];
+            /** Current State Raw */
+            current_state_raw?: string | null;
+            /** Required State Raw */
+            required_state_raw?: string | null;
+            /**
+             * Review Codes
+             * @default []
+             */
+            review_codes: string[];
             /**
              * State
              * @enum {string}

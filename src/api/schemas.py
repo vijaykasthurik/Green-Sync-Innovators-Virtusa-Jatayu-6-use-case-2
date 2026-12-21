@@ -284,6 +284,10 @@ class ChangeOut(BaseModel):
     requirement_ids: list[str] = []
     needs_approval: bool
     review_reasons: list[str] = []
+    # Raw backend values for technical views (cleaned of model/provider names).
+    current_state_raw: str | None = None
+    required_state_raw: str | None = None
+    review_codes: list[str] = []
     state: DecisionState
     history: list[DecisionRecord] = []
     can_decide: bool
@@ -306,6 +310,9 @@ class AuditEventOut(BaseModel):
     what: str
     outcome: str
     seal: str
+    actor: str = ""
+    action: str = ""
+    span_id: str | None = None
 
 
 class UserAction(BaseModel):

@@ -671,8 +671,11 @@ def _pages_raw(run_id: str) -> dict[str, Any]:
     if (proc is None or proc.poll() not in (None, 0)) and paths.upload.is_file():
         py = get_settings().python_executable or sys.executable
         _started[str(out)] = subprocess.Popen(
-            [py, "-m", "src.api.pagediag", str(paths.upload), str(out)], cwd=str(REPO_ROOT),
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            [py, "-m", "src.api.pagediag", str(paths.upload), str(out)],
+            cwd=str(REPO_ROOT),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
     return cached or {
         "done": 0,
         "total": int((jobs.load_job(run_id) or {}).get("pages") or 0),
