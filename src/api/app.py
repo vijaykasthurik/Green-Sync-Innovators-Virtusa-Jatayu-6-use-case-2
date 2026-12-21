@@ -288,6 +288,7 @@ def create_app() -> FastAPI:
                 break
         return schemas.UploadOut(
             token=meta["token"],
+            sha256=meta["sha256"],
             display_name=meta["display_name"],
             size_bytes=meta["size_bytes"],
             pages=meta["pages"],
