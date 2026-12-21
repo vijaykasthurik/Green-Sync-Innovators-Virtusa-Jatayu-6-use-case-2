@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -54,6 +55,10 @@ class ApiSettings(BaseSettings):
     web_dist: Path = REPO_ROOT / "web" / "dist"
     python_executable: str = ""  # worker interpreter; default sys.executable
     log_json: bool = True
+    # Internal use only: reveal model ids (never keys) in Studio views. Off by default.
+    show_model_ids: bool = Field(
+        default=False, validation_alias=AliasChoices("API_SHOW_MODEL_IDS", "SHOW_MODEL_IDS")
+    )
 
     @property
     def runs_dir(self) -> Path:

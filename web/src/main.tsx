@@ -7,7 +7,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { isApiError } from '@/api/client';
 import { App } from './App';
 import { AuthProvider } from './auth/AuthContext';
-import { ErrorBoundary } from './components/layout/ErrorBoundary';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import './styles.css';
 
 const qc = new QueryClient({
