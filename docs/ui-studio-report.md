@@ -125,7 +125,7 @@ Before/after from the quality gate, fixed scene by scene:
 |---|---|---|---|---|---|
 | `r-071dff9103d550bf` (M3 acceptance, mid-run refresh) | 2-page scanned | 535.2 s | 19 / 6 | 0 | 123 |
 | `r-da96096c8deb056e` (recorded full flow) | 2-page scanned | 420.0 s | 18 / 6 | 0 | 123 |
-| digital (API, during reporting) | 2-page digital | see §4.2a | | | |
+| `r-77a9aa6852f0a2a1` (API, during reporting) | 2-page digital | 587.4 s | 20 / 6 | 0 | 110 |
 | 65-page synthetic | not available | — | — | — | — |
 
 ### 4.3 Performance
