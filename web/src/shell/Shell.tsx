@@ -113,6 +113,8 @@ function Palette({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bool
   const item = 'flex cursor-pointer items-center gap-3 rounded-chip px-3 py-2 text-sm text-ink aria-selected:bg-white/80';
   return (
     <Command.Dialog open={open} onOpenChange={onOpenChange} label="Command palette" className="fixed inset-0 z-[90] flex items-start justify-center bg-ink/10 pt-[14vh] backdrop-blur-[2px]">
+      <Dialog.Title className="sr-only">Command palette</Dialog.Title>
+      <Dialog.Description className="sr-only">Jump to a run, page, obligation, clause id or action</Dialog.Description>
       <div className="glass w-[640px] max-w-[92vw] overflow-hidden rounded-panel">
         <div className="flex items-center gap-3 border-b border-white/70 px-4">
           <Search className="h-4 w-4 text-ink-2" strokeWidth={1.5} aria-hidden />
