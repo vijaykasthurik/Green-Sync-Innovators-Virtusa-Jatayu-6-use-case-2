@@ -1699,6 +1699,8 @@ export interface components {
             display_name: string;
             /** Size Bytes */
             size_bytes: number;
+            /** Sha256 */
+            sha256: string;
             /** Pages */
             pages: number;
             /** Classified */

@@ -97,7 +97,7 @@ function Pages({ pages, mode, lit }: { pages: HTMLCanvasElement[]; mode: 'stack'
     });
   });
   return (
-    <group ref={group} position={[mode === 'stack' ? -1.6 : 0, mode === 'stack' ? 0.2 : 0, 0]}>
+    <group ref={group} position={[mode === 'stack' ? -3.9 : 0, mode === 'stack' ? 0.2 : 0, 0]} scale={mode === 'stack' ? 0.85 : 1}>
       {shown.map((t, i) => {
         const img = t.image as HTMLCanvasElement;
         const h = 2.6;

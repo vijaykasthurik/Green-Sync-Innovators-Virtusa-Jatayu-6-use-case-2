@@ -57,6 +57,7 @@ class UploadOut(BaseModel):
     token: str
     display_name: str
     size_bytes: int
+    sha256: str
     pages: int
     classified: int
     counts: PageCounts
