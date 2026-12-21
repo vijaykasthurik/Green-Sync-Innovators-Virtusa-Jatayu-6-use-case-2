@@ -12,3 +12,6 @@ Element.prototype.getBoundingClientRect = function () {
 };
 Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 560 });
 Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 1000 });
+
+// jsdom has no canvas: the WebGL probe should simply find nothing (as on a machine without WebGL).
+HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext'];

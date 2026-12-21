@@ -29,7 +29,7 @@ function RatioBar({ name, value, threshold, kind }: { name: string; value: numbe
         <div className={clsx('absolute h-full rounded-full', breach ? 'bg-warn' : 'grad-fill')} style={{ width: `${v * 100}%` }} />
         {threshold !== undefined && (
           <Tip content={<span className="mono">{kind === 'max' ? 'max' : 'min'} threshold {threshold}</span>}>
-            <span tabIndex={0} className="absolute -top-1 h-3.5 w-px bg-ink" style={{ left: `${Math.min(1, threshold) * 100}%` }} aria-label={`threshold ${threshold}`} />
+            <span tabIndex={0} role="img" className="absolute -top-1 h-3.5 w-px bg-ink" style={{ left: `${Math.min(1, threshold) * 100}%` }} aria-label={`threshold ${threshold}`} />
           </Tip>
         )}
       </div>
@@ -51,7 +51,7 @@ function Metrics({ d, onReview, reviewing }: { d: PageDetail; onReview: (v: bool
   const t = Object.fromEntries(d.thresholds.map((x) => [x.name, x.value]));
   const s = d.signals;
   return (
-    <div className="solid scroll-panel flex h-full min-h-0 flex-col gap-4 p-5">
+    <div tabIndex={0} className="solid scroll-panel flex h-full min-h-0 flex-col gap-4 p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <Label>Page {d.page}</Label>
@@ -95,7 +95,7 @@ function Metrics({ d, onReview, reviewing }: { d: PageDetail; onReview: (v: bool
               <div className="flex justify-between"><span className="text-ink-2">region {c.region_index ?? i}</span><Chip s={c.gate_passed ? 'ok' : 'bad'} mono>gate {c.gate_passed ? 'passed' : 'failed'}</Chip></div>
               <div className="mt-1 text-ink">mean_confidence={c.mean_confidence?.toFixed(4) ?? '—'}</div>
               <div className="text-ink-2">fell_back={String(c.fell_back)} · {c.selection_reason ?? '—'}</div>
-              {(c.gate_failures.length > 0 || c.quality_warnings.length > 0) && <div className="text-warn">{[...c.gate_failures, ...c.quality_warnings].join(', ')}</div>}
+              {(c.gate_failures.length > 0 || c.quality_warnings.length > 0) && <div className="text-warn-ink">{[...c.gate_failures, ...c.quality_warnings].join(', ')}</div>}
             </div>
           ))}
         </section>
@@ -194,12 +194,12 @@ function Overlay({ d, runId }: { d: PageDetail; runId: string }) {
           {hover && (
             <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="glass pointer-events-none absolute bottom-4 left-4 right-4 rounded-card p-3">
               <div className="mono flex flex-wrap gap-x-4 text-xs text-ink-2">
-                <span className={hover.source === 'ocr' ? 'text-bad' : 'text-ok'}>source={hover.source}</span>
+                <span className={hover.source === 'ocr' ? 'text-bad-ink' : 'text-ok-ink'}>source={hover.source}</span>
                 <span>confidence={hover.confidence.toFixed(4)}</span>
                 <span>block={hover.block_index ?? '—'}</span>
                 <span>groundable={String(hover.groundable)}</span>
-                {hover.low_confidence && <span className="text-warn">low_confidence</span>}
-                {hover.lexical_doubt && <span className="text-warn">lexical_doubt</span>}
+                {hover.low_confidence && <span className="text-warn-ink">low_confidence</span>}
+                {hover.lexical_doubt && <span className="text-warn-ink">lexical_doubt</span>}
                 <span>bbox=[{hover.bbox.map((x) => x.toFixed(1)).join(', ')}]</span>
               </div>
               <div className="mono mt-1 text-xs text-ink-2">{hover.clause} · {hover.clause_id}</div>
@@ -221,7 +221,7 @@ function Strip({ rows, runId, current, total }: { rows: PageRow[]; runId: string
     ref.current?.querySelector<HTMLElement>(`[data-p="${current}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
   }, [current]);
   return (
-    <div ref={ref} className="scroll-panel flex shrink-0 gap-2 overflow-x-auto px-1.5 pb-1.5 pt-1.5" role="tablist" aria-label="Pages">
+    <div tabIndex={0} ref={ref} className="scroll-panel flex shrink-0 gap-2 overflow-x-auto px-1.5 pb-1.5 pt-1.5" role="tablist" aria-label="Pages">
       {Array.from({ length: total }, (_, i) => i + 1).map((p) => {
         const row = rows.find((r) => r.page === p);
         return (
@@ -265,7 +265,7 @@ function AllPages({ rows, runId, onClose }: { rows: PageRow[]; runId: string; on
         </div>
         <Btn size="sm" kind="ghost" icon={ChevronDown} className="ml-auto" onClick={onClose}>Close</Btn>
       </div>
-      <div className="scroll-panel min-h-0 flex-1 rounded-card bg-white">
+      <div tabIndex={0} className="scroll-panel min-h-0 flex-1 rounded-card bg-white">
         <table className="w-full text-xs">
           <thead className="sticky top-0 bg-mist text-ink-2">
             <tr>{th('page', 'page')}{th('bucket', 'bucket')}{th('char_count', 'char_count')}{th('text_coverage', 'text_cov')}{th('image_coverage', 'image_cov')}<th className="mono px-3 py-2 text-left font-medium">garble</th><th className="mono px-3 py-2 text-left font-medium">alnum</th><th className="mono px-3 py-2 text-left font-medium">tables</th>{th('fragments', 'fragments')}{th('min_confidence', 'min_conf')}<th className="mono px-3 py-2 text-left font-medium">reason</th><th className="mono px-3 py-2 text-left font-medium">reviewed</th></tr>
