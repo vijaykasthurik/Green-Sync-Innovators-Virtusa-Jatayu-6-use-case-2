@@ -172,6 +172,38 @@ function Legend({ className, label }: { className: string; label: string }) {
 
 // ===================================================================== Live requirement list
 
+type RowPhase = 'missing' | 'both' | 'one' | 'waiting';
+const ROW_PILL: Record<RowPhase, { tone: 'danger' | 'accent' | 'review' | 'neutral'; text: string; tip: string }> = {
+  missing: { tone: 'danger', text: 'Wording not found — set aside', tip: 'This quote could not be found word for word in the circular.' },
+  both: { tone: 'accent', text: 'Both readers quoted this', tip: 'Both readers quoted the same wording. Whether they agree on what it requires is decided when the readers are compared.' },
+  one: { tone: 'review', text: 'Only one reader quoted this', tip: 'Only one of the two readers quoted this wording.' },
+  waiting: { tone: 'neutral', text: 'Waiting for second reader', tip: 'The second reader has not finished yet.' },
+};
+
+// Memoised by value: the reducer returns new objects per batch, but a row only re-renders when
+// its own wording or reader status changes. No layout animation: rows are only ever appended.
+const LiveRow = memo(function LiveRow({ clause, quote, phase, reduce }: { clause: string | null; quote: string; phase: RowPhase; reduce: boolean }) {
+  const pill = ROW_PILL[phase];
+  return (
+    <motion.li
+      initial={reduce ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease }}
+      className="flex items-start gap-3 rounded-lg border border-line bg-white p-3"
+    >
+      <div className="min-w-0 flex-1">
+        <div className="mb-0.5 text-sm text-ink-500">{clause ?? 'Clause'}</div>
+        <p className="line-clamp-2 text-ink-900">“{quote}”</p>
+      </div>
+      <motion.div key={pill.text} initial={reduce ? false : { opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2 }}>
+        <Pill tone={pill.tone} tip={pill.tip} icon={pill.tone === 'accent' ? Check : undefined}>
+          {pill.text}
+        </Pill>
+      </motion.div>
+    </motion.li>
+  );
+});
+
 export function LiveRequirements({ state }: { state: LiveState }) {
   const reduce = useReducedMotion();
   const rows = state.requirements;
@@ -191,38 +223,15 @@ export function LiveRequirements({ state }: { state: LiveState }) {
         {plural(rows.length, 'quote')} found so far. The final status of each requirement is decided when the readers are compared.
       </p>
       <ul className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
-        <AnimatePresence initial={false}>
-          {rows.map((r) => {
-            const both = r.first && r.second;
-            const pill = !r.found
-              ? { tone: 'danger' as const, text: 'Wording not found — set aside', tip: 'This quote could not be found word for word in the circular.' }
-              : both
-                ? { tone: 'accent' as const, text: 'Both readers quoted this', tip: 'Both readers quoted the same wording. Whether they agree on what it requires is decided when the readers are compared.' }
-                : state.stages.check.status === 'done' || compared
-                  ? { tone: 'review' as const, text: 'Only one reader quoted this', tip: 'Only one of the two readers quoted this wording.' }
-                  : { tone: 'neutral' as const, text: 'Waiting for second reader', tip: 'The second reader has not finished yet.' };
-            return (
-              <motion.li
-                key={r.key}
-                layout={!reduce}
-                initial={reduce ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25, ease }}
-                className="flex items-start gap-3 rounded-lg border border-line bg-white p-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="mb-0.5 text-sm text-ink-500">{r.clause ?? 'Clause'}</div>
-                  <p className="line-clamp-2 text-ink-900">“{r.quote}”</p>
-                </div>
-                <motion.div key={pill.text} initial={reduce ? false : { opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2 }}>
-                  <Pill tone={pill.tone} tip={pill.tip} icon={pill.tone === 'accent' ? Check : undefined}>
-                    {pill.text}
-                  </Pill>
-                </motion.div>
-              </motion.li>
-            );
-          })}
-        </AnimatePresence>
+        {rows.map((r) => (
+          <LiveRow
+            key={r.key}
+            clause={r.clause}
+            quote={r.quote}
+            phase={!r.found ? 'missing' : r.first && r.second ? 'both' : state.stages.check.status === 'done' || compared ? 'one' : 'waiting'}
+            reduce={!!reduce}
+          />
+        ))}
       </ul>
     </div>
   );

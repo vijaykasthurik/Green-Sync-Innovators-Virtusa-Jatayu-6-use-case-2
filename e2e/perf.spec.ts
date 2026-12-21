@@ -11,6 +11,7 @@ const RUN = 'r-00000000000000ff';
 const dir = resolve(__dirname, '..', 'storage', 'e2e-api', 'runs', RUN);
 const recorded = JSON.parse(readFileSync(resolve(__dirname, '..', 'web', 'tests', 'fixtures', 'digital-events.json'), 'utf8')) as Record<string, unknown>[];
 
+test.skip(!process.env.E2E_PERF, 'profiling runs on its own: make perf (E2E_PERF=1)');
 test.afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 test('live screen keeps ~60 fps while 200 requirements stream in', async ({ page, browserName }) => {
@@ -41,6 +42,7 @@ test('live screen keeps ~60 fps while 200 requirements stream in', async ({ page
   await page.getByLabel('E-mail').fill('analyst@e2e.test');
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/$/);
   await page.goto(`/runs/${RUN}/live`);
   await expect(page.getByLabel('Read: done')).toBeVisible();
   await page.getByRole('tab', { name: '2' }).click();

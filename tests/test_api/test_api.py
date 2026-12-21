@@ -55,15 +55,20 @@ def test_bad_password(client):
 
 def test_login_rate_limited(client):
     codes = [
-        client.post("/api/auth/login", json={"email": "analyst@bank.test", "password": "x"}).status_code
+        client.post(
+            "/api/auth/login", json={"email": "analyst@bank.test", "password": "x"}
+        ).status_code
         for _ in range(12)
     ]
     assert 429 in codes
 
 
 def test_login_cross_origin_refused(client):
-    r = client.post("/api/auth/login", json={"email": "analyst@bank.test", "password": PASSWORD},
-                    headers={"origin": "https://evil.example"})
+    r = client.post(
+        "/api/auth/login",
+        json={"email": "analyst@bank.test", "password": PASSWORD},
+        headers={"origin": "https://evil.example"},
+    )
     assert r.status_code == 403
 
 
@@ -203,8 +208,10 @@ def test_maker_checker_enforced_in_api(client):
 def test_approve_records_in_backend_audit_chain(client):
     login(client, "approver2")
     before = client.get(f"/api/runs/{DIGITAL}/audit").json()
-    r = client.post(f"/api/runs/{DIGITAL}/changes/CH-001/decision",
-                    json={"decision": "approve", "note": "Matches the circular."})
+    r = client.post(
+        f"/api/runs/{DIGITAL}/changes/CH-001/decision",
+        json={"decision": "approve", "note": "Matches the circular."},
+    )
     assert r.status_code == 200, r.text
     rec = r.json()
     assert rec["decision"] == "approved" and rec["audit_hash"]
@@ -263,8 +270,12 @@ def test_sse_replays_from_start_and_ends(client):
     assert ui[0]["id"] == 1 and [e["id"] for e in ui] == sorted(e["id"] for e in ui)
     assert evs[-1]["event"] == "end" and evs[-1]["data"]["status"] == "succeeded"
     kinds = [e["data"]["kind"] for e in ui]
-    assert kinds.index("read_done") < kinds.index("first_reader_done") < kinds.index(
-        "readers_compared") < kinds.index("analysis_done")
+    assert (
+        kinds.index("read_done")
+        < kinds.index("first_reader_done")
+        < kinds.index("readers_compared")
+        < kinds.index("analysis_done")
+    )
 
 
 def test_sse_resumes_with_last_event_id(client):
@@ -327,9 +338,14 @@ def test_no_model_provider_library_or_key_names_in_any_response(client):
     texts = []
     paths = ["/api/runs", "/api/reference", "/api/auth/me"]
     for run in (DIGITAL, SCANNED):
-        paths += [f"/api/runs/{run}", f"/api/runs/{run}/pages", f"/api/runs/{run}/requirements",
-                  f"/api/runs/{run}/comparisons", f"/api/runs/{run}/changes",
-                  f"/api/runs/{run}/audit"]
+        paths += [
+            f"/api/runs/{run}",
+            f"/api/runs/{run}/pages",
+            f"/api/runs/{run}/requirements",
+            f"/api/runs/{run}/comparisons",
+            f"/api/runs/{run}/changes",
+            f"/api/runs/{run}/audit",
+        ]
         for item in client.get(f"/api/runs/{run}/requirements").json()["items"]:
             paths.append(f"/api/runs/{run}/requirements/{item['id']}")
     for p in paths:
@@ -339,7 +355,11 @@ def test_no_model_provider_library_or_key_names_in_any_response(client):
     for run in (DIGITAL, SCANNED):
         texts.append(client.get(f"/api/runs/{run}/events").text)
     blob = "\n".join(texts).lower()
-    hits = [t for t in forbidden_terms() if re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", blob)]
+    hits = [
+        t
+        for t in forbidden_terms()
+        if re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", blob)
+    ]
     assert not hits, hits
     for secret in _secret_values():
         assert secret.lower() not in blob
@@ -439,7 +459,9 @@ def test_duplicate_start_needs_confirmation_and_queue(client, api_env, monkeypat
     j["sha256"] = sha
     jf.write_text(json.dumps(j))
     r = client.post("/api/runs", data={"upload_token": tok})
-    assert r.status_code == 409 and r.json()["code"] == "duplicate" and r.json()["run_id"] == DIGITAL
+    assert (
+        r.status_code == 409 and r.json()["code"] == "duplicate" and r.json()["run_id"] == DIGITAL
+    )
     r = client.post("/api/runs", data={"upload_token": tok, "allow_duplicate": "true"})
     assert r.status_code == 201, r.text
     s = r.json()
@@ -447,7 +469,9 @@ def test_duplicate_start_needs_confirmation_and_queue(client, api_env, monkeypat
     assert s["reference"]["policy_included"] is False
     c = client.post(f"/api/runs/{s['run_id']}/cancel")
     assert c.json()["status"] == "cancelled"
-    evs = [e for e in _sse(client.get(f"/api/runs/{s['run_id']}/events").text) if e["event"] == "ui"]
+    evs = [
+        e for e in _sse(client.get(f"/api/runs/{s['run_id']}/events").text) if e["event"] == "ui"
+    ]
     assert [e["data"]["kind"] for e in evs] == ["run_queued", "run_cancelled"]
 
 
@@ -474,9 +498,18 @@ def test_worker_result_failure_surfaces_plain_message(api_env):
     job = jobs.load_job(SCANNED)
     job.update(status="running", pid=999_999, started_at=jobs.now_iso(), finished_at=None)
     jobs.save_job(job)
-    RunPaths(SCANNED).result.write_text(json.dumps({
-        "status": "failed", "message": "The circular could not be read.", "error_type": "DocIntelError",
-        "function": "run_layer2_pipeline", "file": "src/docintel/api.py", "line": 10}))
+    RunPaths(SCANNED).result.write_text(
+        json.dumps(
+            {
+                "status": "failed",
+                "message": "The circular could not be read.",
+                "error_type": "DocIntelError",
+                "function": "run_layer2_pipeline",
+                "file": "src/docintel/api.py",
+                "line": 10,
+            }
+        )
+    )
     jobs.Supervisor()._pump(jobs.load_job(SCANNED))
     j = jobs.load_job(SCANNED)
     assert j["status"] == "failed" and j["error"]["message"] == "The circular could not be read."

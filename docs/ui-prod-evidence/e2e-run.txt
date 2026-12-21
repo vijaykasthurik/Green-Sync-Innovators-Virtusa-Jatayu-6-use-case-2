@@ -1,31 +1,61 @@
-Running 26 tests using 1 worker
-[1/26] [chromium] › flow.spec.ts:35:5 › sign in shows a clear error, then succeeds without console errors
-[2/26] [chromium] › flow.spec.ts:49:5 › results → drawer → PDF highlight
-[3/26] [chromium] › flow.spec.ts:73:5 › keyboard only: open a requirement from the table
-[4/26] [chromium] › flow.spec.ts:84:5 › live run screen rebuilds from replay and survives refresh
-[5/26] [chromium] › flow.spec.ts:98:5 › maker-checker: the starter cannot approve, a different approver can, audit shows it
-[6/26] [chromium] › flow.spec.ts:142:9 › upload matrix through the UI › rejects empty.pdf with a clear message
-[7/26] [chromium] › flow.spec.ts:142:9 › upload matrix through the UI › rejects letter.docx.pdf with a clear message
-[8/26] [chromium] › flow.spec.ts:142:9 › upload matrix through the UI › rejects corrupt.pdf with a clear message
-[9/26] [chromium] › flow.spec.ts:142:9 › upload matrix through the UI › rejects locked.pdf with a clear message
-[10/26] [chromium] › flow.spec.ts:151:7 › upload matrix through the UI › accepts a Tamil/Hindi file name and shows real page types
-[11/26] [chromium] › flow.spec.ts:161:7 › upload matrix through the UI › 161-page PDF shows page-type progress from real counts
-[12/26] [chromium] › flow.spec.ts:169:7 › upload matrix through the UI › duplicate file points to the earlier result
-[13/26] [chromium] › flow.spec.ts:178:5 › every main screen passes axe (no serious/critical)
-[14/26] [firefox] › flow.spec.ts:35:5 › sign in shows a clear error, then succeeds without console errors
-[15/26] [firefox] › flow.spec.ts:49:5 › results → drawer → PDF highlight
-[16/26] [firefox] › flow.spec.ts:73:5 › keyboard only: open a requirement from the table
-[17/26] [firefox] › flow.spec.ts:84:5 › live run screen rebuilds from replay and survives refresh
-[18/26] [firefox] › flow.spec.ts:98:5 › maker-checker: the starter cannot approve, a different approver can, audit shows it
-[19/26] [firefox] › flow.spec.ts:142:9 › upload matrix through the UI › rejects empty.pdf with a clear message
-[20/26] [firefox] › flow.spec.ts:142:9 › upload matrix through the UI › rejects letter.docx.pdf with a clear message
-[21/26] [firefox] › flow.spec.ts:142:9 › upload matrix through the UI › rejects corrupt.pdf with a clear message
-[22/26] [firefox] › flow.spec.ts:142:9 › upload matrix through the UI › rejects locked.pdf with a clear message
-[23/26] [firefox] › flow.spec.ts:151:7 › upload matrix through the UI › accepts a Tamil/Hindi file name and shows real page types
-[24/26] [firefox] › flow.spec.ts:161:7 › upload matrix through the UI › 161-page PDF shows page-type progress from real counts
-[25/26] [firefox] › flow.spec.ts:169:7 › upload matrix through the UI › duplicate file points to the earlier result
-[26/26] [firefox] › flow.spec.ts:178:5 › every main screen passes axe (no serious/critical)
-  Slow test file: [firefox] › flow.spec.ts (2.0m)
-  Slow test file: [chromium] › flow.spec.ts (1.2m)
+Running 30 tests using 1 worker
+[1/30] [chromium] › flow.spec.ts:35:5 › sign in shows a clear error, then succeeds without console errors
+[2/30] [chromium] › flow.spec.ts:49:5 › results → drawer → PDF highlight
+[3/30] [chromium] › flow.spec.ts:73:5 › keyboard only: open a requirement from the table
+[4/30] [chromium] › flow.spec.ts:84:5 › live run screen rebuilds from replay and survives refresh
+[5/30] [chromium] › flow.spec.ts:98:5 › maker-checker: the starter cannot approve, a different approver can, audit shows it
+[6/30] [chromium] › flow.spec.ts:142:9 › upload matrix through the UI › rejects empty.pdf with a clear message
+[7/30] [chromium] › flow.spec.ts:142:9 › upload matrix through the UI › rejects letter.docx.pdf with a clear message
+[8/30] [chromium] › flow.spec.ts:142:9 › upload matrix through the UI › rejects corrupt.pdf with a clear message
+[9/30] [chromium] › flow.spec.ts:142:9 › upload matrix through the UI › rejects locked.pdf with a clear message
+[10/30] [chromium] › flow.spec.ts:151:7 › upload matrix through the UI › accepts a Tamil/Hindi file name and shows real page types
+[11/30] [chromium] › flow.spec.ts:161:7 › upload matrix through the UI › 161-page PDF shows page-type progress from real counts
+[12/30] [chromium] › flow.spec.ts:169:7 › upload matrix through the UI › duplicate file points to the earlier result
+[13/30] [chromium] › flow.spec.ts:178:5 › every main screen passes axe (no serious/critical)
+[14/30] [chromium] › live.spec.ts:12:5 › upload → live run (refresh mid-run resumes) → results → approve as another user
+[15/30] [chromium] › perf.spec.ts:16:5 › live screen keeps ~60 fps while 200 requirements stream in
+[chromium] › perf.spec.ts:16:5 › live screen keeps ~60 fps while 200 requirements stream in
+PERF {"frames":622,"avg_ms":23.26,"fps":43,"p95_ms":33.4,"long_frames_over_50ms":1}
+  1) [chromium] › perf.spec.ts:16:5 › live screen keeps ~60 fps while 200 requirements stream in ───
+    Error: expect(received).toBeGreaterThan(expected)
+    Expected: > 55
+    Received:   43
+      79 |   console.log('PERF', JSON.stringify(report));
+      80 |   writeFileSync(resolve(__dirname, '..', 'docs', 'ui-prod-evidence', 'perf-200-requirements.json'), JSON.stringify(report, null, 2));
+    > 81 |   expect(report.fps).toBeGreaterThan(55);
+         |                      ^
+      82 |   expect(report.p95_ms).toBeLessThan(25);
+      83 | });
+      84 |
+        at D:\virtusa_origina\Virtusa\Virtusa\ui-production\e2e\perf.spec.ts:81:22
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    web\test-results\perf-live-screen-keeps-60--2e926--200-requirements-stream-in-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    web\test-results\perf-live-screen-keeps-60--2e926--200-requirements-stream-in-chromium\trace.zip
+    Usage:
+        npx playwright show-trace web\test-results\perf-live-screen-keeps-60--2e926--200-requirements-stream-in-chromium\trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+[16/30] [firefox] › flow.spec.ts:35:5 › sign in shows a clear error, then succeeds without console errors
+[17/30] [firefox] › flow.spec.ts:49:5 › results → drawer → PDF highlight
+[18/30] [firefox] › flow.spec.ts:73:5 › keyboard only: open a requirement from the table
+[19/30] [firefox] › flow.spec.ts:84:5 › live run screen rebuilds from replay and survives refresh
+[20/30] [firefox] › flow.spec.ts:98:5 › maker-checker: the starter cannot approve, a different approver can, audit shows it
+[21/30] [firefox] › flow.spec.ts:142:9 › upload matrix through the UI › rejects empty.pdf with a clear message
+[22/30] [firefox] › flow.spec.ts:142:9 › upload matrix through the UI › rejects letter.docx.pdf with a clear message
+[23/30] [firefox] › flow.spec.ts:142:9 › upload matrix through the UI › rejects corrupt.pdf with a clear message
+[24/30] [firefox] › flow.spec.ts:142:9 › upload matrix through the UI › rejects locked.pdf with a clear message
+[25/30] [firefox] › flow.spec.ts:151:7 › upload matrix through the UI › accepts a Tamil/Hindi file name and shows real page types
+[26/30] [firefox] › flow.spec.ts:161:7 › upload matrix through the UI › 161-page PDF shows page-type progress from real counts
+[27/30] [firefox] › flow.spec.ts:169:7 › upload matrix through the UI › duplicate file points to the earlier result
+[28/30] [firefox] › flow.spec.ts:178:5 › every main screen passes axe (no serious/critical)
+[29/30] [firefox] › live.spec.ts:12:5 › upload → live run (refresh mid-run resumes) → results → approve as another user
+[30/30] [firefox] › perf.spec.ts:16:5 › live screen keeps ~60 fps while 200 requirements stream in
+  Slow test file: [firefox] › flow.spec.ts (1.8m)
+  Slow test file: [chromium] › flow.spec.ts (1.3m)
+  Slow test file: [chromium] › perf.spec.ts (59.8s)
   Consider splitting slow test files to speed up parallel execution
-  26 passed (3.9m)
+  1 failed
+    [chromium] › perf.spec.ts:16:5 › live screen keeps ~60 fps while 200 requirements stream in ────
+  3 skipped
+  26 passed (4.5m)

@@ -392,7 +392,7 @@ def create_app() -> FastAPI:
                 409,
                 detail={
                     "code": "duplicate",
-                    "message": "This exact file was already checked. Open the earlier result or check it again.",
+                    "message": "This exact file was already checked. Open the earlier result or check it again.",  # noqa: E501 (user-facing sentence)
                     "run_id": dup.run_id,
                 },
             )
@@ -522,7 +522,7 @@ def create_app() -> FastAPI:
                     if ev["seq"] <= sent:
                         continue
                     sent = ev["seq"]
-                    yield f"id: {ev['seq']}\nevent: ui\ndata: {json.dumps(ev, separators=(',', ':'))}\n\n"
+                    yield f"id: {ev['seq']}\nevent: ui\ndata: {json.dumps(ev, separators=(',', ':'))}\n\n"  # noqa: E501 (user-facing sentence)
                 if not new_lines:
                     job = jobs.load_job(run_id) or {}
                     if job.get("status") in jobs.TERMINAL and sent >= int(job.get("events_seq", 0)):

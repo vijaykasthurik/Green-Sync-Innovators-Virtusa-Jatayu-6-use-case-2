@@ -34,7 +34,7 @@ def decide(
             403,
             detail={
                 "code": "maker_checker",
-                "message": "You started this check, so another approver must decide (maker-checker).",
+                "message": "You started this check, so another approver must decide (maker-checker).",  # noqa: E501 (user-facing sentence)
             },
         )
     if job.get("status") != "succeeded":

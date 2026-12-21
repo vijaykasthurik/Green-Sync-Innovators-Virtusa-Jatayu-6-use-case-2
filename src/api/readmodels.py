@@ -609,7 +609,7 @@ def comparisons(run_id: str, job: dict[str, Any]) -> schemas.ComparisonsOut | No
         elif not_compared > 0:
             state = "partial"
             state_label = f"Checked {compared} — no differences; {not_compared} not checked"
-            tip = "Some requirements could be compared and showed no differences; others could not be compared."
+            tip = "Some requirements could be compared and showed no differences; others could not be compared."  # noqa: E501 (user-facing sentence)
         else:
             state = "no_differences"
             state_label = "Checked — no differences"
@@ -824,7 +824,7 @@ def health_flags(job: dict[str, Any], art: dict[str, Any] | None) -> list[schema
         flags.append(
             schemas.HealthFlag(
                 code="failed_pages",
-                message=f"{len(failed_pages)} page(s) could not be read: {', '.join(map(str, failed_pages))}.",
+                message=f"{len(failed_pages)} page(s) could not be read: {', '.join(map(str, failed_pages))}.",  # noqa: E501 (user-facing sentence)
             )
         )
     return flags

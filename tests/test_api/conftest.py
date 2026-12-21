@@ -27,7 +27,11 @@ def _seed_run(runs_dir: Path, name: str, run_id: str, created_by: str) -> None:
     shutil.copyfile(REC / name / "audit.sqlite.fixture", d / "backend" / "audit" / f"{trace}.db")
     shutil.copyfile(REC / name / "run_store.json", d / "backend" / "runs" / f"{trace}.json")
     shutil.copyfile(REC / name / "artifact.json", d / "artifact.json")
-    pdf = "rbi_msme_amendment_2026.pdf" if name == "digital" else "rbi_msme_amendment_2026_scanned.pdf"
+    pdf = (
+        "rbi_msme_amendment_2026.pdf"
+        if name == "digital"
+        else "rbi_msme_amendment_2026_scanned.pdf"
+    )
     shutil.copyfile(PDFS / pdf, d / "upload.pdf")
     raw = audit_reader.read_events(d / "backend" / "audit" / f"{trace}.db")
     evs = [lifecycle("run_queued", "Waiting to start", "info")]
@@ -38,17 +42,29 @@ def _seed_run(runs_dir: Path, name: str, run_id: str, created_by: str) -> None:
             ts = raw[i - 2]["created_at"] if 1 < i <= len(raw) + 1 else raw[0]["created_at"]
             fh.write(json.dumps({"seq": i, "ts": ts, **ev}) + "\n")
     job = {
-        "run_id": run_id, "display_name": pdf, "sha256": "x" * 64, "size_bytes": 1000,
+        "run_id": run_id,
+        "display_name": pdf,
+        "sha256": "x" * 64,
+        "size_bytes": 1000,
         "pages": art["document_record"]["page_count"],
         "page_counts": {"digital": 2, "scanned": 0, "mixed": 0, "empty": 0},
-        "created_by": created_by, "created_by_name": "Analyst",
-        "created_at": raw[0]["created_at"], "queued_at": raw[0]["created_at"],
-        "started_at": raw[0]["created_at"], "finished_at": raw[-1]["created_at"],
-        "status": "succeeded", "trace_id": trace, "events_seq": len(evs),
-        "audit_cursor": raw[-1]["seq"], "error": None,
-        "reference": {"policy_included": False,
-                      "policy_reason": "the policy comparison service was not running",
-                      "rules_included": True, "profile_name": "Karur Vysya Bank"},
+        "created_by": created_by,
+        "created_by_name": "Analyst",
+        "created_at": raw[0]["created_at"],
+        "queued_at": raw[0]["created_at"],
+        "started_at": raw[0]["created_at"],
+        "finished_at": raw[-1]["created_at"],
+        "status": "succeeded",
+        "trace_id": trace,
+        "events_seq": len(evs),
+        "audit_cursor": raw[-1]["seq"],
+        "error": None,
+        "reference": {
+            "policy_included": False,
+            "policy_reason": "the policy comparison service was not running",
+            "rules_included": True,
+            "profile_name": "Karur Vysya Bank",
+        },
     }
     (d / "job.json").write_text(json.dumps(job), encoding="utf-8")
 
