@@ -835,7 +835,7 @@ def page_detail(run_id: str, page: int, ctx: SessionCtx = Depends(current_sessio
 def page_image(
     run_id: str,
     page: int,
-    dpi: int = Query(110, ge=50, le=200),
+    dpi: int = Query(110, ge=24, le=200),
     ctx: SessionCtx = Depends(current_session),
 ):  # noqa: B008
     _job(run_id)
