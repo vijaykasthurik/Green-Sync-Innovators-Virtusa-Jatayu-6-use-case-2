@@ -1,57 +1,81 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { lazy, Suspense, useRef, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
-import { AppShell } from './components/layout/AppShell';
-import { ErrorBoundary } from './components/layout/ErrorBoundary';
-import { LoadingBlock } from './components/ui';
-import { SignIn } from './pages/SignIn';
-import { Home } from './pages/Home';
+import { useReducedMotionPref } from './lib/env';
+import { reducedScene, sceneVariants } from './lib/motion';
+import { depthOf, TopBar } from './shell/Shell';
+import { SignIn } from './scenes/SignIn';
+import { SpaceProvider } from './three/SpaceContext';
+import { Skel } from './ui/kit';
 
-const NewCheck = lazy(() => import('./pages/NewCheck'));
-const LiveRun = lazy(() => import('./pages/LiveRun'));
-const Results = lazy(() => import('./pages/Results'));
-const Changes = lazy(() => import('./pages/Changes'));
-const Runs = lazy(() => import('./pages/Runs'));
-const Reference = lazy(() => import('./pages/Reference'));
-const Audit = lazy(() => import('./pages/Audit'));
-const HowItWorks = lazy(() => import('./pages/HowItWorks'));
-const NotFound = lazy(() => import('./pages/NotFound'));
+const CommandCenter = lazy(() => import('./scenes/CommandCenter'));
+const NewAnalysis = lazy(() => import('./scenes/NewAnalysis'));
+const LivePipeline = lazy(() => import('./scenes/LivePipeline'));
+const RunReview = lazy(() => import('./scenes/RunReview'));
+const PageInspector = lazy(() => import('./scenes/PageInspector'));
 
-function Protected({ children }: { children: ReactNode }) {
-  const { user, loading, signedOut } = useAuth();
-  const loc = useLocation();
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-content p-8">
-        <LoadingBlock label="Checking your session" />
-      </div>
-    );
-  }
-  if (!user) return <Navigate to="/signin" replace state={signedOut() ? null : { from: loc.pathname + loc.search }} />;
+function Loading() {
   return (
-    <AppShell>
-      <ErrorBoundary>
-        <Suspense fallback={<LoadingBlock />}>{children}</Suspense>
-      </ErrorBoundary>
-    </AppShell>
+    <div className="absolute inset-0 grid grid-cols-12 gap-4 px-6 pb-5 pt-2" role="status" aria-label="Loading">
+      <Skel className="col-span-12 h-40" />
+      <Skel className="col-span-4 h-56" />
+      <Skel className="col-span-4 h-56" />
+      <Skel className="col-span-4 h-56" />
+    </div>
   );
 }
 
+function Guard({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const loc = useLocation();
+  if (loading) return <Loading />;
+  if (!user) return <Navigate to="/signin" replace state={{ from: loc.pathname + loc.search }} />;
+  return <>{children}</>;
+}
+
 export function App() {
+  const loc = useLocation();
+  const { user } = useAuth();
+  const reduce = useReducedMotionPref();
+  const depth = depthOf(loc.pathname);
+  const prev = useRef(depth);
+  const dir = depth - prev.current;
+  prev.current = depth;
+  // Each run-level scene is its own key so moving between them zooms; query-string changes do not.
+  const key = loc.pathname;
+
   return (
-    <Routes>
-      <Route path="/signin" element={<SignIn />} />
-      <Route path="/" element={<Protected><Home /></Protected>} />
-      <Route path="/new" element={<Protected><NewCheck /></Protected>} />
-      <Route path="/runs" element={<Protected><Runs /></Protected>} />
-      <Route path="/runs/:id/live" element={<Protected><LiveRun /></Protected>} />
-      <Route path="/runs/:id" element={<Protected><Results /></Protected>} />
-      <Route path="/runs/:id/changes" element={<Protected><Changes /></Protected>} />
-      <Route path="/runs/:id/audit" element={<Protected><Audit /></Protected>} />
-      <Route path="/audit" element={<Protected><Audit /></Protected>} />
-      <Route path="/reference" element={<Protected><Reference /></Protected>} />
-      <Route path="/how-it-works" element={<Protected><HowItWorks /></Protected>} />
-      <Route path="*" element={<Protected><NotFound /></Protected>} />
-    </Routes>
+    <SpaceProvider depth={depth}>
+      <div className="relative z-10 flex h-full flex-col">
+        {user && loc.pathname !== '/signin' && <TopBar />}
+        <main className="relative min-h-0 flex-1">
+          <AnimatePresence initial={false} custom={dir}>
+            <motion.div
+              key={key}
+              custom={dir}
+              variants={reduce ? reducedScene : sceneVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              className="absolute inset-0 origin-center will-change-transform"
+            >
+              <Suspense fallback={<Loading />}>
+                <Routes location={loc}>
+                  <Route path="/signin" element={<SignIn />} />
+                  <Route path="/" element={<Guard><CommandCenter /></Guard>} />
+                  <Route path="/new" element={<Guard><NewAnalysis /></Guard>} />
+                  <Route path="/runs/:id/live" element={<Guard><LivePipeline /></Guard>} />
+                  <Route path="/runs/:id" element={<Guard><RunReview /></Guard>} />
+                  <Route path="/runs/:id/obligations/:oid" element={<Guard><RunReview /></Guard>} />
+                  <Route path="/runs/:id/pages/:page" element={<Guard><PageInspector /></Guard>} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </Suspense>
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+    </SpaceProvider>
   );
 }

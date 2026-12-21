@@ -26,3 +26,15 @@ export type ReferenceOut = S['ReferenceOut'];
 export type ReferenceItem = S['ReferenceItem'];
 export type HealthFlag = S['HealthFlag'];
 export type RunStatus = RunSummary['status'];
+
+// Studio
+export type Metrics = S['Metrics'];
+export type TrendPoint = S['TrendPoint'];
+export type PagesTable = S['PagesTable'];
+export type PageRow = S['PageRow'];
+export type PageDetail = S['PageDetail'];
+export type Fragment = S['Fragment'];
+export type Obligation = S['Obligation'];
+export type CallRecord = S['CallRecord'];
+export type ReviewState = S['ReviewState'];
+export type SlotStat = S['SlotStat'];

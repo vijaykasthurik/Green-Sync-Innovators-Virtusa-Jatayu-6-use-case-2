@@ -17,6 +17,7 @@ export default defineConfig({
   },
   build: {
     target: 'es2020',
+    assetsInlineLimit: 0, // CSP font-src 'self': never inline fonts as data: URLs
     sourcemap: false,
     chunkSizeWarningLimit: 900,
     rollupOptions: {
@@ -25,6 +26,7 @@ export default defineConfig({
           react: ['react', 'react-dom', 'react-router-dom'],
           motion: ['framer-motion'],
           pdf: ['pdfjs-dist'],
+          three: ['three', '@react-three/fiber'],
         },
       },
     },
