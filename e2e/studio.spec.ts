@@ -45,7 +45,7 @@ test('Command Center: real KPIs, run switch, no page scroll', async ({ page }) =
   await expect(page.getByText('chain verified · 118')).toBeVisible();
   await noPageScroll(page);
   await axe(page);
-  await page.getByRole('button', { name: 'Switch run' }).click();
+  await page.getByTitle('Switch run').click();
   await page.getByRole('menuitem', { name: /rbi_msme_amendment_2026\.pdf/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('rbi_msme_amendment_2026.pdf');
   await expect(page.getByText('trace_id=run-20261215T111121Z')).toBeVisible();

@@ -161,7 +161,7 @@ function Graph({ state, events, slots, pulse }: { state: LiveState; events: UiEv
     const now = Date.now();
     const live = fresh.filter((e) => now - Date.parse(e.ts) < 8000).slice(-24); // real-time only, never replay storms
     const add = live.flatMap((e) => particlesFor(e).map((p, i) => ({ ...p, id: `${e.seq}-${i}` })));
-    if (add.length) setParticles((ps) => [...ps.slice(-40), ...add]);
+    if (add.length) setParticles((ps) => [...ps, ...add].slice(-24));
   }, [events, reduce]);
 
   const last = useMemo(() => {
@@ -206,16 +206,16 @@ function Graph({ state, events, slots, pulse }: { state: LiveState; events: UiEv
             const B = BY[p.to];
             const fill = p.tone === 'amber' ? '#F59E0B' : p.tone === 'red' ? '#EF4444' : '#7C3AED';
             return (
-              <motion.circle
+              <motion.g
                 key={p.id}
-                r={4}
-                fill={fill}
-                style={{ filter: `drop-shadow(0 0 6px ${fill})` }}
-                initial={{ cx: A.x, cy: A.y, opacity: 0 }}
-                animate={{ cx: B.x, cy: B.y, opacity: [0, 1, 1, 0] }}
+                initial={{ x: A.x, y: A.y, opacity: 0 }}
+                animate={{ x: B.x, y: B.y, opacity: [0, 1, 1, 0] }}
                 transition={{ duration: 0.9, ease: EASE }}
                 onAnimationComplete={() => setParticles((ps) => ps.filter((q) => q.id !== p.id))}
-              />
+              >
+                <circle r={9} fill={fill} opacity={0.18} />
+                <circle r={4} fill={fill} />
+              </motion.g>
             );
           })}
         </AnimatePresence>
@@ -264,16 +264,30 @@ function Ribbon({ s }: { s: LiveState }) {
 
 const STAGE_FILTERS = ['all', 'run', ...STAGES] as const;
 
+const ConsoleRow = memo(function ConsoleRow({ e }: { e: UiEvent }) {
+  return (
+    <div className="grid grid-cols-[34px_54px_1fr] gap-1.5">
+      <span className="text-ink-3">{e.seq}</span>
+      <span className="text-ink-3">{fmtTime(e.ts)}</span>
+      <span className={clsx('truncate', e.status === 'failed' ? 'text-bad-ink' : e.status === 'warning' ? 'text-warn-ink' : 'text-ink')} title={`${String((e.detail as Record<string, unknown>)?.raw ?? '')} — ${e.message}`}>
+        <span className="text-g2">{e.kind}</span>{e.clause ? <span className="text-ink-2"> {e.clause}</span> : null} {e.message}
+      </span>
+    </div>
+  );
+});
+
 function Console({ events }: { events: UiEvent[] }) {
   const [f, setF] = useState<(typeof STAGE_FILTERS)[number]>('all');
   const ref = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
-  const shown = (f === 'all' ? events : events.filter((e) => e.stage === f)).slice(-500);
+  const filtered = f === 'all' ? events : events.filter((e) => e.stage === f);
+  const total = filtered.length;
+  const shown = filtered.slice(-150);
   useEffect(() => {
     if (ref.current && stick.current) ref.current.scrollTop = ref.current.scrollHeight;
   }, [shown.length]);
   return (
-    <Glass className="flex h-full min-h-0 flex-col p-3">
+    <Glass className="flex h-full min-h-0 flex-col p-3 !bg-white/[.86] ![backdrop-filter:none]">
       <div className="mb-2 flex items-center justify-between px-1"><Label>Event console</Label><span className="mono text-[11px] text-ink-3">{events.length} events</span></div>
       <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="Filter by stage">
         {STAGE_FILTERS.map((k) => (
@@ -284,15 +298,8 @@ function Console({ events }: { events: UiEvent[] }) {
         const el = e.currentTarget;
         stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
       }} className="scroll-panel mono min-h-0 flex-1 space-y-0.5 rounded-chip bg-white/80 p-2 text-[11px] leading-snug">
-        {shown.map((e) => (
-          <div key={e.seq} className="grid grid-cols-[34px_54px_1fr] gap-1.5">
-            <span className="text-ink-3">{e.seq}</span>
-            <span className="text-ink-3">{fmtTime(e.ts)}</span>
-            <span className={clsx('truncate', e.status === 'failed' ? 'text-bad-ink' : e.status === 'warning' ? 'text-warn-ink' : 'text-ink')} title={`${String((e.detail as Record<string, unknown>)?.raw ?? '')} — ${e.message}`}>
-              <span className="text-g2">{e.kind}</span>{e.clause ? <span className="text-ink-2"> {e.clause}</span> : null} {e.message}
-            </span>
-          </div>
-        ))}
+        {shown.length < total && <div className="text-ink-3">… {total - shown.length} earlier events (filter to narrow)</div>}
+        {shown.map((e) => <ConsoleRow key={e.seq} e={e} />)}
       </div>
     </Glass>
   );
@@ -400,7 +407,7 @@ export default function LivePipeline() {
         {/* middle + right */}
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_360px] gap-3">
           {/* scrim: text never sits directly over the moving 3D carousel */}
-          <Glass className="relative min-h-0 p-4 !bg-white/[.82]">
+          <Glass className="relative min-h-0 p-4 !bg-white/[.86] ![backdrop-filter:none]">
             <Graph state={s} events={live.events} slots={metrics.data?.slots ?? []} pulse={pulse} />
             <AnimatePresence>
               {s.phase.status === 'done' && (

@@ -1,0 +1,35 @@
+{
+  "url": "C:/Program Files/Git/runs/r-00000000000000d1",
+  "form_factor": "mobile",
+  "throttling": "simulate",
+  "runs": {
+    "performance": [
+      91,
+      91,
+      91
+    ],
+    "accessibility": [
+      100,
+      100,
+      100
+    ],
+    "best_practices": [
+      100,
+      100,
+      100
+    ]
+  },
+  "median": {
+    "performance": 91,
+    "accessibility": 100,
+    "best_practices": 100
+  },
+  "median_run_metrics": {
+    "first-contentful-paint": "2.0 s",
+    "largest-contentful-paint": "2.9 s",
+    "total-blocking-time": "170 ms",
+    "cumulative-layout-shift": "0.002",
+    "speed-index": "2.0 s"
+  },
+  "lighthouse": "12.3.0"
+}

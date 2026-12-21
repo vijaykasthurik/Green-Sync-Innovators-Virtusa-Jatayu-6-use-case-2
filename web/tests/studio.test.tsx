@@ -115,7 +115,7 @@ describe('not reported by backend', () => {
       </>,
     );
     expect(screen.getByRole('img', { name: /OCR confidence histogram of 4 fragments/ })).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem', { name: /Page \d/ })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: /Page \d/ })).toHaveLength(3);
     expect(screen.getByRole('img', { name: 'VERIFIED 2, DISPUTED 4' })).toBeInTheDocument();
   });
 });

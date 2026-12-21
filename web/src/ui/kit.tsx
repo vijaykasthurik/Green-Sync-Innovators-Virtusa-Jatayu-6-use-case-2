@@ -2,7 +2,7 @@ import * as RTooltip from '@radix-ui/react-tooltip';
 import clsx from 'clsx';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { AlertTriangle, Check, CircleDashed, Loader2, X, type LucideIcon } from 'lucide-react';
-import { forwardRef, useEffect, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useEffect, useRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 import { rise } from '@/lib/motion';
 
 export const NOT_REPORTED = 'not reported by backend';
@@ -86,9 +86,12 @@ export function Roll({ value, format, className }: { value: number | null | unde
   const reduce = useReducedMotion();
   const mv = useMotionValue(value ?? 0);
   const text = useTransform(mv, (v) => (format ? format(v) : Math.round(v).toLocaleString('en-IN')));
+  // Numbers roll when they change; the first value is shown as-is (no work on initial load).
+  const seen = useRef(false);
   useEffect(() => {
     if (value === null || value === undefined) return;
-    if (reduce) {
+    if (reduce || !seen.current) {
+      seen.current = true;
       mv.set(value);
       return;
     }

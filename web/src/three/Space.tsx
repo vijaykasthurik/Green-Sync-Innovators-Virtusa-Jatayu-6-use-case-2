@@ -2,7 +2,7 @@
 // Ambient lattice that flows faster while a run is active; the camera dollies with scene depth;
 // in New Analysis / Live Pipeline it shows the real PDF pages (pdf.js-rendered textures).
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 export interface SpaceProps {
@@ -143,7 +143,16 @@ function Rig({ depth, pulse }: { depth: number; pulse: number }) {
 }
 
 export default function Space({ depth, energy, pages = [], mode = 'none', lit = {}, pulse = 0 }: SpaceProps) {
-  const active = energy > 0 || mode !== 'none';
+  // Render continuously only while a run is active, while the stack follows the mouse, or for a
+  // moment after the stack/carousel/lit pages change; otherwise render on demand (idle = no frames).
+  const litKey = Object.entries(lit).map(([k, v]) => `${k}${v}`).join(',');
+  const [hot, setHot] = useState(true);
+  useEffect(() => {
+    setHot(true);
+    const t = window.setTimeout(() => setHot(false), 2500);
+    return () => window.clearTimeout(t);
+  }, [mode, pages.length, litKey, depth, pulse]);
+  const active = energy >= 0.5 || mode === 'stack' || hot;
   return (
     <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
       <Canvas

@@ -70,7 +70,7 @@ function RunSwitcher() {
   const sel = runs.data?.items.find((r) => r.run_id === current) ?? runs.data?.items[0];
   return (
     <Dropdown.Root>
-      <Dropdown.Trigger className="glass flex h-9 max-w-[320px] items-center gap-2 rounded-chip px-3 text-sm" aria-label="Switch run">
+      <Dropdown.Trigger className="glass flex h-9 max-w-[320px] items-center gap-2 rounded-chip px-3 text-sm" title="Switch run">
         <span className="label !text-[11px]">Run</span>
         <span className="truncate text-ink">{sel ? sel.display_name : 'No runs yet'}</span>
         <ChevronDown className="h-4 w-4 shrink-0 text-ink-2" strokeWidth={1.5} aria-hidden />
@@ -248,7 +248,7 @@ export function TopBar() {
 
   return (
     <header className="relative z-40 flex h-16 shrink-0 items-center gap-4 px-6">
-      <Link to="/" className="flex shrink-0 items-baseline gap-1.5" aria-label="Circular Studio — Command Center">
+      <Link to="/" className="flex shrink-0 items-baseline gap-1.5" aria-label="circular studio — Command Center">
         <span className="text-lg font-medium tracking-[-0.02em]">circular</span>
         <span className="grad-text text-lg font-medium tracking-[-0.02em]">studio</span>
       </Link>
