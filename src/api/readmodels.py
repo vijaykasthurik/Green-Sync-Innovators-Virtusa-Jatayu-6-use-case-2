@@ -709,6 +709,11 @@ def changes(run_id: str, job: dict[str, Any], user: Any) -> schemas.ChangesOut |
                 requirement_ids=[f["finding_id"]],
                 needs_approval=bool(ci.get("human_review_required", True)),
                 review_reasons=[vocab.review_reason(r) for r in ci.get("review_reasons") or []],
+                current_state_raw=clean_text((ci.get("current_state") or "").split(" (", 1)[0])
+                or None,
+                required_state_raw=clean_text((ci.get("required_state") or "").split(" (", 1)[0])
+                or None,
+                review_codes=[clean_text(str(r)) for r in ci.get("review_reasons") or []],
                 state=state,
                 history=hist,
                 can_decide=can,
@@ -959,6 +964,9 @@ def audit(run_id: str) -> schemas.AuditOut:
                 what=n["message"],
                 outcome=clean_text(str(r["outcome"])),
                 seal=r["event_hash"][:12],
+                actor=clean_text(str(r["actor"])),
+                action=clean_text(str(r["action"])),
+                span_id=clean_text(str(r["span_id"])) if r["span_id"] else None,
             )
         )
     if v["verified"]:
