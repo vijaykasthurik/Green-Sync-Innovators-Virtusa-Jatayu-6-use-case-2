@@ -43,7 +43,7 @@ function Facts({ u }: { u: Upload }) {
           </div>
         </div>
       )}
-      {u.classify_error && <p className="text-sm text-warn">{u.classify_error}</p>}
+      {u.classify_error && <p className="text-sm text-warn-ink">{u.classify_error}</p>}
       <div>
         <Label className="mb-1">sha256</Label>
         <Mono className="block break-all text-xs text-ink-2">{u.sha256}</Mono>
@@ -178,7 +178,7 @@ export default function NewAnalysis() {
                   </div>
                   <button type="button" onClick={reset} className="rounded-chip p-1.5 text-ink-2 hover:bg-white/70" aria-label="Remove file"><X className="h-4 w-4" strokeWidth={1.5} /></button>
                 </div>
-                <div className="scroll-panel mt-5 min-h-0 flex-1">{upload && <Facts u={upload} />}</div>
+                <div tabIndex={0} className="scroll-panel mt-5 min-h-0 flex-1">{upload && <Facts u={upload} />}</div>
                 {upload?.duplicate_of && (
                   <p className="mt-3 rounded-chip border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-sm text-[#92400E]">
                     Same sha256 analysed on {fmtDate(upload.duplicate_of.created_at)} — <Link className="underline" to={`/runs/${upload.duplicate_of.run_id}`}>open that run</Link>{dup ? ' or confirm to run again.' : '.'}
@@ -198,7 +198,7 @@ export default function NewAnalysis() {
           <Glass className="flex h-[560px] flex-col p-6">
             <Label>Compared against</Label>
             <p className="mt-1 text-sm text-ink-2">Stored reference data (read-only).</p>
-            <div className="scroll-panel mt-4 min-h-0 flex-1 space-y-4">
+            <div tabIndex={0} className="scroll-panel mt-4 min-h-0 flex-1 space-y-4">
               {ref.isError && <Failure message={ref.error.message} onRetry={() => void ref.refetch()} />}
               {ref.data?.items.map((it) => (
                 <div key={it.kind}>

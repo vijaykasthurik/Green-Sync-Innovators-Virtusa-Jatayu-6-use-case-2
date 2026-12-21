@@ -34,7 +34,7 @@ interface NodeDef {
 }
 const W = 1040;
 const H = 460;
-const NODES: NodeDef[] = [
+export const NODES: NodeDef[] = [
   { k: 'ta', x: 80, y: 230, slot: 'track_a', role: 'Document intelligence', desc: 'measure → route → OCR → merge → segment', roles: ['reader'], stage: 'read' },
   { k: 'a1', x: 255, y: 135, slot: 'a1', role: 'Extractor', desc: 'lists obligations with exact quotes', roles: ['first'], stage: 'find', llm: 'a1' },
   { k: 'a2', x: 255, y: 325, slot: 'a2', role: 'Blind Verifier', desc: 'extracts independently, never sees a1', roles: ['second'], stage: 'check', llm: 'a2' },
@@ -55,7 +55,7 @@ const EDGES: [NodeKey, NodeKey, string?][] = [
 
 type NState = 'idle' | 'active' | 'done' | 'failed' | 'skipped';
 
-function nodeState(n: NodeDef, s: LiveState): { st: NState; reason?: string } {
+export function nodeState(n: NodeDef, s: LiveState): { st: NState; reason?: string } {
   if (n.stage && s.stages[n.stage].status === 'failed') return { st: 'failed', reason: s.stages[n.stage].reason ?? undefined };
   if (n.stage && s.stages[n.stage].status === 'skipped') return { st: 'skipped', reason: s.stages[n.stage].reason ?? undefined };
   if (n.k === 'int') return { st: s.changes.length ? (s.analysisDone ? 'done' : 'active') : s.analysisDone ? 'skipped' : 'idle', reason: s.analysisDone && !s.changes.length ? 'no change intents drafted' : undefined };
@@ -69,7 +69,7 @@ function nodeState(n: NodeDef, s: LiveState): { st: NState; reason?: string } {
 }
 
 /** Real event -> edges a particle travels along (only for events received live). */
-function particlesFor(e: UiEvent): { from: NodeKey; to: NodeKey; tone: 'g' | 'amber' | 'red' }[] {
+export function particlesFor(e: UiEvent): { from: NodeKey; to: NodeKey; tone: 'g' | 'amber' | 'red' }[] {
   const d = (e.detail ?? {}) as Record<string, unknown>;
   switch (e.kind) {
     case 'find_started': return [{ from: 'ta', to: 'a1', tone: 'g' }];
@@ -252,7 +252,7 @@ function Ribbon({ s }: { s: LiveState }) {
           <div key={k} className={clsx('flex-1 rounded-chip border px-3 py-2 transition-colors duration-300', st === 'active' ? 'grad-border' : st === 'done' ? 'border-[#A7F3D0] bg-white/70' : st === 'failed' ? 'border-bad bg-[#FEF2F2]' : st === 'skipped' ? 'border-dashed border-idle bg-white/40' : 'border-white/80 bg-white/40')} title={s.stages[k].reason ?? undefined}>
             <div className="flex items-center justify-between">
               <span className="label !text-[10px]">{i + 1} · {k}</span>
-              {st === 'done' && <Check className="h-3 w-3 text-ok" strokeWidth={2.5} aria-hidden />}
+              {st === 'done' && <Check className="h-3 w-3 text-ok-ink" strokeWidth={2.5} aria-hidden />}
             </div>
             <div className="mono mt-0.5 truncate text-xs text-ink">{items[k]}</div>
           </div>
@@ -280,7 +280,7 @@ function Console({ events }: { events: UiEvent[] }) {
           <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)} className={clsx('mono rounded-md px-1.5 py-0.5 text-[11px]', f === k ? 'bg-ink text-white' : 'text-ink-2 hover:bg-white/70')}>{k}</button>
         ))}
       </div>
-      <div ref={ref} role="log" aria-label="Event console" onScroll={(e) => {
+      <div ref={ref} tabIndex={0} role="log" aria-label="Event console" onScroll={(e) => {
         const el = e.currentTarget;
         stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
       }} className="scroll-panel mono min-h-0 flex-1 space-y-0.5 rounded-chip bg-white/80 p-2 text-[11px] leading-snug">
@@ -288,7 +288,7 @@ function Console({ events }: { events: UiEvent[] }) {
           <div key={e.seq} className="grid grid-cols-[34px_54px_1fr] gap-1.5">
             <span className="text-ink-3">{e.seq}</span>
             <span className="text-ink-3">{fmtTime(e.ts)}</span>
-            <span className={clsx('truncate', e.status === 'failed' ? 'text-bad' : e.status === 'warning' ? 'text-warn' : 'text-ink')} title={`${String((e.detail as Record<string, unknown>)?.raw ?? '')} — ${e.message}`}>
+            <span className={clsx('truncate', e.status === 'failed' ? 'text-bad-ink' : e.status === 'warning' ? 'text-warn-ink' : 'text-ink')} title={`${String((e.detail as Record<string, unknown>)?.raw ?? '')} — ${e.message}`}>
               <span className="text-g2">{e.kind}</span>{e.clause ? <span className="text-ink-2"> {e.clause}</span> : null} {e.message}
             </span>
           </div>
@@ -378,7 +378,7 @@ export default function LivePipeline() {
             <h1 className="mt-1 truncate text-xl" title={r?.display_name}>{r?.display_name ?? 'Live pipeline'}</h1>
           </div>
           <div className="flex gap-2">
-            {([['VERIFIED', s.agreed, 'text-ok'], ['DISPUTED', s.needsReview.length, 'text-warn'], ['QUARANTINED', s.setAside, 'text-bad'], ['GAPS', s.coverage.done ? s.coverage.flagged : null, 'text-g2']] as const).map(([k, v, c]) => (
+            {([['VERIFIED', s.agreed, 'text-ok-ink'], ['DISPUTED', s.needsReview.length, 'text-warn-ink'], ['QUARANTINED', s.setAside, 'text-bad-ink'], ['GAPS', s.coverage.done ? s.coverage.flagged : null, 'text-g2']] as const).map(([k, v, c]) => (
               <Glass key={k} className="min-w-[104px] px-4 py-2">
                 <div className="label !text-[10px]">{k}</div>
                 <div className={clsx('mono text-xl font-light', c)}><Roll value={v} /></div>
@@ -424,7 +424,7 @@ export default function LivePipeline() {
           <span className="mono flex items-center gap-2 text-sm"><Clock className="h-4 w-4 text-ink-2" strokeWidth={1.5} aria-hidden />{fmtClock(elapsed)}</span>
           {s.phase.status === 'queued' && <span className="mono text-sm text-ink-2">queue_position={r?.queue_position ?? '—'}</span>}
           <span className="truncate text-sm text-ink-2" aria-live="polite">{s.preparingPolicy ? 'loading bank policy (no events emitted)' : s.phase.message}</span>
-          {!live.connected && running && <span className="text-sm text-warn">reconnecting…</span>}
+          {!live.connected && running && <span className="text-sm text-warn-ink">reconnecting…</span>}
           <div className="ml-auto flex items-center gap-2">
             {running && <Btn kind="danger" size="sm" busy={cancel.isPending} onClick={() => window.confirm('Cancel this run?') && cancel.mutate()}>Cancel</Btn>}
           </div>

@@ -6,13 +6,17 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: { DEFAULT: '#0A0A0F', 2: '#5B5F6B', 3: '#8A8E99' },
+        ink: { DEFAULT: '#0A0A0F', 2: '#5B5F6B', 3: '#6B7080' }, // ink-3 ≥ 4.5:1 on white and mist
         hair: '#ECEDF1',
         paper: '#FFFFFF',
         mist: '#F7F7FA',
         ok: '#10B981',
         bad: '#EF4444',
         warn: '#F59E0B',
+        // AA text shades of the status colours (status colours stay for fills, borders, icons)
+        'ok-ink': '#047857',
+        'bad-ink': '#B91C1C',
+        'warn-ink': '#B45309',
         idle: '#94A3B8',
         info: '#3B82F6',
         g1: '#4F46E5',

@@ -201,7 +201,7 @@ export function Failure({ message, onRetry, detail }: { message: string; onRetry
   return (
     <div role="alert" className="solid border-[#FECACA] p-4">
       <div className="flex items-start gap-3">
-        <X className="mt-0.5 h-4 w-4 text-bad" strokeWidth={2} aria-hidden />
+        <X className="mt-0.5 h-4 w-4 text-bad-ink" strokeWidth={2} aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="text-sm text-ink">{message}</p>
           {detail && <p className="mono mt-1 break-words text-xs text-ink-2">{detail}</p>}

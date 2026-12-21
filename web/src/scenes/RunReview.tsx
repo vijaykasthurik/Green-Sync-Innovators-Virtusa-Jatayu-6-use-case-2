@@ -28,7 +28,7 @@ function ObligationRow({ o, active, onPick }: { o: Obligation; active: boolean; 
       <div className="flex items-center gap-2">
         <Chip s={STATUS[o.status]} mono>{o.status}</Chip>
         <Mono className="text-xs text-ink-2">{o.id}</Mono>
-        {o.requires_review && <Mono className="text-[11px] text-warn">requires_review</Mono>}
+        {o.requires_review && <Mono className="text-[11px] text-warn-ink">requires_review</Mono>}
         <Mono className="ml-auto text-xs text-ink-3">{o.clause ?? ''}{o.page ? ` · p${o.page}` : ''}</Mono>
       </div>
       <div className="mt-1.5 flex items-baseline gap-2">
@@ -37,8 +37,8 @@ function ObligationRow({ o, active, onPick }: { o: Obligation; active: boolean; 
       </div>
       <div className="mono mt-1.5 flex flex-wrap gap-x-3 text-[11px] text-ink-2">
         <span>threshold={thr(o.threshold)}</span>
-        <span className={o.c1 === 'grounded' ? 'text-ok' : o.c1 === 'rejected' ? 'text-bad' : ''}>C1={o.c1}</span>
-        <span className={o.c2 === 'disagree' ? 'text-bad' : o.c2.startsWith('agree') ? 'text-ok' : ''}>C2={o.c2}</span>
+        <span className={o.c1 === 'grounded' ? 'text-ok-ink' : o.c1 === 'rejected' ? 'text-bad-ink' : ''}>C1={o.c1}</span>
+        <span className={o.c2 === 'disagree' ? 'text-bad-ink' : o.c2.startsWith('agree') ? 'text-ok-ink' : ''}>C2={o.c2}</span>
         {o.c4 && <span>C4={o.c4}</span>}
       </div>
     </button>
@@ -83,7 +83,7 @@ function Diff({ o }: { o: Obligation }) {
           const diff = conflicts.has(f) || a !== b;
           return (
             <tr key={f} className={clsx('border-t border-hair align-top', diff && 'bg-[#FFFBEB]')}>
-              <td className="py-1 pr-2 text-ink-2">{f}{conflicts.has(f) && <span className="text-warn"> ≠</span>}</td>
+              <td className="py-1 pr-2 text-ink-2">{f}{conflicts.has(f) && <span className="text-warn-ink"> ≠</span>}</td>
               <td className="break-words py-1 pr-2 text-ink">{a}</td>
               <td className="break-words py-1 text-ink">{b}</td>
             </tr>
@@ -97,12 +97,12 @@ function Diff({ o }: { o: Obligation }) {
 function Detail({ runId, o }: { runId: string; o: Obligation }) {
   const d = o.debate as Record<string, unknown> | null;
   return (
-    <div className="solid scroll-panel h-full min-h-0 space-y-5 p-5">
+    <div tabIndex={0} className="solid scroll-panel h-full min-h-0 space-y-5 p-5">
       <div>
         <div className="flex items-center gap-2"><Chip s={STATUS[o.status]} mono>{o.status}</Chip><Mono className="text-sm">{o.id}</Mono></div>
         <Mono className="mt-1 block break-all text-[11px] text-ink-3">{o.obligation_id}</Mono>
         <Mono className="block break-all text-[11px] text-ink-3">{o.clause_id}</Mono>
-        {o.reason && <p className="mt-2 text-sm text-bad">{o.reason}</p>}
+        {o.reason && <p className="mt-2 text-sm text-bad-ink">{o.reason}</p>}
       </div>
       <section>
         <Label className="mb-2">Quote · exact</Label>
@@ -163,7 +163,7 @@ function ObligationsTab({ runId, oid }: { runId: string; oid?: string }) {
         <Label>Pages</Label>
         <Mono className="mt-1 text-xs text-ink-2">{reviewed} / {total} pages reviewed</Mono>
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-mist"><div className="grad-fill h-full" style={{ width: `${total ? (reviewed / total) * 100 : 0}%` }} /></div>
-        <div className="scroll-panel mt-3 min-h-0 flex-1 space-y-1">
+        <div tabIndex={0} className="scroll-panel mt-3 min-h-0 flex-1 space-y-1">
           <button type="button" onClick={() => setPage('all')} className={clsx('mono flex w-full items-center justify-between rounded-chip px-2 py-1.5 text-xs', page === 'all' ? 'bg-ink text-white' : 'hover:bg-mist')}>all <span>{obs.data?.length ?? 0}</span></button>
           {Array.from({ length: total }, (_, i) => i + 1).map((p) => {
             const n = (obs.data ?? []).filter((o) => o.page === p).length;
@@ -186,7 +186,7 @@ function ObligationsTab({ runId, oid }: { runId: string; oid?: string }) {
       </div>
       <div className="flex min-h-0 flex-col gap-2">
         <Mono className="text-xs text-ink-2">{list.length} obligations{page !== 'all' ? ` on page ${page}` : ''}</Mono>
-        <div className="scroll-panel min-h-0 flex-1 space-y-2 pr-1">
+        <div tabIndex={0} className="scroll-panel min-h-0 flex-1 space-y-2 pr-1">
           {list.length === 0 && <Empty title={page === 'all' ? 'This run produced no obligations.' : 'No obligations on this page.'} />}
           {list.map((o) => <ObligationRow key={o.id} o={o} active={o.id === oid} onPick={() => nav(`/runs/${runId}/obligations/${o.id}`)} />)}
         </div>
@@ -230,7 +230,7 @@ function ComparisonsTab({ runId }: { runId: string }) {
               {p ? (
                 <div className="mono mt-2 grid grid-cols-3 gap-2 text-xs">
                   <div><div className="text-ink-3">compared</div><div className="text-lg font-light">{p.compared}</div></div>
-                  <div><div className="text-ink-3">differences</div><div className={clsx('text-lg font-light', p.differences ? 'text-bad' : 'text-ok')}>{p.differences}</div></div>
+                  <div><div className="text-ink-3">differences</div><div className={clsx('text-lg font-light', p.differences ? 'text-bad-ink' : 'text-ok-ink')}>{p.differences}</div></div>
                   <div><div className="text-ink-3">not_compared</div><div className="text-lg font-light text-ink-2">{p.not_compared}</div></div>
                 </div>
               ) : <Skel className="mt-2 h-10" />}
@@ -239,7 +239,7 @@ function ComparisonsTab({ runId }: { runId: string }) {
           );
         })}
       </div>
-      <div className="solid scroll-panel min-h-0 flex-1">
+      <div tabIndex={0} className="solid scroll-panel min-h-0 flex-1">
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-mist text-xs text-ink-2"><tr><th className="mono px-4 py-2 text-left font-medium">obligation</th>{PAIRS.map(([k]) => <th key={k} className="mono px-4 py-2 text-left font-medium">{k}</th>)}<th className="mono px-4 py-2 text-left font-medium">rule_resolution</th></tr></thead>
           <tbody>
@@ -309,7 +309,7 @@ function Intent({ runId, c }: { runId: string; c: Change }) {
         ) : (
           <p className="flex items-center gap-2 text-sm text-ink-2"><Lock className="h-4 w-4" strokeWidth={1.5} />{c.cannot_decide_reason}</p>
         )}
-        {m.isError && <p role="alert" className="mt-2 text-sm text-bad">{isApiError(m.error) ? m.error.message : 'Decision not saved.'}</p>}
+        {m.isError && <p role="alert" className="mt-2 text-sm text-bad-ink">{isApiError(m.error) ? m.error.message : 'Decision not saved.'}</p>}
       </div>
     </article>
   );
@@ -321,7 +321,7 @@ function ChangesTab({ runId }: { runId: string }) {
   if (ch.isLoading) return <Skel className="h-full" />;
   if (ch.isError) return <Failure message={ch.error.message} onRetry={() => void ch.refetch()} />;
   const items = ch.data?.items ?? [];
-  return <div className="scroll-panel h-full min-h-0 space-y-3 pr-1">{items.length ? items.map((c) => <Intent key={c.id} runId={runId} c={c} />) : <Empty title="No change intents were drafted in this run." />}</div>;
+  return <div tabIndex={0} className="scroll-panel h-full min-h-0 space-y-3 pr-1">{items.length ? items.map((c) => <Intent key={c.id} runId={runId} c={c} />) : <Empty title="No change intents were drafted in this run." />}</div>;
 }
 
 // ------------------------------------------------------------------ gaps + audit
@@ -332,7 +332,7 @@ function GapsTab({ runId }: { runId: string }) {
   if (g.isLoading) return <Skel className="h-full" />;
   const flagged = g.data?.flagged_clauses ?? [];
   return (
-    <div className="scroll-panel h-full min-h-0 space-y-3">
+    <div tabIndex={0} className="scroll-panel h-full min-h-0 space-y-3">
       <p className="text-sm text-ink-2">Clauses with obligation language where neither <Mono>a1</Mono> nor <Mono>a2</Mono> extracted an obligation — flagged by <Mono>C3_coverage</Mono> (<Mono>coverage_report.flagged_clauses</Mono>).</p>
       {flagged.length === 0 && <Empty title="C3_coverage flagged no clauses in this run." />}
       {flagged.map((f, i) => (
@@ -355,10 +355,10 @@ function AuditTab({ runId }: { runId: string }) {
     <div className="grid h-full min-h-0 grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-3">
       <div className="solid flex min-h-0 flex-col">
         <div className={clsx('flex items-center gap-3 border-b border-hair p-4', d.verified === false && 'bg-[#FEF2F2]')}>
-          {d.verified === false ? <ShieldAlert className="h-5 w-5 text-bad" strokeWidth={1.5} /> : <ShieldCheck className="h-5 w-5 text-ok" strokeWidth={1.5} />}
+          {d.verified === false ? <ShieldAlert className="h-5 w-5 text-bad-ink" strokeWidth={1.5} /> : <ShieldCheck className="h-5 w-5 text-ok-ink" strokeWidth={1.5} />}
           <div><div className="text-sm text-ink">{d.verified ? 'verify_chain() = true' : d.verified === false ? `chain broken at seq ${d.break_at_seq}` : 'no audit log yet'}</div><Mono className="text-xs text-ink-2">{d.event_count} events · SHA-256 prev_event_hash chain{d.break_reason ? ` · ${d.break_reason}` : ''}</Mono></div>
         </div>
-        <ol className="scroll-panel mono min-h-0 flex-1 text-[11px]">
+        <ol tabIndex={0} className="scroll-panel mono min-h-0 flex-1 text-[11px]">
           {d.events.map((e) => (
             <li key={e.seq} className={clsx('grid grid-cols-[40px_60px_96px_minmax(0,1fr)_110px_84px] gap-2 border-t border-hair px-4 py-1.5', d.break_at_seq === e.seq && 'bg-[#FEF2F2]')} title={e.what}>
               <span className="text-ink-3">#{e.seq}</span><span className="text-ink-3">{fmtTime(e.ts)}</span><span className="truncate text-g2">{e.actor}</span><span className="truncate text-ink">{e.action}<span className="text-ink-3"> · {e.span_id ?? ''}</span></span><span className="truncate text-ink-2">{e.outcome}</span><span className="truncate text-ink-3" title={e.seal}>{e.seal}</span>
@@ -368,7 +368,7 @@ function AuditTab({ runId }: { runId: string }) {
       </div>
       <div className="solid flex min-h-0 flex-col">
         <div className="border-b border-hair p-4"><Label>Decisions & user actions</Label><Mono className="text-xs text-ink-2">user_actions.jsonl verified={String(d.user_actions_verified)}</Mono></div>
-        <ol className="scroll-panel min-h-0 flex-1 text-sm">
+        <ol tabIndex={0} className="scroll-panel min-h-0 flex-1 text-sm">
           {d.user_actions.length === 0 && <li className="p-4 text-ink-2">No user actions for this run.</li>}
           {d.user_actions.map((u, i) => (
             <li key={i} className="border-t border-hair px-4 py-2">

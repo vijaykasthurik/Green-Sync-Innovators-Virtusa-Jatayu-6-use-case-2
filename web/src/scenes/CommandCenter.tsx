@@ -124,7 +124,7 @@ export default function CommandCenter() {
           <Label>Status</Label>
           {d?.obligations != null ? (
             <div className="mono grid grid-cols-3 gap-1 text-xs">
-              {([['VERIFIED', d.verified, 'text-ok'], ['DISPUTED', d.disputed, 'text-warn'], ['QUARANT.', d.quarantined, 'text-bad']] as const).map(([k, v, c]) => (
+              {([['VERIFIED', d.verified, 'text-ok-ink'], ['DISPUTED', d.disputed, 'text-warn-ink'], ['QUARANT.', d.quarantined, 'text-bad-ink']] as const).map(([k, v, c]) => (
                 <div key={k}>
                   <div className={clsx('text-xl font-light', c)}><Roll value={v} /></div>
                   <div className="text-[10px] text-ink-2">{k}</div>
@@ -168,7 +168,7 @@ export default function CommandCenter() {
               </div>
               <div className="space-y-1">
                 <div className="text-[10px] uppercase tracking-[0.08em] text-ink-3">decision</div>
-                {Object.entries(d.change_intents_by_state).map(([k, v]) => <div key={k} className="flex justify-between gap-2"><span className={k === 'pending' ? 'text-warn' : k === 'approved' ? 'text-ok' : 'text-ink-2'}>{k}</span><span>{v}</span></div>)}
+                {Object.entries(d.change_intents_by_state).map(([k, v]) => <div key={k} className="flex justify-between gap-2"><span className={k === 'pending' ? 'text-warn-ink' : k === 'approved' ? 'text-ok-ink' : 'text-ink-2'}>{k}</span><span>{v}</span></div>)}
               </div>
             </div>
           ) : <div className="text-sm italic text-ink-3">{d?.status === 'succeeded' ? 'no change intents in this run' : NOT_REPORTED}</div>}
