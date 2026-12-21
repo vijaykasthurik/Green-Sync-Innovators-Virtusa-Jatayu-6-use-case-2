@@ -1,0 +1,14 @@
+{
+  "what": "Live run screen (Find requirements panel) while 200 requirements stream in over SSE at ~25 rows/s; frame intervals from requestAnimationFrame in headless Chromium, 1440x900, Windows 11 laptop",
+  "runs": [
+    {"context": "standalone, before row memoisation", "fps": 60.0, "p95_ms": 16.7, "long_frames_over_50ms": 0},
+    {"context": "inside full suite, before row memoisation", "fps": 41.1, "p95_ms": 33.4, "long_frames_over_50ms": 5},
+    {"context": "standalone, after row memoisation", "fps": 59.5, "p95_ms": 16.7, "long_frames_over_50ms": 0},
+    {"context": "standalone, after row memoisation", "fps": 59.6, "p95_ms": 16.8, "long_frames_over_50ms": 0},
+    {"context": "repeat-each=2, same browser", "fps": 57.9, "p95_ms": 16.8, "long_frames_over_50ms": 0},
+    {"context": "repeat-each=2, same browser", "fps": 58.7, "p95_ms": 16.8, "long_frames_over_50ms": 0},
+    {"context": "after flow tests in the same browser", "fps": 45.0, "p95_ms": 33.4, "long_frames_over_50ms": 1},
+    {"context": "standalone (make perf), final", "fps": 52.8, "p95_ms": 33.4, "long_frames_over_50ms": 0}
+  ],
+  "verdict": "Partly met. Median ~58 fps; p95 alternates between one (16.7 ms) and two (33.4 ms) vsync intervals, i.e. frame-rate halving, with 0-5 frames over 50 ms. Not reliably 60 fps on this machine; cause not isolated (see report, open issues)."
+}

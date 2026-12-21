@@ -15,8 +15,9 @@ test('upload → live run (refresh mid-run resumes) → results → approve as a
   await page.getByLabel('E-mail').fill('analyst@e2e.test');
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/$/);
   await page.goto('/new');
-  await page.getByLabel('Choose a circular PDF').setInputFiles(FILE);
+  await page.getByLabel('Choose a circular PDF').setInputFiles(FILE, { timeout: 30_000 });
   await expect(page.getByText(/\d+ (digital|scanned)/).first()).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Start check' }).click({ timeout: 30_000 });
   const again = page.getByRole('button', { name: 'Check it again' });

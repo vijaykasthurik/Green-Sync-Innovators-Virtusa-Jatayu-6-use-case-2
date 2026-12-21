@@ -11,9 +11,8 @@ import hashlib
 import logging
 import secrets
 import shutil
-import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +24,18 @@ from src.contracts.errors import DocIntelError
 from src.ingestion.validate import validate_pdf
 
 log = logging.getLogger("api.uploads")
-_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="classify")
+# Page classification runs in a separate process: on large PDFs it is CPU-bound Python and, in a
+# thread, would hold the GIL and delay live event streams for every user.
+_POOL: ProcessPoolExecutor | None = None
+
+
+def _pool() -> ProcessPoolExecutor:
+    global _POOL
+    if _POOL is None:
+        _POOL = ProcessPoolExecutor(max_workers=2)
+    return _POOL
+
+
 _TOKEN_TTL_S = 3600
 
 
@@ -102,12 +112,17 @@ def inspect_and_stage(body: bytes, filename: str, user_id: str) -> dict[str, Any
         "created": time.time(),
     }
     write_json_atomic(d / "meta.json", meta)
-    _POOL.submit(_classify, token)
+    _pool().submit(_classify, token, str(get_settings().data_dir))
     _cleanup_old()
     return meta
 
 
-def _classify(token: str) -> None:
+def _classify(token: str, data_dir: str | None = None) -> None:
+    if data_dir:  # child process: same data dir as the API that staged the upload
+        import os
+
+        os.environ["API_DATA_DIR"] = data_dir
+        get_settings.cache_clear()
     from src.docintel.router import route
     from src.docintel.signals import measure
 
@@ -115,7 +130,6 @@ def _classify(token: str) -> None:
     meta = read_json(d / "meta.json")
     if not meta:
         return
-    lock = threading.Lock()
     try:
         doc = pymupdf.open(d / "file.pdf")
         try:
@@ -129,11 +143,10 @@ def _classify(token: str) -> None:
                     "hybrid": "mixed",
                     "empty": "empty",
                 }.get(bucket, "mixed")
-                with lock:
-                    meta["counts"][key] += 1
-                    meta["classified"] += 1
-                    if meta["classified"] % 5 == 0 or meta["classified"] == meta["pages"]:
-                        write_json_atomic(d / "meta.json", meta)
+                meta["counts"][key] += 1
+                meta["classified"] += 1
+                if meta["classified"] % 5 == 0 or meta["classified"] == meta["pages"]:
+                    write_json_atomic(d / "meta.json", meta)
         finally:
             doc.close()
         meta["classify_done"] = True

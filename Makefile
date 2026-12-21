@@ -10,7 +10,7 @@ NPM ?= npm
 WEB := web
 PW := NODE_PATH=$(CURDIR)/$(WEB)/node_modules $(WEB)/node_modules/.bin/playwright
 
-.PHONY: install dev api web build types test test-api test-web test-backend e2e e2e-live lint docker-up docker-down
+.PHONY: install dev api web build types test test-api test-web test-backend e2e e2e-live perf lint docker-up docker-down
 
 install:            ## Python deps incl. the [api] extra + web deps + browsers
 	$(PY) -m pip install -e ".[dev,ocr,api]"
@@ -50,6 +50,9 @@ e2e: build          ## deterministic E2E over recorded runs (Chromium + Firefox)
 
 e2e-live: build     ## one real end-to-end run through the UI (calls the AI service)
 	E2E_LIVE=1 $(PW) test -c e2e/playwright.config.ts live.spec.ts --project=chromium
+
+perf: build         ## frame-time profile: live screen with 200 requirements streaming (own browser)
+	E2E_PERF=1 $(PW) test -c e2e/playwright.config.ts perf.spec.ts --project=chromium
 
 docker-up:
 	docker compose up --build -d

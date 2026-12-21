@@ -201,7 +201,7 @@ def current_session(request: Request) -> SessionCtx:
 
 
 def require(role: Role):
-    def _dep(ctx: SessionCtx = Depends(current_session)) -> SessionCtx:
+    def _dep(ctx: SessionCtx = Depends(current_session)) -> SessionCtx:  # noqa: B008 (FastAPI dependency)
         if not ctx.user.can(role):
             raise HTTPException(
                 403, detail={"code": "forbidden", "message": "Your role does not allow this."}
