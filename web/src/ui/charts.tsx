@@ -156,10 +156,10 @@ export function RouteStrip({ routes, onPick }: { routes: string[]; onPick?: (pag
   if (!routes.length) return <Missing />;
   return (
     <div className="flex h-full flex-col justify-center gap-2">
-      <div className="flex flex-wrap gap-[3px]" role="list" aria-label="Page route per page">
+      <div className="flex flex-wrap gap-[3px]" role="group" aria-label="Page route per page">
         {routes.map((r, i) => (
           <Tip key={i} content={<span className="mono">p{i + 1}: {r === 'digital' ? 'TEXT_ONLY (native)' : r === 'scanned' ? 'OCR_NEEDED' : r === 'mixed' ? 'HYBRID' : r.toUpperCase()}</span>}>
-            <button type="button" role="listitem" onClick={() => onPick?.(i + 1)} aria-label={`Page ${i + 1}: ${r}`} className={clsx('h-6 min-w-[10px] flex-1 rounded-[3px] transition-transform hover:-translate-y-0.5', ROUTE_STYLE[r] ?? ROUTE_STYLE.unknown)} style={{ maxWidth: 28 }} />
+            <button type="button" onClick={() => onPick?.(i + 1)} aria-label={`Page ${i + 1}: ${r}`} className={clsx('h-6 min-w-[10px] flex-1 rounded-[3px] transition-transform hover:-translate-y-0.5', ROUTE_STYLE[r] ?? ROUTE_STYLE.unknown)} style={{ maxWidth: 28 }} />
           </Tip>
         ))}
       </div>

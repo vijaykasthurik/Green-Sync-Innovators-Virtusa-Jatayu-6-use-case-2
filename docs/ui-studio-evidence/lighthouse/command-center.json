@@ -1,0 +1,35 @@
+{
+  "url": "/?run=r-000000000000005c",
+  "form_factor": "mobile",
+  "throttling": "simulate",
+  "runs": {
+    "performance": [
+      88,
+      86,
+      87
+    ],
+    "accessibility": [
+      100,
+      100,
+      100
+    ],
+    "best_practices": [
+      100,
+      100,
+      100
+    ]
+  },
+  "median": {
+    "performance": 87,
+    "accessibility": 100,
+    "best_practices": 100
+  },
+  "median_run_metrics": {
+    "first-contentful-paint": "2.1 s",
+    "largest-contentful-paint": "3.0 s",
+    "total-blocking-time": "250 ms",
+    "cumulative-layout-shift": "0",
+    "speed-index": "2.3 s"
+  },
+  "lighthouse": "12.3.0"
+}

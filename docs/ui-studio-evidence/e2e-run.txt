@@ -1,21 +1,26 @@
-Running 16 tests using 1 worker
-[1/16] [chromium] › studio.spec.ts:38:5 › Command Center: real KPIs, run switch, no page scroll
-[2/16] [chromium] › studio.spec.ts:55:5 › cmd-K palette jumps to an obligation; Esc zooms out
-[3/16] [chromium] › studio.spec.ts:69:5 › New Analysis: validation facts and sha256 from the API
-[4/16] [chromium] › studio.spec.ts:81:5 › Live Pipeline: rebuilt from the real event stream, survives refresh
-[5/16] [chromium] › studio.spec.ts:98:5 › Page Inspector: metrics, bbox hover, page tick persists
-[6/16] [chromium] › studio.spec.ts:118:5 › Run review → accept a change as a second user → audit shows the decision
-[7/16] [chromium] › studio.spec.ts:142:5 › reduced motion: no 3D canvas, every scene still works
-[8/16] [chromium] › studio.spec.ts:154:5 › WebGL disabled: static mesh fallback, app fully works
-[9/16] [firefox] › studio.spec.ts:38:5 › Command Center: real KPIs, run switch, no page scroll
-[10/16] [firefox] › studio.spec.ts:55:5 › cmd-K palette jumps to an obligation; Esc zooms out
-[11/16] [firefox] › studio.spec.ts:69:5 › New Analysis: validation facts and sha256 from the API
-[12/16] [firefox] › studio.spec.ts:81:5 › Live Pipeline: rebuilt from the real event stream, survives refresh
-[13/16] [firefox] › studio.spec.ts:98:5 › Page Inspector: metrics, bbox hover, page tick persists
-[14/16] [firefox] › studio.spec.ts:118:5 › Run review → accept a change as a second user → audit shows the decision
-[15/16] [firefox] › studio.spec.ts:142:5 › reduced motion: no 3D canvas, every scene still works
-[16/16] [firefox] › studio.spec.ts:154:5 › WebGL disabled: static mesh fallback, app fully works
-  Slow test file: [chromium] › studio.spec.ts (34.3s)
-  Slow test file: [firefox] › studio.spec.ts (30.7s)
+Running 20 tests using 1 worker
+[1/20] [chromium] › perf.spec.ts:28:7 › live pipeline keeps >=55 fps with 200 clauses streaming (webgl=true)
+[2/20] [chromium] › perf.spec.ts:28:7 › live pipeline keeps >=55 fps with 200 clauses streaming (webgl=false)
+[3/20] [chromium] › studio.spec.ts:38:5 › Command Center: real KPIs, run switch, no page scroll
+[4/20] [chromium] › studio.spec.ts:55:5 › cmd-K palette jumps to an obligation; Esc zooms out
+[5/20] [chromium] › studio.spec.ts:69:5 › New Analysis: validation facts and sha256 from the API
+[6/20] [chromium] › studio.spec.ts:81:5 › Live Pipeline: rebuilt from the real event stream, survives refresh
+[7/20] [chromium] › studio.spec.ts:98:5 › Page Inspector: metrics, bbox hover, page tick persists
+[8/20] [chromium] › studio.spec.ts:118:5 › Run review → accept a change as a second user → audit shows the decision
+[9/20] [chromium] › studio.spec.ts:142:5 › reduced motion: no 3D canvas, every scene still works
+[10/20] [chromium] › studio.spec.ts:154:5 › WebGL disabled: static mesh fallback, app fully works
+[11/20] [firefox] › perf.spec.ts:28:7 › live pipeline keeps >=55 fps with 200 clauses streaming (webgl=true)
+[12/20] [firefox] › perf.spec.ts:28:7 › live pipeline keeps >=55 fps with 200 clauses streaming (webgl=false)
+[13/20] [firefox] › studio.spec.ts:38:5 › Command Center: real KPIs, run switch, no page scroll
+[14/20] [firefox] › studio.spec.ts:55:5 › cmd-K palette jumps to an obligation; Esc zooms out
+[15/20] [firefox] › studio.spec.ts:69:5 › New Analysis: validation facts and sha256 from the API
+[16/20] [firefox] › studio.spec.ts:81:5 › Live Pipeline: rebuilt from the real event stream, survives refresh
+[17/20] [firefox] › studio.spec.ts:98:5 › Page Inspector: metrics, bbox hover, page tick persists
+[18/20] [firefox] › studio.spec.ts:118:5 › Run review → accept a change as a second user → audit shows the decision
+[19/20] [firefox] › studio.spec.ts:142:5 › reduced motion: no 3D canvas, every scene still works
+[20/20] [firefox] › studio.spec.ts:154:5 › WebGL disabled: static mesh fallback, app fully works
+  Slow test file: [chromium] › studio.spec.ts (32.2s)
+  Slow test file: [firefox] › studio.spec.ts (30.0s)
   Consider splitting slow test files to speed up parallel execution
+  4 skipped
   16 passed (1.2m)

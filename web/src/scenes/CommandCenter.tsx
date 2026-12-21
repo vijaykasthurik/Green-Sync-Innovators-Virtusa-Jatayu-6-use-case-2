@@ -54,7 +54,9 @@ export default function CommandCenter() {
   const runs = useRuns({ page_size: 100 }, true);
   const items = runs.data?.items ?? [];
   const runId = sp.get('run') ?? items.find((r) => r.status === 'succeeded')?.run_id ?? items[0]?.run_id;
-  const run = items.find((r) => r.run_id === runId);
+  const listed = items.find((r) => r.run_id === runId);
+  const m0 = useMetrics(runId, false);
+  const run = listed ?? (m0.data ? { status: m0.data.status, display_name: m0.data.display_name, created_at: m0.data.created_at, check_id: m0.data.trace_id ?? runId ?? '' } : undefined);
   const live = !!run && ['queued', 'starting', 'running'].includes(run.status);
   const m = useMetrics(runId, live);
   const trend = useTrend();
@@ -64,9 +66,10 @@ export default function CommandCenter() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live]);
 
-  if (runs.isLoading) return <Scene><Skel className="h-full" /></Scene>;
+  // With ?run= the hero renders from /metrics alone (it carries name, status, date): no list waterfall.
+  if (runs.isLoading && !sp.get('run')) return <Scene><Skel className="h-full" /></Scene>;
   if (runs.isError) return <Scene><Failure message={runs.error.message} onRetry={() => void runs.refetch()} /></Scene>;
-  if (!items.length) {
+  if (!runs.isLoading && !items.length) {
     return (
       <Scene className="items-center justify-center">
         <Glass className="max-w-lg p-10 text-center">
@@ -105,7 +108,7 @@ export default function CommandCenter() {
             {live && (
               <Btn kind="grad" icon={Radio} onClick={() => go('/runs/:id/live')}>Open live pipeline</Btn>
             )}
-            <button type="button" onClick={() => go('/runs/:id?tab=obligations')} className="group text-right" aria-label="Obligations extracted — open the run">
+            <button type="button" onClick={() => go('/runs/:id?tab=obligations')} className="group text-right" title="Open the run">
               <Label>Obligations extracted</Label>
               <div className="mono grad-text text-3xl font-light leading-none">{d?.obligations != null ? <Roll value={d.obligations} /> : '—'}</div>
               {d && d.obligations == null && <div className="text-xs italic text-ink-3">{live ? 'run in progress' : NOT_REPORTED}</div>}

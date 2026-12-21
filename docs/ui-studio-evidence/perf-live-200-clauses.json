@@ -1,0 +1,41 @@
+{
+  "webgl_false": {
+    "frames": 246,
+    "fps": 20.3,
+    "p95_ms": 66.7,
+    "long_frames_over_50ms": 48,
+    "renderer": "static mesh fallback"
+  },
+  "headless_software_webgl_true": {
+    "frames": 368,
+    "fps": 26.6,
+    "p95_ms": 50.1,
+    "long_frames_over_50ms": 25,
+    "mode": "headless_software",
+    "renderer": "WebGL"
+  },
+  "headless_software_webgl_false": {
+    "frames": 446,
+    "fps": 36.6,
+    "p95_ms": 33.4,
+    "long_frames_over_50ms": 2,
+    "mode": "headless_software",
+    "renderer": "static mesh fallback"
+  },
+  "headed_gpu_webgl_true": {
+    "frames": 897,
+    "fps": 49.5,
+    "p95_ms": 33.4,
+    "long_frames_over_50ms": 7,
+    "mode": "headed_gpu",
+    "renderer": "WebGL"
+  },
+  "headed_gpu_webgl_false": {
+    "frames": 990,
+    "fps": 52.2,
+    "p95_ms": 33.4,
+    "long_frames_over_50ms": 22,
+    "mode": "headed_gpu",
+    "renderer": "static mesh fallback"
+  }
+}
