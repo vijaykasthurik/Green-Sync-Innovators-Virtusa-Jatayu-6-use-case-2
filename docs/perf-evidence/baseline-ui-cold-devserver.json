@@ -1,0 +1,6682 @@
+{
+ "base": "http://127.0.0.1:5183",
+ "when": "2026-12-22T09:13:50.175Z",
+ "repeat": 2,
+ "cold": true,
+ "runs": {
+  "3p": {
+   "runId": "r-5b3dc5d98d6d281b",
+   "pages": [
+    {
+     "page": "Command Center",
+     "url": "/?run=r-5b3dc5d98d6d281b",
+     "firstContentMs": 5416.10000000149,
+     "fullyLoadedMs": 5481.70000000298,
+     "renderAfterDataMs": 67.44193359374998,
+     "commits": 21,
+     "requests": 59,
+     "apiRequests": 7,
+     "totalBytes": 4450170,
+     "duplicates": [],
+     "biggest": {
+      "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+      "type": "script",
+      "status": 200,
+      "start": 1797930835674.6462,
+      "ms": 29.784,
+      "bytes": 1161869,
+      "startRel": 4958.546142578125,
+      "endRel": 4988.330142578125
+     },
+     "slowest": {
+      "url": "/api/runs?page_size=50",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797930835904.564,
+      "ms": 136.877,
+      "bytes": 1373,
+      "startRel": 5188.4638671875,
+      "endRel": 5325.3408671875
+     },
+     "views": [
+      {
+       "page": "Command Center",
+       "url": "/?run=r-5b3dc5d98d6d281b",
+       "wallMs": 6048,
+       "firstContentMs": 5416.10000000149,
+       "fullyLoadedMs": 5481.70000000298,
+       "renderAfterDataMs": 66.01104492485501,
+       "commits": 20,
+       "requests": 59,
+       "apiRequests": 7,
+       "duplicates": [],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+        "type": "script",
+        "status": 200,
+        "start": 1797930835674.6462,
+        "ms": 29.784,
+        "bytes": 1161869,
+        "startRel": 4958.546142578125,
+        "endRel": 4988.330142578125
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930835904.564,
+        "ms": 136.877,
+        "bytes": 1373,
+        "startRel": 5188.4638671875,
+        "endRel": 5325.3408671875
+       },
+       "totalBytes": 4450170
+      },
+      {
+       "page": "Command Center",
+       "url": "/?run=r-5b3dc5d98d6d281b",
+       "wallMs": 1072,
+       "firstContentMs": 337.5,
+       "fullyLoadedMs": 408,
+       "renderAfterDataMs": 67.44193359374998,
+       "commits": 21,
+       "requests": 59,
+       "apiRequests": 7,
+       "duplicates": [],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+        "type": "script",
+        "status": 200,
+        "start": 1797930836941.8562,
+        "ms": 9.892,
+        "bytes": 1161869,
+        "startRel": 47.256103515625,
+        "endRel": 57.148103515624996
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930837077.559,
+        "ms": 77.827,
+        "bytes": 1371,
+        "startRel": 182.958984375,
+        "endRel": 260.785984375
+       },
+       "totalBytes": 4450166
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/?run=r-5b3dc5d98d6d281b",
+       "type": "document",
+       "status": 200,
+       "start": 1797930830716.879,
+       "ms": 2274.449,
+       "bytes": 820,
+       "startRel": 0.77880859375,
+       "endRel": 2275.22780859375
+      },
+      {
+       "url": "/src/main.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930832994.427,
+       "ms": 2.913,
+       "bytes": 7269,
+       "startRel": 2278.326904296875,
+       "endRel": 2281.239904296875
+      },
+      {
+       "url": "/@react-refresh",
+       "type": "script",
+       "status": 200,
+       "start": 1797930832998.0972,
+       "ms": 6.029,
+       "bytes": 64235,
+       "startRel": 2281.9970703125,
+       "endRel": 2288.0260703125
+      },
+      {
+       "url": "/@vite/client",
+       "type": "script",
+       "status": 200,
+       "start": 1797930832994.0059,
+       "ms": 22.94,
+       "bytes": 137430,
+       "startRel": 2277.90576171875,
+       "endRel": 2300.84576171875
+      },
+      {
+       "url": "/node_modules/.vite/deps/react.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930833002.914,
+       "ms": 2605.4,
+       "bytes": 219,
+       "startRel": 2286.81396484375,
+       "endRel": 4892.21396484375
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-dom_client.js?v=d90345a0",
+       "type": "script",
+       "status": 200,
+       "start": 1797930833003.18,
+       "ms": 2606.124,
+       "bytes": 1118,
+       "startRel": 2287.079833984375,
+       "endRel": 4893.203833984375
+      },
+      {
+       "url": "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930832998.805,
+       "ms": 2605.833,
+       "bytes": 37035,
+       "startRel": 2282.704833984375,
+       "endRel": 4888.5378339843755
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=bc67a27a",
+       "type": "script",
+       "status": 200,
+       "start": 1797930833001.476,
+       "ms": 2607.377,
+       "bytes": 20357,
+       "startRel": 2285.3759765625,
+       "endRel": 4892.7529765625
+      },
+      {
+       "url": "/node_modules/.vite/deps/@tanstack_react-query.js?v=29c783c2",
+       "type": "script",
+       "status": 200,
+       "start": 1797930833000.568,
+       "ms": 2610.333,
+       "bytes": 116001,
+       "startRel": 2284.468017578125,
+       "endRel": 4894.8010175781255
+      },
+      {
+       "url": "/src/api/client.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930833003.5908,
+       "ms": 2614.462,
+       "bytes": 6819,
+       "startRel": 2287.49072265625,
+       "endRel": 4901.9527226562495
+      },
+      {
+       "url": "/src/auth/AuthContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930833004.379,
+       "ms": 2615.196,
+       "bytes": 11230,
+       "startRel": 2288.27880859375,
+       "endRel": 4903.47480859375
+      },
+      {
+       "url": "/src/App.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930833004.192,
+       "ms": 2614.887,
+       "bytes": 27933,
+       "startRel": 2288.091796875,
+       "endRel": 4902.978796875001
+      },
+      {
+       "url": "/src/ui/ErrorBoundary.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930833004.5623,
+       "ms": 2615.484,
+       "bytes": 12479,
+       "startRel": 2288.462158203125,
+       "endRel": 4903.946158203125
+      },
+      {
+       "url": "/src/styles.css",
+       "type": "script",
+       "status": 200,
+       "start": 1797930833004.7651,
+       "ms": 2615.843,
+       "bytes": 64834,
+       "startRel": 2288.6650390625,
+       "endRel": 4904.5080390625
+      },
+      {
+       "url": "/node_modules/vite/dist/client/env.mjs",
+       "type": "script",
+       "status": 200,
+       "start": 1797930833019.018,
+       "ms": 2596.793,
+       "bytes": 4021,
+       "startRel": 2302.91796875,
+       "endRel": 4899.71096875
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SNAQBZPT.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835606.62,
+       "ms": 50.701,
+       "bytes": 3263,
+       "startRel": 4890.52001953125,
+       "endRel": 4941.22101953125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-VJA5E53X.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835606.247,
+       "ms": 50.022,
+       "bytes": 77818,
+       "startRel": 4890.14697265625,
+       "endRel": 4940.16897265625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-YP6ZLWU5.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835608.0361,
+       "ms": 56.939,
+       "bytes": 74032,
+       "startRel": 4891.93603515625,
+       "endRel": 4948.87503515625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-PCMG5UMZ.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835608.194,
+       "ms": 61.619,
+       "bytes": 27592,
+       "startRel": 4892.093994140625,
+       "endRel": 4953.712994140625
+      },
+      {
+       "url": "/src/lib/env.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835616.6968,
+       "ms": 54.06,
+       "bytes": 4449,
+       "startRel": 4900.5966796875,
+       "endRel": 4954.6566796875
+      },
+      {
+       "url": "/src/lib/motion.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835616.938,
+       "ms": 54.148,
+       "bytes": 3802,
+       "startRel": 4900.837890625,
+       "endRel": 4954.985890625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-QRIEPQWS.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835608.294,
+       "ms": 61.846,
+       "bytes": 37368,
+       "startRel": 4892.19384765625,
+       "endRel": 4954.03984765625
+      },
+      {
+       "url": "/node_modules/.vite/deps/framer-motion.js?v=aecc6602",
+       "type": "script",
+       "status": 200,
+       "start": 1797930833002.093,
+       "ms": 2664.841,
+       "bytes": 357336,
+       "startRel": 2285.992919921875,
+       "endRel": 4950.833919921875
+      },
+      {
+       "url": "/src/scenes/SignIn.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835617.1318,
+       "ms": 56.379,
+       "bytes": 30016,
+       "startRel": 4901.03173828125,
+       "endRel": 4957.41073828125
+      },
+      {
+       "url": "/src/shell/Shell.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835617.054,
+       "ms": 55.748,
+       "bytes": 89528,
+       "startRel": 4900.953857421875,
+       "endRel": 4956.701857421875
+      },
+      {
+       "url": "/src/three/SpaceContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835617.2449,
+       "ms": 56.875,
+       "bytes": 12316,
+       "startRel": 4901.144775390625,
+       "endRel": 4958.019775390625
+      },
+      {
+       "url": "/src/ui/kit.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835617.318,
+       "ms": 57.797,
+       "bytes": 45346,
+       "startRel": 4901.218017578125,
+       "endRel": 4959.015017578125
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=eac8f372",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835675.103,
+       "ms": 1.771,
+       "bytes": 1036,
+       "startRel": 4959.0029296875,
+       "endRel": 4960.7739296875
+      },
+      {
+       "url": "/node_modules/.vite/deps/clsx.js?v=105fa194",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835675.374,
+       "ms": 2.688,
+       "bytes": 691,
+       "startRel": 4959.27392578125,
+       "endRel": 4961.96192578125
+      },
+      {
+       "url": "/src/api/queries.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835675.877,
+       "ms": 4.066,
+       "bytes": 13682,
+       "startRel": 4959.77685546875,
+       "endRel": 4963.84285546875
+      },
+      {
+       "url": "/node_modules/.vite/deps/cmdk.js?v=60979aab",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835675.78,
+       "ms": 3.394,
+       "bytes": 20903,
+       "startRel": 4959.679931640625,
+       "endRel": 4963.073931640625
+      },
+      {
+       "url": "/src/api/studio.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835676.33,
+       "ms": 4.606,
+       "bytes": 11047,
+       "startRel": 4960.22998046875,
+       "endRel": 4964.83598046875
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=35b4a3f9",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835675.261,
+       "ms": 2.594,
+       "bytes": 59243,
+       "startRel": 4959.160888671875,
+       "endRel": 4961.754888671875
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-MGAW3P77.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835679.913,
+       "ms": 1.55,
+       "bytes": 13270,
+       "startRel": 4963.81298828125,
+       "endRel": 4965.36298828125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SPBE6EMX.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835680.286,
+       "ms": 1.9,
+       "bytes": 39334,
+       "startRel": 4964.185791015625,
+       "endRel": 4966.085791015625
+      },
+      {
+       "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835674.6462,
+       "ms": 29.784,
+       "bytes": 1161869,
+       "startRel": 4958.546142578125,
+       "endRel": 4988.330142578125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-XQLYTHWV.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835606.72,
+       "ms": 132.871,
+       "bytes": 928095,
+       "startRel": 4890.619873046875,
+       "endRel": 5023.490873046875
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-router-dom.js?v=5e2c35e7",
+       "type": "script",
+       "status": 200,
+       "start": 1797930833003.332,
+       "ms": 2772.768,
+       "bytes": 207716,
+       "startRel": 2287.23193359375,
+       "endRel": 5059.99993359375
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930835845.925,
+       "ms": 6.037,
+       "bytes": 9404,
+       "startRel": 5129.824951171875,
+       "endRel": 5135.861951171875
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930835849.197,
+       "ms": 7.14,
+       "bytes": 136,
+       "startRel": 5133.096923828125,
+       "endRel": 5140.236923828125
+      },
+      {
+       "url": "/src/scenes/CommandCenter.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835901.748,
+       "ms": 58.915,
+       "bytes": 118433,
+       "startRel": 5185.64794921875,
+       "endRel": 5244.56294921875
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-600-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930835941.025,
+       "ms": 76.595,
+       "bytes": 10480,
+       "startRel": 5224.9248046875,
+       "endRel": 5301.5198046875
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930835941.4102,
+       "ms": 113.481,
+       "bytes": 10476,
+       "startRel": 5225.31005859375,
+       "endRel": 5338.79105859375
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930835905.6978,
+       "ms": 134.859,
+       "bytes": 910,
+       "startRel": 5189.59765625,
+       "endRel": 5324.45665625
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930835904.564,
+       "ms": 136.877,
+       "bytes": 1373,
+       "startRel": 5188.4638671875,
+       "endRel": 5325.3408671875
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930835905.144,
+       "ms": 136.5,
+       "bytes": 1373,
+       "startRel": 5189.0439453125,
+       "endRel": 5325.5439453125
+      },
+      {
+       "url": "/src/lib/format.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835962.2341,
+       "ms": 80.96,
+       "bytes": 7350,
+       "startRel": 5246.134033203125,
+       "endRel": 5327.094033203125
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930835942.1199,
+       "ms": 132.596,
+       "bytes": 21168,
+       "startRel": 5226.019775390625,
+       "endRel": 5358.615775390625
+      },
+      {
+       "url": "/src/theme/palette.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835962.581,
+       "ms": 84.707,
+       "bytes": 6619,
+       "startRel": 5246.48095703125,
+       "endRel": 5331.18795703125
+      },
+      {
+       "url": "/src/ui/charts.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835962.79,
+       "ms": 86.824,
+       "bytes": 64855,
+       "startRel": 5246.68994140625,
+       "endRel": 5333.51394140625
+      },
+      {
+       "url": "/src/scenes/CommandCenterDetail.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930835962.8901,
+       "ms": 88.515,
+       "bytes": 135354,
+       "startRel": 5246.7900390625,
+       "endRel": 5335.3050390625
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-dom.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930836061.972,
+       "ms": 3.607,
+       "bytes": 295,
+       "startRel": 5345.871826171875,
+       "endRel": 5349.478826171875
+      },
+      {
+       "url": "/node_modules/.vite/deps/@visx_shape.js?v=04722af9",
+       "type": "script",
+       "status": 200,
+       "start": 1797930836061.1548,
+       "ms": 2.902,
+       "bytes": 172291,
+       "startRel": 5345.0546875,
+       "endRel": 5347.9566875
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930836047.119,
+       "ms": 23.38,
+       "bytes": 9931,
+       "startRel": 5331.018798828125,
+       "endRel": 5354.398798828125
+      },
+      {
+       "url": "/node_modules/.vite/deps/@visx_scale.js?v=f93c7dfb",
+       "type": "script",
+       "status": 200,
+       "start": 1797930836061.764,
+       "ms": 3.905,
+       "bytes": 114594,
+       "startRel": 5345.663818359375,
+       "endRel": 5349.568818359375
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930836132.1567,
+       "ms": 15.19,
+       "bytes": 21832,
+       "startRel": 5416.056640625,
+       "endRel": 5431.246640625
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-300-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930836132.47,
+       "ms": 15.144,
+       "bytes": 9876,
+       "startRel": 5416.369873046875,
+       "endRel": 5431.513873046875
+      },
+      {
+       "url": "/api/studio/trend",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930836117.2402,
+       "ms": 11.603,
+       "bytes": 638,
+       "startRel": 5401.14013671875,
+       "endRel": 5412.74313671875
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930836116.904,
+       "ms": 14.885,
+       "bytes": 1230,
+       "startRel": 5400.803955078125,
+       "endRel": 5415.688955078125
+      }
+     ]
+    },
+    {
+     "page": "Live analysis (replay)",
+     "url": "/runs/r-5b3dc5d98d6d281b/live",
+     "firstContentMs": 601.7999999970198,
+     "fullyLoadedMs": 733.5758671875,
+     "renderAfterDataMs": 0,
+     "commits": 29,
+     "requests": 71,
+     "apiRequests": 11,
+     "totalBytes": 7824526,
+     "duplicates": [
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "n": 2
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "n": 2
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "n": 2
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+       "n": 2
+      }
+     ],
+     "biggest": {
+      "url": "/node_modules/.vite/deps/elkjs_lib_elk__bundled__js.js?v=defa075a",
+      "type": "script",
+      "status": 200,
+      "start": 1797930838467.747,
+      "ms": 83.728,
+      "bytes": 3394984,
+      "startRel": 375.14697265625,
+      "endRel": 458.87497265625
+     },
+     "slowest": {
+      "url": "/api/runs?page_size=50",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797930838298.4631,
+      "ms": 146.582,
+      "bytes": 1375,
+      "startRel": 205.863037109375,
+      "endRel": 352.445037109375
+     },
+     "views": [
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-5b3dc5d98d6d281b/live",
+       "wallMs": 1379,
+       "firstContentMs": 601.7999999970198,
+       "fullyLoadedMs": 733.5758671875,
+       "renderAfterDataMs": 0,
+       "commits": 29,
+       "requests": 71,
+       "apiRequests": 11,
+       "duplicates": [
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "n": 2
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+         "n": 2
+        }
+       ],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/elkjs_lib_elk__bundled__js.js?v=defa075a",
+        "type": "script",
+        "status": 200,
+        "start": 1797930838467.747,
+        "ms": 83.728,
+        "bytes": 3394984,
+        "startRel": 375.14697265625,
+        "endRel": 458.87497265625
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930838298.4631,
+        "ms": 146.582,
+        "bytes": 1375,
+        "startRel": 205.863037109375,
+        "endRel": 352.445037109375
+       },
+       "totalBytes": 7824526
+      },
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-5b3dc5d98d6d281b/live",
+       "wallMs": 971,
+       "firstContentMs": 408.8999999985099,
+       "fullyLoadedMs": 545.623740234375,
+       "renderAfterDataMs": 0,
+       "commits": 29,
+       "requests": 71,
+       "apiRequests": 11,
+       "duplicates": [
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "n": 2
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+         "n": 2
+        }
+       ],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/elkjs_lib_elk__bundled__js.js?v=defa075a",
+        "type": "script",
+        "status": 200,
+        "start": 1797930839846.584,
+        "ms": 24.431,
+        "bytes": 3394984,
+        "startRel": 234.283935546875,
+        "endRel": 258.714935546875
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930839803.8162,
+        "ms": 77.606,
+        "bytes": 1373,
+        "startRel": 191.51611328125,
+        "endRel": 269.12211328125
+       },
+       "totalBytes": 7824518
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/runs/r-5b3dc5d98d6d281b/live",
+       "type": "document",
+       "status": 200,
+       "start": 1797930838093.162,
+       "ms": 5.685,
+       "bytes": 820,
+       "startRel": 0.56201171875,
+       "endRel": 6.24701171875
+      },
+      {
+       "url": "/src/main.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838101.999,
+       "ms": 4.154,
+       "bytes": 7269,
+       "startRel": 9.39892578125,
+       "endRel": 13.55292578125
+      },
+      {
+       "url": "/@vite/client",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838101.5989,
+       "ms": 3.685,
+       "bytes": 137430,
+       "startRel": 8.998779296875,
+       "endRel": 12.683779296875
+      },
+      {
+       "url": "/@react-refresh",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838105.243,
+       "ms": 1.902,
+       "bytes": 64235,
+       "startRel": 12.642822265625,
+       "endRel": 14.544822265625
+      },
+      {
+       "url": "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838107.209,
+       "ms": 4.633,
+       "bytes": 37035,
+       "startRel": 14.60888671875,
+       "endRel": 19.24188671875
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=bc67a27a",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838107.568,
+       "ms": 5.936,
+       "bytes": 20357,
+       "startRel": 14.968017578125,
+       "endRel": 20.904017578125
+      },
+      {
+       "url": "/node_modules/.vite/deps/@tanstack_react-query.js?v=29c783c2",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838107.4788,
+       "ms": 5.465,
+       "bytes": 116001,
+       "startRel": 14.878662109375,
+       "endRel": 20.343662109375
+      },
+      {
+       "url": "/node_modules/.vite/deps/react.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838109.277,
+       "ms": 7.532,
+       "bytes": 219,
+       "startRel": 16.677001953125,
+       "endRel": 24.209001953125
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-dom_client.js?v=d90345a0",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838109.803,
+       "ms": 7.838,
+       "bytes": 1118,
+       "startRel": 17.202880859375,
+       "endRel": 25.040880859375
+      },
+      {
+       "url": "/src/api/client.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838110.761,
+       "ms": 9.857,
+       "bytes": 6819,
+       "startRel": 18.160888671875,
+       "endRel": 28.017888671875
+      },
+      {
+       "url": "/src/App.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838110.878,
+       "ms": 10.283,
+       "bytes": 27933,
+       "startRel": 18.27783203125,
+       "endRel": 28.56083203125
+      },
+      {
+       "url": "/src/auth/AuthContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838111.1409,
+       "ms": 10.354,
+       "bytes": 11230,
+       "startRel": 18.540771484375,
+       "endRel": 28.894771484375
+      },
+      {
+       "url": "/src/ui/ErrorBoundary.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838111.429,
+       "ms": 10.487,
+       "bytes": 12479,
+       "startRel": 18.828857421875,
+       "endRel": 29.315857421875002
+      },
+      {
+       "url": "/node_modules/vite/dist/client/env.mjs",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838111.8528,
+       "ms": 11.394,
+       "bytes": 4021,
+       "startRel": 19.252685546875,
+       "endRel": 30.646685546875
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SNAQBZPT.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838113.7278,
+       "ms": 6.309,
+       "bytes": 3263,
+       "startRel": 21.127685546875,
+       "endRel": 27.436685546875
+      },
+      {
+       "url": "/src/styles.css",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838111.531,
+       "ms": 10.758,
+       "bytes": 64834,
+       "startRel": 18.930908203125,
+       "endRel": 29.688908203125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-VJA5E53X.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838113.5872,
+       "ms": 6.632,
+       "bytes": 77818,
+       "startRel": 20.987060546875,
+       "endRel": 27.619060546874998
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-PCMG5UMZ.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838115.284,
+       "ms": 5.595,
+       "bytes": 27592,
+       "startRel": 22.683837890625,
+       "endRel": 28.278837890625
+      },
+      {
+       "url": "/node_modules/.vite/deps/framer-motion.js?v=aecc6602",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838108.607,
+       "ms": 8.494,
+       "bytes": 357336,
+       "startRel": 16.0068359375,
+       "endRel": 24.5008359375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-YP6ZLWU5.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838115.182,
+       "ms": 5.746,
+       "bytes": 74032,
+       "startRel": 22.581787109375,
+       "endRel": 28.327787109375002
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-router-dom.js?v=5e2c35e7",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838110.6228,
+       "ms": 10.808,
+       "bytes": 207716,
+       "startRel": 18.022705078125,
+       "endRel": 28.830705078125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-QRIEPQWS.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838115.7551,
+       "ms": 13.288,
+       "bytes": 37368,
+       "startRel": 23.155029296875,
+       "endRel": 36.443029296875
+      },
+      {
+       "url": "/src/lib/motion.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838125.817,
+       "ms": 3.817,
+       "bytes": 3802,
+       "startRel": 33.216796875,
+       "endRel": 37.033796875
+      },
+      {
+       "url": "/src/lib/env.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838124.689,
+       "ms": 4.479,
+       "bytes": 4449,
+       "startRel": 32.0888671875,
+       "endRel": 36.5678671875
+      },
+      {
+       "url": "/src/scenes/SignIn.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838126.102,
+       "ms": 6.51,
+       "bytes": 30016,
+       "startRel": 33.501953125,
+       "endRel": 40.011953125
+      },
+      {
+       "url": "/src/three/SpaceContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838126.511,
+       "ms": 7.766,
+       "bytes": 12316,
+       "startRel": 33.910888671875,
+       "endRel": 41.676888671875
+      },
+      {
+       "url": "/src/shell/Shell.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838125.992,
+       "ms": 6.448,
+       "bytes": 89528,
+       "startRel": 33.391845703125,
+       "endRel": 39.839845703125
+      },
+      {
+       "url": "/src/ui/kit.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838126.7888,
+       "ms": 9.09,
+       "bytes": 45346,
+       "startRel": 34.188720703125,
+       "endRel": 43.278720703125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-XQLYTHWV.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838115.505,
+       "ms": 19.35,
+       "bytes": 928095,
+       "startRel": 22.90478515625,
+       "endRel": 42.25478515625
+      },
+      {
+       "url": "/node_modules/.vite/deps/clsx.js?v=105fa194",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838138.8352,
+       "ms": 6.959,
+       "bytes": 691,
+       "startRel": 46.235107421875,
+       "endRel": 53.194107421875
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=eac8f372",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838139.056,
+       "ms": 7.795,
+       "bytes": 1036,
+       "startRel": 46.455810546875,
+       "endRel": 54.250810546875
+      },
+      {
+       "url": "/src/api/studio.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838139.8462,
+       "ms": 9.181,
+       "bytes": 11047,
+       "startRel": 47.24609375,
+       "endRel": 56.42709375
+      },
+      {
+       "url": "/src/api/queries.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838139.6301,
+       "ms": 8.718,
+       "bytes": 13682,
+       "startRel": 47.030029296875,
+       "endRel": 55.748029296875
+      },
+      {
+       "url": "/node_modules/.vite/deps/cmdk.js?v=60979aab",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838139.543,
+       "ms": 8.695,
+       "bytes": 20903,
+       "startRel": 46.94287109375,
+       "endRel": 55.63787109375
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=35b4a3f9",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838139.393,
+       "ms": 8.831,
+       "bytes": 59243,
+       "startRel": 46.79296875,
+       "endRel": 55.62396875
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-MGAW3P77.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838152.684,
+       "ms": 2.007,
+       "bytes": 13270,
+       "startRel": 60.083984375,
+       "endRel": 62.090984375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SPBE6EMX.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838153.08,
+       "ms": 2.016,
+       "bytes": 39334,
+       "startRel": 60.47998046875,
+       "endRel": 62.49598046875
+      },
+      {
+       "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838138.229,
+       "ms": 11.895,
+       "bytes": 1161869,
+       "startRel": 45.62890625,
+       "endRel": 57.523906249999996
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930838240.112,
+       "ms": 4.091,
+       "bytes": 9404,
+       "startRel": 147.511962890625,
+       "endRel": 151.602962890625
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930838244.959,
+       "ms": 12.495,
+       "bytes": 136,
+       "startRel": 152.35888671875,
+       "endRel": 164.85388671875
+      },
+      {
+       "url": "/src/scenes/LivePipeline.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838295.573,
+       "ms": 35.879,
+       "bytes": 70751,
+       "startRel": 202.972900390625,
+       "endRel": 238.851900390625
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-600-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930838325.437,
+       "ms": 30.783,
+       "bytes": 10480,
+       "startRel": 232.8369140625,
+       "endRel": 263.6199140625
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930838299.561,
+       "ms": 136.505,
+       "bytes": 910,
+       "startRel": 206.9609375,
+       "endRel": 343.4659375
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930838299.019,
+       "ms": 144.945,
+       "bytes": 1375,
+       "startRel": 206.4189453125,
+       "endRel": 351.3639453125
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930838298.4631,
+       "ms": 146.582,
+       "bytes": 1375,
+       "startRel": 205.863037109375,
+       "endRel": 352.445037109375
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930838325.905,
+       "ms": 141.677,
+       "bytes": 10476,
+       "startRel": 233.304931640625,
+       "endRel": 374.981931640625
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930838327.06,
+       "ms": 141.823,
+       "bytes": 21168,
+       "startRel": 234.4599609375,
+       "endRel": 376.2829609375
+      },
+      {
+       "url": "/src/api/useRunEvents.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838333.648,
+       "ms": 118.091,
+       "bytes": 9843,
+       "startRel": 241.0478515625,
+       "endRel": 359.1388515625
+      },
+      {
+       "url": "/src/lib/format.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838334.31,
+       "ms": 127.3,
+       "bytes": 7350,
+       "startRel": 241.7099609375,
+       "endRel": 369.0099609375
+      },
+      {
+       "url": "/src/lib/agentRegistry.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838334.1692,
+       "ms": 127.231,
+       "bytes": 34174,
+       "startRel": 241.569091796875,
+       "endRel": 368.800091796875
+      },
+      {
+       "url": "/src/lib/runState.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838334.661,
+       "ms": 127.99,
+       "bytes": 56322,
+       "startRel": 242.060791015625,
+       "endRel": 370.050791015625
+      },
+      {
+       "url": "/src/lib/routes.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838334.397,
+       "ms": 132.213,
+       "bytes": 2495,
+       "startRel": 241.796875,
+       "endRel": 374.00987499999997
+      },
+      {
+       "url": "/src/scenes/LiveExecutionTree.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838334.7712,
+       "ms": 130.612,
+       "bytes": 143047,
+       "startRel": 242.171142578125,
+       "endRel": 372.78314257812497
+      },
+      {
+       "url": "/src/scenes/LiveLogsDrawer.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838334.853,
+       "ms": 131.303,
+       "bytes": 53797,
+       "startRel": 242.2529296875,
+       "endRel": 373.5559296875
+      },
+      {
+       "url": "/src/scenes/LiveMap.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838335.132,
+       "ms": 133.213,
+       "bytes": 23714,
+       "startRel": 242.531982421875,
+       "endRel": 375.74498242187497
+      },
+      {
+       "url": "/src/scenes/LiveWorkbench.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838335.2659,
+       "ms": 135.959,
+       "bytes": 139572,
+       "startRel": 242.665771484375,
+       "endRel": 378.624771484375
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-dom.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838468.5452,
+       "ms": 12.679,
+       "bytes": 295,
+       "startRel": 375.945068359375,
+       "endRel": 388.624068359375
+      },
+      {
+       "url": "/src/theme/palette.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838468.314,
+       "ms": 13.072,
+       "bytes": 6619,
+       "startRel": 375.7138671875,
+       "endRel": 388.7858671875
+      },
+      {
+       "url": "/src/scenes/EdgeHoverTooltip.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838468.456,
+       "ms": 15.8,
+       "bytes": 22649,
+       "startRel": 375.85595703125,
+       "endRel": 391.65595703125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930838438.946,
+       "ms": 103.327,
+       "bytes": 9931,
+       "startRel": 346.345947265625,
+       "endRel": 449.672947265625
+      },
+      {
+       "url": "/node_modules/.vite/deps/elkjs_lib_elk__bundled__js.js?v=defa075a",
+       "type": "script",
+       "status": 200,
+       "start": 1797930838467.747,
+       "ms": 83.728,
+       "bytes": 3394984,
+       "startRel": 375.14697265625,
+       "endRel": 458.87497265625
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-300-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930838713.72,
+       "ms": 19.719,
+       "bytes": 9876,
+       "startRel": 621.119873046875,
+       "endRel": 640.838873046875
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930838714.855,
+       "ms": 19.894,
+       "bytes": 21832,
+       "startRel": 622.2548828125,
+       "endRel": 642.1488828125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930838684.9072,
+       "ms": 29.98,
+       "bytes": 463,
+       "startRel": 592.30712890625,
+       "endRel": 622.28712890625
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/events",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930838687.1829,
+       "ms": 35.381,
+       "bytes": 11910,
+       "startRel": 594.582763671875,
+       "endRel": 629.963763671875
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930838687.397,
+       "ms": 45.362,
+       "bytes": 1230,
+       "startRel": 594.796875,
+       "endRel": 640.158875
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/events",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930838691.2559,
+       "ms": 61.021,
+       "bytes": 11910,
+       "startRel": 598.65576171875,
+       "endRel": 659.67676171875
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930838762.3572,
+       "ms": 24.73,
+       "bytes": 910,
+       "startRel": 669.757080078125,
+       "endRel": 694.487080078125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930838762.809,
+       "ms": 38.031,
+       "bytes": 1230,
+       "startRel": 670.208984375,
+       "endRel": 708.239984375
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930838763.6467,
+       "ms": 57.278,
+       "bytes": 1373,
+       "startRel": 671.046630859375,
+       "endRel": 728.324630859375
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930838764.189,
+       "ms": 61.987,
+       "bytes": 1373,
+       "startRel": 671.5888671875,
+       "endRel": 733.5758671875
+      }
+     ]
+    },
+    {
+     "page": "Review: obligations",
+     "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+     "firstContentMs": 391.19999999552965,
+     "fullyLoadedMs": 433.737921875,
+     "renderAfterDataMs": 8.224951171874977,
+     "commits": 24,
+     "requests": 64,
+     "apiRequests": 10,
+     "totalBytes": 4273822,
+     "duplicates": [],
+     "biggest": {
+      "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+      "type": "script",
+      "status": 200,
+      "start": 1797930840747.123,
+      "ms": 9.182,
+      "bytes": 1161869,
+      "startRel": 42.72314453125,
+      "endRel": 51.90514453125
+     },
+     "slowest": {
+      "url": "/api/runs?page_size=50",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797930840896.7212,
+      "ms": 108.183,
+      "bytes": 1373,
+      "startRel": 192.3212890625,
+      "endRel": 300.5042890625
+     },
+     "views": [
+      {
+       "page": "Review: obligations",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+       "wallMs": 1050,
+       "firstContentMs": 391.19999999552965,
+       "fullyLoadedMs": 433.737921875,
+       "renderAfterDataMs": 8.224951171874977,
+       "commits": 24,
+       "requests": 64,
+       "apiRequests": 10,
+       "duplicates": [],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+        "type": "script",
+        "status": 200,
+        "start": 1797930840747.123,
+        "ms": 9.182,
+        "bytes": 1161869,
+        "startRel": 42.72314453125,
+        "endRel": 51.90514453125
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930840896.7212,
+        "ms": 108.183,
+        "bytes": 1373,
+        "startRel": 192.3212890625,
+        "endRel": 300.5042890625
+       },
+       "totalBytes": 4273822
+      },
+      {
+       "page": "Review: obligations",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+       "wallMs": 1020,
+       "firstContentMs": 272,
+       "fullyLoadedMs": 339.51115625,
+       "renderAfterDataMs": 0,
+       "commits": 24,
+       "requests": 64,
+       "apiRequests": 10,
+       "duplicates": [],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+        "type": "script",
+        "status": 200,
+        "start": 1797930841909.7542,
+        "ms": 8.817,
+        "bytes": 1161869,
+        "startRel": 43.754150390625,
+        "endRel": 52.571150390625
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930842104.1602,
+        "ms": 101.351,
+        "bytes": 7375,
+        "startRel": 238.16015625,
+        "endRel": 339.51115625
+       },
+       "totalBytes": 4273818
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+       "type": "document",
+       "status": 200,
+       "start": 1797930840705.01,
+       "ms": 5.337,
+       "bytes": 820,
+       "startRel": 0.610107421875,
+       "endRel": 5.947107421875
+      },
+      {
+       "url": "/src/main.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840713.9092,
+       "ms": 5.321,
+       "bytes": 7269,
+       "startRel": 9.50927734375,
+       "endRel": 14.83027734375
+      },
+      {
+       "url": "/@vite/client",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840713.579,
+       "ms": 5.764,
+       "bytes": 137430,
+       "startRel": 9.17919921875,
+       "endRel": 14.94319921875
+      },
+      {
+       "url": "/@react-refresh",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840717.515,
+       "ms": 3.054,
+       "bytes": 64235,
+       "startRel": 13.114990234375,
+       "endRel": 16.168990234375
+      },
+      {
+       "url": "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840720.578,
+       "ms": 5.557,
+       "bytes": 37035,
+       "startRel": 16.177978515625,
+       "endRel": 21.734978515625002
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=bc67a27a",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840721.094,
+       "ms": 5.923,
+       "bytes": 20357,
+       "startRel": 16.694091796875,
+       "endRel": 22.617091796875002
+      },
+      {
+       "url": "/node_modules/.vite/deps/@tanstack_react-query.js?v=29c783c2",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840720.798,
+       "ms": 6.099,
+       "bytes": 116001,
+       "startRel": 16.398193359375,
+       "endRel": 22.497193359375
+      },
+      {
+       "url": "/node_modules/.vite/deps/react.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840723.5862,
+       "ms": 7.797,
+       "bytes": 219,
+       "startRel": 19.186279296875,
+       "endRel": 26.983279296875
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-dom_client.js?v=d90345a0",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840724.132,
+       "ms": 7.85,
+       "bytes": 1118,
+       "startRel": 19.732177734375,
+       "endRel": 27.582177734375
+      },
+      {
+       "url": "/src/api/client.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840724.78,
+       "ms": 9.697,
+       "bytes": 6819,
+       "startRel": 20.380126953125,
+       "endRel": 30.077126953125
+      },
+      {
+       "url": "/src/auth/AuthContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840725.073,
+       "ms": 10.223,
+       "bytes": 11230,
+       "startRel": 20.673095703125,
+       "endRel": 30.896095703125
+      },
+      {
+       "url": "/node_modules/vite/dist/client/env.mjs",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840725.556,
+       "ms": 9.132,
+       "bytes": 4021,
+       "startRel": 21.156005859375,
+       "endRel": 30.288005859374998
+      },
+      {
+       "url": "/src/ui/ErrorBoundary.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840725.347,
+       "ms": 10.436,
+       "bytes": 12479,
+       "startRel": 20.947021484375,
+       "endRel": 31.383021484375
+      },
+      {
+       "url": "/src/App.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840724.986,
+       "ms": 9.987,
+       "bytes": 27933,
+       "startRel": 20.586181640625,
+       "endRel": 30.573181640625002
+      },
+      {
+       "url": "/src/styles.css",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840725.4521,
+       "ms": 11.234,
+       "bytes": 64834,
+       "startRel": 21.05224609375,
+       "endRel": 32.28624609375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SNAQBZPT.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840727.704,
+       "ms": 5.513,
+       "bytes": 3263,
+       "startRel": 23.30419921875,
+       "endRel": 28.817199218749998
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-PCMG5UMZ.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840728.6902,
+       "ms": 5.529,
+       "bytes": 27592,
+       "startRel": 24.290283203125,
+       "endRel": 29.819283203125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-VJA5E53X.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840727.395,
+       "ms": 6.261,
+       "bytes": 77818,
+       "startRel": 22.9951171875,
+       "endRel": 29.2561171875
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-YP6ZLWU5.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840728.586,
+       "ms": 5.771,
+       "bytes": 74032,
+       "startRel": 24.18603515625,
+       "endRel": 29.95703515625
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-router-dom.js?v=5e2c35e7",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840724.56,
+       "ms": 10.649,
+       "bytes": 207716,
+       "startRel": 20.16015625,
+       "endRel": 30.80915625
+      },
+      {
+       "url": "/node_modules/.vite/deps/framer-motion.js?v=aecc6602",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840721.24,
+       "ms": 9.729,
+       "bytes": 357336,
+       "startRel": 16.840087890625,
+       "endRel": 26.569087890625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-QRIEPQWS.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840729.2522,
+       "ms": 9.69,
+       "bytes": 37368,
+       "startRel": 24.852294921875,
+       "endRel": 34.542294921875
+      },
+      {
+       "url": "/src/lib/env.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840741.0027,
+       "ms": 2.868,
+       "bytes": 4449,
+       "startRel": 36.602783203125,
+       "endRel": 39.470783203125
+      },
+      {
+       "url": "/src/lib/motion.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840741.098,
+       "ms": 2.673,
+       "bytes": 3802,
+       "startRel": 36.697998046875,
+       "endRel": 39.370998046875
+      },
+      {
+       "url": "/src/ui/kit.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840740.849,
+       "ms": 2.935,
+       "bytes": 45346,
+       "startRel": 36.44921875,
+       "endRel": 39.38421875
+      },
+      {
+       "url": "/src/three/SpaceContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840741.934,
+       "ms": 5.234,
+       "bytes": 12316,
+       "startRel": 37.5341796875,
+       "endRel": 42.7681796875
+      },
+      {
+       "url": "/src/scenes/SignIn.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840741.48,
+       "ms": 4.784,
+       "bytes": 30016,
+       "startRel": 37.080078125,
+       "endRel": 41.864078125
+      },
+      {
+       "url": "/src/shell/Shell.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840741.1812,
+       "ms": 4.289,
+       "bytes": 89528,
+       "startRel": 36.78125,
+       "endRel": 41.07025
+      },
+      {
+       "url": "/node_modules/.vite/deps/clsx.js?v=105fa194",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840746.614,
+       "ms": 1.98,
+       "bytes": 691,
+       "startRel": 42.214111328125,
+       "endRel": 44.194111328125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-XQLYTHWV.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840728.922,
+       "ms": 10.697,
+       "bytes": 928095,
+       "startRel": 24.522216796875,
+       "endRel": 35.219216796875
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=eac8f372",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840748.0217,
+       "ms": 4.193,
+       "bytes": 1036,
+       "startRel": 43.621826171875,
+       "endRel": 47.814826171875
+      },
+      {
+       "url": "/src/api/queries.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840748.7512,
+       "ms": 5.73,
+       "bytes": 13682,
+       "startRel": 44.351318359375,
+       "endRel": 50.081318359375004
+      },
+      {
+       "url": "/src/api/studio.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840748.879,
+       "ms": 5.78,
+       "bytes": 11047,
+       "startRel": 44.47900390625,
+       "endRel": 50.25900390625
+      },
+      {
+       "url": "/node_modules/.vite/deps/cmdk.js?v=60979aab",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840748.649,
+       "ms": 5.572,
+       "bytes": 20903,
+       "startRel": 44.2490234375,
+       "endRel": 49.8210234375
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=35b4a3f9",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840748.525,
+       "ms": 5.075,
+       "bytes": 59243,
+       "startRel": 44.125,
+       "endRel": 49.2
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-MGAW3P77.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840758.242,
+       "ms": 1.773,
+       "bytes": 13270,
+       "startRel": 53.842041015625,
+       "endRel": 55.615041015625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SPBE6EMX.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840758.7422,
+       "ms": 2.014,
+       "bytes": 39334,
+       "startRel": 54.34228515625,
+       "endRel": 56.35628515625
+      },
+      {
+       "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840747.123,
+       "ms": 9.182,
+       "bytes": 1161869,
+       "startRel": 42.72314453125,
+       "endRel": 51.90514453125
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930840842.4448,
+       "ms": 5.353,
+       "bytes": 9404,
+       "startRel": 138.044921875,
+       "endRel": 143.397921875
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930840848.1082,
+       "ms": 9.991,
+       "bytes": 136,
+       "startRel": 143.708251953125,
+       "endRel": 153.69925195312499
+      },
+      {
+       "url": "/src/scenes/RunReview.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840893.782,
+       "ms": 21.667,
+       "bytes": 31031,
+       "startRel": 189.382080078125,
+       "endRel": 211.049080078125
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930840897.482,
+       "ms": 97.776,
+       "bytes": 910,
+       "startRel": 193.08203125,
+       "endRel": 290.85803125
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930840897.1592,
+       "ms": 98.786,
+       "bytes": 1373,
+       "startRel": 192.75927734375,
+       "endRel": 291.54527734375
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-600-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930840920.793,
+       "ms": 95.698,
+       "bytes": 10480,
+       "startRel": 216.39306640625,
+       "endRel": 312.09106640625
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930840921.2798,
+       "ms": 95.615,
+       "bytes": 10476,
+       "startRel": 216.8798828125,
+       "endRel": 312.4948828125
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930840896.7212,
+       "ms": 108.183,
+       "bytes": 1373,
+       "startRel": 192.3212890625,
+       "endRel": 300.5042890625
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930840921.6619,
+       "ms": 111.619,
+       "bytes": 21168,
+       "startRel": 217.261962890625,
+       "endRel": 328.880962890625
+      },
+      {
+       "url": "/src/scenes/review/ChangesTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840925.351,
+       "ms": 88.879,
+       "bytes": 48765,
+       "startRel": 220.951171875,
+       "endRel": 309.830171875
+      },
+      {
+       "url": "/src/scenes/review/ComparisonsTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840925.549,
+       "ms": 95.682,
+       "bytes": 67323,
+       "startRel": 221.149169921875,
+       "endRel": 316.831169921875
+      },
+      {
+       "url": "/src/lib/routes.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840924.785,
+       "ms": 101.48,
+       "bytes": 2495,
+       "startRel": 220.385009765625,
+       "endRel": 321.865009765625
+      },
+      {
+       "url": "/src/scenes/RunHeader.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840925.112,
+       "ms": 101.785,
+       "bytes": 26915,
+       "startRel": 220.712158203125,
+       "endRel": 322.49715820312497
+      },
+      {
+       "url": "/src/scenes/review/GapsAuditTabs.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840925.772,
+       "ms": 102.395,
+       "bytes": 71872,
+       "startRel": 221.3720703125,
+       "endRel": 323.7670703125
+      },
+      {
+       "url": "/src/scenes/review/ObligationsTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930840925.9832,
+       "ms": 105.173,
+       "bytes": 160298,
+       "startRel": 221.583251953125,
+       "endRel": 326.756251953125
+      },
+      {
+       "url": "/src/lib/format.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930841014.935,
+       "ms": 16.866,
+       "bytes": 7350,
+       "startRel": 310.53515625,
+       "endRel": 327.40115625
+      },
+      {
+       "url": "/src/lib/labels.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930841015.2112,
+       "ms": 18.782,
+       "bytes": 12406,
+       "startRel": 310.811279296875,
+       "endRel": 329.593279296875
+      },
+      {
+       "url": "/src/theme/palette.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930841032.541,
+       "ms": 2.176,
+       "bytes": 6619,
+       "startRel": 328.14111328125,
+       "endRel": 330.31711328125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930840999.756,
+       "ms": 51.477,
+       "bytes": 9931,
+       "startRel": 295.356201171875,
+       "endRel": 346.833201171875
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930841049.041,
+       "ms": 27.997,
+       "bytes": 463,
+       "startRel": 344.64111328125,
+       "endRel": 372.63811328125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/reviews",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930841049.9402,
+       "ms": 27.766,
+       "bytes": 20,
+       "startRel": 345.540283203125,
+       "endRel": 373.306283203125
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/requirements",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930841051.627,
+       "ms": 30.036,
+       "bytes": 1209,
+       "startRel": 347.22705078125,
+       "endRel": 377.26305078125
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/changes",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930841051.037,
+       "ms": 32.218,
+       "bytes": 1170,
+       "startRel": 346.63720703125,
+       "endRel": 378.85520703125
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-300-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930841117.073,
+       "ms": 20.087,
+       "bytes": 9876,
+       "startRel": 412.673095703125,
+       "endRel": 432.760095703125
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930841118.0698,
+       "ms": 20.068,
+       "bytes": 21832,
+       "startRel": 413.669921875,
+       "endRel": 433.737921875
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930841052.1199,
+       "ms": 77.793,
+       "bytes": 7375,
+       "startRel": 347.719970703125,
+       "endRel": 425.512970703125
+      }
+     ]
+    },
+    {
+     "page": "Review: comparisons",
+     "url": "/runs/r-5b3dc5d98d6d281b?tab=comparisons",
+     "firstContentMs": 277.1000000014901,
+     "fullyLoadedMs": 352.637083984375,
+     "renderAfterDataMs": 0,
+     "commits": 24,
+     "requests": 63,
+     "apiRequests": 9,
+     "totalBytes": 4274573,
+     "duplicates": [],
+     "biggest": {
+      "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+      "type": "script",
+      "status": 200,
+      "start": 1797930843034.148,
+      "ms": 8.619,
+      "bytes": 1161869,
+      "startRel": 43.347900390625,
+      "endRel": 51.966900390625
+     },
+     "slowest": {
+      "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797930843246.9111,
+      "ms": 96.526,
+      "bytes": 7375,
+      "startRel": 256.111083984375,
+      "endRel": 352.637083984375
+     },
+     "views": [
+      {
+       "page": "Review: comparisons",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=comparisons",
+       "wallMs": 1031,
+       "firstContentMs": 257,
+       "fullyLoadedMs": 352.637083984375,
+       "renderAfterDataMs": 0,
+       "commits": 22,
+       "requests": 63,
+       "apiRequests": 9,
+       "duplicates": [],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+        "type": "script",
+        "status": 200,
+        "start": 1797930843034.148,
+        "ms": 8.619,
+        "bytes": 1161869,
+        "startRel": 43.347900390625,
+        "endRel": 51.966900390625
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930843246.9111,
+        "ms": 96.526,
+        "bytes": 7375,
+        "startRel": 256.111083984375,
+        "endRel": 352.637083984375
+       },
+       "totalBytes": 4274567
+      },
+      {
+       "page": "Review: comparisons",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=comparisons",
+       "wallMs": 1024,
+       "firstContentMs": 277.1000000014901,
+       "fullyLoadedMs": 350.4641328125,
+       "renderAfterDataMs": 0,
+       "commits": 24,
+       "requests": 63,
+       "apiRequests": 9,
+       "duplicates": [],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+        "type": "script",
+        "status": 200,
+        "start": 1797930844175.102,
+        "ms": 9.287,
+        "bytes": 1161869,
+        "startRel": 45.302001953125,
+        "endRel": 54.589001953125
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930844375.3362,
+        "ms": 104.928,
+        "bytes": 7375,
+        "startRel": 245.5361328125,
+        "endRel": 350.4641328125
+       },
+       "totalBytes": 4274573
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=comparisons",
+       "type": "document",
+       "status": 200,
+       "start": 1797930842991.3699,
+       "ms": 4.908,
+       "bytes": 820,
+       "startRel": 0.56982421875,
+       "endRel": 5.47782421875
+      },
+      {
+       "url": "/src/main.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930842998.862,
+       "ms": 4.31,
+       "bytes": 7269,
+       "startRel": 8.06201171875,
+       "endRel": 12.372011718749999
+      },
+      {
+       "url": "/@vite/client",
+       "type": "script",
+       "status": 200,
+       "start": 1797930842998.508,
+       "ms": 4.077,
+       "bytes": 137430,
+       "startRel": 7.7080078125,
+       "endRel": 11.7850078125
+      },
+      {
+       "url": "/@react-refresh",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843003.062,
+       "ms": 1.473,
+       "bytes": 64235,
+       "startRel": 12.261962890625,
+       "endRel": 13.734962890625
+      },
+      {
+       "url": "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843004.54,
+       "ms": 4.374,
+       "bytes": 37035,
+       "startRel": 13.739990234375,
+       "endRel": 18.113990234375
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=bc67a27a",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843005.0403,
+       "ms": 5.237,
+       "bytes": 20357,
+       "startRel": 14.240234375,
+       "endRel": 19.477234375000002
+      },
+      {
+       "url": "/node_modules/.vite/deps/@tanstack_react-query.js?v=29c783c2",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843004.837,
+       "ms": 4.634,
+       "bytes": 116001,
+       "startRel": 14.036865234375,
+       "endRel": 18.670865234375
+      },
+      {
+       "url": "/node_modules/.vite/deps/react.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843006.571,
+       "ms": 7.977,
+       "bytes": 219,
+       "startRel": 15.77099609375,
+       "endRel": 23.74799609375
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-dom_client.js?v=d90345a0",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843007.0632,
+       "ms": 8.383,
+       "bytes": 1118,
+       "startRel": 16.26318359375,
+       "endRel": 24.64618359375
+      },
+      {
+       "url": "/src/api/client.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843007.876,
+       "ms": 9.694,
+       "bytes": 6819,
+       "startRel": 17.075927734375,
+       "endRel": 26.769927734375003
+      },
+      {
+       "url": "/src/App.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843007.921,
+       "ms": 9.638,
+       "bytes": 27933,
+       "startRel": 17.120849609375,
+       "endRel": 26.758849609374998
+      },
+      {
+       "url": "/src/auth/AuthContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843008.1,
+       "ms": 10.053,
+       "bytes": 11230,
+       "startRel": 17.300048828125,
+       "endRel": 27.353048828125
+      },
+      {
+       "url": "/node_modules/vite/dist/client/env.mjs",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843008.399,
+       "ms": 10.949,
+       "bytes": 4021,
+       "startRel": 17.598876953125,
+       "endRel": 28.547876953124998
+      },
+      {
+       "url": "/src/ui/ErrorBoundary.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843008.2158,
+       "ms": 10.557,
+       "bytes": 12479,
+       "startRel": 17.415771484375,
+       "endRel": 27.972771484375002
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SNAQBZPT.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843012.2112,
+       "ms": 6.428,
+       "bytes": 3263,
+       "startRel": 21.4111328125,
+       "endRel": 27.8391328125
+      },
+      {
+       "url": "/src/styles.css",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843008.309,
+       "ms": 11.268,
+       "bytes": 64834,
+       "startRel": 17.509033203125,
+       "endRel": 28.777033203125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-PCMG5UMZ.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843012.544,
+       "ms": 6.164,
+       "bytes": 27592,
+       "startRel": 21.743896484375,
+       "endRel": 27.907896484375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-VJA5E53X.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843011.415,
+       "ms": 6.803,
+       "bytes": 77818,
+       "startRel": 20.614990234375,
+       "endRel": 27.417990234375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-YP6ZLWU5.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843012.4722,
+       "ms": 6.358,
+       "bytes": 74032,
+       "startRel": 21.672119140625,
+       "endRel": 28.030119140625
+      },
+      {
+       "url": "/node_modules/.vite/deps/framer-motion.js?v=aecc6602",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843005.7112,
+       "ms": 10.481,
+       "bytes": 357336,
+       "startRel": 14.9111328125,
+       "endRel": 25.3921328125
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-router-dom.js?v=5e2c35e7",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843007.566,
+       "ms": 10.934,
+       "bytes": 207716,
+       "startRel": 16.765869140625,
+       "endRel": 27.699869140624997
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-QRIEPQWS.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843013.0068,
+       "ms": 14.654,
+       "bytes": 37368,
+       "startRel": 22.206787109375,
+       "endRel": 36.860787109374996
+      },
+      {
+       "url": "/src/lib/env.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843021.332,
+       "ms": 6.1,
+       "bytes": 4449,
+       "startRel": 30.531982421875,
+       "endRel": 36.631982421875
+      },
+      {
+       "url": "/src/lib/motion.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843022.522,
+       "ms": 5.868,
+       "bytes": 3802,
+       "startRel": 31.721923828125,
+       "endRel": 37.589923828125
+      },
+      {
+       "url": "/src/three/SpaceContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843024.14,
+       "ms": 7.548,
+       "bytes": 12316,
+       "startRel": 33.33984375,
+       "endRel": 40.88784375
+      },
+      {
+       "url": "/src/scenes/SignIn.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843023.061,
+       "ms": 6.693,
+       "bytes": 30016,
+       "startRel": 32.260986328125,
+       "endRel": 38.953986328125
+      },
+      {
+       "url": "/src/shell/Shell.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843022.821,
+       "ms": 6.897,
+       "bytes": 89528,
+       "startRel": 32.02099609375,
+       "endRel": 38.91799609375
+      },
+      {
+       "url": "/src/ui/kit.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843024.4272,
+       "ms": 8.44,
+       "bytes": 45346,
+       "startRel": 33.627197265625,
+       "endRel": 42.067197265625
+      },
+      {
+       "url": "/node_modules/.vite/deps/clsx.js?v=105fa194",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843033.4448,
+       "ms": 2.494,
+       "bytes": 691,
+       "startRel": 42.644775390625,
+       "endRel": 45.138775390625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-XQLYTHWV.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843012.891,
+       "ms": 18.031,
+       "bytes": 928095,
+       "startRel": 22.091064453125,
+       "endRel": 40.122064453125
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=eac8f372",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843034.3208,
+       "ms": 5.112,
+       "bytes": 1036,
+       "startRel": 43.520751953125,
+       "endRel": 48.632751953125
+      },
+      {
+       "url": "/src/api/queries.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843034.7542,
+       "ms": 6.179,
+       "bytes": 13682,
+       "startRel": 43.9541015625,
+       "endRel": 50.1331015625
+      },
+      {
+       "url": "/src/api/studio.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843034.923,
+       "ms": 6.164,
+       "bytes": 11047,
+       "startRel": 44.123046875,
+       "endRel": 50.287046875
+      },
+      {
+       "url": "/node_modules/.vite/deps/cmdk.js?v=60979aab",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843034.677,
+       "ms": 5.904,
+       "bytes": 20903,
+       "startRel": 43.876953125,
+       "endRel": 49.780953124999996
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=35b4a3f9",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843034.5918,
+       "ms": 5.753,
+       "bytes": 59243,
+       "startRel": 43.791748046875,
+       "endRel": 49.544748046875
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-MGAW3P77.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843046.5347,
+       "ms": 1.319,
+       "bytes": 13270,
+       "startRel": 55.734619140625,
+       "endRel": 57.053619140625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SPBE6EMX.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843046.9219,
+       "ms": 1.555,
+       "bytes": 39334,
+       "startRel": 56.121826171875,
+       "endRel": 57.676826171875
+      },
+      {
+       "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843034.148,
+       "ms": 8.619,
+       "bytes": 1161869,
+       "startRel": 43.347900390625,
+       "endRel": 51.966900390625
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930843129.8918,
+       "ms": 4.788,
+       "bytes": 9404,
+       "startRel": 139.091796875,
+       "endRel": 143.879796875
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930843134.8728,
+       "ms": 15.085,
+       "bytes": 136,
+       "startRel": 144.07275390625,
+       "endRel": 159.15775390625
+      },
+      {
+       "url": "/src/scenes/RunReview.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843184.8372,
+       "ms": 1.927,
+       "bytes": 31031,
+       "startRel": 194.037109375,
+       "endRel": 195.964109375
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930843187.706,
+       "ms": 30.933,
+       "bytes": 910,
+       "startRel": 196.906005859375,
+       "endRel": 227.839005859375
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-600-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930843214.646,
+       "ms": 25.718,
+       "bytes": 10480,
+       "startRel": 223.845947265625,
+       "endRel": 249.563947265625
+      },
+      {
+       "url": "/src/lib/routes.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843216.9321,
+       "ms": 5.434,
+       "bytes": 2495,
+       "startRel": 226.132080078125,
+       "endRel": 231.566080078125
+      },
+      {
+       "url": "/src/scenes/RunHeader.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843217.059,
+       "ms": 6.131,
+       "bytes": 26915,
+       "startRel": 226.259033203125,
+       "endRel": 232.390033203125
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930843215.2212,
+       "ms": 27.498,
+       "bytes": 10476,
+       "startRel": 224.421142578125,
+       "endRel": 251.919142578125
+      },
+      {
+       "url": "/src/scenes/review/ChangesTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843217.141,
+       "ms": 7.731,
+       "bytes": 48765,
+       "startRel": 226.341064453125,
+       "endRel": 234.072064453125
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930843215.509,
+       "ms": 29.224,
+       "bytes": 21168,
+       "startRel": 224.708984375,
+       "endRel": 253.932984375
+      },
+      {
+       "url": "/src/scenes/review/ComparisonsTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843217.4448,
+       "ms": 9.719,
+       "bytes": 67323,
+       "startRel": 226.644775390625,
+       "endRel": 236.363775390625
+      },
+      {
+       "url": "/src/scenes/review/GapsAuditTabs.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843217.553,
+       "ms": 10.191,
+       "bytes": 71872,
+       "startRel": 226.7529296875,
+       "endRel": 236.9439296875
+      },
+      {
+       "url": "/src/lib/format.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843224.577,
+       "ms": 3.325,
+       "bytes": 7350,
+       "startRel": 233.77685546875,
+       "endRel": 237.10185546875
+      },
+      {
+       "url": "/src/scenes/review/ObligationsTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843218.611,
+       "ms": 10.709,
+       "bytes": 160298,
+       "startRel": 227.81103515625,
+       "endRel": 238.52003515625
+      },
+      {
+       "url": "/src/lib/labels.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843224.8599,
+       "ms": 3.591,
+       "bytes": 12406,
+       "startRel": 234.059814453125,
+       "endRel": 237.650814453125
+      },
+      {
+       "url": "/src/theme/palette.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930843230.8728,
+       "ms": 1.472,
+       "bytes": 6619,
+       "startRel": 240.07275390625,
+       "endRel": 241.54475390625
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930843187.512,
+       "ms": 83.435,
+       "bytes": 1372,
+       "startRel": 196.7119140625,
+       "endRel": 280.1469140625
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930843187.188,
+       "ms": 86.524,
+       "bytes": 1372,
+       "startRel": 196.387939453125,
+       "endRel": 282.911939453125
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-300-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930843258.241,
+       "ms": 24.364,
+       "bytes": 9876,
+       "startRel": 267.44091796875,
+       "endRel": 291.80491796875
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930843258.4583,
+       "ms": 27.021,
+       "bytes": 21832,
+       "startRel": 267.658203125,
+       "endRel": 294.679203125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930843223.335,
+       "ms": 60.962,
+       "bytes": 9931,
+       "startRel": 232.534912109375,
+       "endRel": 293.496912109375
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930843245.0762,
+       "ms": 51.852,
+       "bytes": 1230,
+       "startRel": 254.276123046875,
+       "endRel": 306.128123046875
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/changes",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930843246.438,
+       "ms": 50.949,
+       "bytes": 1170,
+       "startRel": 255.637939453125,
+       "endRel": 306.586939453125
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/requirements",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930843246.736,
+       "ms": 51.036,
+       "bytes": 1209,
+       "startRel": 255.93603515625,
+       "endRel": 306.97203515625
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930843246.9111,
+       "ms": 96.526,
+       "bytes": 7375,
+       "startRel": 256.111083984375,
+       "endRel": 352.637083984375
+      }
+     ]
+    },
+    {
+     "page": "Review: changes",
+     "url": "/runs/r-5b3dc5d98d6d281b?tab=changes",
+     "firstContentMs": 261.20000000298023,
+     "fullyLoadedMs": 343.63784375,
+     "renderAfterDataMs": 0,
+     "commits": 16,
+     "requests": 62,
+     "apiRequests": 8,
+     "totalBytes": 4273339,
+     "duplicates": [],
+     "biggest": {
+      "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+      "type": "script",
+      "status": 200,
+      "start": 1797930845306.639,
+      "ms": 9.287,
+      "bytes": 1161869,
+      "startRel": 45.3388671875,
+      "endRel": 54.6258671875
+     },
+     "slowest": {
+      "url": "/api/runs?page_size=50",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797930845455.811,
+      "ms": 93.818,
+      "bytes": 1373,
+      "startRel": 194.510986328125,
+      "endRel": 288.328986328125
+     },
+     "views": [
+      {
+       "page": "Review: changes",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=changes",
+       "wallMs": 920,
+       "firstContentMs": 259.19999999552965,
+       "fullyLoadedMs": 343.63784375,
+       "renderAfterDataMs": 0,
+       "commits": 15,
+       "requests": 62,
+       "apiRequests": 8,
+       "duplicates": [],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+        "type": "script",
+        "status": 200,
+        "start": 1797930845306.639,
+        "ms": 9.287,
+        "bytes": 1161869,
+        "startRel": 45.3388671875,
+        "endRel": 54.6258671875
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930845455.811,
+        "ms": 93.818,
+        "bytes": 1373,
+        "startRel": 194.510986328125,
+        "endRel": 288.328986328125
+       },
+       "totalBytes": 4273339
+      },
+      {
+       "page": "Review: changes",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=changes",
+       "wallMs": 930,
+       "firstContentMs": 261.20000000298023,
+       "fullyLoadedMs": 334.046267578125,
+       "renderAfterDataMs": 0,
+       "commits": 16,
+       "requests": 62,
+       "apiRequests": 8,
+       "duplicates": [],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+        "type": "script",
+        "status": 200,
+        "start": 1797930846339.494,
+        "ms": 9.992,
+        "bytes": 1161869,
+        "startRel": 50.2939453125,
+        "endRel": 60.285945312500004
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930846532.0742,
+        "ms": 91.172,
+        "bytes": 7375,
+        "startRel": 242.874267578125,
+        "endRel": 334.046267578125
+       },
+       "totalBytes": 4273339
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=changes",
+       "type": "document",
+       "status": 200,
+       "start": 1797930845261.997,
+       "ms": 5.67,
+       "bytes": 820,
+       "startRel": 0.697021484375,
+       "endRel": 6.367021484375
+      },
+      {
+       "url": "/src/main.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845270.274,
+       "ms": 3.287,
+       "bytes": 7269,
+       "startRel": 8.973876953125,
+       "endRel": 12.260876953124999
+      },
+      {
+       "url": "/@vite/client",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845269.98,
+       "ms": 3.101,
+       "bytes": 137430,
+       "startRel": 8.679931640625,
+       "endRel": 11.780931640624999
+      },
+      {
+       "url": "/@react-refresh",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845273.736,
+       "ms": 2.034,
+       "bytes": 64235,
+       "startRel": 12.43603515625,
+       "endRel": 14.470035156249999
+      },
+      {
+       "url": "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845275.199,
+       "ms": 5.358,
+       "bytes": 37035,
+       "startRel": 13.89892578125,
+       "endRel": 19.25692578125
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=bc67a27a",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845275.579,
+       "ms": 6.33,
+       "bytes": 20357,
+       "startRel": 14.279052734375,
+       "endRel": 20.609052734375
+      },
+      {
+       "url": "/node_modules/.vite/deps/@tanstack_react-query.js?v=29c783c2",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845275.477,
+       "ms": 5.909,
+       "bytes": 116001,
+       "startRel": 14.177001953125,
+       "endRel": 20.086001953125
+      },
+      {
+       "url": "/node_modules/.vite/deps/react.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845277.671,
+       "ms": 7.847,
+       "bytes": 219,
+       "startRel": 16.370849609375,
+       "endRel": 24.217849609375
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-dom_client.js?v=d90345a0",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845278.5132,
+       "ms": 7.899,
+       "bytes": 1118,
+       "startRel": 17.213134765625,
+       "endRel": 25.112134765625
+      },
+      {
+       "url": "/src/api/client.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845279.1262,
+       "ms": 9.965,
+       "bytes": 6819,
+       "startRel": 17.826171875,
+       "endRel": 27.791171875
+      },
+      {
+       "url": "/src/App.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845279.32,
+       "ms": 10.055,
+       "bytes": 27933,
+       "startRel": 18.02001953125,
+       "endRel": 28.07501953125
+      },
+      {
+       "url": "/src/auth/AuthContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845279.6782,
+       "ms": 10.429,
+       "bytes": 11230,
+       "startRel": 18.378173828125,
+       "endRel": 28.807173828125002
+      },
+      {
+       "url": "/node_modules/vite/dist/client/env.mjs",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845279.9841,
+       "ms": 11.423,
+       "bytes": 4021,
+       "startRel": 18.68408203125,
+       "endRel": 30.107082031250002
+      },
+      {
+       "url": "/src/ui/ErrorBoundary.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845279.763,
+       "ms": 10.501,
+       "bytes": 12479,
+       "startRel": 18.462890625,
+       "endRel": 28.963890624999998
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SNAQBZPT.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845282.5352,
+       "ms": 6.81,
+       "bytes": 3263,
+       "startRel": 21.235107421875,
+       "endRel": 28.045107421875
+      },
+      {
+       "url": "/src/styles.css",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845279.868,
+       "ms": 11.934,
+       "bytes": 64834,
+       "startRel": 18.56787109375,
+       "endRel": 30.501871093749997
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-VJA5E53X.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845282.101,
+       "ms": 6.591,
+       "bytes": 77818,
+       "startRel": 20.801025390625,
+       "endRel": 27.392025390625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-PCMG5UMZ.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845283.3,
+       "ms": 7.018,
+       "bytes": 27592,
+       "startRel": 22,
+       "endRel": 29.018
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-YP6ZLWU5.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845282.989,
+       "ms": 7.197,
+       "bytes": 74032,
+       "startRel": 21.68896484375,
+       "endRel": 28.88596484375
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-router-dom.js?v=5e2c35e7",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845279.0242,
+       "ms": 11.143,
+       "bytes": 207716,
+       "startRel": 17.72412109375,
+       "endRel": 28.86712109375
+      },
+      {
+       "url": "/node_modules/.vite/deps/framer-motion.js?v=aecc6602",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845276.459,
+       "ms": 10.516,
+       "bytes": 357336,
+       "startRel": 15.158935546875,
+       "endRel": 25.674935546875
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-QRIEPQWS.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845283.6309,
+       "ms": 14.842,
+       "bytes": 37368,
+       "startRel": 22.330810546875,
+       "endRel": 37.172810546875
+      },
+      {
+       "url": "/src/lib/env.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845293.587,
+       "ms": 4.67,
+       "bytes": 4449,
+       "startRel": 32.286865234375,
+       "endRel": 36.956865234375
+      },
+      {
+       "url": "/src/lib/motion.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845294.478,
+       "ms": 4.596,
+       "bytes": 3802,
+       "startRel": 33.177978515625,
+       "endRel": 37.773978515625004
+      },
+      {
+       "url": "/src/three/SpaceContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845295.583,
+       "ms": 7.848,
+       "bytes": 12316,
+       "startRel": 34.282958984375,
+       "endRel": 42.130958984375
+      },
+      {
+       "url": "/src/scenes/SignIn.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845294.8499,
+       "ms": 5.63,
+       "bytes": 30016,
+       "startRel": 33.5498046875,
+       "endRel": 39.1798046875
+      },
+      {
+       "url": "/src/ui/kit.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845296.021,
+       "ms": 8.581,
+       "bytes": 45346,
+       "startRel": 34.720947265625,
+       "endRel": 43.301947265625
+      },
+      {
+       "url": "/src/shell/Shell.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845294.686,
+       "ms": 6.634,
+       "bytes": 89528,
+       "startRel": 33.385986328125,
+       "endRel": 40.019986328125
+      },
+      {
+       "url": "/node_modules/.vite/deps/clsx.js?v=105fa194",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845306.1787,
+       "ms": 2.204,
+       "bytes": 691,
+       "startRel": 44.878662109375,
+       "endRel": 47.082662109375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-XQLYTHWV.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845283.381,
+       "ms": 19.74,
+       "bytes": 928095,
+       "startRel": 22.0810546875,
+       "endRel": 41.821054687499995
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=eac8f372",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845306.774,
+       "ms": 5.71,
+       "bytes": 1036,
+       "startRel": 45.473876953125,
+       "endRel": 51.183876953125
+      },
+      {
+       "url": "/src/api/queries.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845307.3762,
+       "ms": 7.276,
+       "bytes": 13682,
+       "startRel": 46.076171875,
+       "endRel": 53.352171874999996
+      },
+      {
+       "url": "/src/api/studio.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845307.479,
+       "ms": 7.384,
+       "bytes": 11047,
+       "startRel": 46.178955078125,
+       "endRel": 53.562955078125
+      },
+      {
+       "url": "/node_modules/.vite/deps/cmdk.js?v=60979aab",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845307.154,
+       "ms": 7.163,
+       "bytes": 20903,
+       "startRel": 45.85400390625,
+       "endRel": 53.01700390625
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=35b4a3f9",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845306.854,
+       "ms": 6.903,
+       "bytes": 59243,
+       "startRel": 45.553955078125,
+       "endRel": 52.456955078125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-MGAW3P77.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845319.042,
+       "ms": 1.398,
+       "bytes": 13270,
+       "startRel": 57.741943359375,
+       "endRel": 59.139943359375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SPBE6EMX.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845319.419,
+       "ms": 1.72,
+       "bytes": 39334,
+       "startRel": 58.118896484375,
+       "endRel": 59.838896484375
+      },
+      {
+       "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845306.639,
+       "ms": 9.287,
+       "bytes": 1161869,
+       "startRel": 45.3388671875,
+       "endRel": 54.6258671875
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930845401.2542,
+       "ms": 4.301,
+       "bytes": 9404,
+       "startRel": 139.9541015625,
+       "endRel": 144.2551015625
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930845405.1392,
+       "ms": 10.457,
+       "bytes": 136,
+       "startRel": 143.839111328125,
+       "endRel": 154.296111328125
+      },
+      {
+       "url": "/src/scenes/RunReview.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845452.386,
+       "ms": 2.575,
+       "bytes": 31031,
+       "startRel": 191.0859375,
+       "endRel": 193.6609375
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-600-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930845481.266,
+       "ms": 25.771,
+       "bytes": 10480,
+       "startRel": 219.966064453125,
+       "endRel": 245.73706445312502
+      },
+      {
+       "url": "/src/lib/routes.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845484.3108,
+       "ms": 4.806,
+       "bytes": 2495,
+       "startRel": 223.0107421875,
+       "endRel": 227.8167421875
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930845481.819,
+       "ms": 26.879,
+       "bytes": 10476,
+       "startRel": 220.51904296875,
+       "endRel": 247.39804296875
+      },
+      {
+       "url": "/src/scenes/RunHeader.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845484.653,
+       "ms": 6.33,
+       "bytes": 26915,
+       "startRel": 223.35302734375,
+       "endRel": 229.68302734375
+      },
+      {
+       "url": "/src/scenes/review/ChangesTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845484.91,
+       "ms": 7.196,
+       "bytes": 48765,
+       "startRel": 223.60986328125,
+       "endRel": 230.80586328125
+      },
+      {
+       "url": "/src/scenes/review/ComparisonsTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845485.1309,
+       "ms": 8.181,
+       "bytes": 67323,
+       "startRel": 223.830810546875,
+       "endRel": 232.011810546875
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930845482.034,
+       "ms": 26.956,
+       "bytes": 21168,
+       "startRel": 220.73388671875,
+       "endRel": 247.68988671875
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930845457.23,
+       "ms": 37.992,
+       "bytes": 910,
+       "startRel": 195.929931640625,
+       "endRel": 233.921931640625
+      },
+      {
+       "url": "/src/scenes/review/GapsAuditTabs.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845485.3691,
+       "ms": 11.079,
+       "bytes": 71872,
+       "startRel": 224.069091796875,
+       "endRel": 235.148091796875
+      },
+      {
+       "url": "/src/lib/format.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845493.011,
+       "ms": 3.11,
+       "bytes": 7350,
+       "startRel": 231.7109375,
+       "endRel": 234.8209375
+      },
+      {
+       "url": "/src/lib/labels.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845493.785,
+       "ms": 4.046,
+       "bytes": 12406,
+       "startRel": 232.48486328125,
+       "endRel": 236.53086328125
+      },
+      {
+       "url": "/src/scenes/review/ObligationsTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845486.0342,
+       "ms": 11.729,
+       "bytes": 160298,
+       "startRel": 224.734130859375,
+       "endRel": 236.46313085937498
+      },
+      {
+       "url": "/src/theme/palette.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930845501.372,
+       "ms": 1.604,
+       "bytes": 6619,
+       "startRel": 240.072021484375,
+       "endRel": 241.676021484375
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930845456.7368,
+       "ms": 87.649,
+       "bytes": 1373,
+       "startRel": 195.436767578125,
+       "endRel": 283.085767578125
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-300-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930845528.321,
+       "ms": 25.192,
+       "bytes": 9876,
+       "startRel": 267.02099609375,
+       "endRel": 292.21299609375
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930845455.811,
+       "ms": 93.818,
+       "bytes": 1373,
+       "startRel": 194.510986328125,
+       "endRel": 288.328986328125
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930845528.48,
+       "ms": 27.824,
+       "bytes": 21832,
+       "startRel": 267.179931640625,
+       "endRel": 295.003931640625
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930845500.01,
+       "ms": 53.636,
+       "bytes": 9931,
+       "startRel": 238.7099609375,
+       "endRel": 292.3459609375
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/changes",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930845514.7842,
+       "ms": 50.12,
+       "bytes": 1170,
+       "startRel": 253.484130859375,
+       "endRel": 303.604130859375
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/requirements",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930845516.1829,
+       "ms": 49.413,
+       "bytes": 1209,
+       "startRel": 254.8828125,
+       "endRel": 304.2958125
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930845516.64,
+       "ms": 88.298,
+       "bytes": 7375,
+       "startRel": 255.33984375,
+       "endRel": 343.63784375
+      }
+     ]
+    },
+    {
+     "page": "Review: gaps",
+     "url": "/runs/r-5b3dc5d98d6d281b?tab=gaps",
+     "firstContentMs": 265.29999999701977,
+     "fullyLoadedMs": 332.187064453125,
+     "renderAfterDataMs": 0,
+     "commits": 16,
+     "requests": 62,
+     "apiRequests": 8,
+     "totalBytes": 4273339,
+     "duplicates": [],
+     "biggest": {
+      "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+      "type": "script",
+      "status": 200,
+      "start": 1797930847369.951,
+      "ms": 10.527,
+      "bytes": 1161869,
+      "startRel": 42.450927734375,
+      "endRel": 52.977927734375
+     },
+     "slowest": {
+      "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797930847564.966,
+      "ms": 94.721,
+      "bytes": 7375,
+      "startRel": 237.466064453125,
+      "endRel": 332.187064453125
+     },
+     "views": [
+      {
+       "page": "Review: gaps",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=gaps",
+       "wallMs": 912,
+       "firstContentMs": 265.29999999701977,
+       "fullyLoadedMs": 332.187064453125,
+       "renderAfterDataMs": 0,
+       "commits": 15,
+       "requests": 62,
+       "apiRequests": 8,
+       "duplicates": [],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+        "type": "script",
+        "status": 200,
+        "start": 1797930847369.951,
+        "ms": 10.527,
+        "bytes": 1161869,
+        "startRel": 42.450927734375,
+        "endRel": 52.977927734375
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930847564.966,
+        "ms": 94.721,
+        "bytes": 7375,
+        "startRel": 237.466064453125,
+        "endRel": 332.187064453125
+       },
+       "totalBytes": 4273339
+      },
+      {
+       "page": "Review: gaps",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=gaps",
+       "wallMs": 915,
+       "firstContentMs": 258.80000000447035,
+       "fullyLoadedMs": 331.778203125,
+       "renderAfterDataMs": 0,
+       "commits": 16,
+       "requests": 62,
+       "apiRequests": 8,
+       "duplicates": [],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+        "type": "script",
+        "status": 200,
+        "start": 1797930848391.264,
+        "ms": 8.426,
+        "bytes": 1161869,
+        "startRel": 42.364013671875,
+        "endRel": 50.790013671875
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930848587.058,
+        "ms": 93.62,
+        "bytes": 7375,
+        "startRel": 238.158203125,
+        "endRel": 331.778203125
+       },
+       "totalBytes": 4273339
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=gaps",
+       "type": "document",
+       "status": 200,
+       "start": 1797930847328.0881,
+       "ms": 5.161,
+       "bytes": 820,
+       "startRel": 0.588134765625,
+       "endRel": 5.749134765625
+      },
+      {
+       "url": "/src/main.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847336.1208,
+       "ms": 3.348,
+       "bytes": 7269,
+       "startRel": 8.620849609375,
+       "endRel": 11.968849609374999
+      },
+      {
+       "url": "/@vite/client",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847335.809,
+       "ms": 3.155,
+       "bytes": 137430,
+       "startRel": 8.30908203125,
+       "endRel": 11.46408203125
+      },
+      {
+       "url": "/@react-refresh",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847339.314,
+       "ms": 1.446,
+       "bytes": 64235,
+       "startRel": 11.81396484375,
+       "endRel": 13.25996484375
+      },
+      {
+       "url": "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847340.834,
+       "ms": 4.295,
+       "bytes": 37035,
+       "startRel": 13.333984375,
+       "endRel": 17.628984375
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=bc67a27a",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847341.1648,
+       "ms": 5.448,
+       "bytes": 20357,
+       "startRel": 13.664794921875,
+       "endRel": 19.112794921875
+      },
+      {
+       "url": "/node_modules/.vite/deps/@tanstack_react-query.js?v=29c783c2",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847341.0728,
+       "ms": 5.013,
+       "bytes": 116001,
+       "startRel": 13.57275390625,
+       "endRel": 18.585753906249998
+      },
+      {
+       "url": "/node_modules/.vite/deps/react.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847342.643,
+       "ms": 6.89,
+       "bytes": 219,
+       "startRel": 15.14306640625,
+       "endRel": 22.03306640625
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-dom_client.js?v=d90345a0",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847343.089,
+       "ms": 7.185,
+       "bytes": 1118,
+       "startRel": 15.589111328125,
+       "endRel": 22.774111328125
+      },
+      {
+       "url": "/src/api/client.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847343.956,
+       "ms": 9.362,
+       "bytes": 6819,
+       "startRel": 16.4560546875,
+       "endRel": 25.818054687500002
+      },
+      {
+       "url": "/src/auth/AuthContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847344.442,
+       "ms": 9.657,
+       "bytes": 11230,
+       "startRel": 16.94189453125,
+       "endRel": 26.59889453125
+      },
+      {
+       "url": "/src/App.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847344.0662,
+       "ms": 9.416,
+       "bytes": 27933,
+       "startRel": 16.566162109375,
+       "endRel": 25.982162109375
+      },
+      {
+       "url": "/node_modules/vite/dist/client/env.mjs",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847344.774,
+       "ms": 10.632,
+       "bytes": 4021,
+       "startRel": 17.27392578125,
+       "endRel": 27.905925781249998
+      },
+      {
+       "url": "/src/ui/ErrorBoundary.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847344.5872,
+       "ms": 9.844,
+       "bytes": 12479,
+       "startRel": 17.087158203125,
+       "endRel": 26.931158203125
+      },
+      {
+       "url": "/src/styles.css",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847344.6782,
+       "ms": 11.021,
+       "bytes": 64834,
+       "startRel": 17.17822265625,
+       "endRel": 28.19922265625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SNAQBZPT.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847347.195,
+       "ms": 6.057,
+       "bytes": 3263,
+       "startRel": 19.695068359375,
+       "endRel": 25.752068359375002
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-VJA5E53X.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847346.888,
+       "ms": 6.374,
+       "bytes": 77818,
+       "startRel": 19.387939453125,
+       "endRel": 25.761939453125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-PCMG5UMZ.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847348.135,
+       "ms": 5.863,
+       "bytes": 27592,
+       "startRel": 20.635009765625,
+       "endRel": 26.498009765625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-YP6ZLWU5.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847347.893,
+       "ms": 5.83,
+       "bytes": 74032,
+       "startRel": 20.39306640625,
+       "endRel": 26.22306640625
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-router-dom.js?v=5e2c35e7",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847343.71,
+       "ms": 10.379,
+       "bytes": 207716,
+       "startRel": 16.2099609375,
+       "endRel": 26.588960937499998
+      },
+      {
+       "url": "/node_modules/.vite/deps/framer-motion.js?v=aecc6602",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847341.809,
+       "ms": 9.978,
+       "bytes": 357336,
+       "startRel": 14.30908203125,
+       "endRel": 24.28708203125
+      },
+      {
+       "url": "/src/lib/motion.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847357.28,
+       "ms": 3.263,
+       "bytes": 3802,
+       "startRel": 29.780029296875,
+       "endRel": 33.043029296875
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-QRIEPQWS.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847348.514,
+       "ms": 12.426,
+       "bytes": 37368,
+       "startRel": 21.013916015625,
+       "endRel": 33.439916015625
+      },
+      {
+       "url": "/src/lib/env.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847356.69,
+       "ms": 4.305,
+       "bytes": 4449,
+       "startRel": 29.18994140625,
+       "endRel": 33.49494140625
+      },
+      {
+       "url": "/src/scenes/SignIn.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847357.717,
+       "ms": 5.96,
+       "bytes": 30016,
+       "startRel": 30.217041015625,
+       "endRel": 36.177041015625
+      },
+      {
+       "url": "/src/three/SpaceContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847358.119,
+       "ms": 6.46,
+       "bytes": 12316,
+       "startRel": 30.618896484375,
+       "endRel": 37.078896484375
+      },
+      {
+       "url": "/src/shell/Shell.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847357.497,
+       "ms": 5.303,
+       "bytes": 89528,
+       "startRel": 29.9970703125,
+       "endRel": 35.3000703125
+      },
+      {
+       "url": "/src/ui/kit.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847358.623,
+       "ms": 6.837,
+       "bytes": 45346,
+       "startRel": 31.123046875,
+       "endRel": 37.960046875
+      },
+      {
+       "url": "/node_modules/.vite/deps/clsx.js?v=105fa194",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847370.667,
+       "ms": 5.659,
+       "bytes": 691,
+       "startRel": 43.1669921875,
+       "endRel": 48.8259921875
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=eac8f372",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847370.922,
+       "ms": 6.247,
+       "bytes": 1036,
+       "startRel": 43.422119140625,
+       "endRel": 49.669119140625
+      },
+      {
+       "url": "/src/api/studio.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847372.151,
+       "ms": 7.228,
+       "bytes": 11047,
+       "startRel": 44.65087890625,
+       "endRel": 51.87887890625
+      },
+      {
+       "url": "/src/api/queries.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847372.027,
+       "ms": 7.106,
+       "bytes": 13682,
+       "startRel": 44.527099609375,
+       "endRel": 51.633099609375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-XQLYTHWV.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847348.2139,
+       "ms": 17.353,
+       "bytes": 928095,
+       "startRel": 20.7138671875,
+       "endRel": 38.0668671875
+      },
+      {
+       "url": "/node_modules/.vite/deps/cmdk.js?v=60979aab",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847371.696,
+       "ms": 7.111,
+       "bytes": 20903,
+       "startRel": 44.196044921875,
+       "endRel": 51.307044921875
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=35b4a3f9",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847371.1692,
+       "ms": 7.187,
+       "bytes": 59243,
+       "startRel": 43.669189453125,
+       "endRel": 50.856189453125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-MGAW3P77.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847384.434,
+       "ms": 1.546,
+       "bytes": 13270,
+       "startRel": 56.93408203125,
+       "endRel": 58.48008203125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SPBE6EMX.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847384.935,
+       "ms": 1.797,
+       "bytes": 39334,
+       "startRel": 57.43505859375,
+       "endRel": 59.23205859375
+      },
+      {
+       "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847369.951,
+       "ms": 10.527,
+       "bytes": 1161869,
+       "startRel": 42.450927734375,
+       "endRel": 52.977927734375
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930847463.053,
+       "ms": 5.828,
+       "bytes": 9404,
+       "startRel": 135.552978515625,
+       "endRel": 141.380978515625
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930847468.7322,
+       "ms": 9.195,
+       "bytes": 136,
+       "startRel": 141.232177734375,
+       "endRel": 150.427177734375
+      },
+      {
+       "url": "/src/scenes/RunReview.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847518.262,
+       "ms": 3.181,
+       "bytes": 31031,
+       "startRel": 190.761962890625,
+       "endRel": 193.942962890625
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-600-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930847543.555,
+       "ms": 21.83,
+       "bytes": 10480,
+       "startRel": 216.054931640625,
+       "endRel": 237.88493164062498
+      },
+      {
+       "url": "/src/lib/routes.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847546.498,
+       "ms": 2.623,
+       "bytes": 2495,
+       "startRel": 218.998046875,
+       "endRel": 221.621046875
+      },
+      {
+       "url": "/src/scenes/RunHeader.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847546.7239,
+       "ms": 2.882,
+       "bytes": 26915,
+       "startRel": 219.223876953125,
+       "endRel": 222.105876953125
+      },
+      {
+       "url": "/src/scenes/review/ChangesTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847546.881,
+       "ms": 3.185,
+       "bytes": 48765,
+       "startRel": 219.381103515625,
+       "endRel": 222.566103515625
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930847544.323,
+       "ms": 22.104,
+       "bytes": 10476,
+       "startRel": 216.822998046875,
+       "endRel": 238.92699804687498
+      },
+      {
+       "url": "/src/scenes/review/ComparisonsTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847547.0068,
+       "ms": 3.881,
+       "bytes": 67323,
+       "startRel": 219.5068359375,
+       "endRel": 223.3878359375
+      },
+      {
+       "url": "/src/scenes/review/GapsAuditTabs.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847547.157,
+       "ms": 4.229,
+       "bytes": 71872,
+       "startRel": 219.656982421875,
+       "endRel": 223.885982421875
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930847544.638,
+       "ms": 22.401,
+       "bytes": 21168,
+       "startRel": 217.137939453125,
+       "endRel": 239.538939453125
+      },
+      {
+       "url": "/src/lib/format.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847551.949,
+       "ms": 1.302,
+       "bytes": 7350,
+       "startRel": 224.448974609375,
+       "endRel": 225.750974609375
+      },
+      {
+       "url": "/src/lib/labels.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847552.316,
+       "ms": 1.472,
+       "bytes": 12406,
+       "startRel": 224.81591796875,
+       "endRel": 226.28791796875
+      },
+      {
+       "url": "/src/scenes/review/ObligationsTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847547.2979,
+       "ms": 5.601,
+       "bytes": 160298,
+       "startRel": 219.7978515625,
+       "endRel": 225.3988515625
+      },
+      {
+       "url": "/src/theme/palette.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930847557.81,
+       "ms": 1.449,
+       "bytes": 6619,
+       "startRel": 230.31005859375,
+       "endRel": 231.75905859375
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930847523.26,
+       "ms": 56.623,
+       "bytes": 910,
+       "startRel": 195.760009765625,
+       "endRel": 252.383009765625
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930847521.424,
+       "ms": 75.323,
+       "bytes": 1373,
+       "startRel": 193.924072265625,
+       "endRel": 269.247072265625
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930847522.52,
+       "ms": 77.703,
+       "bytes": 1373,
+       "startRel": 195.02001953125,
+       "endRel": 272.72301953125
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-300-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930847602.118,
+       "ms": 12,
+       "bytes": 9876,
+       "startRel": 274.617919921875,
+       "endRel": 286.617919921875
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930847600.97,
+       "ms": 12.045,
+       "bytes": 21832,
+       "startRel": 273.469970703125,
+       "endRel": 285.514970703125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930847586.5427,
+       "ms": 37.445,
+       "bytes": 9931,
+       "startRel": 259.042724609375,
+       "endRel": 296.487724609375
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/changes",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930847588.5088,
+       "ms": 37.92,
+       "bytes": 1170,
+       "startRel": 261.0087890625,
+       "endRel": 298.9287890625
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/requirements",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930847586.934,
+       "ms": 40.819,
+       "bytes": 1209,
+       "startRel": 259.43408203125,
+       "endRel": 300.25308203125
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930847564.966,
+       "ms": 94.721,
+       "bytes": 7375,
+       "startRel": 237.466064453125,
+       "endRel": 332.187064453125
+      }
+     ]
+    },
+    {
+     "page": "Review: audit",
+     "url": "/runs/r-5b3dc5d98d6d281b?tab=audit",
+     "firstContentMs": 259.70000000298023,
+     "fullyLoadedMs": 439,
+     "renderAfterDataMs": 110.22194140475989,
+     "commits": 16,
+     "requests": 62,
+     "apiRequests": 8,
+     "totalBytes": 4273339,
+     "duplicates": [],
+     "biggest": {
+      "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+      "type": "script",
+      "status": 200,
+      "start": 1797930849414.4958,
+      "ms": 10.264,
+      "bytes": 1161869,
+      "startRel": 42.495849609375,
+      "endRel": 52.759849609374996
+     },
+     "slowest": {
+      "url": "/api/runs?page_size=50",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797930849566.277,
+      "ms": 83.793,
+      "bytes": 1373,
+      "startRel": 194.277099609375,
+      "endRel": 278.070099609375
+     },
+     "views": [
+      {
+       "page": "Review: audit",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=audit",
+       "wallMs": 944,
+       "firstContentMs": 259.70000000298023,
+       "fullyLoadedMs": 431.3999999985099,
+       "renderAfterDataMs": 110.22194140475989,
+       "commits": 15,
+       "requests": 62,
+       "apiRequests": 8,
+       "duplicates": [],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+        "type": "script",
+        "status": 200,
+        "start": 1797930849414.4958,
+        "ms": 10.264,
+        "bytes": 1161869,
+        "startRel": 42.495849609375,
+        "endRel": 52.759849609374996
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930849566.277,
+        "ms": 83.793,
+        "bytes": 1373,
+        "startRel": 194.277099609375,
+        "endRel": 278.070099609375
+       },
+       "totalBytes": 4273339
+      },
+      {
+       "page": "Review: audit",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=audit",
+       "wallMs": 960,
+       "firstContentMs": 259.1000000014901,
+       "fullyLoadedMs": 439,
+       "renderAfterDataMs": 109.80931835937497,
+       "commits": 16,
+       "requests": 62,
+       "apiRequests": 8,
+       "duplicates": [],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+        "type": "script",
+        "status": 200,
+        "start": 1797930850468.889,
+        "ms": 8.734,
+        "bytes": 1161869,
+        "startRel": 46.288818359375,
+        "endRel": 55.022818359375
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930850666.9988,
+        "ms": 84.792,
+        "bytes": 7375,
+        "startRel": 244.398681640625,
+        "endRel": 329.19068164062503
+       },
+       "totalBytes": 4273339
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=audit",
+       "type": "document",
+       "status": 200,
+       "start": 1797930849372.516,
+       "ms": 4.507,
+       "bytes": 820,
+       "startRel": 0.51611328125,
+       "endRel": 5.02311328125
+      },
+      {
+       "url": "/src/main.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849379.71,
+       "ms": 3.059,
+       "bytes": 7269,
+       "startRel": 7.7099609375,
+       "endRel": 10.768960937500001
+      },
+      {
+       "url": "/@vite/client",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849379.415,
+       "ms": 2.775,
+       "bytes": 137430,
+       "startRel": 7.4150390625,
+       "endRel": 10.1900390625
+      },
+      {
+       "url": "/@react-refresh",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849382.6711,
+       "ms": 1.541,
+       "bytes": 64235,
+       "startRel": 10.671142578125,
+       "endRel": 12.212142578125
+      },
+      {
+       "url": "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849384.023,
+       "ms": 4.853,
+       "bytes": 37035,
+       "startRel": 12.02294921875,
+       "endRel": 16.87594921875
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=bc67a27a",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849384.366,
+       "ms": 6.251,
+       "bytes": 20357,
+       "startRel": 12.365966796875,
+       "endRel": 18.616966796875
+      },
+      {
+       "url": "/node_modules/.vite/deps/@tanstack_react-query.js?v=29c783c2",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849384.255,
+       "ms": 5.7,
+       "bytes": 116001,
+       "startRel": 12.2548828125,
+       "endRel": 17.9548828125
+      },
+      {
+       "url": "/node_modules/.vite/deps/react.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849386.187,
+       "ms": 8.55,
+       "bytes": 219,
+       "startRel": 14.18701171875,
+       "endRel": 22.73701171875
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-dom_client.js?v=d90345a0",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849386.7322,
+       "ms": 8.624,
+       "bytes": 1118,
+       "startRel": 14.732177734375,
+       "endRel": 23.356177734375002
+      },
+      {
+       "url": "/src/api/client.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849387.67,
+       "ms": 10.641,
+       "bytes": 6819,
+       "startRel": 15.669921875,
+       "endRel": 26.310921875
+      },
+      {
+       "url": "/src/App.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849387.778,
+       "ms": 11.005,
+       "bytes": 27933,
+       "startRel": 15.778076171875,
+       "endRel": 26.783076171875003
+      },
+      {
+       "url": "/src/auth/AuthContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849388.01,
+       "ms": 11.225,
+       "bytes": 11230,
+       "startRel": 16.010009765625,
+       "endRel": 27.235009765625
+      },
+      {
+       "url": "/src/ui/ErrorBoundary.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849388.173,
+       "ms": 11.679,
+       "bytes": 12479,
+       "startRel": 16.173095703125,
+       "endRel": 27.852095703125002
+      },
+      {
+       "url": "/node_modules/vite/dist/client/env.mjs",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849388.388,
+       "ms": 12.124,
+       "bytes": 4021,
+       "startRel": 16.387939453125,
+       "endRel": 28.511939453125002
+      },
+      {
+       "url": "/src/styles.css",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849388.27,
+       "ms": 12.519,
+       "bytes": 64834,
+       "startRel": 16.27001953125,
+       "endRel": 28.78901953125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SNAQBZPT.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849391.742,
+       "ms": 6.392,
+       "bytes": 3263,
+       "startRel": 19.741943359375,
+       "endRel": 26.133943359375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-VJA5E53X.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849391.377,
+       "ms": 7.005,
+       "bytes": 77818,
+       "startRel": 19.376953125,
+       "endRel": 26.381953125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-PCMG5UMZ.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849392.773,
+       "ms": 6.186,
+       "bytes": 27592,
+       "startRel": 20.77294921875,
+       "endRel": 26.95894921875
+      },
+      {
+       "url": "/node_modules/.vite/deps/framer-motion.js?v=aecc6602",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849385.128,
+       "ms": 11.277,
+       "bytes": 357336,
+       "startRel": 13.1279296875,
+       "endRel": 24.4049296875
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-router-dom.js?v=5e2c35e7",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849387.2551,
+       "ms": 11.707,
+       "bytes": 207716,
+       "startRel": 15.255126953125,
+       "endRel": 26.962126953125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-YP6ZLWU5.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849392.475,
+       "ms": 6.4,
+       "bytes": 74032,
+       "startRel": 20.47509765625,
+       "endRel": 26.87509765625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-QRIEPQWS.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849393.201,
+       "ms": 13.278,
+       "bytes": 37368,
+       "startRel": 21.200927734375,
+       "endRel": 34.478927734375
+      },
+      {
+       "url": "/src/lib/motion.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849403.531,
+       "ms": 2.807,
+       "bytes": 3802,
+       "startRel": 31.531005859375,
+       "endRel": 34.338005859375
+      },
+      {
+       "url": "/src/lib/env.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849403.1228,
+       "ms": 3.067,
+       "bytes": 4449,
+       "startRel": 31.122802734375,
+       "endRel": 34.189802734375
+      },
+      {
+       "url": "/src/three/SpaceContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849403.943,
+       "ms": 5.467,
+       "bytes": 12316,
+       "startRel": 31.943115234375,
+       "endRel": 37.410115234375
+      },
+      {
+       "url": "/src/scenes/SignIn.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849403.728,
+       "ms": 5.036,
+       "bytes": 30016,
+       "startRel": 31.72802734375,
+       "endRel": 36.76402734375
+      },
+      {
+       "url": "/src/ui/kit.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849404.0232,
+       "ms": 6.553,
+       "bytes": 45346,
+       "startRel": 32.023193359375,
+       "endRel": 38.576193359375
+      },
+      {
+       "url": "/src/shell/Shell.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849403.646,
+       "ms": 5.404,
+       "bytes": 89528,
+       "startRel": 31.64599609375,
+       "endRel": 37.049996093749996
+      },
+      {
+       "url": "/node_modules/.vite/deps/clsx.js?v=105fa194",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849414.0151,
+       "ms": 2.16,
+       "bytes": 691,
+       "startRel": 42.01513671875,
+       "endRel": 44.17513671875
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=eac8f372",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849414.63,
+       "ms": 5.418,
+       "bytes": 1036,
+       "startRel": 42.6298828125,
+       "endRel": 48.0478828125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-XQLYTHWV.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849392.85,
+       "ms": 18.314,
+       "bytes": 928095,
+       "startRel": 20.85009765625,
+       "endRel": 39.16409765625
+      },
+      {
+       "url": "/src/api/queries.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849415.1033,
+       "ms": 6.347,
+       "bytes": 13682,
+       "startRel": 43.103271484375,
+       "endRel": 49.450271484375
+      },
+      {
+       "url": "/src/api/studio.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849415.2688,
+       "ms": 6.418,
+       "bytes": 11047,
+       "startRel": 43.268798828125,
+       "endRel": 49.686798828125
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=35b4a3f9",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849414.918,
+       "ms": 6.44,
+       "bytes": 59243,
+       "startRel": 42.91796875,
+       "endRel": 49.35796875
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-MGAW3P77.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849422.437,
+       "ms": 3.753,
+       "bytes": 13270,
+       "startRel": 50.43701171875,
+       "endRel": 54.19001171875
+      },
+      {
+       "url": "/node_modules/.vite/deps/cmdk.js?v=60979aab",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849415.0159,
+       "ms": 6.734,
+       "bytes": 20903,
+       "startRel": 43.015869140625,
+       "endRel": 49.749869140625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SPBE6EMX.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849422.7358,
+       "ms": 3.683,
+       "bytes": 39334,
+       "startRel": 50.73583984375,
+       "endRel": 54.41883984375
+      },
+      {
+       "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849414.4958,
+       "ms": 10.264,
+       "bytes": 1161869,
+       "startRel": 42.495849609375,
+       "endRel": 52.759849609374996
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930849508.2378,
+       "ms": 4.378,
+       "bytes": 9404,
+       "startRel": 136.23779296875,
+       "endRel": 140.61579296875
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930849513.6409,
+       "ms": 11.703,
+       "bytes": 136,
+       "startRel": 141.640869140625,
+       "endRel": 153.343869140625
+      },
+      {
+       "url": "/src/scenes/RunReview.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849562.748,
+       "ms": 2.621,
+       "bytes": 31031,
+       "startRel": 190.748046875,
+       "endRel": 193.369046875
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930849568.002,
+       "ms": 29.907,
+       "bytes": 910,
+       "startRel": 196.001953125,
+       "endRel": 225.908953125
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-600-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930849592.3108,
+       "ms": 26.671,
+       "bytes": 10480,
+       "startRel": 220.310791015625,
+       "endRel": 246.981791015625
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930849592.9092,
+       "ms": 26.663,
+       "bytes": 10476,
+       "startRel": 220.9091796875,
+       "endRel": 247.5721796875
+      },
+      {
+       "url": "/src/lib/routes.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849594.7761,
+       "ms": 4.877,
+       "bytes": 2495,
+       "startRel": 222.776123046875,
+       "endRel": 227.653123046875
+      },
+      {
+       "url": "/src/scenes/RunHeader.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849594.935,
+       "ms": 5.402,
+       "bytes": 26915,
+       "startRel": 222.93505859375,
+       "endRel": 228.33705859375
+      },
+      {
+       "url": "/src/scenes/review/ChangesTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849595.0962,
+       "ms": 6.458,
+       "bytes": 48765,
+       "startRel": 223.09619140625,
+       "endRel": 229.55419140625
+      },
+      {
+       "url": "/src/scenes/review/ComparisonsTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849595.361,
+       "ms": 7.492,
+       "bytes": 67323,
+       "startRel": 223.361083984375,
+       "endRel": 230.853083984375
+      },
+      {
+       "url": "/src/scenes/review/GapsAuditTabs.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849596.0378,
+       "ms": 8.085,
+       "bytes": 71872,
+       "startRel": 224.037841796875,
+       "endRel": 232.122841796875
+      },
+      {
+       "url": "/src/scenes/review/ObligationsTab.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849596.203,
+       "ms": 9.665,
+       "bytes": 160298,
+       "startRel": 224.202880859375,
+       "endRel": 233.867880859375
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930849593.1511,
+       "ms": 32.136,
+       "bytes": 21168,
+       "startRel": 221.151123046875,
+       "endRel": 253.287123046875
+      },
+      {
+       "url": "/src/lib/format.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849605.469,
+       "ms": 2.225,
+       "bytes": 7350,
+       "startRel": 233.468994140625,
+       "endRel": 235.693994140625
+      },
+      {
+       "url": "/src/lib/labels.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849605.899,
+       "ms": 2.375,
+       "bytes": 12406,
+       "startRel": 233.89892578125,
+       "endRel": 236.27392578125
+      },
+      {
+       "url": "/src/theme/palette.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930849607.438,
+       "ms": 1.595,
+       "bytes": 6619,
+       "startRel": 235.43798828125,
+       "endRel": 237.03298828125
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930849566.277,
+       "ms": 83.793,
+       "bytes": 1373,
+       "startRel": 194.277099609375,
+       "endRel": 278.070099609375
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930849567.425,
+       "ms": 83.071,
+       "bytes": 1373,
+       "startRel": 195.425048828125,
+       "endRel": 278.496048828125
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930849639.51,
+       "ms": 19.684,
+       "bytes": 21832,
+       "startRel": 267.510009765625,
+       "endRel": 287.194009765625
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930849602.926,
+       "ms": 52.194,
+       "bytes": 9931,
+       "startRel": 230.926025390625,
+       "endRel": 283.120025390625
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-300-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930849639.3708,
+       "ms": 19.802,
+       "bytes": 9876,
+       "startRel": 267.370849609375,
+       "endRel": 287.172849609375
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/requirements",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930849626.097,
+       "ms": 41.976,
+       "bytes": 1209,
+       "startRel": 254.096923828125,
+       "endRel": 296.072923828125
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/changes",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930849625.758,
+       "ms": 42.986,
+       "bytes": 1170,
+       "startRel": 253.758056640625,
+       "endRel": 296.744056640625
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930849624.31,
+       "ms": 68.868,
+       "bytes": 7375,
+       "startRel": 252.31005859375,
+       "endRel": 321.17805859375
+      }
+     ]
+    },
+    {
+     "page": "Page inspector p1",
+     "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+     "firstContentMs": 290.6000000014901,
+     "fullyLoadedMs": 386,
+     "renderAfterDataMs": 1.4129746093749986,
+     "commits": 21,
+     "requests": 63,
+     "apiRequests": 13,
+     "totalBytes": 4313023,
+     "duplicates": [],
+     "biggest": {
+      "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+      "type": "script",
+      "status": 200,
+      "start": 1797930851530.872,
+      "ms": 8.781,
+      "bytes": 1161869,
+      "startRel": 40.97216796875,
+      "endRel": 49.75316796875
+     },
+     "slowest": {
+      "url": "/api/runs?page_size=50",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797930851679.5159,
+      "ms": 135.484,
+      "bytes": 1373,
+      "startRel": 189.615966796875,
+      "endRel": 325.09996679687504
+     },
+     "views": [
+      {
+       "page": "Page inspector p1",
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+       "wallMs": 1005,
+       "firstContentMs": 290.6000000014901,
+       "fullyLoadedMs": 386,
+       "renderAfterDataMs": 1.4129746093749986,
+       "commits": 21,
+       "requests": 63,
+       "apiRequests": 13,
+       "duplicates": [],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+        "type": "script",
+        "status": 200,
+        "start": 1797930851530.872,
+        "ms": 8.781,
+        "bytes": 1161869,
+        "startRel": 40.97216796875,
+        "endRel": 49.75316796875
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930851679.5159,
+        "ms": 135.484,
+        "bytes": 1373,
+        "startRel": 189.615966796875,
+        "endRel": 325.09996679687504
+       },
+       "totalBytes": 4313023
+      },
+      {
+       "page": "Page inspector p1",
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+       "wallMs": 904,
+       "firstContentMs": 251,
+       "fullyLoadedMs": 342.3999999985099,
+       "renderAfterDataMs": 0.24372656100990753,
+       "commits": 21,
+       "requests": 63,
+       "apiRequests": 13,
+       "duplicates": [],
+       "biggest": {
+        "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+        "type": "script",
+        "status": 200,
+        "start": 1797930852651.8738,
+        "ms": 8.906,
+        "bytes": 1161869,
+        "startRel": 45.473876953125,
+        "endRel": 54.379876953125
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930852856.5352,
+        "ms": 89.9,
+        "bytes": 7375,
+        "startRel": 250.13525390625,
+        "endRel": 340.03525390625
+       },
+       "totalBytes": 4313023
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+       "type": "document",
+       "status": 200,
+       "start": 1797930851490.479,
+       "ms": 4.311,
+       "bytes": 820,
+       "startRel": 0.5791015625,
+       "endRel": 4.8901015625
+      },
+      {
+       "url": "/src/main.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851497.195,
+       "ms": 3.817,
+       "bytes": 7269,
+       "startRel": 7.295166015625,
+       "endRel": 11.112166015625
+      },
+      {
+       "url": "/@vite/client",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851496.875,
+       "ms": 3.28,
+       "bytes": 137430,
+       "startRel": 6.97509765625,
+       "endRel": 10.25509765625
+      },
+      {
+       "url": "/@react-refresh",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851501.197,
+       "ms": 4.349,
+       "bytes": 64235,
+       "startRel": 11.297119140625,
+       "endRel": 15.646119140625
+      },
+      {
+       "url": "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851501.859,
+       "ms": 3.893,
+       "bytes": 37035,
+       "startRel": 11.958984375,
+       "endRel": 15.851984375
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=bc67a27a",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851502.876,
+       "ms": 5.281,
+       "bytes": 20357,
+       "startRel": 12.97607421875,
+       "endRel": 18.25707421875
+      },
+      {
+       "url": "/node_modules/.vite/deps/@tanstack_react-query.js?v=29c783c2",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851502.247,
+       "ms": 5.226,
+       "bytes": 116001,
+       "startRel": 12.34716796875,
+       "endRel": 17.57316796875
+      },
+      {
+       "url": "/node_modules/.vite/deps/react.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851504.3152,
+       "ms": 7.095,
+       "bytes": 219,
+       "startRel": 14.415283203125,
+       "endRel": 21.510283203125
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-dom_client.js?v=d90345a0",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851504.8252,
+       "ms": 7.336,
+       "bytes": 1118,
+       "startRel": 14.92529296875,
+       "endRel": 22.26129296875
+      },
+      {
+       "url": "/src/api/client.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851505.1118,
+       "ms": 9.921,
+       "bytes": 6819,
+       "startRel": 15.2119140625,
+       "endRel": 25.1329140625
+      },
+      {
+       "url": "/src/App.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851505.3252,
+       "ms": 10.313,
+       "bytes": 27933,
+       "startRel": 15.42529296875,
+       "endRel": 25.738292968750002
+      },
+      {
+       "url": "/src/auth/AuthContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851505.4312,
+       "ms": 10.536,
+       "bytes": 11230,
+       "startRel": 15.53125,
+       "endRel": 26.06725
+      },
+      {
+       "url": "/node_modules/vite/dist/client/env.mjs",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851505.7402,
+       "ms": 11.941,
+       "bytes": 4021,
+       "startRel": 15.84033203125,
+       "endRel": 27.781332031250003
+      },
+      {
+       "url": "/src/ui/ErrorBoundary.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851505.501,
+       "ms": 10.592,
+       "bytes": 12479,
+       "startRel": 15.60107421875,
+       "endRel": 26.19307421875
+      },
+      {
+       "url": "/src/styles.css",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851505.652,
+       "ms": 12.061,
+       "bytes": 64834,
+       "startRel": 15.752197265625,
+       "endRel": 27.813197265625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SNAQBZPT.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851507.3901,
+       "ms": 7.947,
+       "bytes": 3263,
+       "startRel": 17.490234375,
+       "endRel": 25.437234375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-VJA5E53X.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851507.194,
+       "ms": 8.455,
+       "bytes": 77818,
+       "startRel": 17.294189453125,
+       "endRel": 25.749189453125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-PCMG5UMZ.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851508.9978,
+       "ms": 7.148,
+       "bytes": 27592,
+       "startRel": 19.097900390625,
+       "endRel": 26.245900390625
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-router-dom.js?v=5e2c35e7",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851505.024,
+       "ms": 11.155,
+       "bytes": 207716,
+       "startRel": 15.1240234375,
+       "endRel": 26.2790234375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-YP6ZLWU5.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851508.733,
+       "ms": 7.282,
+       "bytes": 74032,
+       "startRel": 18.8330078125,
+       "endRel": 26.1150078125
+      },
+      {
+       "url": "/node_modules/.vite/deps/framer-motion.js?v=aecc6602",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851503.723,
+       "ms": 10.561,
+       "bytes": 357336,
+       "startRel": 13.822998046875,
+       "endRel": 24.383998046875
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-QRIEPQWS.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851509.279,
+       "ms": 12.816,
+       "bytes": 37368,
+       "startRel": 19.379150390625,
+       "endRel": 32.195150390625
+      },
+      {
+       "url": "/src/lib/env.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851518.9011,
+       "ms": 4.326,
+       "bytes": 4449,
+       "startRel": 29.001220703125,
+       "endRel": 33.327220703125
+      },
+      {
+       "url": "/src/lib/motion.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851519.821,
+       "ms": 3.856,
+       "bytes": 3802,
+       "startRel": 29.921142578125,
+       "endRel": 33.777142578125
+      },
+      {
+       "url": "/src/three/SpaceContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851520.43,
+       "ms": 6.655,
+       "bytes": 12316,
+       "startRel": 30.530029296875,
+       "endRel": 37.185029296875
+      },
+      {
+       "url": "/src/ui/kit.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851520.536,
+       "ms": 7.853,
+       "bytes": 45346,
+       "startRel": 30.635986328125,
+       "endRel": 38.488986328125
+      },
+      {
+       "url": "/src/scenes/SignIn.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851520.079,
+       "ms": 6.579,
+       "bytes": 30016,
+       "startRel": 30.17919921875,
+       "endRel": 36.75819921875
+      },
+      {
+       "url": "/src/shell/Shell.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851519.989,
+       "ms": 6.569,
+       "bytes": 89528,
+       "startRel": 30.089111328125,
+       "endRel": 36.658111328125
+      },
+      {
+       "url": "/node_modules/.vite/deps/clsx.js?v=105fa194",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851530.5078,
+       "ms": 1.82,
+       "bytes": 691,
+       "startRel": 40.60791015625,
+       "endRel": 42.42791015625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-XQLYTHWV.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851509.1128,
+       "ms": 18.617,
+       "bytes": 928095,
+       "startRel": 19.212890625,
+       "endRel": 37.829890625000004
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=eac8f372",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851530.998,
+       "ms": 5.491,
+       "bytes": 1036,
+       "startRel": 41.09814453125,
+       "endRel": 46.58914453125
+      },
+      {
+       "url": "/src/api/queries.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851531.404,
+       "ms": 6.784,
+       "bytes": 13682,
+       "startRel": 41.504150390625,
+       "endRel": 48.288150390625
+      },
+      {
+       "url": "/src/api/studio.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851531.4783,
+       "ms": 6.96,
+       "bytes": 11047,
+       "startRel": 41.578369140625,
+       "endRel": 48.538369140625
+      },
+      {
+       "url": "/node_modules/.vite/deps/cmdk.js?v=60979aab",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851531.2969,
+       "ms": 6.7,
+       "bytes": 20903,
+       "startRel": 41.39697265625,
+       "endRel": 48.09697265625
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=35b4a3f9",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851531.079,
+       "ms": 6.52,
+       "bytes": 59243,
+       "startRel": 41.17919921875,
+       "endRel": 47.699199218749996
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-MGAW3P77.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851542.238,
+       "ms": 1.377,
+       "bytes": 13270,
+       "startRel": 52.338134765625,
+       "endRel": 53.715134765625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SPBE6EMX.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851542.584,
+       "ms": 2.071,
+       "bytes": 39334,
+       "startRel": 52.68408203125,
+       "endRel": 54.75508203125
+      },
+      {
+       "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851530.872,
+       "ms": 8.781,
+       "bytes": 1161869,
+       "startRel": 40.97216796875,
+       "endRel": 49.75316796875
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930851622.332,
+       "ms": 5.304,
+       "bytes": 9404,
+       "startRel": 132.43212890625,
+       "endRel": 137.73612890625
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930851628.126,
+       "ms": 12.928,
+       "bytes": 136,
+       "startRel": 138.22607421875,
+       "endRel": 151.15407421875
+      },
+      {
+       "url": "/src/scenes/PageInspector.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851676.2092,
+       "ms": 71.742,
+       "bytes": 150045,
+       "startRel": 186.309326171875,
+       "endRel": 258.051326171875
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-600-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930851708.403,
+       "ms": 60.766,
+       "bytes": 10480,
+       "startRel": 218.503173828125,
+       "endRel": 279.269173828125
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930851708.9631,
+       "ms": 60.811,
+       "bytes": 10476,
+       "startRel": 219.063232421875,
+       "endRel": 279.874232421875
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930851709.809,
+       "ms": 64.423,
+       "bytes": 21168,
+       "startRel": 219.9091796875,
+       "endRel": 284.3321796875
+      },
+      {
+       "url": "/src/lib/labels.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851748.935,
+       "ms": 2.076,
+       "bytes": 12406,
+       "startRel": 259.03515625,
+       "endRel": 261.11115625
+      },
+      {
+       "url": "/src/lib/routes.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851749.592,
+       "ms": 2.319,
+       "bytes": 2495,
+       "startRel": 259.692138671875,
+       "endRel": 262.011138671875
+      },
+      {
+       "url": "/src/theme/palette.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851749.728,
+       "ms": 2.661,
+       "bytes": 6619,
+       "startRel": 259.828125,
+       "endRel": 262.489125
+      },
+      {
+       "url": "/src/scenes/RunHeader.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851749.8271,
+       "ms": 3.43,
+       "bytes": 26915,
+       "startRel": 259.92724609375,
+       "endRel": 263.35724609375
+      },
+      {
+       "url": "/src/lib/format.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930851756.648,
+       "ms": 1.737,
+       "bytes": 7350,
+       "startRel": 266.748046875,
+       "endRel": 268.485046875
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930851680.332,
+       "ms": 78.675,
+       "bytes": 910,
+       "startRel": 190.43212890625,
+       "endRel": 269.10712890625
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930851679.904,
+       "ms": 128.575,
+       "bytes": 1373,
+       "startRel": 190.004150390625,
+       "endRel": 318.579150390625
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-300-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930851780.875,
+       "ms": 36.847,
+       "bytes": 9876,
+       "startRel": 290.97509765625,
+       "endRel": 327.82209765625
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930851679.5159,
+       "ms": 135.484,
+       "bytes": 1373,
+       "startRel": 189.615966796875,
+       "endRel": 325.09996679687504
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930851780.953,
+       "ms": 40.441,
+       "bytes": 21832,
+       "startRel": 291.052978515625,
+       "endRel": 331.49397851562503
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930851768.597,
+       "ms": 47.785,
+       "bytes": 9931,
+       "startRel": 278.697021484375,
+       "endRel": 326.48202148437497
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930851779.4841,
+       "ms": 40.838,
+       "bytes": 463,
+       "startRel": 289.584228515625,
+       "endRel": 330.422228515625
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/reviews",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930851780.086,
+       "ms": 41.07,
+       "bytes": 20,
+       "startRel": 290.18603515625,
+       "endRel": 331.25603515625
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=36",
+       "type": "image",
+       "status": 200,
+       "start": 1797930851789.0688,
+       "ms": 48.892,
+       "bytes": 24771,
+       "startRel": 299.1689453125,
+       "endRel": 348.0609453125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=36",
+       "type": "image",
+       "status": 200,
+       "start": 1797930851789.352,
+       "ms": 52.194,
+       "bytes": 74010,
+       "startRel": 299.4521484375,
+       "endRel": 351.6461484375
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/2/image?dpi=36",
+       "type": "image",
+       "status": 200,
+       "start": 1797930851789.4631,
+       "ms": 55.237,
+       "bytes": 13087,
+       "startRel": 299.563232421875,
+       "endRel": 354.800232421875
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930851829.242,
+       "ms": 19.291,
+       "bytes": 1861,
+       "startRel": 339.342041015625,
+       "endRel": 358.633041015625
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+       "type": "image",
+       "status": 200,
+       "start": 1797930851862.326,
+       "ms": 12.161,
+       "bytes": 157095,
+       "startRel": 372.426025390625,
+       "endRel": 384.587025390625
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930851779.849,
+       "ms": 92.505,
+       "bytes": 7375,
+       "startRel": 289.94921875,
+       "endRel": 382.45421875
+      }
+     ]
+    },
+    {
+     "page": "Page inspector p3",
+     "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+     "firstContentMs": 256.70000000298023,
+     "fullyLoadedMs": 371.40000000596046,
+     "renderAfterDataMs": 17.95505859971047,
+     "commits": 22,
+     "requests": 63,
+     "apiRequests": 13,
+     "totalBytes": 5377633,
+     "duplicates": [],
+     "biggest": {
+      "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+      "type": "image",
+      "status": 200,
+      "start": 1797930853951.3398,
+      "ms": 16.005,
+      "bytes": 1221899,
+      "startRel": 335.43994140625,
+      "endRel": 351.44494140625
+     },
+     "slowest": {
+      "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797930853871.727,
+      "ms": 88.757,
+      "bytes": 7375,
+      "startRel": 255.8271484375,
+      "endRel": 344.5841484375
+     },
+     "views": [
+      {
+       "page": "Page inspector p3",
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+       "wallMs": 926,
+       "firstContentMs": 256.70000000298023,
+       "fullyLoadedMs": 369.40000000596046,
+       "renderAfterDataMs": 17.95505859971047,
+       "commits": 21,
+       "requests": 63,
+       "apiRequests": 13,
+       "duplicates": [],
+       "biggest": {
+        "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+        "type": "image",
+        "status": 200,
+        "start": 1797930853951.3398,
+        "ms": 16.005,
+        "bytes": 1221899,
+        "startRel": 335.43994140625,
+        "endRel": 351.44494140625
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930853871.727,
+        "ms": 88.757,
+        "bytes": 7375,
+        "startRel": 255.8271484375,
+        "endRel": 344.5841484375
+       },
+       "totalBytes": 5377633
+      },
+      {
+       "page": "Page inspector p3",
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+       "wallMs": 932,
+       "firstContentMs": 244.20000000298023,
+       "fullyLoadedMs": 371.40000000596046,
+       "renderAfterDataMs": 15.466863287210458,
+       "commits": 22,
+       "requests": 63,
+       "apiRequests": 13,
+       "duplicates": [],
+       "biggest": {
+        "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+        "type": "image",
+        "status": 200,
+        "start": 1797930854990.6401,
+        "ms": 15.793,
+        "bytes": 1221899,
+        "startRel": 340.14013671875,
+        "endRel": 355.93313671875
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797930854894.0142,
+        "ms": 103.22,
+        "bytes": 7375,
+        "startRel": 243.51416015625,
+        "endRel": 346.73416015625
+       },
+       "totalBytes": 5377633
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+       "type": "document",
+       "status": 200,
+       "start": 1797930853616.441,
+       "ms": 4.833,
+       "bytes": 820,
+       "startRel": 0.541015625,
+       "endRel": 5.374015625
+      },
+      {
+       "url": "/src/main.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853624.703,
+       "ms": 3.236,
+       "bytes": 7269,
+       "startRel": 8.802978515625,
+       "endRel": 12.038978515625
+      },
+      {
+       "url": "/@vite/client",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853624.38,
+       "ms": 3.034,
+       "bytes": 137430,
+       "startRel": 8.47998046875,
+       "endRel": 11.513980468749999
+      },
+      {
+       "url": "/@react-refresh",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853627.877,
+       "ms": 4.882,
+       "bytes": 64235,
+       "startRel": 11.97705078125,
+       "endRel": 16.859050781249998
+      },
+      {
+       "url": "/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853628.7,
+       "ms": 5.216,
+       "bytes": 37035,
+       "startRel": 12.800048828125,
+       "endRel": 18.016048828125
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=bc67a27a",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853629.837,
+       "ms": 6.932,
+       "bytes": 20357,
+       "startRel": 13.93701171875,
+       "endRel": 20.869011718750002
+      },
+      {
+       "url": "/node_modules/.vite/deps/@tanstack_react-query.js?v=29c783c2",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853629.1821,
+       "ms": 6.772,
+       "bytes": 116001,
+       "startRel": 13.2822265625,
+       "endRel": 20.0542265625
+      },
+      {
+       "url": "/node_modules/.vite/deps/react.js?v=597b3825",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853631.569,
+       "ms": 8.745,
+       "bytes": 219,
+       "startRel": 15.669189453125,
+       "endRel": 24.414189453124997
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-dom_client.js?v=d90345a0",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853632.136,
+       "ms": 8.996,
+       "bytes": 1118,
+       "startRel": 16.236083984375,
+       "endRel": 25.232083984375002
+      },
+      {
+       "url": "/src/api/client.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853632.6958,
+       "ms": 10.645,
+       "bytes": 6819,
+       "startRel": 16.7958984375,
+       "endRel": 27.4408984375
+      },
+      {
+       "url": "/src/App.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853632.952,
+       "ms": 10.706,
+       "bytes": 27933,
+       "startRel": 17.052001953125,
+       "endRel": 27.758001953125
+      },
+      {
+       "url": "/src/auth/AuthContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853633.095,
+       "ms": 11.144,
+       "bytes": 11230,
+       "startRel": 17.195068359375,
+       "endRel": 28.339068359375
+      },
+      {
+       "url": "/src/ui/ErrorBoundary.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853633.1992,
+       "ms": 11.581,
+       "bytes": 12479,
+       "startRel": 17.29931640625,
+       "endRel": 28.88031640625
+      },
+      {
+       "url": "/node_modules/vite/dist/client/env.mjs",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853633.539,
+       "ms": 11.716,
+       "bytes": 4021,
+       "startRel": 17.63916015625,
+       "endRel": 29.35516015625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SNAQBZPT.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853637.232,
+       "ms": 5.559,
+       "bytes": 3263,
+       "startRel": 21.33203125,
+       "endRel": 26.89103125
+      },
+      {
+       "url": "/src/styles.css",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853633.3862,
+       "ms": 12.352,
+       "bytes": 64834,
+       "startRel": 17.486328125,
+       "endRel": 29.838328125
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-VJA5E53X.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853636.756,
+       "ms": 6.059,
+       "bytes": 77818,
+       "startRel": 20.856201171875,
+       "endRel": 26.915201171875
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-PCMG5UMZ.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853637.79,
+       "ms": 4.984,
+       "bytes": 27592,
+       "startRel": 21.89013671875,
+       "endRel": 26.87413671875
+      },
+      {
+       "url": "/node_modules/.vite/deps/framer-motion.js?v=aecc6602",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853630.8848,
+       "ms": 11.191,
+       "bytes": 357336,
+       "startRel": 14.98486328125,
+       "endRel": 26.175863281250003
+      },
+      {
+       "url": "/node_modules/.vite/deps/react-router-dom.js?v=5e2c35e7",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853632.5637,
+       "ms": 11.795,
+       "bytes": 207716,
+       "startRel": 16.663818359375,
+       "endRel": 28.458818359375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-YP6ZLWU5.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853637.707,
+       "ms": 12.884,
+       "bytes": 74032,
+       "startRel": 21.80712890625,
+       "endRel": 34.69112890625
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-QRIEPQWS.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853638.183,
+       "ms": 13.718,
+       "bytes": 37368,
+       "startRel": 22.283203125,
+       "endRel": 36.001203125
+      },
+      {
+       "url": "/src/lib/env.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853647.1008,
+       "ms": 7.271,
+       "bytes": 4449,
+       "startRel": 31.200927734375,
+       "endRel": 38.471927734375
+      },
+      {
+       "url": "/src/three/SpaceContext.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853649.721,
+       "ms": 10.426,
+       "bytes": 12316,
+       "startRel": 33.821044921875,
+       "endRel": 44.247044921875
+      },
+      {
+       "url": "/src/lib/motion.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853648.604,
+       "ms": 6.595,
+       "bytes": 3802,
+       "startRel": 32.7041015625,
+       "endRel": 39.2991015625
+      },
+      {
+       "url": "/src/scenes/SignIn.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853649.108,
+       "ms": 10.347,
+       "bytes": 30016,
+       "startRel": 33.2080078125,
+       "endRel": 43.5550078125
+      },
+      {
+       "url": "/src/shell/Shell.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853648.9219,
+       "ms": 9.874,
+       "bytes": 89528,
+       "startRel": 33.02197265625,
+       "endRel": 42.89597265625
+      },
+      {
+       "url": "/src/ui/kit.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853650.1,
+       "ms": 11.218,
+       "bytes": 45346,
+       "startRel": 34.2001953125,
+       "endRel": 45.4181953125
+      },
+      {
+       "url": "/node_modules/.vite/deps/clsx.js?v=105fa194",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853662.499,
+       "ms": 2.161,
+       "bytes": 691,
+       "startRel": 46.59912109375,
+       "endRel": 48.76012109375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-XQLYTHWV.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853637.853,
+       "ms": 20.915,
+       "bytes": 928095,
+       "startRel": 21.953125,
+       "endRel": 42.868125
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=eac8f372",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853663.264,
+       "ms": 5.005,
+       "bytes": 1036,
+       "startRel": 47.364013671875,
+       "endRel": 52.369013671875
+      },
+      {
+       "url": "/src/api/studio.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853664.1782,
+       "ms": 6.347,
+       "bytes": 11047,
+       "startRel": 48.2783203125,
+       "endRel": 54.6253203125
+      },
+      {
+       "url": "/src/api/queries.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853663.976,
+       "ms": 6.341,
+       "bytes": 13682,
+       "startRel": 48.076171875,
+       "endRel": 54.417171875
+      },
+      {
+       "url": "/node_modules/.vite/deps/cmdk.js?v=60979aab",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853663.865,
+       "ms": 6.241,
+       "bytes": 20903,
+       "startRel": 47.965087890625,
+       "endRel": 54.206087890625
+      },
+      {
+       "url": "/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=35b4a3f9",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853663.472,
+       "ms": 6.237,
+       "bytes": 59243,
+       "startRel": 47.572021484375,
+       "endRel": 53.809021484375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-MGAW3P77.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853674.9622,
+       "ms": 1.473,
+       "bytes": 13270,
+       "startRel": 59.062255859375,
+       "endRel": 60.535255859375
+      },
+      {
+       "url": "/node_modules/.vite/deps/chunk-SPBE6EMX.js?v=7bed3d9d",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853675.3162,
+       "ms": 1.67,
+       "bytes": 39334,
+       "startRel": 59.416259765625,
+       "endRel": 61.086259765625
+      },
+      {
+       "url": "/node_modules/.vite/deps/lucide-react.js?v=62f7c090",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853662.9739,
+       "ms": 8.917,
+       "bytes": 1161869,
+       "startRel": 47.073974609375,
+       "endRel": 55.990974609375
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930853757.585,
+       "ms": 3.949,
+       "bytes": 9404,
+       "startRel": 141.68505859375,
+       "endRel": 145.63405859375
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930853761.642,
+       "ms": 9.041,
+       "bytes": 136,
+       "startRel": 145.7421875,
+       "endRel": 154.7831875
+      },
+      {
+       "url": "/src/scenes/PageInspector.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853810.362,
+       "ms": 4.708,
+       "bytes": 150045,
+       "startRel": 194.462158203125,
+       "endRel": 199.170158203125
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930853815.062,
+       "ms": 25.752,
+       "bytes": 910,
+       "startRel": 199.162109375,
+       "endRel": 224.914109375
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-600-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930853838.401,
+       "ms": 24.98,
+       "bytes": 10480,
+       "startRel": 222.5009765625,
+       "endRel": 247.4809765625
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930853838.773,
+       "ms": 25.315,
+       "bytes": 10476,
+       "startRel": 222.873046875,
+       "endRel": 248.188046875
+      },
+      {
+       "url": "/src/lib/routes.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853842.2122,
+       "ms": 4.997,
+       "bytes": 2495,
+       "startRel": 226.312255859375,
+       "endRel": 231.309255859375
+      },
+      {
+       "url": "/src/lib/labels.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853840.906,
+       "ms": 4.916,
+       "bytes": 12406,
+       "startRel": 225.006103515625,
+       "endRel": 229.922103515625
+      },
+      {
+       "url": "/src/theme/palette.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853842.449,
+       "ms": 5.344,
+       "bytes": 6619,
+       "startRel": 226.549072265625,
+       "endRel": 231.893072265625
+      },
+      {
+       "url": "/src/scenes/RunHeader.tsx",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853842.601,
+       "ms": 5.504,
+       "bytes": 26915,
+       "startRel": 226.701171875,
+       "endRel": 232.205171875
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930853838.912,
+       "ms": 25.417,
+       "bytes": 21168,
+       "startRel": 223.01220703125,
+       "endRel": 248.42920703125
+      },
+      {
+       "url": "/src/lib/format.ts",
+       "type": "script",
+       "status": 200,
+       "start": 1797930853849.1418,
+       "ms": 1.413,
+       "bytes": 7350,
+       "startRel": 233.241943359375,
+       "endRel": 234.654943359375
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930853814.74,
+       "ms": 81.768,
+       "bytes": 1373,
+       "startRel": 198.840087890625,
+       "endRel": 280.60808789062503
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930853847.15,
+       "ms": 50.233,
+       "bytes": 9931,
+       "startRel": 231.25,
+       "endRel": 281.483
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930853814.25,
+       "ms": 83.894,
+       "bytes": 1373,
+       "startRel": 198.35009765625,
+       "endRel": 282.24409765625
+      },
+      {
+       "url": "/node_modules/@fontsource/jost/files/jost-latin-300-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930853872.605,
+       "ms": 37.489,
+       "bytes": 9876,
+       "startRel": 256.705078125,
+       "endRel": 294.194078125
+      },
+      {
+       "url": "/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797930853872.8818,
+       "ms": 37.347,
+       "bytes": 21832,
+       "startRel": 256.98193359375,
+       "endRel": 294.32893359375
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930853871.356,
+       "ms": 37.348,
+       "bytes": 463,
+       "startRel": 255.4560546875,
+       "endRel": 292.8040546875
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/reviews",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930853871.9539,
+       "ms": 37.238,
+       "bytes": 20,
+       "startRel": 256.053955078125,
+       "endRel": 293.291955078125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=36",
+       "type": "image",
+       "status": 200,
+       "start": 1797930853889.605,
+       "ms": 41.095,
+       "bytes": 74010,
+       "startRel": 273.705078125,
+       "endRel": 314.800078125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/2/image?dpi=36",
+       "type": "image",
+       "status": 200,
+       "start": 1797930853889.812,
+       "ms": 48.15,
+       "bytes": 13087,
+       "startRel": 273.912109375,
+       "endRel": 322.062109375
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=36",
+       "type": "image",
+       "status": 200,
+       "start": 1797930853889.786,
+       "ms": 50.369,
+       "bytes": 24771,
+       "startRel": 273.885986328125,
+       "endRel": 324.254986328125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930853913.9011,
+       "ms": 22.596,
+       "bytes": 1667,
+       "startRel": 298.001220703125,
+       "endRel": 320.597220703125
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797930853871.727,
+       "ms": 88.757,
+       "bytes": 7375,
+       "startRel": 255.8271484375,
+       "endRel": 344.5841484375
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+       "type": "image",
+       "status": 200,
+       "start": 1797930853951.3398,
+       "ms": 16.005,
+       "bytes": 1221899,
+       "startRel": 335.43994140625,
+       "endRel": 351.44494140625
+      }
+     ]
+    }
+   ],
+   "inspectorSwitch": [
+    {
+     "to": 2,
+     "ms": 488.20000000298023
+    },
+    {
+     "to": 1,
+     "ms": 442
+    }
+   ]
+  }
+ }
+}

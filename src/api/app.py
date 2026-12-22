@@ -682,6 +682,11 @@ def create_app() -> FastAPI:
                 return FileResponse(target, headers={"Cache-Control": cache})
             return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
+    from src.api import perftrace
+
+    if perftrace.enabled():  # opt-in timing for perf work; off by default
+        perftrace.install(app, s.data_dir / "perf_trace.jsonl")
+
     return app
 
 
