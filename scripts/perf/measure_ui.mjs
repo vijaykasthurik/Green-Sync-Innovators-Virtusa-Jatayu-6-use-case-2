@@ -162,40 +162,53 @@ async function inspectorSwitch(page, base, id) {
 const median = (xs) => { const s = xs.filter((x) => x != null).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
 
 // PERF_COLD=1: every view gets a brand-new browser context (empty HTTP cache, no JS/asset reuse)
-// = a first visit. Default: one context reused (repeat visits, cached assets).
+// = a first visit. Default: one context per server reused (repeat visits, cached assets).
+// A/B: pass "<old_base>,<new_base>" as base_url; views alternate old/new so both see the same
+// machine conditions. Output: byBase[<base>].runs[...] (and runs = first base, for tables.py).
 const COLD = process.env.PERF_COLD === '1';
+const bases = base.split(',');
 const browser = await chromium.launch();
-async function freshPage() {
+async function freshPage(b) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.addInitScript(INIT);
-  const login = await ctx.request.post(`${base}/api/auth/login`, { data: { email: EMAIL, password: PASSWORD } });
+  const login = await ctx.request.post(`${b}/api/auth/login`, { data: { email: EMAIL, password: PASSWORD } });
   if (!login.ok()) throw new Error(`login ${login.status()}`);
   return ctx.newPage();
 }
-let shared = COLD ? null : await freshPage();
-const pageFor = async () => {
-  if (!COLD) return shared;
-  if (shared) await shared.context().close();
-  shared = await freshPage();
-  return shared;
+const shared = {};
+for (const b of bases) shared[b] = COLD ? null : await freshPage(b);
+const pageFor = async (b) => {
+  if (!COLD) return shared[b];
+  if (shared[b]) await shared[b].context().close();
+  shared[b] = await freshPage(b);
+  return shared[b];
 };
-const result = { base, when: new Date().toISOString(), repeat: REPEAT, cold: COLD, runs: {} };
+const result = { base, bases, when: new Date().toISOString(), repeat: REPEAT, cold: COLD, byBase: {} };
+for (const b of bases) result.byBase[b] = { runs: {} };
 for (const [label, id] of runs) {
-  const rows = [];
+  const rows = Object.fromEntries(bases.map((b) => [b, []]));
   for (const spec of pagesFor(id)) {
-    if (!COLD) await measure(await pageFor(), base, spec); // warm-up (not counted)
-    const views = [];
-    for (let i = 0; i < REPEAT; i++) views.push(await measure(await pageFor(), base, spec));
-    const m = (k) => median(views.map((v) => v[k]));
-    rows.push({ page: spec.name, url: spec.url, firstContentMs: m('firstContentMs'), fullyLoadedMs: m('fullyLoadedMs'),
-      renderAfterDataMs: m('renderAfterDataMs'), commits: m('commits'), requests: m('requests'), apiRequests: m('apiRequests'),
-      totalBytes: m('totalBytes'), duplicates: views[0].duplicates, biggest: views[0].biggest, slowest: views[0].slowest,
-      views: views.map(({ reqs, ...v }) => v), reqsFirstView: views[0].reqs });
-    console.log(`${label} | ${spec.name} | first ${m('firstContentMs')?.toFixed(0)} ms | full ${m('fullyLoadedMs')?.toFixed(0)} ms | req ${m('requests')} | dup ${views[0].duplicates.length} | commits ${m('commits')}`);
+    if (!COLD) for (const b of bases) await measure(await pageFor(b), b, spec); // warm-up (not counted)
+    const views = Object.fromEntries(bases.map((b) => [b, []]));
+    for (let i = 0; i < REPEAT; i++) for (const b of bases) views[b].push(await measure(await pageFor(b), b, spec));
+    for (const b of bases) {
+      const vs = views[b];
+      const m = (k) => median(vs.map((v) => v[k]));
+      rows[b].push({ page: spec.name, url: spec.url, firstContentMs: m('firstContentMs'), fullyLoadedMs: m('fullyLoadedMs'),
+        renderAfterDataMs: m('renderAfterDataMs'), commits: m('commits'), requests: m('requests'), apiRequests: m('apiRequests'),
+        totalBytes: m('totalBytes'), duplicates: vs[0].duplicates, biggest: vs[0].biggest, slowest: vs[0].slowest,
+        views: vs.map(({ reqs, ...v }) => v), reqsFirstView: vs[0].reqs });
+      console.log(`${bases.length > 1 ? b.replace('http://127.0.0.1:', ':') + ' | ' : ''}${label} | ${spec.name} | first ${m('firstContentMs')?.toFixed(0)} ms | full ${m('fullyLoadedMs')?.toFixed(0)} ms | req ${m('requests')} | dup ${vs[0].duplicates.length} | commits ${m('commits')}`);
+    }
   }
-  const sw = await inspectorSwitch(await pageFor(), base, id);
-  console.log(`${label} | inspector switch | ${JSON.stringify(sw)}`);
-  result.runs[label] = { runId: id, pages: rows, inspectorSwitch: sw };
+  const sws = Object.fromEntries(bases.map((b) => [b, []]));
+  for (let i = 0; i < REPEAT; i++) for (const b of bases) sws[b].push(await inspectorSwitch(await pageFor(b), b, id));
+  for (const b of bases) {
+    const sw = [0, 1].map((k) => ({ to: sws[b][0][k]?.to, ms: median(sws[b].map((x) => x[k]?.ms)) }));
+    console.log(`${bases.length > 1 ? b.replace('http://127.0.0.1:', ':') + ' | ' : ''}${label} | inspector switch | ${JSON.stringify(sw)}`);
+    result.byBase[b].runs[label] = { runId: id, pages: rows[b], inspectorSwitch: sw };
+  }
 }
+result.runs = result.byBase[bases[0]].runs;
 writeFileSync(outFile, JSON.stringify(result, null, 1));
 await browser.close();

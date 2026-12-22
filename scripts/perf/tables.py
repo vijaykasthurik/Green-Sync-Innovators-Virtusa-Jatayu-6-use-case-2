@@ -28,6 +28,10 @@ def norm(path: str) -> str:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     ui = json.load(open(sys.argv[1], encoding="utf-8"))
+    pick = next((a.split("=", 1)[1] for a in sys.argv[2:] if a.startswith("--base=")), None)
+    sys.argv = [a for a in sys.argv if not a.startswith("--base=")]
+    if pick and "byBase" in ui:  # A/B file: choose one side
+        ui = {**ui, "runs": ui["byBase"][pick]["runs"]}
     server: dict[str, float] = {}
     if len(sys.argv) > 2:
         g: dict[str, list[float]] = defaultdict(list)

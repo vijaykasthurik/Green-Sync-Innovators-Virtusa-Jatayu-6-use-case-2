@@ -48,14 +48,17 @@ function PageTitle() {
 // ------------------------------------------------------------------ run switcher (shared Dialog primitive)
 
 function RunSwitcher() {
-  const runs = useRuns({ page_size: 50 }, true);
+  // Same query (and cache entry) as Command Center and the palette: one request instead of two.
+  // The menu still lists the newest 50, exactly as before.
+  const runs = useRuns({ page_size: 100 }, true);
+  const items = runs.data?.items.slice(0, 50);
   const nav = useNavigate();
   const loc = useLocation();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const params = new URLSearchParams(loc.search);
   const current = params.get('run') ?? /^\/runs\/([^/]+)/.exec(loc.pathname)?.[1];
-  const sel = runs.data?.items.find((r) => r.run_id === current) ?? runs.data?.items[0];
+  const sel = items?.find((r) => r.run_id === current) ?? items?.[0];
 
   useEffect(() => {
     setOpen(false);
@@ -99,8 +102,8 @@ function RunSwitcher() {
             </button>
           </div>
           <div role="menu" className="scroll-panel max-h-[60vh] p-1">
-            {runs.data?.items.length === 0 && <div className="px-3 py-2 text-sm text-ink-2">No runs yet</div>}
-            {runs.data?.items.map((r) => (
+            {items?.length === 0 && <div className="px-3 py-2 text-sm text-ink-2">No runs yet</div>}
+            {items?.map((r) => (
               <button
                 key={r.run_id}
                 type="button"

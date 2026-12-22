@@ -90,6 +90,22 @@ GLOBAL = {
 }
 
 
+_ACTIVE = {"queued", "starting", "running"}
+
+
+def _stable(obj: Any) -> Any:
+    """Elapsed time of a run that is still running changes between any two requests; mask it
+    (only for active runs - finished runs must match exactly)."""
+    if isinstance(obj, list):
+        return [_stable(x) for x in obj]
+    if isinstance(obj, dict):
+        out = {k: _stable(v) for k, v in obj.items()}
+        if out.get("status") in _ACTIVE and "duration_s" in out:
+            out["duration_s"] = "<running>"
+        return out
+    return obj
+
+
 def _mask(obj: Any, paths: list[str]) -> Any:
     if not paths:
         return obj
@@ -139,16 +155,36 @@ def compare(base: str, gold: Path, runs: list[tuple[str, str]]) -> int:
         want = json.loads(path.read_text(encoding="utf-8"))
         got = json.loads(json.dumps(_get(c, url), ensure_ascii=False))
         vol = VOLATILE.get(key.split("/")[-1], [])
-        if _mask(want, vol) != _mask(got, vol):
+        if _stable(_mask(want, vol)) != _stable(_mask(got, vol)):
             bad += 1
             print(f"DIFF {key} {url}")
     print(f"{len(checks) - bad}/{len(checks)} endpoints identical")
     return 1 if bad else 0
 
 
+def diff(base_old: str, base_new: str, runs: list[tuple[str, str]]) -> int:
+    """Differential check: same request against the baseline-code server and the new-code server
+    (both over the same data dir). Usable while other runs are still changing the run list."""
+    co, cn = _client(base_old), _client(base_new)
+    checks = list(GLOBAL.items())
+    for label, rid in runs:
+        checks += [(f"{label}/{k}", u) for k, u in endpoints(co, rid).items()]
+    bad = 0
+    for key, url in checks:
+        a = _stable(json.loads(json.dumps(_get(co, url), ensure_ascii=False)))
+        b = _stable(json.loads(json.dumps(_get(cn, url), ensure_ascii=False)))
+        if a != b:
+            bad += 1
+            print(f"DIFF {key} {url}")
+    print(f"{len(checks) - bad}/{len(checks)} endpoints identical (old {base_old} vs new {base_new})")
+    return 1 if bad else 0
+
+
 def main() -> None:
     mode, base, d, *rest = sys.argv[1:]
     runs = [tuple(a.split("=", 1)) for a in rest]
+    if mode == "diff":  # golden.py diff <old_base> <new_base> label=run_id ...
+        sys.exit(diff(base, d, runs))  # type: ignore[arg-type]
     if mode == "capture":
         capture(base, Path(d), runs)  # type: ignore[arg-type]
     else:
