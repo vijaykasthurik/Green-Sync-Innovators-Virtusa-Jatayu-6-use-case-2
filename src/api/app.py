@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import shutil
 import time
 from contextlib import asynccontextmanager
@@ -539,7 +540,8 @@ def create_app() -> FastAPI:
                         if job.get("status") in jobs.TERMINAL and sent >= int(
                             job.get("events_seq", 0)
                         ):
-                            yield f"event: end\ndata: {json.dumps({'status': job.get('status')})}\n\n"
+                            end = json.dumps({"status": job.get("status")})
+                            yield f"event: end\ndata: {end}\n\n"
                             return
                     if time.time() - last_ping > 15:
                         last_ping = time.time()
@@ -708,17 +710,43 @@ def cleanup_run_dir(run_id: str) -> None:  # used by tests
 app = create_app()
 
 
-def main() -> None:
-    import os
+def _loopback_sockets(port: int) -> list[Any]:
+    """IPv4 127.0.0.1 and, when available, IPv6 ::1 - both loopback only.
 
+    Browsers on Windows resolve ``localhost`` to ::1 first; with only 127.0.0.1 listening each
+    new connection waited for the IPv6 attempt to fail (~300 ms per first page load).
+    """
+    import socket
+
+    socks = []
+    s4 = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if os.name != "nt":  # as uvicorn does; on Windows SO_REUSEADDR would allow port stealing
+        s4.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s4.bind(("127.0.0.1", port))
+    socks.append(s4)
+    if socket.has_ipv6:
+        try:
+            s6 = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+            s6.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+            s6.bind(("::1", port))
+            socks.append(s6)
+        except OSError:  # no IPv6 loopback on this machine: IPv4 only, as before
+            pass
+    for sk in socks:
+        sk.set_inheritable(True)
+    return socks
+
+
+def main() -> None:
     import uvicorn
 
-    uvicorn.run(
-        "src.api.app:app",
-        host=os.environ.get("API_HOST", "127.0.0.1"),
-        port=int(os.environ.get("API_PORT", "8000")),
-        log_config=None,
-    )
+    host = os.environ.get("API_HOST", "127.0.0.1")
+    port = int(os.environ.get("API_PORT", "8000"))
+    if host != "127.0.0.1":
+        uvicorn.run("src.api.app:app", host=host, port=port, log_config=None)
+        return
+    config = uvicorn.Config("src.api.app:app", host=host, port=port, log_config=None)
+    uvicorn.Server(config).run(sockets=_loopback_sockets(port))
 
 
 if __name__ == "__main__":

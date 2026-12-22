@@ -1,0 +1,4917 @@
+{
+ "base": "http://localhost:8035,http://localhost:8032",
+ "bases": [
+  "http://localhost:8035",
+  "http://localhost:8032"
+ ],
+ "when": "2026-12-22T10:33:17.830Z",
+ "repeat": 3,
+ "cold": true,
+ "byBase": {
+  "http://localhost:8035": {
+   "runs": {
+    "3p": {
+     "runId": "r-5b3dc5d98d6d281b",
+     "pages": [
+      {
+       "page": "Command Center",
+       "url": "/?run=r-5b3dc5d98d6d281b",
+       "firstContentMs": 740.5,
+       "fullyLoadedMs": 1065.659064453125,
+       "renderAfterDataMs": 44.88913476562493,
+       "commits": 21,
+       "requests": 22,
+       "apiRequests": 7,
+       "totalBytes": 288635,
+       "duplicates": [],
+       "biggest": {
+        "url": "/assets/index-BEwImSb7.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797935598958.566,
+        "ms": 28.057,
+        "bytes": 57261,
+        "startRel": 391.865966796875,
+        "endRel": 419.922966796875
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935599210.328,
+        "ms": 377.142,
+        "bytes": 1656,
+        "startRel": 643.6279296875,
+        "endRel": 1020.7699296875
+       },
+       "views": [
+        {
+         "page": "Command Center",
+         "url": "/?run=r-5b3dc5d98d6d281b",
+         "wallMs": 1583,
+         "firstContentMs": 813.7999999970198,
+         "fullyLoadedMs": 1065.659064453125,
+         "renderAfterDataMs": 44.88913476562493,
+         "commits": 24,
+         "requests": 22,
+         "apiRequests": 7,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/index-BEwImSb7.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797935598958.566,
+          "ms": 28.057,
+          "bytes": 57261,
+          "startRel": 391.865966796875,
+          "endRel": 419.922966796875
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935599210.328,
+          "ms": 377.142,
+          "bytes": 1656,
+          "startRel": 643.6279296875,
+          "endRel": 1020.7699296875
+         },
+         "totalBytes": 288632
+        },
+        {
+         "page": "Command Center",
+         "url": "/?run=r-5b3dc5d98d6d281b",
+         "wallMs": 1471,
+         "firstContentMs": 740.5,
+         "fullyLoadedMs": 944.862916015625,
+         "renderAfterDataMs": 33.26286914062507,
+         "commits": 21,
+         "requests": 22,
+         "apiRequests": 7,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/index-BEwImSb7.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797935602486.375,
+          "ms": 25.405,
+          "bytes": 57261,
+          "startRel": 379.875,
+          "endRel": 405.28
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935602682.623,
+          "ms": 335.477,
+          "bytes": 1658,
+          "startRel": 576.123046875,
+          "endRel": 911.600046875
+         },
+         "totalBytes": 288635
+        },
+        {
+         "page": "Command Center",
+         "url": "/?run=r-5b3dc5d98d6d281b",
+         "wallMs": 1670,
+         "firstContentMs": 669.6000000014901,
+         "fullyLoadedMs": 1558,
+         "renderAfterDataMs": 97.6757929687501,
+         "commits": 21,
+         "requests": 22,
+         "apiRequests": 7,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/index-BEwImSb7.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797935605576.684,
+          "ms": 27.208,
+          "bytes": 57261,
+          "startRel": 389.68408203125,
+          "endRel": 416.89208203124997
+         },
+         "slowest": {
+          "url": "/api/runs/r-5b3dc5d98d6d281b",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935605740.417,
+          "ms": 249.987,
+          "bytes": 910,
+          "startRel": 553.4169921875,
+          "endRel": 803.4039921875
+         },
+         "totalBytes": 288637
+        }
+       ],
+       "reqsFirstView": [
+        {
+         "url": "/?run=r-5b3dc5d98d6d281b",
+         "type": "document",
+         "status": 200,
+         "start": 1797935598567.991,
+         "ms": 328.975,
+         "bytes": 758,
+         "startRel": 1.291015625,
+         "endRel": 330.266015625
+        },
+        {
+         "url": "/assets/index-BEwImSb7.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935598958.566,
+         "ms": 28.057,
+         "bytes": 57261,
+         "startRel": 391.865966796875,
+         "endRel": 419.922966796875
+        },
+        {
+         "url": "/assets/index-DNVy1G8F.css",
+         "type": "stylesheet",
+         "status": 200,
+         "start": 1797935598960.624,
+         "ms": 37.663,
+         "bytes": 9531,
+         "startRel": 393.924072265625,
+         "endRel": 431.587072265625
+        },
+        {
+         "url": "/assets/motion-Dd19D8pp.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935598959.221,
+         "ms": 61.588,
+         "bytes": 42804,
+         "startRel": 392.52099609375,
+         "endRel": 454.10899609375
+        },
+        {
+         "url": "/assets/react-Bd-sUvff.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935598960.078,
+         "ms": 88.202,
+         "bytes": 50991,
+         "startRel": 393.3779296875,
+         "endRel": 481.5799296875
+        },
+        {
+         "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935599110.119,
+         "ms": 13.655,
+         "bytes": 9427,
+         "startRel": 543.4189453125,
+         "endRel": 557.0739453125
+        },
+        {
+         "url": "/api/auth/session",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935599116.071,
+         "ms": 20.644,
+         "bytes": 136,
+         "startRel": 549.37109375,
+         "endRel": 570.01509375
+        },
+        {
+         "url": "/assets/format-zWLKr2Fz.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935599204.172,
+         "ms": 31.538,
+         "bytes": 959,
+         "startRel": 637.47216796875,
+         "endRel": 669.01016796875
+        },
+        {
+         "url": "/assets/CommandCenter-DkUP20v8.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935599204.3792,
+         "ms": 38.913,
+         "bytes": 25445,
+         "startRel": 637.67919921875,
+         "endRel": 676.59219921875
+        },
+        {
+         "url": "/assets/palette-BR5slXcZ.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935599205.663,
+         "ms": 43.974,
+         "bytes": 791,
+         "startRel": 638.963134765625,
+         "endRel": 682.937134765625
+        },
+        {
+         "url": "/assets/arrow-up-right-DzQE4hqd.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935599206.137,
+         "ms": 59.324,
+         "bytes": 334,
+         "startRel": 639.43701171875,
+         "endRel": 698.76101171875
+        },
+        {
+         "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935599254.065,
+         "ms": 88.945,
+         "bytes": 10503,
+         "startRel": 687.364990234375,
+         "endRel": 776.3099902343749
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935599254.553,
+         "ms": 97.116,
+         "bytes": 21196,
+         "startRel": 687.85302734375,
+         "endRel": 784.96902734375
+        },
+        {
+         "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935599254.342,
+         "ms": 103.438,
+         "bytes": 10499,
+         "startRel": 687.64208984375,
+         "endRel": 791.08008984375
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935599210.7393,
+         "ms": 233.369,
+         "bytes": 910,
+         "startRel": 644.039306640625,
+         "endRel": 877.408306640625
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935599359.663,
+         "ms": 109.867,
+         "bytes": 1230,
+         "startRel": 792.963134765625,
+         "endRel": 902.830134765625
+        },
+        {
+         "url": "/api/studio/trend",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935599360.2969,
+         "ms": 115.374,
+         "bytes": 854,
+         "startRel": 793.596923828125,
+         "endRel": 908.970923828125
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935599447.6772,
+         "ms": 71.337,
+         "bytes": 9931,
+         "startRel": 880.977294921875,
+         "endRel": 952.314294921875
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935599209.7761,
+         "ms": 346.894,
+         "bytes": 1657,
+         "startRel": 643.076171875,
+         "endRel": 989.970171875
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935599210.328,
+         "ms": 377.142,
+         "bytes": 1656,
+         "startRel": 643.6279296875,
+         "endRel": 1020.7699296875
+        },
+        {
+         "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935599569.7817,
+         "ms": 55.162,
+         "bytes": 9899,
+         "startRel": 1003.081787109375,
+         "endRel": 1058.243787109375
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935599569.041,
+         "ms": 63.318,
+         "bytes": 21860,
+         "startRel": 1002.341064453125,
+         "endRel": 1065.659064453125
+        }
+       ]
+      },
+      {
+       "page": "Review: obligations",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+       "firstContentMs": 917.2000000029802,
+       "fullyLoadedMs": 1010.50405078125,
+       "renderAfterDataMs": 7.205191403269737,
+       "commits": 24,
+       "requests": 27,
+       "apiRequests": 10,
+       "totalBytes": 287161,
+       "duplicates": [],
+       "biggest": {
+        "url": "/assets/index-BEwImSb7.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797935608937.154,
+        "ms": 22.539,
+        "bytes": 57261,
+        "startRel": 373.9541015625,
+        "endRel": 396.4931015625
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935609177.109,
+        "ms": 281.858,
+        "bytes": 7375,
+        "startRel": 613.908935546875,
+        "endRel": 895.766935546875
+       },
+       "views": [
+        {
+         "page": "Review: obligations",
+         "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+         "wallMs": 1526,
+         "firstContentMs": 917.2000000029802,
+         "fullyLoadedMs": 1010.50405078125,
+         "renderAfterDataMs": 114.7371152343751,
+         "commits": 25,
+         "requests": 27,
+         "apiRequests": 10,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/index-BEwImSb7.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797935608937.154,
+          "ms": 22.539,
+          "bytes": 57261,
+          "startRel": 373.9541015625,
+          "endRel": 396.4931015625
+         },
+         "slowest": {
+          "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935609177.109,
+          "ms": 281.858,
+          "bytes": 7375,
+          "startRel": 613.908935546875,
+          "endRel": 895.766935546875
+         },
+         "totalBytes": 287159
+        },
+        {
+         "page": "Review: obligations",
+         "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+         "wallMs": 1808,
+         "firstContentMs": 995.3999999985099,
+         "fullyLoadedMs": 1129.442017578125,
+         "renderAfterDataMs": 0,
+         "commits": 21,
+         "requests": 27,
+         "apiRequests": 10,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/index-BEwImSb7.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797935613243.726,
+          "ms": 25.41,
+          "bytes": 57261,
+          "startRel": 376.1259765625,
+          "endRel": 401.5359765625
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935613427.889,
+          "ms": 473.313,
+          "bytes": 1659,
+          "startRel": 560.288818359375,
+          "endRel": 1033.601818359375
+         },
+         "totalBytes": 287161
+        },
+        {
+         "page": "Review: obligations",
+         "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+         "wallMs": 1640,
+         "firstContentMs": 825.5,
+         "fullyLoadedMs": 945.2999999970198,
+         "renderAfterDataMs": 7.205191403269737,
+         "commits": 24,
+         "requests": 27,
+         "apiRequests": 10,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/index-BEwImSb7.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797935616508.2778,
+          "ms": 21.861,
+          "bytes": 57261,
+          "startRel": 369.977783203125,
+          "endRel": 391.838783203125
+         },
+         "slowest": {
+          "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935616755.3289,
+          "ms": 321.066,
+          "bytes": 7375,
+          "startRel": 617.02880859375,
+          "endRel": 938.09480859375
+         },
+         "totalBytes": 287162
+        }
+       ],
+       "reqsFirstView": [
+        {
+         "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+         "type": "document",
+         "status": 200,
+         "start": 1797935608563.8462,
+         "ms": 309.136,
+         "bytes": 758,
+         "startRel": 0.646240234375,
+         "endRel": 309.782240234375
+        },
+        {
+         "url": "/assets/index-BEwImSb7.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935608937.154,
+         "ms": 22.539,
+         "bytes": 57261,
+         "startRel": 373.9541015625,
+         "endRel": 396.4931015625
+        },
+        {
+         "url": "/assets/index-DNVy1G8F.css",
+         "type": "stylesheet",
+         "status": 200,
+         "start": 1797935608940.006,
+         "ms": 29.579,
+         "bytes": 9531,
+         "startRel": 376.80615234375,
+         "endRel": 406.38515234375
+        },
+        {
+         "url": "/assets/motion-Dd19D8pp.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935608937.876,
+         "ms": 48.428,
+         "bytes": 42804,
+         "startRel": 374.676025390625,
+         "endRel": 423.104025390625
+        },
+        {
+         "url": "/assets/react-Bd-sUvff.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935608939.126,
+         "ms": 69.281,
+         "bytes": 50991,
+         "startRel": 375.926025390625,
+         "endRel": 445.207025390625
+        },
+        {
+         "url": "/api/auth/session",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935609068.334,
+         "ms": 6.412,
+         "bytes": 136,
+         "startRel": 505.134033203125,
+         "endRel": 511.546033203125
+        },
+        {
+         "url": "/assets/RunReview-BQNFiT9M.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935609092.7422,
+         "ms": 13.107,
+         "bytes": 12653,
+         "startRel": 529.542236328125,
+         "endRel": 542.649236328125
+        },
+        {
+         "url": "/assets/routes-BQ9C0Xsr.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935609092.647,
+         "ms": 18.77,
+         "bytes": 522,
+         "startRel": 529.447021484375,
+         "endRel": 548.217021484375
+        },
+        {
+         "url": "/assets/RunHeader-DzFcX02p.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935609093.514,
+         "ms": 25.272,
+         "bytes": 2456,
+         "startRel": 530.31396484375,
+         "endRel": 555.58596484375
+        },
+        {
+         "url": "/assets/format-zWLKr2Fz.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935609093.7659,
+         "ms": 31.953,
+         "bytes": 959,
+         "startRel": 530.56591796875,
+         "endRel": 562.51891796875
+        },
+        {
+         "url": "/assets/shield-alert-7ZKek3nd.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935609093.933,
+         "ms": 40.797,
+         "bytes": 521,
+         "startRel": 530.733154296875,
+         "endRel": 571.530154296875
+        },
+        {
+         "url": "/assets/palette-BR5slXcZ.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935609094.09,
+         "ms": 39.992,
+         "bytes": 791,
+         "startRel": 530.89013671875,
+         "endRel": 570.88213671875
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935609096.175,
+         "ms": 183.213,
+         "bytes": 1657,
+         "startRel": 532.97509765625,
+         "endRel": 716.18809765625
+        },
+        {
+         "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935609169.3518,
+         "ms": 164.247,
+         "bytes": 10503,
+         "startRel": 606.15185546875,
+         "endRel": 770.3988554687501
+        },
+        {
+         "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935609169.657,
+         "ms": 166.336,
+         "bytes": 9427,
+         "startRel": 606.45703125,
+         "endRel": 772.79303125
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935609095.7793,
+         "ms": 214.679,
+         "bytes": 1657,
+         "startRel": 532.579345703125,
+         "endRel": 747.258345703125
+        },
+        {
+         "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935609169.795,
+         "ms": 166.67,
+         "bytes": 10499,
+         "startRel": 606.594970703125,
+         "endRel": 773.264970703125
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935609169.9321,
+         "ms": 179.898,
+         "bytes": 21196,
+         "startRel": 606.732177734375,
+         "endRel": 786.630177734375
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935609096.635,
+         "ms": 242.551,
+         "bytes": 910,
+         "startRel": 533.43505859375,
+         "endRel": 775.9860585937499
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/reviews",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935609347.9841,
+         "ms": 9.201,
+         "bytes": 20,
+         "startRel": 784.7841796875,
+         "endRel": 793.9851796875
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935609347.0518,
+         "ms": 40.394,
+         "bytes": 9931,
+         "startRel": 783.851806640625,
+         "endRel": 824.245806640625
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935609347.6208,
+         "ms": 46.257,
+         "bytes": 463,
+         "startRel": 784.4208984375,
+         "endRel": 830.6778984375
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b/changes",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935609349.9692,
+         "ms": 48.761,
+         "bytes": 1170,
+         "startRel": 786.769287109375,
+         "endRel": 835.530287109375
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b/requirements",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935609350.415,
+         "ms": 64.493,
+         "bytes": 1209,
+         "startRel": 787.215087890625,
+         "endRel": 851.7080878906249
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935609177.109,
+         "ms": 281.858,
+         "bytes": 7375,
+         "startRel": 613.908935546875,
+         "endRel": 895.766935546875
+        },
+        {
+         "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935609529.396,
+         "ms": 43.066,
+         "bytes": 9899,
+         "startRel": 966.196044921875,
+         "endRel": 1009.262044921875
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935609528.677,
+         "ms": 45.027,
+         "bytes": 21860,
+         "startRel": 965.47705078125,
+         "endRel": 1010.50405078125
+        }
+       ]
+      },
+      {
+       "page": "Page inspector p1",
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+       "firstContentMs": 702.3999999985099,
+       "fullyLoadedMs": 1079.848001953125,
+       "renderAfterDataMs": 0,
+       "commits": 21,
+       "requests": 30,
+       "apiRequests": 13,
+       "totalBytes": 549686,
+       "duplicates": [],
+       "biggest": {
+        "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+        "type": "image",
+        "status": 200,
+        "start": 1797935620328.647,
+        "ms": 35.758,
+        "bytes": 157095,
+        "startRel": 968.346923828125,
+        "endRel": 1004.104923828125
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935619908.3938,
+        "ms": 347.141,
+        "bytes": 1657,
+        "startRel": 548.09375,
+        "endRel": 895.2347500000001
+       },
+       "views": [
+        {
+         "page": "Page inspector p1",
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+         "wallMs": 1661,
+         "firstContentMs": 702.3999999985099,
+         "fullyLoadedMs": 1079.848001953125,
+         "renderAfterDataMs": 0,
+         "commits": 21,
+         "requests": 30,
+         "apiRequests": 13,
+         "duplicates": [],
+         "biggest": {
+          "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+          "type": "image",
+          "status": 200,
+          "start": 1797935620328.647,
+          "ms": 35.758,
+          "bytes": 157095,
+          "startRel": 968.346923828125,
+          "endRel": 1004.104923828125
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=50",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935619908.3938,
+          "ms": 347.141,
+          "bytes": 1657,
+          "startRel": 548.09375,
+          "endRel": 895.2347500000001
+         },
+         "totalBytes": 549686
+        },
+        {
+         "page": "Page inspector p1",
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+         "wallMs": 1649,
+         "firstContentMs": 676.1000000014901,
+         "fullyLoadedMs": 1065.622951171875,
+         "renderAfterDataMs": 0,
+         "commits": 21,
+         "requests": 30,
+         "apiRequests": 13,
+         "duplicates": [],
+         "biggest": {
+          "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+          "type": "image",
+          "status": 200,
+          "start": 1797935623632.4248,
+          "ms": 32.352,
+          "bytes": 157095,
+          "startRel": 937.32470703125,
+          "endRel": 969.67670703125
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935623292.676,
+          "ms": 363.304,
+          "bytes": 1657,
+          "startRel": 597.575927734375,
+          "endRel": 960.879927734375
+         },
+         "totalBytes": 549686
+        },
+        {
+         "page": "Page inspector p1",
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+         "wallMs": 1621,
+         "firstContentMs": 814,
+         "fullyLoadedMs": 1083.6000000014901,
+         "renderAfterDataMs": 10.353263673365063,
+         "commits": 21,
+         "requests": 30,
+         "apiRequests": 13,
+         "duplicates": [],
+         "biggest": {
+          "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+          "type": "image",
+          "status": 200,
+          "start": 1797935627011.069,
+          "ms": 45.611,
+          "bytes": 157095,
+          "startRel": 989.569091796875,
+          "endRel": 1035.180091796875
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=50",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935626585.104,
+          "ms": 395.403,
+          "bytes": 1659,
+          "startRel": 563.60400390625,
+          "endRel": 959.00700390625
+         },
+         "totalBytes": 549690
+        }
+       ],
+       "reqsFirstView": [
+        {
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+         "type": "document",
+         "status": 200,
+         "start": 1797935619360.982,
+         "ms": 321.843,
+         "bytes": 758,
+         "startRel": 0.681884765625,
+         "endRel": 322.524884765625
+        },
+        {
+         "url": "/assets/index-BEwImSb7.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935619743.9001,
+         "ms": 23.516,
+         "bytes": 57261,
+         "startRel": 383.60009765625,
+         "endRel": 407.11609765625
+        },
+        {
+         "url": "/assets/index-DNVy1G8F.css",
+         "type": "stylesheet",
+         "status": 200,
+         "start": 1797935619746.612,
+         "ms": 31.699,
+         "bytes": 9531,
+         "startRel": 386.31201171875,
+         "endRel": 418.01101171875
+        },
+        {
+         "url": "/assets/motion-Dd19D8pp.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935619744.702,
+         "ms": 50.556,
+         "bytes": 42804,
+         "startRel": 384.40185546875,
+         "endRel": 434.95785546875
+        },
+        {
+         "url": "/assets/react-Bd-sUvff.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935619745.9531,
+         "ms": 71.761,
+         "bytes": 50991,
+         "startRel": 385.653076171875,
+         "endRel": 457.41407617187497
+        },
+        {
+         "url": "/api/auth/session",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935619878.1711,
+         "ms": 6.379,
+         "bytes": 136,
+         "startRel": 517.87109375,
+         "endRel": 524.25009375
+        },
+        {
+         "url": "/assets/PageInspector-BOCxWNSK.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935619904.9448,
+         "ms": 10.606,
+         "bytes": 6651,
+         "startRel": 544.644775390625,
+         "endRel": 555.250775390625
+        },
+        {
+         "url": "/assets/format-zWLKr2Fz.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935619905.5737,
+         "ms": 42.678,
+         "bytes": 959,
+         "startRel": 545.273681640625,
+         "endRel": 587.951681640625
+        },
+        {
+         "url": "/assets/RunHeader-DzFcX02p.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935619904.7222,
+         "ms": 42.661,
+         "bytes": 2456,
+         "startRel": 544.422119140625,
+         "endRel": 587.0831191406251
+        },
+        {
+         "url": "/assets/palette-BR5slXcZ.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935619905.937,
+         "ms": 70.147,
+         "bytes": 791,
+         "startRel": 545.636962890625,
+         "endRel": 615.783962890625
+        },
+        {
+         "url": "/assets/routes-BQ9C0Xsr.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935619905.753,
+         "ms": 70.585,
+         "bytes": 522,
+         "startRel": 545.452880859375,
+         "endRel": 616.037880859375
+        },
+        {
+         "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935619958.527,
+         "ms": 80.091,
+         "bytes": 9427,
+         "startRel": 598.22705078125,
+         "endRel": 678.31805078125
+        },
+        {
+         "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935619958.155,
+         "ms": 80.718,
+         "bytes": 10503,
+         "startRel": 597.85498046875,
+         "endRel": 678.57298046875
+        },
+        {
+         "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935619958.71,
+         "ms": 92.134,
+         "bytes": 10499,
+         "startRel": 598.409912109375,
+         "endRel": 690.543912109375
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935619958.863,
+         "ms": 92.704,
+         "bytes": 21196,
+         "startRel": 598.56298828125,
+         "endRel": 691.26698828125
+        },
+        {
+         "url": "/assets/rotate-ccw-Co3XhAUK.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935619906.207,
+         "ms": 126.846,
+         "bytes": 605,
+         "startRel": 545.906982421875,
+         "endRel": 672.752982421875
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935620052.9868,
+         "ms": 110.411,
+         "bytes": 463,
+         "startRel": 692.686767578125,
+         "endRel": 803.0977675781251
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935619909.7378,
+         "ms": 285.726,
+         "bytes": 910,
+         "startRel": 549.437744140625,
+         "endRel": 835.163744140625
+        },
+        {
+         "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935620072.7998,
+         "ms": 166.315,
+         "bytes": 9899,
+         "startRel": 712.499755859375,
+         "endRel": 878.814755859375
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935619908.3938,
+         "ms": 347.141,
+         "bytes": 1657,
+         "startRel": 548.09375,
+         "endRel": 895.2347500000001
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935619909.1611,
+         "ms": 346.623,
+         "bytes": 1657,
+         "startRel": 548.861083984375,
+         "endRel": 895.484083984375
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935620172.59,
+         "ms": 104.701,
+         "bytes": 21860,
+         "startRel": 812.2900390625,
+         "endRel": 916.9910390625
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/reviews",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935620054.3877,
+         "ms": 222.712,
+         "bytes": 20,
+         "startRel": 694.087646484375,
+         "endRel": 916.799646484375
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935620201.8171,
+         "ms": 106.882,
+         "bytes": 9931,
+         "startRel": 841.51708984375,
+         "endRel": 948.3990898437501
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935620172.343,
+         "ms": 136.78,
+         "bytes": 1861,
+         "startRel": 812.04296875,
+         "endRel": 948.82296875
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=36",
+         "type": "image",
+         "status": 200,
+         "start": 1797935620255.9321,
+         "ms": 118.735,
+         "bytes": 24771,
+         "startRel": 895.632080078125,
+         "endRel": 1014.367080078125
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/2/image?dpi=36",
+         "type": "image",
+         "status": 200,
+         "start": 1797935620273.0999,
+         "ms": 121.028,
+         "bytes": 13087,
+         "startRel": 912.7998046875,
+         "endRel": 1033.8278046875
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935620054.1812,
+         "ms": 306.004,
+         "bytes": 7375,
+         "startRel": 693.881103515625,
+         "endRel": 999.885103515625
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=36",
+         "type": "image",
+         "status": 200,
+         "start": 1797935620275.852,
+         "ms": 164.296,
+         "bytes": 74010,
+         "startRel": 915.552001953125,
+         "endRel": 1079.848001953125
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+         "type": "image",
+         "status": 200,
+         "start": 1797935620328.647,
+         "ms": 35.758,
+         "bytes": 157095,
+         "startRel": 968.346923828125,
+         "endRel": 1004.104923828125
+        }
+       ]
+      },
+      {
+       "page": "Page inspector p3",
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+       "firstContentMs": 616.7000000029802,
+       "fullyLoadedMs": 1045.8999999985099,
+       "renderAfterDataMs": 91.47790624850995,
+       "commits": 20,
+       "requests": 30,
+       "apiRequests": 13,
+       "totalBytes": 1614296,
+       "duplicates": [],
+       "biggest": {
+        "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+        "type": "image",
+        "status": 200,
+        "start": 1797935630458.8132,
+        "ms": 166.558,
+        "bytes": 1221899,
+        "startRel": 1130.01318359375,
+        "endRel": 1296.57118359375
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935629896.354,
+        "ms": 633.394,
+        "bytes": 1657,
+        "startRel": 567.553955078125,
+        "endRel": 1200.947955078125
+       },
+       "views": [
+        {
+         "page": "Page inspector p3",
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+         "wallMs": 1882,
+         "firstContentMs": 666,
+         "fullyLoadedMs": 1424.6999999955297,
+         "renderAfterDataMs": 107.8730917924047,
+         "commits": 21,
+         "requests": 30,
+         "apiRequests": 13,
+         "duplicates": [],
+         "biggest": {
+          "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+          "type": "image",
+          "status": 200,
+          "start": 1797935630458.8132,
+          "ms": 166.558,
+          "bytes": 1221899,
+          "startRel": 1130.01318359375,
+          "endRel": 1296.57118359375
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=50",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935629896.354,
+          "ms": 633.394,
+          "bytes": 1657,
+          "startRel": 567.553955078125,
+          "endRel": 1200.947955078125
+         },
+         "totalBytes": 1614296
+        },
+        {
+         "page": "Page inspector p3",
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+         "wallMs": 1555,
+         "firstContentMs": 616.7000000029802,
+         "fullyLoadedMs": 1045.8999999985099,
+         "renderAfterDataMs": 91.47790624850995,
+         "commits": 20,
+         "requests": 30,
+         "apiRequests": 13,
+         "duplicates": [],
+         "biggest": {
+          "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+          "type": "image",
+          "status": 200,
+          "start": 1797935633841.943,
+          "ms": 51.129,
+          "bytes": 1221899,
+          "startRel": 901.943115234375,
+          "endRel": 953.072115234375
+         },
+         "slowest": {
+          "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935633530.746,
+          "ms": 363.676,
+          "bytes": 7375,
+          "startRel": 590.74609375,
+          "endRel": 954.4220937499999
+         },
+         "totalBytes": 1614294
+        },
+        {
+         "page": "Page inspector p3",
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+         "wallMs": 1617,
+         "firstContentMs": 604.7000000029802,
+         "fullyLoadedMs": 985.7000000029802,
+         "renderAfterDataMs": 10.923019534230207,
+         "commits": 20,
+         "requests": 30,
+         "apiRequests": 13,
+         "duplicates": [],
+         "biggest": {
+          "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+          "type": "image",
+          "status": 200,
+          "start": 1797935636994.168,
+          "ms": 52.734,
+          "bytes": 1221899,
+          "startRel": 917.56787109375,
+          "endRel": 970.30187109375
+         },
+         "slowest": {
+          "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935636675.205,
+          "ms": 376.172,
+          "bytes": 7375,
+          "startRel": 598.60498046875,
+          "endRel": 974.77698046875
+         },
+         "totalBytes": 1614298
+        }
+       ],
+       "reqsFirstView": [
+        {
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+         "type": "document",
+         "status": 200,
+         "start": 1797935629329.652,
+         "ms": 314.258,
+         "bytes": 758,
+         "startRel": 0.85205078125,
+         "endRel": 315.11005078125
+        },
+        {
+         "url": "/assets/index-BEwImSb7.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935629716.713,
+         "ms": 26.254,
+         "bytes": 57261,
+         "startRel": 387.912841796875,
+         "endRel": 414.166841796875
+        },
+        {
+         "url": "/assets/index-DNVy1G8F.css",
+         "type": "stylesheet",
+         "status": 200,
+         "start": 1797935629719.046,
+         "ms": 36.657,
+         "bytes": 9531,
+         "startRel": 390.245849609375,
+         "endRel": 426.902849609375
+        },
+        {
+         "url": "/assets/motion-Dd19D8pp.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935629717.417,
+         "ms": 59.423,
+         "bytes": 42804,
+         "startRel": 388.616943359375,
+         "endRel": 448.039943359375
+        },
+        {
+         "url": "/assets/react-Bd-sUvff.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935629718.308,
+         "ms": 81.653,
+         "bytes": 50991,
+         "startRel": 389.508056640625,
+         "endRel": 471.161056640625
+        },
+        {
+         "url": "/api/auth/session",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935629865.431,
+         "ms": 7.398,
+         "bytes": 136,
+         "startRel": 536.630859375,
+         "endRel": 544.028859375
+        },
+        {
+         "url": "/assets/PageInspector-BOCxWNSK.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935629892.606,
+         "ms": 13.092,
+         "bytes": 6651,
+         "startRel": 563.805908203125,
+         "endRel": 576.897908203125
+        },
+        {
+         "url": "/assets/RunHeader-DzFcX02p.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935629893.379,
+         "ms": 17.586,
+         "bytes": 2456,
+         "startRel": 564.578857421875,
+         "endRel": 582.164857421875
+        },
+        {
+         "url": "/assets/format-zWLKr2Fz.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935629894.218,
+         "ms": 23.667,
+         "bytes": 959,
+         "startRel": 565.41796875,
+         "endRel": 589.08496875
+        },
+        {
+         "url": "/assets/routes-BQ9C0Xsr.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935629894.397,
+         "ms": 44.284,
+         "bytes": 522,
+         "startRel": 565.596923828125,
+         "endRel": 609.880923828125
+        },
+        {
+         "url": "/assets/palette-BR5slXcZ.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935629894.596,
+         "ms": 50.768,
+         "bytes": 791,
+         "startRel": 565.7958984375,
+         "endRel": 616.5638984375
+        },
+        {
+         "url": "/assets/rotate-ccw-Co3XhAUK.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935629894.8162,
+         "ms": 58.732,
+         "bytes": 605,
+         "startRel": 566.01611328125,
+         "endRel": 624.74811328125
+        },
+        {
+         "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935629939.2969,
+         "ms": 54.592,
+         "bytes": 10503,
+         "startRel": 610.496826171875,
+         "endRel": 665.088826171875
+        },
+        {
+         "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935629939.905,
+         "ms": 60.802,
+         "bytes": 9427,
+         "startRel": 611.10498046875,
+         "endRel": 671.90698046875
+        },
+        {
+         "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935629940.13,
+         "ms": 93.82,
+         "bytes": 10499,
+         "startRel": 611.329833984375,
+         "endRel": 705.1498339843749
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935629940.423,
+         "ms": 110.309,
+         "bytes": 21196,
+         "startRel": 611.623046875,
+         "endRel": 721.932046875
+        },
+        {
+         "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935630050.5571,
+         "ms": 272.001,
+         "bytes": 9899,
+         "startRel": 721.757080078125,
+         "endRel": 993.758080078125
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935629962.839,
+         "ms": 320.737,
+         "bytes": 463,
+         "startRel": 634.0390625,
+         "endRel": 954.7760625000001
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935629897.4019,
+         "ms": 433.388,
+         "bytes": 910,
+         "startRel": 568.601806640625,
+         "endRel": 1001.9898066406249
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/reviews",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935629964.201,
+         "ms": 413.731,
+         "bytes": 20,
+         "startRel": 635.40087890625,
+         "endRel": 1049.13187890625
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935630294.7988,
+         "ms": 115.194,
+         "bytes": 1667,
+         "startRel": 965.998779296875,
+         "endRel": 1081.192779296875
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935630295.547,
+         "ms": 160.973,
+         "bytes": 21860,
+         "startRel": 966.7470703125,
+         "endRel": 1127.7200703125
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935629896.963,
+         "ms": 598.725,
+         "bytes": 1657,
+         "startRel": 568.162841796875,
+         "endRel": 1166.887841796875
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935630337.827,
+         "ms": 186.233,
+         "bytes": 9931,
+         "startRel": 1009.02685546875,
+         "endRel": 1195.25985546875
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=36",
+         "type": "image",
+         "status": 200,
+         "start": 1797935630409.626,
+         "ms": 174.982,
+         "bytes": 24771,
+         "startRel": 1080.825927734375,
+         "endRel": 1255.807927734375
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935629896.354,
+         "ms": 633.394,
+         "bytes": 1657,
+         "startRel": 567.553955078125,
+         "endRel": 1200.947955078125
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/2/image?dpi=36",
+         "type": "image",
+         "status": 200,
+         "start": 1797935630451.4448,
+         "ms": 186.605,
+         "bytes": 13087,
+         "startRel": 1122.644775390625,
+         "endRel": 1309.249775390625
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=36",
+         "type": "image",
+         "status": 200,
+         "start": 1797935630458.481,
+         "ms": 187.146,
+         "bytes": 74010,
+         "startRel": 1129.680908203125,
+         "endRel": 1316.826908203125
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+         "type": "image",
+         "status": 200,
+         "start": 1797935630458.8132,
+         "ms": 166.558,
+         "bytes": 1221899,
+         "startRel": 1130.01318359375,
+         "endRel": 1296.57118359375
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935629963.849,
+         "ms": 632.292,
+         "bytes": 7375,
+         "startRel": 635.049072265625,
+         "endRel": 1267.341072265625
+        }
+       ]
+      }
+     ],
+     "inspectorSwitch": [
+      {
+       "to": 2,
+       "ms": 695.3999999985099
+      },
+      {
+       "to": 1,
+       "ms": 623.6000000014901
+      }
+     ]
+    }
+   }
+  },
+  "http://localhost:8032": {
+   "runs": {
+    "3p": {
+     "runId": "r-5b3dc5d98d6d281b",
+     "pages": [
+      {
+       "page": "Command Center",
+       "url": "/?run=r-5b3dc5d98d6d281b",
+       "firstContentMs": 415.79999999701977,
+       "fullyLoadedMs": 593.4000000059605,
+       "renderAfterDataMs": 91.14436328274007,
+       "commits": 19,
+       "requests": 21,
+       "apiRequests": 6,
+       "totalBytes": 286982,
+       "duplicates": [],
+       "biggest": {
+        "url": "/assets/index-BDz34mSA.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797935600586.5872,
+        "ms": 47.609,
+        "bytes": 57267,
+        "startRel": 217.487060546875,
+        "endRel": 265.096060546875
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935600773.371,
+        "ms": 345.274,
+        "bytes": 1657,
+        "startRel": 404.27099609375,
+        "endRel": 749.54499609375
+       },
+       "views": [
+        {
+         "page": "Command Center",
+         "url": "/?run=r-5b3dc5d98d6d281b",
+         "wallMs": 1515,
+         "firstContentMs": 727.6000000014901,
+         "fullyLoadedMs": 867.1000000014901,
+         "renderAfterDataMs": 91.14436328274007,
+         "commits": 19,
+         "requests": 21,
+         "apiRequests": 6,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/index-BDz34mSA.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797935600586.5872,
+          "ms": 47.609,
+          "bytes": 57267,
+          "startRel": 217.487060546875,
+          "endRel": 265.096060546875
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935600773.371,
+          "ms": 345.274,
+          "bytes": 1657,
+          "startRel": 404.27099609375,
+          "endRel": 749.54499609375
+         },
+         "totalBytes": 286982
+        },
+        {
+         "page": "Command Center",
+         "url": "/?run=r-5b3dc5d98d6d281b",
+         "wallMs": 1230,
+         "firstContentMs": 415.79999999701977,
+         "fullyLoadedMs": 560.01498046875,
+         "renderAfterDataMs": 84.28875390624995,
+         "commits": 19,
+         "requests": 21,
+         "apiRequests": 6,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/index-BDz34mSA.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797935603833.3662,
+          "ms": 48.562,
+          "bytes": 57267,
+          "startRel": 67.666259765625,
+          "endRel": 116.228259765625
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935604020.005,
+          "ms": 204.705,
+          "bytes": 1657,
+          "startRel": 254.304931640625,
+          "endRel": 459.00993164062504
+         },
+         "totalBytes": 286982
+        },
+        {
+         "page": "Command Center",
+         "url": "/?run=r-5b3dc5d98d6d281b",
+         "wallMs": 1244,
+         "firstContentMs": 380.40000000596046,
+         "fullyLoadedMs": 593.4000000059605,
+         "renderAfterDataMs": 132.44103906846044,
+         "commits": 19,
+         "requests": 21,
+         "apiRequests": 6,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/index-BDz34mSA.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797935607122.1501,
+          "ms": 52.565,
+          "bytes": 57267,
+          "startRel": 70.150146484375,
+          "endRel": 122.715146484375
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935607286.0479,
+          "ms": 215.946,
+          "bytes": 1657,
+          "startRel": 234.0478515625,
+          "endRel": 449.9938515625
+         },
+         "totalBytes": 286982
+        }
+       ],
+       "reqsFirstView": [
+        {
+         "url": "/?run=r-5b3dc5d98d6d281b",
+         "type": "document",
+         "status": 200,
+         "start": 1797935600370.081,
+         "ms": 140.406,
+         "bytes": 758,
+         "startRel": 0.98095703125,
+         "endRel": 141.38695703125
+        },
+        {
+         "url": "/assets/index-DNVy1G8F.css",
+         "type": "stylesheet",
+         "status": 200,
+         "start": 1797935600589.581,
+         "ms": 52.074,
+         "bytes": 9531,
+         "startRel": 220.48095703125,
+         "endRel": 272.55495703125
+        },
+        {
+         "url": "/assets/index-BDz34mSA.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935600586.5872,
+         "ms": 47.609,
+         "bytes": 57267,
+         "startRel": 217.487060546875,
+         "endRel": 265.096060546875
+        },
+        {
+         "url": "/assets/motion-Dd19D8pp.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935600587.146,
+         "ms": 73.812,
+         "bytes": 42804,
+         "startRel": 218.0458984375,
+         "endRel": 291.8578984375
+        },
+        {
+         "url": "/assets/react-Bd-sUvff.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935600588.3237,
+         "ms": 74.732,
+         "bytes": 50991,
+         "startRel": 219.2236328125,
+         "endRel": 293.95563281249997
+        },
+        {
+         "url": "/api/auth/session",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935600730.571,
+         "ms": 10.395,
+         "bytes": 136,
+         "startRel": 361.470947265625,
+         "endRel": 371.865947265625
+        },
+        {
+         "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935600745.1328,
+         "ms": 12.583,
+         "bytes": 9427,
+         "startRel": 376.03271484375,
+         "endRel": 388.61571484375
+        },
+        {
+         "url": "/assets/arrow-up-right-CZRD_KNE.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935600770.2231,
+         "ms": 32.377,
+         "bytes": 334,
+         "startRel": 401.123046875,
+         "endRel": 433.500046875
+        },
+        {
+         "url": "/assets/palette-BR5slXcZ.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935600769.682,
+         "ms": 47.696,
+         "bytes": 791,
+         "startRel": 400.581787109375,
+         "endRel": 448.277787109375
+        },
+        {
+         "url": "/assets/format-zWLKr2Fz.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935600769.1172,
+         "ms": 48.408,
+         "bytes": 959,
+         "startRel": 400.01708984375,
+         "endRel": 448.42508984375
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935600831.113,
+         "ms": 217.324,
+         "bytes": 21196,
+         "startRel": 462.012939453125,
+         "endRel": 679.3369394531251
+        },
+        {
+         "url": "/assets/CommandCenter-Buw5daZR.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935600769.354,
+         "ms": 268.598,
+         "bytes": 25445,
+         "startRel": 400.25390625,
+         "endRel": 668.85190625
+        },
+        {
+         "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935600830.921,
+         "ms": 240.416,
+         "bytes": 10499,
+         "startRel": 461.82080078125,
+         "endRel": 702.2368007812499
+        },
+        {
+         "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935600830.3528,
+         "ms": 243.142,
+         "bytes": 10503,
+         "startRel": 461.252685546875,
+         "endRel": 704.394685546875
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935600774.637,
+         "ms": 302.888,
+         "bytes": 910,
+         "startRel": 405.536865234375,
+         "endRel": 708.4248652343749
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935600773.371,
+         "ms": 345.274,
+         "bytes": 1657,
+         "startRel": 404.27099609375,
+         "endRel": 749.54499609375
+        },
+        {
+         "url": "/api/studio/trend",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935601061.315,
+         "ms": 64.153,
+         "bytes": 854,
+         "startRel": 692.21484375,
+         "endRel": 756.36784375
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935601060.76,
+         "ms": 79.258,
+         "bytes": 1230,
+         "startRel": 691.659912109375,
+         "endRel": 770.917912109375
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935601092.6777,
+         "ms": 52.378,
+         "bytes": 9931,
+         "startRel": 723.57763671875,
+         "endRel": 775.95563671875
+        },
+        {
+         "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935601151.348,
+         "ms": 21.597,
+         "bytes": 9899,
+         "startRel": 782.247802734375,
+         "endRel": 803.844802734375
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935601151.9402,
+         "ms": 21.276,
+         "bytes": 21860,
+         "startRel": 782.840087890625,
+         "endRel": 804.116087890625
+        }
+       ]
+      },
+      {
+       "page": "Review: obligations",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+       "firstContentMs": 402.30000000447035,
+       "fullyLoadedMs": 574,
+       "renderAfterDataMs": 12.606003906249953,
+       "commits": 24,
+       "requests": 26,
+       "apiRequests": 9,
+       "totalBytes": 285508,
+       "duplicates": [],
+       "biggest": {
+        "url": "/assets/index-BDz34mSA.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797935610336.679,
+        "ms": 47.231,
+        "bytes": 57267,
+        "startRel": 69.578857421875,
+        "endRel": 116.809857421875
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935610510.287,
+        "ms": 272.723,
+        "bytes": 1655,
+        "startRel": 243.18701171875,
+        "endRel": 515.91001171875
+       },
+       "views": [
+        {
+         "page": "Review: obligations",
+         "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+         "wallMs": 1197,
+         "firstContentMs": 402.30000000447035,
+         "fullyLoadedMs": 591.87381640625,
+         "renderAfterDataMs": 12.606003906249953,
+         "commits": 24,
+         "requests": 26,
+         "apiRequests": 9,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/index-BDz34mSA.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797935610336.679,
+          "ms": 47.231,
+          "bytes": 57267,
+          "startRel": 69.578857421875,
+          "endRel": 116.809857421875
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935610510.287,
+          "ms": 272.723,
+          "bytes": 1655,
+          "startRel": 243.18701171875,
+          "endRel": 515.91001171875
+         },
+         "totalBytes": 285506
+        },
+        {
+         "page": "Review: obligations",
+         "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+         "wallMs": 1107,
+         "firstContentMs": 401.59999999403954,
+         "fullyLoadedMs": 570.5999999940395,
+         "renderAfterDataMs": 29.936134759664583,
+         "commits": 20,
+         "requests": 26,
+         "apiRequests": 9,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/index-BDz34mSA.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797935614926.788,
+          "ms": 77.913,
+          "bytes": 57267,
+          "startRel": 66.488037109375,
+          "endRel": 144.401037109375
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935615114.837,
+          "ms": 286.127,
+          "bytes": 1658,
+          "startRel": 254.536865234375,
+          "endRel": 540.663865234375
+         },
+         "totalBytes": 285509
+        },
+        {
+         "page": "Review: obligations",
+         "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+         "wallMs": 1216,
+         "firstContentMs": 459.1000000014901,
+         "fullyLoadedMs": 574,
+         "renderAfterDataMs": 10.925906250000025,
+         "commits": 25,
+         "requests": 26,
+         "apiRequests": 9,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/index-BDz34mSA.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797935618043.753,
+          "ms": 51.051,
+          "bytes": 57267,
+          "startRel": 75.552978515625,
+          "endRel": 126.603978515625
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935618226.446,
+          "ms": 304.828,
+          "bytes": 1657,
+          "startRel": 258.24609375,
+          "endRel": 563.07409375
+         },
+         "totalBytes": 285508
+        }
+       ],
+       "reqsFirstView": [
+        {
+         "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+         "type": "document",
+         "status": 200,
+         "start": 1797935610267.739,
+         "ms": 8.933,
+         "bytes": 758,
+         "startRel": 0.638916015625,
+         "endRel": 9.571916015625
+        },
+        {
+         "url": "/assets/index-DNVy1G8F.css",
+         "type": "stylesheet",
+         "status": 200,
+         "start": 1797935610338.707,
+         "ms": 48.589,
+         "bytes": 9531,
+         "startRel": 71.60693359375,
+         "endRel": 120.19593359375
+        },
+        {
+         "url": "/assets/index-BDz34mSA.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935610336.679,
+         "ms": 47.231,
+         "bytes": 57267,
+         "startRel": 69.578857421875,
+         "endRel": 116.809857421875
+        },
+        {
+         "url": "/assets/motion-Dd19D8pp.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935610337.108,
+         "ms": 66.168,
+         "bytes": 42804,
+         "startRel": 70.0078125,
+         "endRel": 136.1758125
+        },
+        {
+         "url": "/assets/react-Bd-sUvff.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935610338.054,
+         "ms": 69.281,
+         "bytes": 50991,
+         "startRel": 70.953857421875,
+         "endRel": 140.234857421875
+        },
+        {
+         "url": "/api/auth/session",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935610473.821,
+         "ms": 9.173,
+         "bytes": 136,
+         "startRel": 206.720947265625,
+         "endRel": 215.893947265625
+        },
+        {
+         "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935610468.976,
+         "ms": 12.666,
+         "bytes": 9427,
+         "startRel": 201.8759765625,
+         "endRel": 214.5419765625
+        },
+        {
+         "url": "/assets/routes-EhESoskW.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935610503.479,
+         "ms": 26.689,
+         "bytes": 523,
+         "startRel": 236.37890625,
+         "endRel": 263.06790625
+        },
+        {
+         "url": "/assets/format-zWLKr2Fz.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935610504.9631,
+         "ms": 38.516,
+         "bytes": 959,
+         "startRel": 237.863037109375,
+         "endRel": 276.379037109375
+        },
+        {
+         "url": "/assets/shield-alert-UGj9aWid.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935610505.2512,
+         "ms": 44.364,
+         "bytes": 521,
+         "startRel": 238.151123046875,
+         "endRel": 282.515123046875
+        },
+        {
+         "url": "/assets/palette-BR5slXcZ.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935610506.786,
+         "ms": 51.896,
+         "bytes": 791,
+         "startRel": 239.685791015625,
+         "endRel": 291.581791015625
+        },
+        {
+         "url": "/assets/RunHeader-C1M-IgXc.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935610504.346,
+         "ms": 79.864,
+         "bytes": 2455,
+         "startRel": 237.245849609375,
+         "endRel": 317.10984960937503
+        },
+        {
+         "url": "/assets/RunReview-D6kc0rrt.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935610503.345,
+         "ms": 96.938,
+         "bytes": 12653,
+         "startRel": 236.244873046875,
+         "endRel": 333.182873046875
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935610510.5159,
+         "ms": 123.689,
+         "bytes": 910,
+         "startRel": 243.415771484375,
+         "endRel": 367.10477148437496
+        },
+        {
+         "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935610572.182,
+         "ms": 145.886,
+         "bytes": 10503,
+         "startRel": 305.081787109375,
+         "endRel": 450.96778710937497
+        },
+        {
+         "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935610572.804,
+         "ms": 146.053,
+         "bytes": 10499,
+         "startRel": 305.703857421875,
+         "endRel": 451.756857421875
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935610573.028,
+         "ms": 147.045,
+         "bytes": 21196,
+         "startRel": 305.927978515625,
+         "endRel": 452.97297851562496
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935610643.74,
+         "ms": 120.544,
+         "bytes": 463,
+         "startRel": 376.639892578125,
+         "endRel": 497.183892578125
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935610643.091,
+         "ms": 121.834,
+         "bytes": 9931,
+         "startRel": 375.990966796875,
+         "endRel": 497.824966796875
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/reviews",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935610644.5798,
+         "ms": 128.383,
+         "bytes": 20,
+         "startRel": 377.479736328125,
+         "endRel": 505.86273632812504
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935610510.287,
+         "ms": 272.723,
+         "bytes": 1655,
+         "startRel": 243.18701171875,
+         "endRel": 515.91001171875
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935610688.355,
+         "ms": 170.265,
+         "bytes": 21860,
+         "startRel": 421.2548828125,
+         "endRel": 591.5198828125
+        },
+        {
+         "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935610688.087,
+         "ms": 170.887,
+         "bytes": 9899,
+         "startRel": 420.98681640625,
+         "endRel": 591.87381640625
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b/changes",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935610647.802,
+         "ms": 168.372,
+         "bytes": 1170,
+         "startRel": 380.701904296875,
+         "endRel": 549.0739042968751
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935610606.9272,
+         "ms": 219.25,
+         "bytes": 7375,
+         "startRel": 339.8271484375,
+         "endRel": 559.0771484375
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b/requirements",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935610648.108,
+         "ms": 198.26,
+         "bytes": 1209,
+         "startRel": 381.0078125,
+         "endRel": 579.2678125
+        }
+       ]
+      },
+      {
+       "page": "Page inspector p1",
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+       "firstContentMs": 410,
+       "fullyLoadedMs": 686.7999999970198,
+       "renderAfterDataMs": 4.085183590769702,
+       "commits": 19,
+       "requests": 29,
+       "apiRequests": 12,
+       "totalBytes": 548035,
+       "duplicates": [],
+       "biggest": {
+        "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+        "type": "image",
+        "status": 200,
+        "start": 1797935621820.3481,
+        "ms": 34.378,
+        "bytes": 157095,
+        "startRel": 609.248046875,
+        "endRel": 643.626046875
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935621465.4182,
+        "ms": 310.169,
+        "bytes": 1655,
+        "startRel": 254.318115234375,
+        "endRel": 564.487115234375
+       },
+       "views": [
+        {
+         "page": "Page inspector p1",
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+         "wallMs": 1305,
+         "firstContentMs": 344.70000000298023,
+         "fullyLoadedMs": 674.34887109375,
+         "renderAfterDataMs": 0,
+         "commits": 19,
+         "requests": 29,
+         "apiRequests": 12,
+         "duplicates": [],
+         "biggest": {
+          "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+          "type": "image",
+          "status": 200,
+          "start": 1797935621820.3481,
+          "ms": 34.378,
+          "bytes": 157095,
+          "startRel": 609.248046875,
+          "endRel": 643.626046875
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935621465.4182,
+          "ms": 310.169,
+          "bytes": 1655,
+          "startRel": 254.318115234375,
+          "endRel": 564.487115234375
+         },
+         "totalBytes": 548033
+        },
+        {
+         "page": "Page inspector p1",
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+         "wallMs": 1323,
+         "firstContentMs": 410,
+         "fullyLoadedMs": 686.7999999970198,
+         "renderAfterDataMs": 4.085183590769702,
+         "commits": 19,
+         "requests": 29,
+         "apiRequests": 12,
+         "duplicates": [],
+         "biggest": {
+          "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+          "type": "image",
+          "status": 200,
+          "start": 1797935625173.908,
+          "ms": 9.687,
+          "bytes": 157095,
+          "startRel": 652.10791015625,
+          "endRel": 661.79491015625
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935624784.683,
+          "ms": 374.406,
+          "bytes": 1657,
+          "startRel": 262.883056640625,
+          "endRel": 637.289056640625
+         },
+         "totalBytes": 548035
+        },
+        {
+         "page": "Page inspector p1",
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+         "wallMs": 1280,
+         "firstContentMs": 487.29999999701977,
+         "fullyLoadedMs": 749.7999999970198,
+         "renderAfterDataMs": 51.31376366889481,
+         "commits": 19,
+         "requests": 29,
+         "apiRequests": 12,
+         "duplicates": [],
+         "biggest": {
+          "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+          "type": "image",
+          "status": 200,
+          "start": 1797935628539.054,
+          "ms": 13.751,
+          "bytes": 157095,
+          "startRel": 675.85400390625,
+          "endRel": 689.60500390625
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935628177.354,
+          "ms": 342.877,
+          "bytes": 1657,
+          "startRel": 314.154052734375,
+          "endRel": 657.031052734375
+         },
+         "totalBytes": 548035
+        }
+       ],
+       "reqsFirstView": [
+        {
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+         "type": "document",
+         "status": 200,
+         "start": 1797935621211.688,
+         "ms": 8.112,
+         "bytes": 758,
+         "startRel": 0.587890625,
+         "endRel": 8.699890625
+        },
+        {
+         "url": "/assets/index-DNVy1G8F.css",
+         "type": "stylesheet",
+         "status": 200,
+         "start": 1797935621282.432,
+         "ms": 60.013,
+         "bytes": 9531,
+         "startRel": 71.331787109375,
+         "endRel": 131.344787109375
+        },
+        {
+         "url": "/assets/motion-Dd19D8pp.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935621280.7588,
+         "ms": 65.461,
+         "bytes": 42804,
+         "startRel": 69.65869140625,
+         "endRel": 135.11969140625
+        },
+        {
+         "url": "/assets/react-Bd-sUvff.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935621281.764,
+         "ms": 70.109,
+         "bytes": 50991,
+         "startRel": 70.663818359375,
+         "endRel": 140.77281835937498
+        },
+        {
+         "url": "/assets/index-BDz34mSA.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935621280.163,
+         "ms": 71.602,
+         "bytes": 57267,
+         "startRel": 69.06298828125,
+         "endRel": 140.66498828125
+        },
+        {
+         "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935621420.1409,
+         "ms": 13.113,
+         "bytes": 9427,
+         "startRel": 209.040771484375,
+         "endRel": 222.153771484375
+        },
+        {
+         "url": "/api/auth/session",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935621426.3308,
+         "ms": 8.635,
+         "bytes": 136,
+         "startRel": 215.230712890625,
+         "endRel": 223.865712890625
+        },
+        {
+         "url": "/assets/format-zWLKr2Fz.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935621461.0269,
+         "ms": 44.437,
+         "bytes": 959,
+         "startRel": 249.9267578125,
+         "endRel": 294.3637578125
+        },
+        {
+         "url": "/assets/routes-EhESoskW.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935621461.477,
+         "ms": 46.857,
+         "bytes": 523,
+         "startRel": 250.376953125,
+         "endRel": 297.23395312499997
+        },
+        {
+         "url": "/assets/RunHeader-C1M-IgXc.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935621460.5488,
+         "ms": 53.896,
+         "bytes": 2455,
+         "startRel": 249.44873046875,
+         "endRel": 303.34473046875
+        },
+        {
+         "url": "/assets/PageInspector-CSZLwLvy.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935621460.7449,
+         "ms": 68.574,
+         "bytes": 6651,
+         "startRel": 249.644775390625,
+         "endRel": 318.218775390625
+        },
+        {
+         "url": "/assets/rotate-ccw-BMMj4mG5.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935621464.0452,
+         "ms": 65.884,
+         "bytes": 605,
+         "startRel": 252.945068359375,
+         "endRel": 318.829068359375
+        },
+        {
+         "url": "/assets/palette-BR5slXcZ.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935621461.873,
+         "ms": 74.593,
+         "bytes": 791,
+         "startRel": 250.77294921875,
+         "endRel": 325.36594921875
+        },
+        {
+         "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935621507.353,
+         "ms": 114.424,
+         "bytes": 10499,
+         "startRel": 296.2529296875,
+         "endRel": 410.6769296875
+        },
+        {
+         "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935621504.025,
+         "ms": 125.191,
+         "bytes": 10503,
+         "startRel": 292.9248046875,
+         "endRel": 418.11580468750003
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935621466.439,
+         "ms": 151.608,
+         "bytes": 910,
+         "startRel": 255.3388671875,
+         "endRel": 406.9468671875
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935621507.588,
+         "ms": 166.208,
+         "bytes": 21196,
+         "startRel": 296.48779296875,
+         "endRel": 462.69579296874997
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935621547.967,
+         "ms": 96.698,
+         "bytes": 463,
+         "startRel": 336.866943359375,
+         "endRel": 433.564943359375
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/reviews",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935621549.728,
+         "ms": 155.16,
+         "bytes": 20,
+         "startRel": 338.6279296875,
+         "endRel": 493.78792968749997
+        },
+        {
+         "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935621610.2622,
+         "ms": 189.792,
+         "bytes": 9899,
+         "startRel": 399.162109375,
+         "endRel": 588.954109375
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935621548.7703,
+         "ms": 211.496,
+         "bytes": 7375,
+         "startRel": 337.670166015625,
+         "endRel": 549.166166015625
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935621624.295,
+         "ms": 150.375,
+         "bytes": 9931,
+         "startRel": 413.19482421875,
+         "endRel": 563.56982421875
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935621465.4182,
+         "ms": 310.169,
+         "bytes": 1655,
+         "startRel": 254.318115234375,
+         "endRel": 564.487115234375
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935621632.7388,
+         "ms": 156.624,
+         "bytes": 21860,
+         "startRel": 421.638671875,
+         "endRel": 578.262671875
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=36",
+         "type": "image",
+         "status": 200,
+         "start": 1797935621748.1091,
+         "ms": 111.337,
+         "bytes": 24771,
+         "startRel": 537.009033203125,
+         "endRel": 648.346033203125
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/2/image?dpi=36",
+         "type": "image",
+         "status": 200,
+         "start": 1797935621759.9358,
+         "ms": 117.481,
+         "bytes": 13087,
+         "startRel": 548.835693359375,
+         "endRel": 666.316693359375
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=36",
+         "type": "image",
+         "status": 200,
+         "start": 1797935621760.418,
+         "ms": 125.031,
+         "bytes": 74010,
+         "startRel": 549.31787109375,
+         "endRel": 674.34887109375
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935621648.182,
+         "ms": 156.602,
+         "bytes": 1861,
+         "startRel": 437.081787109375,
+         "endRel": 593.683787109375
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+         "type": "image",
+         "status": 200,
+         "start": 1797935621820.3481,
+         "ms": 34.378,
+         "bytes": 157095,
+         "startRel": 609.248046875,
+         "endRel": 643.626046875
+        }
+       ]
+      },
+      {
+       "page": "Page inspector p3",
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+       "firstContentMs": 439.20000000298023,
+       "fullyLoadedMs": 614.593228515625,
+       "renderAfterDataMs": 0,
+       "commits": 18,
+       "requests": 29,
+       "apiRequests": 12,
+       "totalBytes": 1612645,
+       "duplicates": [],
+       "biggest": {
+        "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+        "type": "image",
+        "status": 200,
+        "start": 1797935632080.2358,
+        "ms": 16.744,
+        "bytes": 1221899,
+        "startRel": 639.73583984375,
+        "endRel": 656.47983984375
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935631774.339,
+        "ms": 296.312,
+        "bytes": 1658,
+        "startRel": 333.839111328125,
+        "endRel": 630.151111328125
+       },
+       "views": [
+        {
+         "page": "Page inspector p3",
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+         "wallMs": 1288,
+         "firstContentMs": 445.20000000298023,
+         "fullyLoadedMs": 689.3000000044703,
+         "renderAfterDataMs": 10.05504883259539,
+         "commits": 18,
+         "requests": 29,
+         "apiRequests": 12,
+         "duplicates": [],
+         "biggest": {
+          "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+          "type": "image",
+          "status": 200,
+          "start": 1797935632080.2358,
+          "ms": 16.744,
+          "bytes": 1221899,
+          "startRel": 639.73583984375,
+          "endRel": 656.47983984375
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935631774.339,
+          "ms": 296.312,
+          "bytes": 1658,
+          "startRel": 333.839111328125,
+          "endRel": 630.151111328125
+         },
+         "totalBytes": 1612646
+        },
+        {
+         "page": "Page inspector p3",
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+         "wallMs": 1221,
+         "firstContentMs": 439.20000000298023,
+         "fullyLoadedMs": 614.593228515625,
+         "renderAfterDataMs": 0,
+         "commits": 18,
+         "requests": 29,
+         "apiRequests": 12,
+         "duplicates": [],
+         "biggest": {
+          "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+          "type": "image",
+          "status": 200,
+          "start": 1797935635227.783,
+          "ms": 18.371,
+          "bytes": 1221899,
+          "startRel": 551.5830078125,
+          "endRel": 569.9540078125
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935634945.444,
+          "ms": 286.833,
+          "bytes": 1657,
+          "startRel": 269.244140625,
+          "endRel": 556.0771406250001
+         },
+         "totalBytes": 1612645
+        },
+        {
+         "page": "Page inspector p3",
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+         "wallMs": 1206,
+         "firstContentMs": 327.3999999985099,
+         "fullyLoadedMs": 607.100021484375,
+         "renderAfterDataMs": 0,
+         "commits": 20,
+         "requests": 29,
+         "apiRequests": 12,
+         "duplicates": [],
+         "biggest": {
+          "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+          "type": "image",
+          "status": 200,
+          "start": 1797935638438.8071,
+          "ms": 22.569,
+          "bytes": 1221899,
+          "startRel": 561.607177734375,
+          "endRel": 584.176177734375
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797935638128.191,
+          "ms": 317.631,
+          "bytes": 1657,
+          "startRel": 250.990966796875,
+          "endRel": 568.621966796875
+         },
+         "totalBytes": 1612645
+        }
+       ],
+       "reqsFirstView": [
+        {
+         "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+         "type": "document",
+         "status": 200,
+         "start": 1797935631441.3618,
+         "ms": 9.834,
+         "bytes": 758,
+         "startRel": 0.86181640625,
+         "endRel": 10.69581640625
+        },
+        {
+         "url": "/assets/index-DNVy1G8F.css",
+         "type": "stylesheet",
+         "status": 200,
+         "start": 1797935631529.32,
+         "ms": 50.02,
+         "bytes": 9531,
+         "startRel": 88.820068359375,
+         "endRel": 138.840068359375
+        },
+        {
+         "url": "/assets/index-BDz34mSA.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935631526.733,
+         "ms": 84.424,
+         "bytes": 57267,
+         "startRel": 86.23291015625,
+         "endRel": 170.65691015625
+        },
+        {
+         "url": "/assets/react-Bd-sUvff.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935631528.469,
+         "ms": 119.969,
+         "bytes": 50991,
+         "startRel": 87.968994140625,
+         "endRel": 207.937994140625
+        },
+        {
+         "url": "/assets/motion-Dd19D8pp.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935631527.322,
+         "ms": 123.357,
+         "bytes": 42804,
+         "startRel": 86.822021484375,
+         "endRel": 210.179021484375
+        },
+        {
+         "url": "/api/auth/session",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935631732.619,
+         "ms": 10.473,
+         "bytes": 136,
+         "startRel": 292.118896484375,
+         "endRel": 302.591896484375
+        },
+        {
+         "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935631745.1948,
+         "ms": 20.696,
+         "bytes": 9427,
+         "startRel": 304.69482421875,
+         "endRel": 325.39082421875
+        },
+        {
+         "url": "/assets/RunHeader-C1M-IgXc.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935631768.2021,
+         "ms": 35.153,
+         "bytes": 2455,
+         "startRel": 327.7021484375,
+         "endRel": 362.8551484375
+        },
+        {
+         "url": "/assets/format-zWLKr2Fz.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935631768.7522,
+         "ms": 44.631,
+         "bytes": 959,
+         "startRel": 328.252197265625,
+         "endRel": 372.883197265625
+        },
+        {
+         "url": "/assets/PageInspector-CSZLwLvy.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935631768.179,
+         "ms": 47.848,
+         "bytes": 6651,
+         "startRel": 327.678955078125,
+         "endRel": 375.526955078125
+        },
+        {
+         "url": "/assets/routes-EhESoskW.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935631769.0361,
+         "ms": 60.939,
+         "bytes": 523,
+         "startRel": 328.5361328125,
+         "endRel": 389.4751328125
+        },
+        {
+         "url": "/assets/rotate-ccw-BMMj4mG5.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935631771.858,
+         "ms": 70.96,
+         "bytes": 605,
+         "startRel": 331.35791015625,
+         "endRel": 402.31791015625
+        },
+        {
+         "url": "/assets/palette-BR5slXcZ.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797935631769.44,
+         "ms": 70.955,
+         "bytes": 791,
+         "startRel": 328.93994140625,
+         "endRel": 399.89494140625
+        },
+        {
+         "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935631818.031,
+         "ms": 119.338,
+         "bytes": 10503,
+         "startRel": 377.531005859375,
+         "endRel": 496.86900585937497
+        },
+        {
+         "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935631818.6072,
+         "ms": 159.574,
+         "bytes": 10499,
+         "startRel": 378.107177734375,
+         "endRel": 537.6811777343751
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935631775.2002,
+         "ms": 142.076,
+         "bytes": 910,
+         "startRel": 334.7001953125,
+         "endRel": 476.7761953125
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935631865.593,
+         "ms": 67.807,
+         "bytes": 463,
+         "startRel": 425.093017578125,
+         "endRel": 492.900017578125
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935631818.825,
+         "ms": 160.035,
+         "bytes": 21196,
+         "startRel": 378.324951171875,
+         "endRel": 538.359951171875
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/reviews",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935631866.4,
+         "ms": 113.763,
+         "bytes": 20,
+         "startRel": 425.89990234375,
+         "endRel": 539.66290234375
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935631866.156,
+         "ms": 148.384,
+         "bytes": 7375,
+         "startRel": 425.656005859375,
+         "endRel": 574.040005859375
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935631955.238,
+         "ms": 101.274,
+         "bytes": 9931,
+         "startRel": 514.738037109375,
+         "endRel": 616.012037109375
+        },
+        {
+         "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935631946.659,
+         "ms": 169.486,
+         "bytes": 9899,
+         "startRel": 506.158935546875,
+         "endRel": 675.644935546875
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935631965.4373,
+         "ms": 99.215,
+         "bytes": 1667,
+         "startRel": 524.937255859375,
+         "endRel": 624.152255859375
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=36",
+         "type": "image",
+         "status": 200,
+         "start": 1797935632013.612,
+         "ms": 62.602,
+         "bytes": 24771,
+         "startRel": 573.112060546875,
+         "endRel": 635.714060546875
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797935631966.2559,
+         "ms": 114.659,
+         "bytes": 21860,
+         "startRel": 525.755859375,
+         "endRel": 640.414859375
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/2/image?dpi=36",
+         "type": "image",
+         "status": 200,
+         "start": 1797935632049.95,
+         "ms": 69.795,
+         "bytes": 13087,
+         "startRel": 609.449951171875,
+         "endRel": 679.244951171875
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=36",
+         "type": "image",
+         "status": 200,
+         "start": 1797935632049.7197,
+         "ms": 69.899,
+         "bytes": 74010,
+         "startRel": 609.2197265625,
+         "endRel": 679.1187265625
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797935631774.339,
+         "ms": 296.312,
+         "bytes": 1658,
+         "startRel": 333.839111328125,
+         "endRel": 630.151111328125
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+         "type": "image",
+         "status": 200,
+         "start": 1797935632080.2358,
+         "ms": 16.744,
+         "bytes": 1221899,
+         "startRel": 639.73583984375,
+         "endRel": 656.47983984375
+        }
+       ]
+      }
+     ],
+     "inspectorSwitch": [
+      {
+       "to": 2,
+       "ms": 578.6000000014901
+      },
+      {
+       "to": 1,
+       "ms": 481.1000000014901
+      }
+     ]
+    }
+   }
+  }
+ },
+ "runs": {
+  "3p": {
+   "runId": "r-5b3dc5d98d6d281b",
+   "pages": [
+    {
+     "page": "Command Center",
+     "url": "/?run=r-5b3dc5d98d6d281b",
+     "firstContentMs": 740.5,
+     "fullyLoadedMs": 1065.659064453125,
+     "renderAfterDataMs": 44.88913476562493,
+     "commits": 21,
+     "requests": 22,
+     "apiRequests": 7,
+     "totalBytes": 288635,
+     "duplicates": [],
+     "biggest": {
+      "url": "/assets/index-BEwImSb7.js",
+      "type": "script",
+      "status": 200,
+      "start": 1797935598958.566,
+      "ms": 28.057,
+      "bytes": 57261,
+      "startRel": 391.865966796875,
+      "endRel": 419.922966796875
+     },
+     "slowest": {
+      "url": "/api/runs?page_size=100",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797935599210.328,
+      "ms": 377.142,
+      "bytes": 1656,
+      "startRel": 643.6279296875,
+      "endRel": 1020.7699296875
+     },
+     "views": [
+      {
+       "page": "Command Center",
+       "url": "/?run=r-5b3dc5d98d6d281b",
+       "wallMs": 1583,
+       "firstContentMs": 813.7999999970198,
+       "fullyLoadedMs": 1065.659064453125,
+       "renderAfterDataMs": 44.88913476562493,
+       "commits": 24,
+       "requests": 22,
+       "apiRequests": 7,
+       "duplicates": [],
+       "biggest": {
+        "url": "/assets/index-BEwImSb7.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797935598958.566,
+        "ms": 28.057,
+        "bytes": 57261,
+        "startRel": 391.865966796875,
+        "endRel": 419.922966796875
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935599210.328,
+        "ms": 377.142,
+        "bytes": 1656,
+        "startRel": 643.6279296875,
+        "endRel": 1020.7699296875
+       },
+       "totalBytes": 288632
+      },
+      {
+       "page": "Command Center",
+       "url": "/?run=r-5b3dc5d98d6d281b",
+       "wallMs": 1471,
+       "firstContentMs": 740.5,
+       "fullyLoadedMs": 944.862916015625,
+       "renderAfterDataMs": 33.26286914062507,
+       "commits": 21,
+       "requests": 22,
+       "apiRequests": 7,
+       "duplicates": [],
+       "biggest": {
+        "url": "/assets/index-BEwImSb7.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797935602486.375,
+        "ms": 25.405,
+        "bytes": 57261,
+        "startRel": 379.875,
+        "endRel": 405.28
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935602682.623,
+        "ms": 335.477,
+        "bytes": 1658,
+        "startRel": 576.123046875,
+        "endRel": 911.600046875
+       },
+       "totalBytes": 288635
+      },
+      {
+       "page": "Command Center",
+       "url": "/?run=r-5b3dc5d98d6d281b",
+       "wallMs": 1670,
+       "firstContentMs": 669.6000000014901,
+       "fullyLoadedMs": 1558,
+       "renderAfterDataMs": 97.6757929687501,
+       "commits": 21,
+       "requests": 22,
+       "apiRequests": 7,
+       "duplicates": [],
+       "biggest": {
+        "url": "/assets/index-BEwImSb7.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797935605576.684,
+        "ms": 27.208,
+        "bytes": 57261,
+        "startRel": 389.68408203125,
+        "endRel": 416.89208203124997
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935605740.417,
+        "ms": 249.987,
+        "bytes": 910,
+        "startRel": 553.4169921875,
+        "endRel": 803.4039921875
+       },
+       "totalBytes": 288637
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/?run=r-5b3dc5d98d6d281b",
+       "type": "document",
+       "status": 200,
+       "start": 1797935598567.991,
+       "ms": 328.975,
+       "bytes": 758,
+       "startRel": 1.291015625,
+       "endRel": 330.266015625
+      },
+      {
+       "url": "/assets/index-BEwImSb7.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935598958.566,
+       "ms": 28.057,
+       "bytes": 57261,
+       "startRel": 391.865966796875,
+       "endRel": 419.922966796875
+      },
+      {
+       "url": "/assets/index-DNVy1G8F.css",
+       "type": "stylesheet",
+       "status": 200,
+       "start": 1797935598960.624,
+       "ms": 37.663,
+       "bytes": 9531,
+       "startRel": 393.924072265625,
+       "endRel": 431.587072265625
+      },
+      {
+       "url": "/assets/motion-Dd19D8pp.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935598959.221,
+       "ms": 61.588,
+       "bytes": 42804,
+       "startRel": 392.52099609375,
+       "endRel": 454.10899609375
+      },
+      {
+       "url": "/assets/react-Bd-sUvff.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935598960.078,
+       "ms": 88.202,
+       "bytes": 50991,
+       "startRel": 393.3779296875,
+       "endRel": 481.5799296875
+      },
+      {
+       "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935599110.119,
+       "ms": 13.655,
+       "bytes": 9427,
+       "startRel": 543.4189453125,
+       "endRel": 557.0739453125
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935599116.071,
+       "ms": 20.644,
+       "bytes": 136,
+       "startRel": 549.37109375,
+       "endRel": 570.01509375
+      },
+      {
+       "url": "/assets/format-zWLKr2Fz.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935599204.172,
+       "ms": 31.538,
+       "bytes": 959,
+       "startRel": 637.47216796875,
+       "endRel": 669.01016796875
+      },
+      {
+       "url": "/assets/CommandCenter-DkUP20v8.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935599204.3792,
+       "ms": 38.913,
+       "bytes": 25445,
+       "startRel": 637.67919921875,
+       "endRel": 676.59219921875
+      },
+      {
+       "url": "/assets/palette-BR5slXcZ.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935599205.663,
+       "ms": 43.974,
+       "bytes": 791,
+       "startRel": 638.963134765625,
+       "endRel": 682.937134765625
+      },
+      {
+       "url": "/assets/arrow-up-right-DzQE4hqd.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935599206.137,
+       "ms": 59.324,
+       "bytes": 334,
+       "startRel": 639.43701171875,
+       "endRel": 698.76101171875
+      },
+      {
+       "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935599254.065,
+       "ms": 88.945,
+       "bytes": 10503,
+       "startRel": 687.364990234375,
+       "endRel": 776.3099902343749
+      },
+      {
+       "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935599254.553,
+       "ms": 97.116,
+       "bytes": 21196,
+       "startRel": 687.85302734375,
+       "endRel": 784.96902734375
+      },
+      {
+       "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935599254.342,
+       "ms": 103.438,
+       "bytes": 10499,
+       "startRel": 687.64208984375,
+       "endRel": 791.08008984375
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935599210.7393,
+       "ms": 233.369,
+       "bytes": 910,
+       "startRel": 644.039306640625,
+       "endRel": 877.408306640625
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935599359.663,
+       "ms": 109.867,
+       "bytes": 1230,
+       "startRel": 792.963134765625,
+       "endRel": 902.830134765625
+      },
+      {
+       "url": "/api/studio/trend",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935599360.2969,
+       "ms": 115.374,
+       "bytes": 854,
+       "startRel": 793.596923828125,
+       "endRel": 908.970923828125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935599447.6772,
+       "ms": 71.337,
+       "bytes": 9931,
+       "startRel": 880.977294921875,
+       "endRel": 952.314294921875
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935599209.7761,
+       "ms": 346.894,
+       "bytes": 1657,
+       "startRel": 643.076171875,
+       "endRel": 989.970171875
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935599210.328,
+       "ms": 377.142,
+       "bytes": 1656,
+       "startRel": 643.6279296875,
+       "endRel": 1020.7699296875
+      },
+      {
+       "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935599569.7817,
+       "ms": 55.162,
+       "bytes": 9899,
+       "startRel": 1003.081787109375,
+       "endRel": 1058.243787109375
+      },
+      {
+       "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935599569.041,
+       "ms": 63.318,
+       "bytes": 21860,
+       "startRel": 1002.341064453125,
+       "endRel": 1065.659064453125
+      }
+     ]
+    },
+    {
+     "page": "Review: obligations",
+     "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+     "firstContentMs": 917.2000000029802,
+     "fullyLoadedMs": 1010.50405078125,
+     "renderAfterDataMs": 7.205191403269737,
+     "commits": 24,
+     "requests": 27,
+     "apiRequests": 10,
+     "totalBytes": 287161,
+     "duplicates": [],
+     "biggest": {
+      "url": "/assets/index-BEwImSb7.js",
+      "type": "script",
+      "status": 200,
+      "start": 1797935608937.154,
+      "ms": 22.539,
+      "bytes": 57261,
+      "startRel": 373.9541015625,
+      "endRel": 396.4931015625
+     },
+     "slowest": {
+      "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797935609177.109,
+      "ms": 281.858,
+      "bytes": 7375,
+      "startRel": 613.908935546875,
+      "endRel": 895.766935546875
+     },
+     "views": [
+      {
+       "page": "Review: obligations",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+       "wallMs": 1526,
+       "firstContentMs": 917.2000000029802,
+       "fullyLoadedMs": 1010.50405078125,
+       "renderAfterDataMs": 114.7371152343751,
+       "commits": 25,
+       "requests": 27,
+       "apiRequests": 10,
+       "duplicates": [],
+       "biggest": {
+        "url": "/assets/index-BEwImSb7.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797935608937.154,
+        "ms": 22.539,
+        "bytes": 57261,
+        "startRel": 373.9541015625,
+        "endRel": 396.4931015625
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935609177.109,
+        "ms": 281.858,
+        "bytes": 7375,
+        "startRel": 613.908935546875,
+        "endRel": 895.766935546875
+       },
+       "totalBytes": 287159
+      },
+      {
+       "page": "Review: obligations",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+       "wallMs": 1808,
+       "firstContentMs": 995.3999999985099,
+       "fullyLoadedMs": 1129.442017578125,
+       "renderAfterDataMs": 0,
+       "commits": 21,
+       "requests": 27,
+       "apiRequests": 10,
+       "duplicates": [],
+       "biggest": {
+        "url": "/assets/index-BEwImSb7.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797935613243.726,
+        "ms": 25.41,
+        "bytes": 57261,
+        "startRel": 376.1259765625,
+        "endRel": 401.5359765625
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935613427.889,
+        "ms": 473.313,
+        "bytes": 1659,
+        "startRel": 560.288818359375,
+        "endRel": 1033.601818359375
+       },
+       "totalBytes": 287161
+      },
+      {
+       "page": "Review: obligations",
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+       "wallMs": 1640,
+       "firstContentMs": 825.5,
+       "fullyLoadedMs": 945.2999999970198,
+       "renderAfterDataMs": 7.205191403269737,
+       "commits": 24,
+       "requests": 27,
+       "apiRequests": 10,
+       "duplicates": [],
+       "biggest": {
+        "url": "/assets/index-BEwImSb7.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797935616508.2778,
+        "ms": 21.861,
+        "bytes": 57261,
+        "startRel": 369.977783203125,
+        "endRel": 391.838783203125
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935616755.3289,
+        "ms": 321.066,
+        "bytes": 7375,
+        "startRel": 617.02880859375,
+        "endRel": 938.09480859375
+       },
+       "totalBytes": 287162
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/runs/r-5b3dc5d98d6d281b?tab=obligations",
+       "type": "document",
+       "status": 200,
+       "start": 1797935608563.8462,
+       "ms": 309.136,
+       "bytes": 758,
+       "startRel": 0.646240234375,
+       "endRel": 309.782240234375
+      },
+      {
+       "url": "/assets/index-BEwImSb7.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935608937.154,
+       "ms": 22.539,
+       "bytes": 57261,
+       "startRel": 373.9541015625,
+       "endRel": 396.4931015625
+      },
+      {
+       "url": "/assets/index-DNVy1G8F.css",
+       "type": "stylesheet",
+       "status": 200,
+       "start": 1797935608940.006,
+       "ms": 29.579,
+       "bytes": 9531,
+       "startRel": 376.80615234375,
+       "endRel": 406.38515234375
+      },
+      {
+       "url": "/assets/motion-Dd19D8pp.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935608937.876,
+       "ms": 48.428,
+       "bytes": 42804,
+       "startRel": 374.676025390625,
+       "endRel": 423.104025390625
+      },
+      {
+       "url": "/assets/react-Bd-sUvff.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935608939.126,
+       "ms": 69.281,
+       "bytes": 50991,
+       "startRel": 375.926025390625,
+       "endRel": 445.207025390625
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935609068.334,
+       "ms": 6.412,
+       "bytes": 136,
+       "startRel": 505.134033203125,
+       "endRel": 511.546033203125
+      },
+      {
+       "url": "/assets/RunReview-BQNFiT9M.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935609092.7422,
+       "ms": 13.107,
+       "bytes": 12653,
+       "startRel": 529.542236328125,
+       "endRel": 542.649236328125
+      },
+      {
+       "url": "/assets/routes-BQ9C0Xsr.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935609092.647,
+       "ms": 18.77,
+       "bytes": 522,
+       "startRel": 529.447021484375,
+       "endRel": 548.217021484375
+      },
+      {
+       "url": "/assets/RunHeader-DzFcX02p.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935609093.514,
+       "ms": 25.272,
+       "bytes": 2456,
+       "startRel": 530.31396484375,
+       "endRel": 555.58596484375
+      },
+      {
+       "url": "/assets/format-zWLKr2Fz.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935609093.7659,
+       "ms": 31.953,
+       "bytes": 959,
+       "startRel": 530.56591796875,
+       "endRel": 562.51891796875
+      },
+      {
+       "url": "/assets/shield-alert-7ZKek3nd.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935609093.933,
+       "ms": 40.797,
+       "bytes": 521,
+       "startRel": 530.733154296875,
+       "endRel": 571.530154296875
+      },
+      {
+       "url": "/assets/palette-BR5slXcZ.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935609094.09,
+       "ms": 39.992,
+       "bytes": 791,
+       "startRel": 530.89013671875,
+       "endRel": 570.88213671875
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935609096.175,
+       "ms": 183.213,
+       "bytes": 1657,
+       "startRel": 532.97509765625,
+       "endRel": 716.18809765625
+      },
+      {
+       "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935609169.3518,
+       "ms": 164.247,
+       "bytes": 10503,
+       "startRel": 606.15185546875,
+       "endRel": 770.3988554687501
+      },
+      {
+       "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935609169.657,
+       "ms": 166.336,
+       "bytes": 9427,
+       "startRel": 606.45703125,
+       "endRel": 772.79303125
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935609095.7793,
+       "ms": 214.679,
+       "bytes": 1657,
+       "startRel": 532.579345703125,
+       "endRel": 747.258345703125
+      },
+      {
+       "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935609169.795,
+       "ms": 166.67,
+       "bytes": 10499,
+       "startRel": 606.594970703125,
+       "endRel": 773.264970703125
+      },
+      {
+       "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935609169.9321,
+       "ms": 179.898,
+       "bytes": 21196,
+       "startRel": 606.732177734375,
+       "endRel": 786.630177734375
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935609096.635,
+       "ms": 242.551,
+       "bytes": 910,
+       "startRel": 533.43505859375,
+       "endRel": 775.9860585937499
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/reviews",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935609347.9841,
+       "ms": 9.201,
+       "bytes": 20,
+       "startRel": 784.7841796875,
+       "endRel": 793.9851796875
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935609347.0518,
+       "ms": 40.394,
+       "bytes": 9931,
+       "startRel": 783.851806640625,
+       "endRel": 824.245806640625
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935609347.6208,
+       "ms": 46.257,
+       "bytes": 463,
+       "startRel": 784.4208984375,
+       "endRel": 830.6778984375
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/changes",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935609349.9692,
+       "ms": 48.761,
+       "bytes": 1170,
+       "startRel": 786.769287109375,
+       "endRel": 835.530287109375
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/requirements",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935609350.415,
+       "ms": 64.493,
+       "bytes": 1209,
+       "startRel": 787.215087890625,
+       "endRel": 851.7080878906249
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935609177.109,
+       "ms": 281.858,
+       "bytes": 7375,
+       "startRel": 613.908935546875,
+       "endRel": 895.766935546875
+      },
+      {
+       "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935609529.396,
+       "ms": 43.066,
+       "bytes": 9899,
+       "startRel": 966.196044921875,
+       "endRel": 1009.262044921875
+      },
+      {
+       "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935609528.677,
+       "ms": 45.027,
+       "bytes": 21860,
+       "startRel": 965.47705078125,
+       "endRel": 1010.50405078125
+      }
+     ]
+    },
+    {
+     "page": "Page inspector p1",
+     "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+     "firstContentMs": 702.3999999985099,
+     "fullyLoadedMs": 1079.848001953125,
+     "renderAfterDataMs": 0,
+     "commits": 21,
+     "requests": 30,
+     "apiRequests": 13,
+     "totalBytes": 549686,
+     "duplicates": [],
+     "biggest": {
+      "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+      "type": "image",
+      "status": 200,
+      "start": 1797935620328.647,
+      "ms": 35.758,
+      "bytes": 157095,
+      "startRel": 968.346923828125,
+      "endRel": 1004.104923828125
+     },
+     "slowest": {
+      "url": "/api/runs?page_size=50",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797935619908.3938,
+      "ms": 347.141,
+      "bytes": 1657,
+      "startRel": 548.09375,
+      "endRel": 895.2347500000001
+     },
+     "views": [
+      {
+       "page": "Page inspector p1",
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+       "wallMs": 1661,
+       "firstContentMs": 702.3999999985099,
+       "fullyLoadedMs": 1079.848001953125,
+       "renderAfterDataMs": 0,
+       "commits": 21,
+       "requests": 30,
+       "apiRequests": 13,
+       "duplicates": [],
+       "biggest": {
+        "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+        "type": "image",
+        "status": 200,
+        "start": 1797935620328.647,
+        "ms": 35.758,
+        "bytes": 157095,
+        "startRel": 968.346923828125,
+        "endRel": 1004.104923828125
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935619908.3938,
+        "ms": 347.141,
+        "bytes": 1657,
+        "startRel": 548.09375,
+        "endRel": 895.2347500000001
+       },
+       "totalBytes": 549686
+      },
+      {
+       "page": "Page inspector p1",
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+       "wallMs": 1649,
+       "firstContentMs": 676.1000000014901,
+       "fullyLoadedMs": 1065.622951171875,
+       "renderAfterDataMs": 0,
+       "commits": 21,
+       "requests": 30,
+       "apiRequests": 13,
+       "duplicates": [],
+       "biggest": {
+        "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+        "type": "image",
+        "status": 200,
+        "start": 1797935623632.4248,
+        "ms": 32.352,
+        "bytes": 157095,
+        "startRel": 937.32470703125,
+        "endRel": 969.67670703125
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935623292.676,
+        "ms": 363.304,
+        "bytes": 1657,
+        "startRel": 597.575927734375,
+        "endRel": 960.879927734375
+       },
+       "totalBytes": 549686
+      },
+      {
+       "page": "Page inspector p1",
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+       "wallMs": 1621,
+       "firstContentMs": 814,
+       "fullyLoadedMs": 1083.6000000014901,
+       "renderAfterDataMs": 10.353263673365063,
+       "commits": 21,
+       "requests": 30,
+       "apiRequests": 13,
+       "duplicates": [],
+       "biggest": {
+        "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+        "type": "image",
+        "status": 200,
+        "start": 1797935627011.069,
+        "ms": 45.611,
+        "bytes": 157095,
+        "startRel": 989.569091796875,
+        "endRel": 1035.180091796875
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935626585.104,
+        "ms": 395.403,
+        "bytes": 1659,
+        "startRel": 563.60400390625,
+        "endRel": 959.00700390625
+       },
+       "totalBytes": 549690
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/1",
+       "type": "document",
+       "status": 200,
+       "start": 1797935619360.982,
+       "ms": 321.843,
+       "bytes": 758,
+       "startRel": 0.681884765625,
+       "endRel": 322.524884765625
+      },
+      {
+       "url": "/assets/index-BEwImSb7.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935619743.9001,
+       "ms": 23.516,
+       "bytes": 57261,
+       "startRel": 383.60009765625,
+       "endRel": 407.11609765625
+      },
+      {
+       "url": "/assets/index-DNVy1G8F.css",
+       "type": "stylesheet",
+       "status": 200,
+       "start": 1797935619746.612,
+       "ms": 31.699,
+       "bytes": 9531,
+       "startRel": 386.31201171875,
+       "endRel": 418.01101171875
+      },
+      {
+       "url": "/assets/motion-Dd19D8pp.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935619744.702,
+       "ms": 50.556,
+       "bytes": 42804,
+       "startRel": 384.40185546875,
+       "endRel": 434.95785546875
+      },
+      {
+       "url": "/assets/react-Bd-sUvff.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935619745.9531,
+       "ms": 71.761,
+       "bytes": 50991,
+       "startRel": 385.653076171875,
+       "endRel": 457.41407617187497
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935619878.1711,
+       "ms": 6.379,
+       "bytes": 136,
+       "startRel": 517.87109375,
+       "endRel": 524.25009375
+      },
+      {
+       "url": "/assets/PageInspector-BOCxWNSK.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935619904.9448,
+       "ms": 10.606,
+       "bytes": 6651,
+       "startRel": 544.644775390625,
+       "endRel": 555.250775390625
+      },
+      {
+       "url": "/assets/format-zWLKr2Fz.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935619905.5737,
+       "ms": 42.678,
+       "bytes": 959,
+       "startRel": 545.273681640625,
+       "endRel": 587.951681640625
+      },
+      {
+       "url": "/assets/RunHeader-DzFcX02p.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935619904.7222,
+       "ms": 42.661,
+       "bytes": 2456,
+       "startRel": 544.422119140625,
+       "endRel": 587.0831191406251
+      },
+      {
+       "url": "/assets/palette-BR5slXcZ.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935619905.937,
+       "ms": 70.147,
+       "bytes": 791,
+       "startRel": 545.636962890625,
+       "endRel": 615.783962890625
+      },
+      {
+       "url": "/assets/routes-BQ9C0Xsr.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935619905.753,
+       "ms": 70.585,
+       "bytes": 522,
+       "startRel": 545.452880859375,
+       "endRel": 616.037880859375
+      },
+      {
+       "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935619958.527,
+       "ms": 80.091,
+       "bytes": 9427,
+       "startRel": 598.22705078125,
+       "endRel": 678.31805078125
+      },
+      {
+       "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935619958.155,
+       "ms": 80.718,
+       "bytes": 10503,
+       "startRel": 597.85498046875,
+       "endRel": 678.57298046875
+      },
+      {
+       "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935619958.71,
+       "ms": 92.134,
+       "bytes": 10499,
+       "startRel": 598.409912109375,
+       "endRel": 690.543912109375
+      },
+      {
+       "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935619958.863,
+       "ms": 92.704,
+       "bytes": 21196,
+       "startRel": 598.56298828125,
+       "endRel": 691.26698828125
+      },
+      {
+       "url": "/assets/rotate-ccw-Co3XhAUK.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935619906.207,
+       "ms": 126.846,
+       "bytes": 605,
+       "startRel": 545.906982421875,
+       "endRel": 672.752982421875
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935620052.9868,
+       "ms": 110.411,
+       "bytes": 463,
+       "startRel": 692.686767578125,
+       "endRel": 803.0977675781251
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935619909.7378,
+       "ms": 285.726,
+       "bytes": 910,
+       "startRel": 549.437744140625,
+       "endRel": 835.163744140625
+      },
+      {
+       "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935620072.7998,
+       "ms": 166.315,
+       "bytes": 9899,
+       "startRel": 712.499755859375,
+       "endRel": 878.814755859375
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935619908.3938,
+       "ms": 347.141,
+       "bytes": 1657,
+       "startRel": 548.09375,
+       "endRel": 895.2347500000001
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935619909.1611,
+       "ms": 346.623,
+       "bytes": 1657,
+       "startRel": 548.861083984375,
+       "endRel": 895.484083984375
+      },
+      {
+       "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935620172.59,
+       "ms": 104.701,
+       "bytes": 21860,
+       "startRel": 812.2900390625,
+       "endRel": 916.9910390625
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/reviews",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935620054.3877,
+       "ms": 222.712,
+       "bytes": 20,
+       "startRel": 694.087646484375,
+       "endRel": 916.799646484375
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935620201.8171,
+       "ms": 106.882,
+       "bytes": 9931,
+       "startRel": 841.51708984375,
+       "endRel": 948.3990898437501
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935620172.343,
+       "ms": 136.78,
+       "bytes": 1861,
+       "startRel": 812.04296875,
+       "endRel": 948.82296875
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=36",
+       "type": "image",
+       "status": 200,
+       "start": 1797935620255.9321,
+       "ms": 118.735,
+       "bytes": 24771,
+       "startRel": 895.632080078125,
+       "endRel": 1014.367080078125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/2/image?dpi=36",
+       "type": "image",
+       "status": 200,
+       "start": 1797935620273.0999,
+       "ms": 121.028,
+       "bytes": 13087,
+       "startRel": 912.7998046875,
+       "endRel": 1033.8278046875
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935620054.1812,
+       "ms": 306.004,
+       "bytes": 7375,
+       "startRel": 693.881103515625,
+       "endRel": 999.885103515625
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=36",
+       "type": "image",
+       "status": 200,
+       "start": 1797935620275.852,
+       "ms": 164.296,
+       "bytes": 74010,
+       "startRel": 915.552001953125,
+       "endRel": 1079.848001953125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=130",
+       "type": "image",
+       "status": 200,
+       "start": 1797935620328.647,
+       "ms": 35.758,
+       "bytes": 157095,
+       "startRel": 968.346923828125,
+       "endRel": 1004.104923828125
+      }
+     ]
+    },
+    {
+     "page": "Page inspector p3",
+     "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+     "firstContentMs": 616.7000000029802,
+     "fullyLoadedMs": 1045.8999999985099,
+     "renderAfterDataMs": 91.47790624850995,
+     "commits": 20,
+     "requests": 30,
+     "apiRequests": 13,
+     "totalBytes": 1614296,
+     "duplicates": [],
+     "biggest": {
+      "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+      "type": "image",
+      "status": 200,
+      "start": 1797935630458.8132,
+      "ms": 166.558,
+      "bytes": 1221899,
+      "startRel": 1130.01318359375,
+      "endRel": 1296.57118359375
+     },
+     "slowest": {
+      "url": "/api/runs?page_size=50",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797935629896.354,
+      "ms": 633.394,
+      "bytes": 1657,
+      "startRel": 567.553955078125,
+      "endRel": 1200.947955078125
+     },
+     "views": [
+      {
+       "page": "Page inspector p3",
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+       "wallMs": 1882,
+       "firstContentMs": 666,
+       "fullyLoadedMs": 1424.6999999955297,
+       "renderAfterDataMs": 107.8730917924047,
+       "commits": 21,
+       "requests": 30,
+       "apiRequests": 13,
+       "duplicates": [],
+       "biggest": {
+        "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+        "type": "image",
+        "status": 200,
+        "start": 1797935630458.8132,
+        "ms": 166.558,
+        "bytes": 1221899,
+        "startRel": 1130.01318359375,
+        "endRel": 1296.57118359375
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935629896.354,
+        "ms": 633.394,
+        "bytes": 1657,
+        "startRel": 567.553955078125,
+        "endRel": 1200.947955078125
+       },
+       "totalBytes": 1614296
+      },
+      {
+       "page": "Page inspector p3",
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+       "wallMs": 1555,
+       "firstContentMs": 616.7000000029802,
+       "fullyLoadedMs": 1045.8999999985099,
+       "renderAfterDataMs": 91.47790624850995,
+       "commits": 20,
+       "requests": 30,
+       "apiRequests": 13,
+       "duplicates": [],
+       "biggest": {
+        "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+        "type": "image",
+        "status": 200,
+        "start": 1797935633841.943,
+        "ms": 51.129,
+        "bytes": 1221899,
+        "startRel": 901.943115234375,
+        "endRel": 953.072115234375
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935633530.746,
+        "ms": 363.676,
+        "bytes": 7375,
+        "startRel": 590.74609375,
+        "endRel": 954.4220937499999
+       },
+       "totalBytes": 1614294
+      },
+      {
+       "page": "Page inspector p3",
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+       "wallMs": 1617,
+       "firstContentMs": 604.7000000029802,
+       "fullyLoadedMs": 985.7000000029802,
+       "renderAfterDataMs": 10.923019534230207,
+       "commits": 20,
+       "requests": 30,
+       "apiRequests": 13,
+       "duplicates": [],
+       "biggest": {
+        "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+        "type": "image",
+        "status": 200,
+        "start": 1797935636994.168,
+        "ms": 52.734,
+        "bytes": 1221899,
+        "startRel": 917.56787109375,
+        "endRel": 970.30187109375
+       },
+       "slowest": {
+        "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797935636675.205,
+        "ms": 376.172,
+        "bytes": 7375,
+        "startRel": 598.60498046875,
+        "endRel": 974.77698046875
+       },
+       "totalBytes": 1614298
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/runs/r-5b3dc5d98d6d281b/pages/3",
+       "type": "document",
+       "status": 200,
+       "start": 1797935629329.652,
+       "ms": 314.258,
+       "bytes": 758,
+       "startRel": 0.85205078125,
+       "endRel": 315.11005078125
+      },
+      {
+       "url": "/assets/index-BEwImSb7.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935629716.713,
+       "ms": 26.254,
+       "bytes": 57261,
+       "startRel": 387.912841796875,
+       "endRel": 414.166841796875
+      },
+      {
+       "url": "/assets/index-DNVy1G8F.css",
+       "type": "stylesheet",
+       "status": 200,
+       "start": 1797935629719.046,
+       "ms": 36.657,
+       "bytes": 9531,
+       "startRel": 390.245849609375,
+       "endRel": 426.902849609375
+      },
+      {
+       "url": "/assets/motion-Dd19D8pp.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935629717.417,
+       "ms": 59.423,
+       "bytes": 42804,
+       "startRel": 388.616943359375,
+       "endRel": 448.039943359375
+      },
+      {
+       "url": "/assets/react-Bd-sUvff.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935629718.308,
+       "ms": 81.653,
+       "bytes": 50991,
+       "startRel": 389.508056640625,
+       "endRel": 471.161056640625
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935629865.431,
+       "ms": 7.398,
+       "bytes": 136,
+       "startRel": 536.630859375,
+       "endRel": 544.028859375
+      },
+      {
+       "url": "/assets/PageInspector-BOCxWNSK.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935629892.606,
+       "ms": 13.092,
+       "bytes": 6651,
+       "startRel": 563.805908203125,
+       "endRel": 576.897908203125
+      },
+      {
+       "url": "/assets/RunHeader-DzFcX02p.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935629893.379,
+       "ms": 17.586,
+       "bytes": 2456,
+       "startRel": 564.578857421875,
+       "endRel": 582.164857421875
+      },
+      {
+       "url": "/assets/format-zWLKr2Fz.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935629894.218,
+       "ms": 23.667,
+       "bytes": 959,
+       "startRel": 565.41796875,
+       "endRel": 589.08496875
+      },
+      {
+       "url": "/assets/routes-BQ9C0Xsr.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935629894.397,
+       "ms": 44.284,
+       "bytes": 522,
+       "startRel": 565.596923828125,
+       "endRel": 609.880923828125
+      },
+      {
+       "url": "/assets/palette-BR5slXcZ.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935629894.596,
+       "ms": 50.768,
+       "bytes": 791,
+       "startRel": 565.7958984375,
+       "endRel": 616.5638984375
+      },
+      {
+       "url": "/assets/rotate-ccw-Co3XhAUK.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797935629894.8162,
+       "ms": 58.732,
+       "bytes": 605,
+       "startRel": 566.01611328125,
+       "endRel": 624.74811328125
+      },
+      {
+       "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935629939.2969,
+       "ms": 54.592,
+       "bytes": 10503,
+       "startRel": 610.496826171875,
+       "endRel": 665.088826171875
+      },
+      {
+       "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935629939.905,
+       "ms": 60.802,
+       "bytes": 9427,
+       "startRel": 611.10498046875,
+       "endRel": 671.90698046875
+      },
+      {
+       "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935629940.13,
+       "ms": 93.82,
+       "bytes": 10499,
+       "startRel": 611.329833984375,
+       "endRel": 705.1498339843749
+      },
+      {
+       "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935629940.423,
+       "ms": 110.309,
+       "bytes": 21196,
+       "startRel": 611.623046875,
+       "endRel": 721.932046875
+      },
+      {
+       "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935630050.5571,
+       "ms": 272.001,
+       "bytes": 9899,
+       "startRel": 721.757080078125,
+       "endRel": 993.758080078125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935629962.839,
+       "ms": 320.737,
+       "bytes": 463,
+       "startRel": 634.0390625,
+       "endRel": 954.7760625000001
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935629897.4019,
+       "ms": 433.388,
+       "bytes": 910,
+       "startRel": 568.601806640625,
+       "endRel": 1001.9898066406249
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/reviews",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935629964.201,
+       "ms": 413.731,
+       "bytes": 20,
+       "startRel": 635.40087890625,
+       "endRel": 1049.13187890625
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935630294.7988,
+       "ms": 115.194,
+       "bytes": 1667,
+       "startRel": 965.998779296875,
+       "endRel": 1081.192779296875
+      },
+      {
+       "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797935630295.547,
+       "ms": 160.973,
+       "bytes": 21860,
+       "startRel": 966.7470703125,
+       "endRel": 1127.7200703125
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935629896.963,
+       "ms": 598.725,
+       "bytes": 1657,
+       "startRel": 568.162841796875,
+       "endRel": 1166.887841796875
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935630337.827,
+       "ms": 186.233,
+       "bytes": 9931,
+       "startRel": 1009.02685546875,
+       "endRel": 1195.25985546875
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/1/image?dpi=36",
+       "type": "image",
+       "status": 200,
+       "start": 1797935630409.626,
+       "ms": 174.982,
+       "bytes": 24771,
+       "startRel": 1080.825927734375,
+       "endRel": 1255.807927734375
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935629896.354,
+       "ms": 633.394,
+       "bytes": 1657,
+       "startRel": 567.553955078125,
+       "endRel": 1200.947955078125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/2/image?dpi=36",
+       "type": "image",
+       "status": 200,
+       "start": 1797935630451.4448,
+       "ms": 186.605,
+       "bytes": 13087,
+       "startRel": 1122.644775390625,
+       "endRel": 1309.249775390625
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=36",
+       "type": "image",
+       "status": 200,
+       "start": 1797935630458.481,
+       "ms": 187.146,
+       "bytes": 74010,
+       "startRel": 1129.680908203125,
+       "endRel": 1316.826908203125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages/3/image?dpi=130",
+       "type": "image",
+       "status": 200,
+       "start": 1797935630458.8132,
+       "ms": 166.558,
+       "bytes": 1221899,
+       "startRel": 1130.01318359375,
+       "endRel": 1296.57118359375
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b/audit",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797935629963.849,
+       "ms": 632.292,
+       "bytes": 7375,
+       "startRel": 635.049072265625,
+       "endRel": 1267.341072265625
+      }
+     ]
+    }
+   ],
+   "inspectorSwitch": [
+    {
+     "to": 2,
+     "ms": 695.3999999985099
+    },
+    {
+     "to": 1,
+     "ms": 623.6000000014901
+    }
+   ]
+  }
+ }
+}
