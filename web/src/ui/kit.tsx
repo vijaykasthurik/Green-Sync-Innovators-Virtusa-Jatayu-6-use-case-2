@@ -1,8 +1,8 @@
 import * as RTooltip from '@radix-ui/react-tooltip';
 import clsx from 'clsx';
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { AlertTriangle, Check, CircleDashed, Loader2, X, type LucideIcon } from 'lucide-react';
-import { forwardRef, useEffect, useRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 import { rise } from '@/lib/motion';
 
 export const NOT_REPORTED = 'not reported by backend';
@@ -56,12 +56,12 @@ export function Tip({ content, children, side }: { content: ReactNode; children:
 
 export type Status = 'ok' | 'bad' | 'warn' | 'idle' | 'info' | 'live';
 const CHIP: Record<Status, string> = {
-  ok: 'text-[#047857] bg-[#ECFDF5] border-[#A7F3D0]',
-  bad: 'text-[#B91C1C] bg-[#FEF2F2] border-[#FECACA]',
-  warn: 'text-[#B45309] bg-[#FFFBEB] border-[#FDE68A]',
-  idle: 'text-[#475569] bg-[#F8FAFC] border-[#E2E8F0]',
-  info: 'text-[#1D4ED8] bg-[#EFF6FF] border-[#BFDBFE]',
-  live: 'text-[#6D28D9] bg-[#F5F3FF] border-[#DDD6FE]',
+  ok: 'text-ok-ink bg-ok-bg border-ok-border',
+  bad: 'text-bad-ink bg-bad-bg border-bad-border',
+  warn: 'text-warn-ink bg-warn-bg border-warn-border',
+  idle: 'text-idle-ink bg-idle-bg border-idle-border',
+  info: 'text-info-ink bg-info-bg border-info-border',
+  live: 'text-brand-700 bg-brand-50 border-brand-100',
 };
 const CHIP_ICON: Record<Status, LucideIcon> = { ok: Check, bad: X, warn: AlertTriangle, idle: CircleDashed, info: CircleDashed, live: Loader2 };
 
@@ -133,19 +133,19 @@ export function Metric({
     <Tag
       onClick={onClick}
       className={clsx(
-        'solid group flex h-full w-full flex-col justify-between gap-2 p-4 text-left',
+        'solid group flex h-full min-h-[150px] w-full flex-col justify-between gap-2 p-5 text-left',
         onClick && 'transition-[transform,box-shadow] duration-300 ease-studio hover:-translate-y-0.5 hover:shadow-lift',
       )}
     >
-      <Label>{label}</Label>
+      <div className="line-clamp-2 text-[12px] font-medium uppercase tracking-[0.08em] text-ink-3">{label}</div>
       {missing ? (
-        <div className="text-sm italic text-ink-3">{NOT_REPORTED}</div>
+        <div className="mt-2 text-sm italic text-ink-3">{NOT_REPORTED}</div>
       ) : (
-        <div className={clsx(mono && 'mono', big ? 'text-2xl' : 'text-xl', 'font-light', accent ? 'grad-text' : 'text-ink')}>
+        <div className={clsx(mono && 'mono', 'mt-2 font-light leading-none', big ? 'text-[44px]' : 'text-[36px]', accent ? 'grad-text' : 'text-ink')}>
           <Roll value={value} format={format} />
         </div>
       )}
-      {sub && <div className="truncate text-xs text-ink-2">{sub}</div>}
+      {sub && <div className="text-[13px] leading-snug text-ink-3">{sub}</div>}
     </Tag>
   );
   return tip ? <Tip content={tip}>{body}</Tip> : body;
@@ -153,7 +153,7 @@ export function Metric({
 
 // ------------------------------------------------------------------ buttons
 
-type BtnKind = 'grad' | 'ghost' | 'solid' | 'danger';
+type BtnKind = 'primary' | 'grad' | 'ghost' | 'solid' | 'danger';
 export const Btn = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { kind?: BtnKind; icon?: LucideIcon; busy?: boolean; size?: 'sm' | 'md' }>(
   function Btn({ kind = 'solid', icon: Icon, busy, size = 'md', className, children, disabled, ...rest }, ref) {
     return (
@@ -164,10 +164,11 @@ export const Btn = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButton
         className={clsx(
           'inline-flex select-none items-center justify-center gap-2 rounded-chip font-medium transition-[transform,background,box-shadow] duration-200 ease-studio disabled:cursor-not-allowed disabled:opacity-50',
           size === 'md' ? 'h-10 px-4 text-sm' : 'h-8 px-3 text-xs',
+          kind === 'primary' && 'bg-brand-600 text-white shadow-card hover:-translate-y-px hover:bg-brand-700 hover:shadow-lift',
           kind === 'grad' && 'grad-border text-ink shadow-glass backdrop-blur-xl hover:-translate-y-px hover:shadow-lift',
           kind === 'solid' && 'border border-hair bg-paper text-ink hover:bg-mist',
           kind === 'ghost' && 'text-ink-2 hover:bg-white/60 hover:text-ink',
-          kind === 'danger' && 'border border-[#FECACA] bg-paper text-[#B91C1C] hover:bg-[#FEF2F2]',
+          kind === 'danger' && 'border border-bad-border bg-paper text-bad-ink hover:bg-bad-bg',
           className,
         )}
         {...rest}
@@ -202,7 +203,7 @@ export function Empty({ title, action }: { title: string; action?: ReactNode }) 
 
 export function Failure({ message, onRetry, detail }: { message: string; onRetry?: () => void; detail?: string | null }) {
   return (
-    <div role="alert" className="solid border-[#FECACA] p-4">
+    <div role="alert" className="solid border-bad-border p-4">
       <div className="flex items-start gap-3">
         <X className="mt-0.5 h-4 w-4 text-bad-ink" strokeWidth={2} aria-hidden />
         <div className="min-w-0 flex-1">
@@ -221,4 +222,44 @@ export function Failure({ message, onRetry, detail }: { message: string; onRetry
 
 export function Skel({ className }: { className?: string }) {
   return <div aria-hidden className={clsx('animate-pulse rounded-card bg-mist', className)} />;
+}
+
+// ------------------------------------------------------------------ GSI wordmark
+
+export function GsiWordmark({ size = 'lg', align = 'left' }: { size?: 'lg' | '3xl'; align?: 'left' | 'center' }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span
+      className="gsi-trigger relative inline-flex items-baseline"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+    >
+      <span
+        tabIndex={0}
+        aria-label="Green Sync Innovators"
+        className={clsx('gsi-wordmark inline-block select-none rounded-md', size === '3xl' ? 'text-3xl' : 'text-lg')}
+      >
+        GSI
+      </span>
+      <AnimatePresence>
+        {open && (
+          <motion.span
+            role="tooltip"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className={clsx(
+              'gsi-tooltip pointer-events-none absolute top-[calc(100%+6px)] z-50',
+              align === 'center' ? 'left-1/2 -translate-x-1/2' : 'left-0',
+            )}
+          >
+            Green Sync Innovators
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </span>
+  );
 }

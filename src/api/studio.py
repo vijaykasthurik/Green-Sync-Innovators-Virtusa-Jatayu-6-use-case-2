@@ -742,6 +742,12 @@ def _row(raw: dict[str, Any], frags: list[Fragment], reviewed: bool) -> PageRow:
 # ----------------------------------------------------------------------------- routes
 
 
+@router.get("/runs/{run_id}/events")
+def run_events_history(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noqa: B008
+    _job(run_id)
+    return jobs.read_events(run_id)
+
+
 @router.get("/runs/{run_id}/metrics", response_model=Metrics)
 def metrics(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noqa: B008
     return build_metrics(run_id)

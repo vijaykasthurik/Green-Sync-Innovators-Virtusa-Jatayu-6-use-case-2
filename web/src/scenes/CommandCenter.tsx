@@ -1,42 +1,143 @@
 import clsx from 'clsx';
-import { motion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Plus, Radio } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRuns } from '@/api/queries';
 import { useMetrics, useTrend } from '@/api/studio';
 import type { Metrics } from '@/api/types';
 import { fmtDateTime, fmtDuration } from '@/lib/format';
-import { stagger } from '@/lib/motion';
+import { EASE } from '@/lib/motion';
 import { Scene } from '@/shell/Shell';
 import { useSpace } from '@/three/SpaceContext';
+import { PALETTE } from '@/theme/palette';
 import { Donut, Histogram, RouteStrip, Sparkline, Trend, Waterfall } from '@/ui/charts';
-import { Btn, Chip, Empty, Failure, Glass, Label, Metric, NOT_REPORTED, pct, Rise, Roll, Skel, Tip } from '@/ui/kit';
+import { Btn, Chip, Empty, Failure, Glass, NOT_REPORTED, pct, Roll, Skel, Tip } from '@/ui/kit';
+import { ExpandedTileDialog, type TileId } from './CommandCenterDetail';
 
-const RUN_STATE: Record<string, 'ok' | 'bad' | 'live' | 'idle'> = { succeeded: 'ok', failed: 'bad', cancelled: 'idle', queued: 'idle', starting: 'live', running: 'live' };
+const RUN_STATE: Record<string, 'ok' | 'bad' | 'live' | 'idle'> = {
+  succeeded: 'ok',
+  failed: 'bad',
+  cancelled: 'idle',
+  queued: 'idle',
+  starting: 'live',
+  running: 'live',
+};
 
 function rate(n: number | null | undefined, d: number | null | undefined): number | null {
   return n === null || n === undefined || !d ? null : n / d;
 }
 
-function Tile({ children, onClick, className, label }: { children: ReactNode; onClick?: () => void; className?: string; label: string }) {
+/** Insert zero-width break opportunities after underscores so long technical keys wrap cleanly at `_`. */
+function wrapKey(key: string): ReactNode {
+  const parts = key.split('_');
+  return parts.map((p, i) => (
+    <span key={i}>
+      {i > 0 && '_'}
+      {i > 0 && <wbr />}
+      {p}
+    </span>
+  ));
+}
+
+function TileHeader({ title, right }: { title: ReactNode; right?: ReactNode }) {
   return (
-    <Rise className={clsx('min-h-0', className)}>
-      <button type="button" onClick={onClick} aria-label={label} className="solid flex h-full w-full flex-col items-stretch gap-2 p-4 text-left [&>*]:w-full transition-[transform,box-shadow] duration-300 ease-studio hover:-translate-y-0.5 hover:shadow-lift">
-        {children}
-      </button>
-    </Rise>
+    <div className="flex items-center justify-between gap-2">
+      <span className="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">{title}</span>
+      <span className="flex shrink-0 items-center gap-1.5">
+        {right}
+        <ArrowUpRight className="h-3.5 w-3.5 text-ink-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100" strokeWidth={1.75} aria-hidden />
+      </span>
+    </div>
   );
 }
 
-const PAIR_LABEL: Record<string, string> = { circular_vs_policy: 'circular_vs_policy', circular_vs_rule: 'circular_vs_rule', policy_vs_rule: 'policy_vs_rule' };
+function KpiButton({
+  id,
+  span,
+  chart,
+  label,
+  onOpen,
+  tileRef,
+  children,
+}: {
+  id: TileId;
+  span: 'span-1' | 'span-2' | 'span-3' | 'span-4';
+  chart?: boolean;
+  label: string;
+  onOpen: (id: TileId) => void;
+  tileRef: (el: HTMLElement | null) => void;
+  children: ReactNode;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.button
+      ref={tileRef}
+      type="button"
+      layoutId={reduce ? undefined : `tile-${id}`}
+      onClick={() => onOpen(id)}
+      aria-label={label}
+      transition={{ duration: reduce ? 0.001 : 0.4, ease: EASE }}
+      className={clsx(
+        'solid tile group flex h-full w-full cursor-pointer flex-col justify-between text-left [&>*]:w-full transition-[transform,box-shadow] duration-200 ease-studio hover:-translate-y-0.5 hover:shadow-lift',
+        chart && 'chart',
+        span,
+      )}
+    >
+      {children}
+    </motion.button>
+  );
+}
+
+function StatTile({
+  id,
+  span = 'span-1',
+  label,
+  value,
+  format,
+  sub,
+  tip,
+  onOpen,
+  tileRef,
+}: {
+  id: TileId;
+  span?: 'span-1' | 'span-2';
+  label: string;
+  value: number | null | undefined;
+  format?: (n: number) => string;
+  sub?: ReactNode;
+  tip?: string;
+  onOpen: (id: TileId) => void;
+  tileRef: (el: HTMLElement | null) => void;
+}) {
+  const body = (
+    <KpiButton id={id} span={span} label={label} onOpen={onOpen} tileRef={tileRef}>
+      <TileHeader title={label} />
+      {value === null || value === undefined ? (
+        <div className="text-xs italic text-ink-3">{NOT_REPORTED}</div>
+      ) : (
+        <div className="mono text-[30px] font-light leading-none text-ink">
+          <Roll value={value} format={format} />
+        </div>
+      )}
+      <div className="truncate text-[12px] text-ink-3">{sub ?? '\u00a0'}</div>
+    </KpiButton>
+  );
+  return tip ? <Tip content={tip}>{body}</Tip> : body;
+}
+
+const PAIR_LABEL: Record<string, string> = {
+  circular_vs_policy: 'circular_vs_policy',
+  circular_vs_rule: 'circular_vs_rule',
+  policy_vs_rule: 'policy_vs_rule',
+};
 
 function PairRow({ k, p }: { k: string; p: Metrics['comparisons'][string] }) {
   const state = p.compared === 0 ? 'not' : p.differences > 0 ? 'diff' : p.not_compared > 0 ? 'part' : 'clean';
   const why = Object.entries(p.statuses).filter(([s]) => s !== 'compared').map(([s, n]) => `${s}×${n}`).join(', ');
   return (
-    <div className="flex items-center justify-between gap-2 text-xs">
-      <span className="mono truncate text-ink-2">{PAIR_LABEL[k]}</span>
+    <div className="flex min-h-[24px] items-center justify-between gap-2 text-[12px]">
+      <span className="mono break-words text-ink-2">{wrapKey(PAIR_LABEL[k] ?? k)}</span>
       {state === 'not' ? (
         <Chip s="idle" dashed mono tip={why}>not_compared</Chip>
       ) : state === 'diff' ? (
@@ -51,6 +152,7 @@ function PairRow({ k, p }: { k: string; p: Metrics['comparisons'][string] }) {
 export default function CommandCenter() {
   const nav = useNavigate();
   const [sp] = useSearchParams();
+  const reduce = useReducedMotion();
   const runs = useRuns({ page_size: 100 }, true);
   const items = runs.data?.items ?? [];
   const runId = sp.get('run') ?? items.find((r) => r.status === 'succeeded')?.run_id ?? items[0]?.run_id;
@@ -61,17 +163,29 @@ export default function CommandCenter() {
   const m = useMetrics(runId, live);
   const trend = useTrend();
   const space = useSpace();
+
+  const [expandedId, setExpandedId] = useState<TileId | null>(null);
+  const tileRefs = useRef<Partial<Record<TileId, HTMLElement | null>>>({});
+
+  const openTile = useCallback((id: TileId) => setExpandedId(id), []);
+  const closeTile = useCallback(() => {
+    const id = expandedId;
+    setExpandedId(null);
+    if (id) {
+      requestAnimationFrame(() => tileRefs.current[id]?.focus({ preventScroll: true }));
+    }
+  }, [expandedId]);
+
   useEffect(() => {
     space.set({ energy: live ? 0.6 : 0, mode: 'none' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live]);
 
-  // With ?run= the hero renders from /metrics alone (it carries name, status, date): no list waterfall.
   if (runs.isLoading && !sp.get('run')) return <Scene><Skel className="h-full" /></Scene>;
   if (runs.isError) return <Scene><Failure message={runs.error.message} onRetry={() => void runs.refetch()} /></Scene>;
   if (!runs.isLoading && !items.length) {
     return (
-      <Scene className="items-center justify-center">
+      <Scene className="flex min-h-[calc(100vh-72px)] items-center justify-center">
         <Glass className="max-w-lg p-10 text-center">
           <div className="label mb-3">Command Center</div>
           <h1 className="text-2xl">No analyses yet</h1>
@@ -86,133 +200,225 @@ export default function CommandCenter() {
   const t = trend.data ?? [];
 
   return (
-    <Scene>
-      <motion.div variants={stagger} initial="initial" animate="animate" className="grid h-full min-h-0 grid-cols-12 grid-rows-[auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)] gap-3">
-        {/* Hero strip */}
-        <Rise className="col-span-12">
-          <Glass className="flex items-center gap-8 px-7 py-5">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <Chip s={RUN_STATE[run?.status ?? 'queued'] ?? 'idle'} mono>{run?.status}</Chip>
-                {d?.circular_no && <span className="mono text-xs text-ink-2">{d.circular_no}</span>}
-                {d?.document_id && <span className="mono truncate text-xs text-ink-3">{d.document_id}</span>}
+    <LayoutGroup>
+      <div className="w-full pt-6">
+        <div className="kpi-grid">
+          {/* Row 1: Run header (span-3) + Obligations extracted (span-1) */}
+          <motion.div
+            ref={(el) => { tileRefs.current.header = el; }}
+            layoutId={reduce ? undefined : 'tile-header'}
+            role="button"
+            tabIndex={0}
+            aria-label="Run overview"
+            onClick={() => openTile('header')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openTile('header');
+              }
+            }}
+            transition={{ duration: reduce ? 0.001 : 0.4, ease: EASE }}
+            className="glass tile span-3 group flex cursor-pointer flex-col justify-between transition-[transform,box-shadow] duration-200 ease-studio hover:-translate-y-0.5 hover:shadow-lift"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <Chip s={RUN_STATE[run?.status ?? 'queued'] ?? 'idle'} mono>{run?.status}</Chip>
+              {d?.circular_no && <span className="mono text-xs text-ink-2">{d.circular_no}</span>}
+              {d?.document_id && <span className="mono truncate text-xs text-ink-3">{d.document_id}</span>}
+              <span className="ml-auto flex items-center gap-2">
+                {live && (
+                  <Btn
+                    size="sm"
+                    kind="primary"
+                    icon={Radio}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      go('/runs/:id/live');
+                    }}
+                  >
+                    Open live pipeline
+                  </Btn>
+                )}
+                <ArrowUpRight className="h-3.5 w-3.5 text-ink-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100" strokeWidth={1.75} aria-hidden />
+              </span>
+            </div>
+            <h1 className="mt-2 truncate text-[28px] font-light leading-tight tracking-[-0.02em] text-ink" title={run?.display_name}>
+              {run?.display_name}
+            </h1>
+            <div className="mono mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-[12px] text-ink-2">
+              <span>trace_id={d?.trace_id ?? run?.check_id}</span>
+              <span>run_id={runId}</span>
+              <span>{fmtDateTime(run?.created_at)}</span>
+              <span>duration={d?.duration_s != null ? fmtDuration(d.duration_s) : live ? 'running' : '—'}</span>
+            </div>
+          </motion.div>
+
+          <KpiButton id="obligations" span="span-1" label="Obligations extracted" onOpen={openTile} tileRef={(el) => { tileRefs.current.obligations = el; }}>
+            <TileHeader title="Obligations extracted" />
+            <div className="flex items-center justify-between gap-2">
+              <div className="mono grad-text text-[44px] font-light leading-none">
+                {d?.obligations != null ? <Roll value={d.obligations} /> : '—'}
               </div>
-              <h1 className="mt-2 truncate text-2xl" title={run?.display_name}>{run?.display_name}</h1>
-              <div className="mono mt-1 flex flex-wrap gap-x-4 text-xs text-ink-2">
-                <span>trace_id={d?.trace_id ?? run?.check_id}</span>
-                <span>run_id={runId}</span>
-                <span>{fmtDateTime(run?.created_at)}</span>
-                <span>duration={d?.duration_s != null ? fmtDuration(d.duration_s) : live ? 'running' : '—'}</span>
+              <div className="min-w-0 shrink-0">
+                <Sparkline w={110} h={42} values={t.slice(-6).map((p) => p.obligations)} labels={t.slice(-6).map((p) => `${p.display_name.slice(0, 20)} · ${fmtDateTime(p.created_at)}`)} />
               </div>
             </div>
-            {live && (
-              <Btn kind="grad" icon={Radio} onClick={() => go('/runs/:id/live')}>Open live pipeline</Btn>
+            <div className="truncate text-[12px] text-ink-3">Last {Math.min(t.length, 6)} runs</div>
+          </KpiButton>
+
+          {m.isError && <div className="span-4"><Failure message={m.error.message} onRetry={() => void m.refetch()} /></div>}
+
+          {/* Row 2: Status (1) · A1–A2 agreement (1) · C1 grounding pass (1) · C2 double-read agree (1) */}
+          <KpiButton id="status" span="span-1" label="Obligation status" onOpen={openTile} tileRef={(el) => { tileRefs.current.status = el; }}>
+            <TileHeader title="Status" />
+            {d?.obligations != null ? (
+              <div className="mono grid grid-cols-3 gap-2">
+                {([['VERIFIED', d.verified, 'text-ok-ink'], ['DISPUTED', d.disputed, 'text-warn-ink'], ['QUARANT.', d.quarantined, 'text-bad-ink']] as const).map(([k, v, c]) => (
+                  <div key={k} className="min-w-0">
+                    <div className={clsx('text-[24px] font-light leading-none', c)}><Roll value={v} /></div>
+                    <div className="mt-1 truncate text-[10px] text-ink-2">{k}</div>
+                    <div className="text-[11px] text-ink-3">{d.obligations ? pct((v ?? 0) / d.obligations) : '—'}</div>
+                  </div>
+                ))}
+              </div>
+            ) : <div className="text-xs italic text-ink-3">{NOT_REPORTED}</div>}
+          </KpiButton>
+
+          <StatTile id="a1_a2" label="a1–a2 agreement" value={d?.a1_a2_agreement_rate} format={pct} sub={d?.obligations_compared != null ? `${d.obligations_compared} obligations compared · C3` : undefined} tip="maker_checker_deltas.obligation_agreement_rate" onOpen={openTile} tileRef={(el) => { tileRefs.current.a1_a2 = el; }} />
+
+          <StatTile id="c1" label="C1 grounding pass" value={rate(d?.c1_grounded, d?.c1_total)} format={pct} sub={d?.c1_total ? `${d.c1_grounded}/${d.c1_total} quotes grounded` : undefined} tip="C1 quote_grounding outcomes from the C6 audit log" onOpen={openTile} tileRef={(el) => { tileRefs.current.c1 = el; }} />
+
+          <StatTile id="c2" label="C2 double-read agree" value={rate(d?.c2_agree, d?.c2_total)} format={pct} sub={d?.c2_total ? `${d.c2_agree}/${d.c2_total} · ${d.c2_no_threshold} no threshold` : undefined} tip="C2 number_double_read outcomes" onOpen={openTile} tileRef={(el) => { tileRefs.current.c2 = el; }} />
+
+          {/* Row 3: Gap flags (1) · C6 audit & independence (1) · OCR pages (1) · Calls · cache · retries (1) */}
+          <StatTile id="gaps" label="Gap flags · C3_coverage" value={d?.coverage_flags} sub={d?.coverage_total_clauses != null ? `of ${d.coverage_total_clauses} clauses` : undefined} tip="coverage_report.flagged_clauses + partial_flagged_clauses" onOpen={openTile} tileRef={(el) => { tileRefs.current.gaps = el; }} />
+
+          <KpiButton id="c6" span="span-1" label="Integrity" onOpen={openTile} tileRef={(el) => { tileRefs.current.c6 = el; }}>
+            <TileHeader title="C6 audit · independence" />
+            {d?.audit_verified == null ? <div className="text-xs italic text-ink-3">{NOT_REPORTED}</div> : (
+              <div className="space-y-1.5 text-[11px]">
+                <div>
+                  <Chip s={d.audit_verified ? 'ok' : 'bad'} mono>{d.audit_verified ? `chain verified · ${d.audit_events}` : 'chain broken'}</Chip>
+                </div>
+                {([['a1_a2_same_family', d.a1_a2_same_family], ['a3_a4_same_family', d.a3_a4_same_family]] as const).map(([k, v]) => (
+                  <div key={k} className="mono flex items-center justify-between gap-1.5">
+                    <span className="break-words text-ink-2">{wrapKey(k)}</span>
+                    <Chip s={v ? 'warn' : 'ok'} mono>{String(v)}</Chip>
+                  </div>
+                ))}
+              </div>
             )}
-            <button type="button" onClick={() => go('/runs/:id?tab=obligations')} className="group text-right" title="Open the run">
-              <Label>Obligations extracted</Label>
-              <div className="mono grad-text text-3xl font-light leading-none">{d?.obligations != null ? <Roll value={d.obligations} /> : '—'}</div>
-              {d && d.obligations == null && <div className="text-xs italic text-ink-3">{live ? 'run in progress' : NOT_REPORTED}</div>}
-            </button>
-            <div className="hidden shrink-0 xl:block">
-              <Label className="mb-1">Last {Math.min(t.length, 12)} runs</Label>
-              <Sparkline values={t.slice(-12).map((p) => p.obligations)} labels={t.slice(-12).map((p) => `${p.display_name.slice(0, 22)} · ${fmtDateTime(p.created_at)}`)} />
-            </div>
-          </Glass>
-        </Rise>
+          </KpiButton>
 
-        {m.isError && <div className="col-span-12"><Failure message={m.error.message} onRetry={() => void m.refetch()} /></div>}
+          <StatTile id="ocr_pages" label="OCR pages" value={d?.ocr_pages} sub={d?.pages_total != null ? `of ${d.pages_total} · mean conf ${d.mean_ocr_confidence != null ? d.mean_ocr_confidence.toFixed(4) : '—'}` : undefined} tip="document_record.ocr_page_count; mean of ocr_region_check.mean_confidence" onOpen={openTile} tileRef={(el) => { tileRefs.current.ocr_pages = el; }} />
 
-        {/* KPI row 1 */}
-        <Tile className="col-span-2" label="Obligation status" onClick={() => go('/runs/:id?tab=obligations')}>
-          <Label>Status</Label>
-          {d?.obligations != null ? (
-            <div className="mono grid grid-cols-3 gap-1 text-xs">
-              {([['VERIFIED', d.verified, 'text-ok-ink'], ['DISPUTED', d.disputed, 'text-warn-ink'], ['QUARANT.', d.quarantined, 'text-bad-ink']] as const).map(([k, v, c]) => (
-                <div key={k}>
-                  <div className={clsx('text-xl font-light', c)}><Roll value={v} /></div>
-                  <div className="text-[10px] text-ink-2">{k}</div>
-                  <div className="text-[10px] text-ink-3">{d.obligations ? pct((v ?? 0) / d.obligations) : '—'}</div>
-                </div>
-              ))}
-            </div>
-          ) : <div className="text-sm italic text-ink-3">{NOT_REPORTED}</div>}
-        </Tile>
-        <Rise className="col-span-2"><Metric label="a1–a2 agreement" value={d?.a1_a2_agreement_rate} format={pct} sub={d?.obligations_compared != null ? `${d.obligations_compared} obligations compared · C3` : undefined} onClick={() => go('/runs/:id?tab=obligations')} tip="maker_checker_deltas.obligation_agreement_rate" /></Rise>
-        <Rise className="col-span-2"><Metric label="C1 grounding pass" value={rate(d?.c1_grounded, d?.c1_total)} format={pct} sub={d?.c1_total ? `${d.c1_grounded}/${d.c1_total} quotes grounded` : undefined} onClick={() => go('/runs/:id?tab=obligations')} tip="C1 quote_grounding outcomes from the C6 audit log" /></Rise>
-        <Rise className="col-span-2"><Metric label="C2 double-read agree" value={rate(d?.c2_agree, d?.c2_total)} format={pct} sub={d?.c2_total ? `${d.c2_agree}/${d.c2_total} · ${d.c2_no_threshold} no threshold` : undefined} onClick={() => go('/runs/:id?tab=obligations')} tip="C2 number_double_read outcomes" /></Rise>
-        <Rise className="col-span-2"><Metric label="Gap flags · C3_coverage" value={d?.coverage_flags} sub={d?.coverage_total_clauses != null ? `of ${d.coverage_total_clauses} clauses` : undefined} onClick={() => go('/runs/:id?tab=gaps')} tip="coverage_report.flagged_clauses + partial_flagged_clauses" /></Rise>
-        <Tile className="col-span-2" label="Integrity" onClick={() => go('/runs/:id?tab=audit')}>
-          <Label>C6 audit · independence</Label>
-          {d?.audit_verified == null ? <div className="text-sm italic text-ink-3">{NOT_REPORTED}</div> : (
-            <div className="space-y-1.5 text-xs">
-              <Chip s={d.audit_verified ? 'ok' : 'bad'} mono>{d.audit_verified ? `chain verified · ${d.audit_events}` : 'chain broken'}</Chip>
-              {([['a1_a2_same_family', d.a1_a2_same_family], ['a3_a4_same_family', d.a3_a4_same_family]] as const).map(([k, v]) => (
-                <div key={k} className="mono flex items-center justify-between gap-2">
-                  <span className="truncate text-ink-2">{k}</span>
-                  <Chip s={v ? 'warn' : 'ok'} mono tip={v ? (d.independence_note ?? 'same model family: agreement is weaker evidence') : 'independent families'}>{String(v)}</Chip>
-                </div>
-              ))}
-            </div>
-          )}
-        </Tile>
-
-        {/* KPI row 2 */}
-        <Tile className="col-span-3" label="Comparisons" onClick={() => go('/runs/:id?tab=comparisons')}>
-          <div className="flex items-center justify-between"><Label>Comparisons · C5</Label>{d?.drift_count != null && <span className="mono text-xs text-ink-2">drift={d.drift_count}</span>}</div>
-          {d && Object.keys(d.comparisons).length ? <div className="space-y-1.5">{Object.entries(d.comparisons).map(([k, p]) => <PairRow key={k} k={k} p={p} />)}</div> : <div className="text-sm italic text-ink-3">{NOT_REPORTED}</div>}
-        </Tile>
-        <Tile className="col-span-3" label="Change intents" onClick={() => go('/runs/:id?tab=changes')}>
-          <Label>Change intents · mid</Label>
-          {d && Object.keys(d.change_intents_by_type).length ? (
-            <div className="mono grid grid-cols-2 gap-x-6 text-xs">
-              <div className="space-y-1">
-                <div className="text-[10px] uppercase tracking-[0.08em] text-ink-3">gap_type</div>
-                {Object.entries(d.change_intents_by_type).map(([k, v]) => <div key={k} className="flex justify-between gap-2"><span className="truncate text-ink-2">{k}</span><span>{v}</span></div>)}
+          <KpiButton id="calls" span="span-1" label="External calls" onOpen={openTile} tileRef={(el) => { tileRefs.current.calls = el; }}>
+            <TileHeader title="Calls · cache · retries" />
+            {d?.calls_total == null ? <div className="text-xs italic text-ink-3">{live ? 'reported at run end' : NOT_REPORTED}</div> : (
+              <div className="mono divide-y divide-hair text-[12px]">
+                <div className="flex min-h-[24px] items-center justify-between gap-2"><span className="text-ink-2">live/total</span><span className="shrink-0 whitespace-nowrap text-ink">{d.calls_live}/{d.calls_total}</span></div>
+                <div className="flex min-h-[24px] items-center justify-between gap-2"><span className="text-ink-2">cache_hit</span><span className="shrink-0 whitespace-nowrap text-ink">{d.cache_hit_rate != null ? pct(d.cache_hit_rate) : '—'}</span></div>
+                <div className="flex min-h-[24px] items-center justify-between gap-2"><span className="text-ink-2">429/fallback</span><span className="shrink-0 whitespace-nowrap text-ink">{d.retries_total}/{d.fallbacks_total}</span></div>
               </div>
-              <div className="space-y-1">
-                <div className="text-[10px] uppercase tracking-[0.08em] text-ink-3">decision</div>
-                {Object.entries(d.change_intents_by_state).map(([k, v]) => <div key={k} className="flex justify-between gap-2"><span className={k === 'pending' ? 'text-warn-ink' : k === 'approved' ? 'text-ok-ink' : 'text-ink-2'}>{k}</span><span>{v}</span></div>)}
-              </div>
-            </div>
-          ) : <div className="text-sm italic text-ink-3">{d?.status === 'succeeded' ? 'no change intents in this run' : NOT_REPORTED}</div>}
-        </Tile>
-        <Rise className="col-span-2"><Metric label="OCR pages" value={d?.ocr_pages} sub={d?.pages_total != null ? `of ${d.pages_total} · mean conf ${d.mean_ocr_confidence != null ? d.mean_ocr_confidence.toFixed(4) : '—'}` : undefined} onClick={() => go('/runs/:id/pages/1')} tip="document_record.ocr_page_count; mean of ocr_region_check.mean_confidence" /></Rise>
-        <Tile className="col-span-2" label="Timing" onClick={() => go('/runs/:id/live')}>
-          <Label>Ingest vs LLM</Label>
-          {d?.ingestion_s == null && d?.llm_s == null ? <div className="text-sm italic text-ink-3">{NOT_REPORTED}</div> : (
-            <div className="mono space-y-0.5 text-xs">
-              <div className="flex justify-between"><span className="text-ink-2">startup</span><span>{d?.startup_s?.toFixed(1) ?? '—'}s</span></div>
-              <div className="flex justify-between"><span className="text-ink-2">track_a</span><span>{d?.ingestion_s?.toFixed(1) ?? '—'}s</span></div>
-              <div className="flex justify-between"><span className="text-ink-2">layers_3–6</span><span>{d?.llm_s?.toFixed(1) ?? '—'}s</span></div>
-            </div>
-          )}
-        </Tile>
-        <Tile className="col-span-2" label="External calls" onClick={() => go('/runs/:id/live')}>
-          <Label>Calls · cache · retries</Label>
-          {d?.calls_total == null ? <div className="text-sm italic text-ink-3">{live ? 'reported at run end' : NOT_REPORTED}</div> : (
-            <div className="mono space-y-0.5 text-xs">
-              <div className="flex justify-between"><span className="text-ink-2">live/total</span><span>{d.calls_live}/{d.calls_total}</span></div>
-              <div className="flex justify-between"><span className="text-ink-2">cache_hit</span><span>{d.cache_hit_rate != null ? pct(d.cache_hit_rate) : '—'}</span></div>
-              <Tip content={<div className="mono text-xs">{d.aliases.map((a) => <div key={a.alias}>{a.alias}: {a.calls} calls, 429×{a.http_429_retries}, fallback×{a.fallbacks}</div>)}</div>}>
-                <div tabIndex={0} className="flex justify-between"><span className="text-ink-2">429/fallback</span><span>{d.retries_total}/{d.fallbacks_total}</span></div>
-              </Tip>
-            </div>
-          )}
-        </Tile>
+            )}
+          </KpiButton>
 
-        {/* Charts */}
-        <Rise className="col-span-3 min-h-0"><div className="solid flex h-full flex-col p-4"><Label className="mb-2">Stage timing waterfall</Label><div className="min-h-0 flex-1"><Waterfall spans={d?.stages ?? []} total={d?.duration_s ?? null} /></div></div></Rise>
-        <Rise className="col-span-2 min-h-0"><div className="solid flex h-full flex-col p-4"><Label className="mb-2">Obligation status</Label><div className="flex min-h-0 flex-1 items-center">
-          {d?.obligations != null ? <Donut size={96} parts={[{ label: 'VERIFIED', value: d.verified ?? 0, color: '#10B981' }, { label: 'DISPUTED', value: d.disputed ?? 0, color: '#F59E0B' }, { label: 'QUARANTINED', value: d.quarantined ?? 0, color: '#EF4444' }]} /> : <span className="text-sm italic text-ink-3">{NOT_REPORTED}</span>}
-        </div></div></Rise>
-        <Rise className="col-span-2 min-h-0"><div className="solid flex h-full flex-col p-4"><Label className="mb-2">OCR confidence</Label><div className="min-h-0 flex-1"><Histogram values={d?.ocr_confidences ?? []} /></div></div></Rise>
-        <Rise className="col-span-2 min-h-0"><div className="solid flex h-full flex-col p-4"><Label className="mb-2">Route per page</Label><div className="min-h-0 flex-1"><RouteStrip routes={d?.page_routes ?? []} onPick={(p) => go(`/runs/:id/pages/${p}`)} /></div></div></Rise>
-        <Rise className="col-span-3 min-h-0"><div className="solid flex h-full flex-col p-4">
-          <div className="mb-2 flex items-center justify-between"><Label>Trend across runs</Label><Tip content="Open the selected run"><button type="button" onClick={() => go('/runs/:id')} className="text-ink-2 hover:text-ink" aria-label="Open run"><ArrowUpRight className="h-4 w-4" strokeWidth={1.5} /></button></Tip></div>
-          <div className="min-h-0 flex-1">{trend.data ? <Trend points={t.map((p) => ({ label: `${p.display_name.slice(0, 18)} ${fmtDateTime(p.created_at)}`, obligations: p.obligations, verified: p.verified }))} /> : <Skel className="h-full" />}</div>
-        </div></Rise>
-        {!d && m.isLoading && <div className="col-span-12"><Empty title="Loading run metrics…" /></div>}
-      </motion.div>
-    </Scene>
+          {/* Row 4: Comparisons · C5 (2) · Change intents · mid (1) · Ingest vs LLM (1) */}
+          <KpiButton id="comparisons" span="span-2" label="Comparisons" onOpen={openTile} tileRef={(el) => { tileRefs.current.comparisons = el; }}>
+            <TileHeader title="Comparisons · C5" right={d?.drift_count != null && <span className="mono text-[11px] text-ink-2">drift={d.drift_count}</span>} />
+            {d && Object.keys(d.comparisons).length ? (
+              <div className="space-y-1">
+                {Object.entries(d.comparisons).map(([k, p]) => <PairRow key={k} k={k} p={p} />)}
+              </div>
+            ) : <div className="text-xs italic text-ink-3">{NOT_REPORTED}</div>}
+          </KpiButton>
+
+          <KpiButton id="changes" span="span-1" label="Change intents" onOpen={openTile} tileRef={(el) => { tileRefs.current.changes = el; }}>
+            <TileHeader title="Change intents · mid" />
+            {d && Object.keys(d.change_intents_by_type).length ? (
+              <div className="mono grid grid-cols-2 gap-x-3 text-[11px]">
+                <div className="space-y-0.5">
+                  <div className="text-[10px] uppercase tracking-[0.08em] text-ink-3">gap_type</div>
+                  {Object.entries(d.change_intents_by_type).map(([k, v]) => (
+                    <div key={k} className="flex min-h-[24px] items-center justify-between gap-1">
+                      <span className="break-words text-ink-2">{wrapKey(k)}</span>
+                      <span className="shrink-0 text-ink">{v}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="space-y-0.5">
+                  <div className="text-[10px] uppercase tracking-[0.08em] text-ink-3">decision</div>
+                  {Object.entries(d.change_intents_by_state).map(([k, v]) => (
+                    <div key={k} className="flex min-h-[24px] items-center justify-between gap-1">
+                      <span className={k === 'pending' ? 'text-warn-ink' : k === 'approved' ? 'text-ok-ink' : 'text-ink-2'}>{k}</span>
+                      <span className="shrink-0 text-ink">{v}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : <div className="text-xs italic text-ink-3">{d?.status === 'succeeded' ? 'no change intents' : NOT_REPORTED}</div>}
+          </KpiButton>
+
+          <KpiButton id="timing" span="span-1" label="Timing" onOpen={openTile} tileRef={(el) => { tileRefs.current.timing = el; }}>
+            <TileHeader title="Ingest vs LLM" />
+            {d?.ingestion_s == null && d?.llm_s == null ? <div className="text-xs italic text-ink-3">{NOT_REPORTED}</div> : (
+              <div className="mono divide-y divide-hair text-[12px]">
+                <div className="flex min-h-[24px] items-center justify-between gap-2"><span className="text-ink-2">startup</span><span className="shrink-0 whitespace-nowrap text-ink">{d?.startup_s?.toFixed(1) ?? '—'}s</span></div>
+                <div className="flex min-h-[24px] items-center justify-between gap-2"><span className="text-ink-2">track_a</span><span className="shrink-0 whitespace-nowrap text-ink">{d?.ingestion_s?.toFixed(1) ?? '—'}s</span></div>
+                <div className="flex min-h-[24px] items-center justify-between gap-2"><span className="text-ink-2">layers_3–6</span><span className="shrink-0 whitespace-nowrap text-ink">{d?.llm_s?.toFixed(1) ?? '—'}s</span></div>
+              </div>
+            )}
+          </KpiButton>
+
+          {/* Row 5: Stage timing waterfall (2) · Obligation status donut (1) · Route per page (1) */}
+          <KpiButton id="waterfall" span="span-2" chart label="Stage timing waterfall" onOpen={openTile} tileRef={(el) => { tileRefs.current.waterfall = el; }}>
+            <TileHeader title="Stage timing waterfall" />
+            <div className="min-h-0 flex-1 pt-2 pb-1"><Waterfall spans={d?.stages ?? []} total={d?.duration_s ?? null} /></div>
+          </KpiButton>
+
+          <KpiButton id="donut" span="span-1" chart label="Obligation status chart" onOpen={openTile} tileRef={(el) => { tileRefs.current.donut = el; }}>
+            <TileHeader title="Obligation status" />
+            <div className="flex min-h-0 flex-1 items-center pb-2">
+              {d?.obligations != null ? <Donut size={104} parts={[{ label: 'VERIFIED', value: d.verified ?? 0, color: PALETTE.success }, { label: 'DISPUTED', value: d.disputed ?? 0, color: PALETTE.review }, { label: 'QUARANTINED', value: d.quarantined ?? 0, color: PALETTE.danger }]} /> : <span className="text-xs italic text-ink-3">{NOT_REPORTED}</span>}
+            </div>
+          </KpiButton>
+
+          <KpiButton id="route_strip" span="span-1" chart label="Route per page" onOpen={openTile} tileRef={(el) => { tileRefs.current.route_strip = el; }}>
+            <TileHeader title="Route per page" />
+            <div className="min-h-0 flex-1 pt-2 pb-2"><RouteStrip routes={d?.page_routes ?? []} interactive={false} /></div>
+          </KpiButton>
+
+          {/* Row 6: OCR confidence (1) · Trend across runs (3) */}
+          <KpiButton id="ocr_conf" span="span-1" chart label="OCR confidence" onOpen={openTile} tileRef={(el) => { tileRefs.current.ocr_conf = el; }}>
+            <TileHeader title="OCR confidence" />
+            <div className="flex min-h-0 flex-1 flex-col pt-2 pb-2"><Histogram values={d?.ocr_confidences ?? []} /></div>
+          </KpiButton>
+
+          <KpiButton id="trend" span="span-3" chart label="Trend across runs" onOpen={openTile} tileRef={(el) => { tileRefs.current.trend = el; }}>
+            <TileHeader title="Trend across runs" />
+            <div className="flex min-h-0 flex-1 flex-col pt-2 pb-2">
+              {trend.data ? <Trend points={t.map((p) => ({ label: `${p.display_name.slice(0, 18)} ${fmtDateTime(p.created_at)}`, obligations: p.obligations, verified: p.verified }))} /> : <Skel className="h-full" />}
+            </div>
+          </KpiButton>
+
+          {!d && m.isLoading && <div className="span-4"><Empty title="Loading run metrics…" /></div>}
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {expandedId && runId && (
+          <ExpandedTileDialog
+            tileId={expandedId}
+            runId={runId}
+            metrics={d}
+            trend={t}
+            onClose={closeTile}
+            onNavigate={(to) => {
+              setExpandedId(null);
+              nav(to);
+            }}
+          />
+        )}
+      </AnimatePresence>
+    </LayoutGroup>
   );
 }

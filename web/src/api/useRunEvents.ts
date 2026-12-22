@@ -1,5 +1,4 @@
-// Live run events over SSE. The server replays from the start, then streams live; the browser's
-// EventSource sends Last-Event-ID on reconnect, so a dropped connection resumes exactly.
+// Live run events over SSE, or via the read-only history endpoint for finished runs.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { initialState, reduce, type LiveState } from '@/lib/runState';
 import type { UiEvent } from './types';
@@ -11,7 +10,7 @@ export interface RunEventsResult {
   ended: boolean;
 }
 
-export function useRunEvents(runId: string | undefined): RunEventsResult {
+export function useRunEvents(runId: string | undefined, finished = false): RunEventsResult {
   const [events, setEvents] = useState<UiEvent[]>([]);
   const [connected, setConnected] = useState(false);
   const [ended, setEnded] = useState(false);
@@ -27,6 +26,30 @@ export function useRunEvents(runId: string | undefined): RunEventsResult {
     setEnded(false);
     pending.current = [];
     flushed.current = false;
+
+    // Finished runs load stored events via read-only GET (no live SSE stream).
+    if (finished) {
+      let alive = true;
+      void fetch(`/api/studio/runs/${encodeURIComponent(runId)}/events`, { credentials: 'include' })
+        .then(async (res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return (await res.json()) as UiEvent[];
+        })
+        .then((list) => {
+          if (!alive) return;
+          setEvents(list);
+          setState(reduce(initialState(), list));
+          setEnded(true);
+          setConnected(false);
+        })
+        .catch(() => {
+          if (alive) setEnded(true);
+        });
+      return () => {
+        alive = false;
+      };
+    }
+
     const es = new EventSource(`/api/runs/${encodeURIComponent(runId)}/events`, {
       withCredentials: true,
     });
@@ -45,8 +68,6 @@ export function useRunEvents(runId: string | undefined): RunEventsResult {
       try {
         const ev = JSON.parse((msg as MessageEvent<string>).data) as UiEvent;
         pending.current.push(ev);
-        // Batch renders: the first batch (replay) on the next frame, then at most ~8 per second while
-        // live events stream. Every event still lands within ~120 ms; nothing is simulated.
         if (frame.current === null) {
           frame.current = flushed.current
             ? window.setTimeout(flush, 120)
@@ -68,7 +89,7 @@ export function useRunEvents(runId: string | undefined): RunEventsResult {
         window.clearTimeout(frame.current);
       }
     };
-  }, [runId]);
+  }, [runId, finished]);
 
   return useMemo(() => ({ state, events, connected, ended }), [state, events, connected, ended]);
 }

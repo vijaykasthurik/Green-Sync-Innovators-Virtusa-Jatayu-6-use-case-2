@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion';
+import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { isApiError } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { EASE } from '@/lib/motion';
-import { Btn, Glass } from '@/ui/kit';
+import { Btn, Glass, GsiWordmark } from '@/ui/kit';
 
 export function SignIn() {
   const { user, login } = useAuth();
@@ -13,6 +14,7 @@ export function SignIn() {
   const from = (loc.state as { from?: string } | null)?.from ?? '/';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (user) return <Navigate to={from} replace />;
@@ -32,29 +34,96 @@ export function SignIn() {
     }
   };
 
-  const field = 'h-11 w-full rounded-chip border border-white/80 bg-white/70 px-3 text-base outline-none transition focus:border-g2';
+  const fieldWrap =
+    'group flex h-11 w-full items-center gap-2.5 rounded-chip border border-line-strong bg-white px-3.5 transition-all duration-200 hover:border-brand-500/70 focus-within:border-brand-600 focus-within:shadow-focus';
+  const fieldInput =
+    'h-full w-full bg-transparent text-sm text-ink placeholder:text-ink-3/55 focus:outline-none focus:shadow-none';
+
   return (
-    <div className="flex h-full items-center justify-center px-6">
-      <motion.div initial={{ opacity: 0, y: 12, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.6, ease: EASE }} className="w-full max-w-[420px]">
+    <div className="flex min-h-screen items-center justify-center px-6 py-10">
+      <motion.div
+        initial={{ opacity: 0, y: 12, filter: 'blur(8px)' }}
+        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        transition={{ duration: 0.6, ease: EASE }}
+        className="w-full max-w-[420px]"
+      >
         <div className="mb-8 text-center">
-          <div className="text-3xl font-light tracking-[-0.03em]">
-            circular <span className="grad-text">studio</span>
+          <div className="relative z-20 inline-block">
+            <GsiWordmark size="3xl" align="center" />
           </div>
-          <p className="mt-2 text-sm text-ink-2">Regulatory circular → obligations → policy &amp; rule drift</p>
+          <p className="mt-2 text-sm text-ink-3">Regulatory circular → obligations → policy &amp; rule drift</p>
         </div>
-        <Glass className="p-7">
-          <form onSubmit={submit} noValidate className="space-y-5">
+
+        <Glass className="border-line/80 bg-white/85 p-8 shadow-lift">
+          <div className="mb-6">
+            <h1 className="text-xl font-medium tracking-[-0.02em] text-ink">Sign in</h1>
+            <p className="mt-1 text-sm text-ink-3">Use your workspace credentials to continue</p>
+          </div>
+
+          <form onSubmit={submit} noValidate className="space-y-4">
             <div>
-              <label htmlFor="email" className="label mb-2 block">E-mail</label>
-              <input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={field} aria-invalid={!!error} />
+              <label htmlFor="email" className="label mb-1.5 block">
+                E-mail
+              </label>
+              <div className={fieldWrap}>
+                <Mail className="h-4 w-4 shrink-0 text-ink-3 transition-colors group-focus-within:text-brand-600" strokeWidth={1.75} aria-hidden />
+                <input
+                  id="email"
+                  type="email"
+                  autoComplete="username"
+                  placeholder="name@company.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={fieldInput}
+                  aria-invalid={!!error}
+                />
+              </div>
             </div>
+
             <div>
-              <label htmlFor="password" className="label mb-2 block">Password</label>
-              <input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} aria-invalid={!!error} aria-describedby={error ? 'err' : undefined} />
+              <label htmlFor="password" className="label mb-1.5 block">
+                Password
+              </label>
+              <div className={fieldWrap}>
+                <Lock className="h-4 w-4 shrink-0 text-ink-3 transition-colors group-focus-within:text-brand-600" strokeWidth={1.75} aria-hidden />
+                <input
+                  id="password"
+                  type={showPw ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className={fieldInput}
+                  aria-invalid={!!error}
+                  aria-describedby={error ? 'err' : undefined}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw((v) => !v)}
+                  className="rounded-md p-1 text-ink-3 transition-colors hover:text-ink"
+                  aria-label={showPw ? 'Hide secret' : 'Show secret'}
+                >
+                  {showPw ? <EyeOff className="h-4 w-4" strokeWidth={1.75} /> : <Eye className="h-4 w-4" strokeWidth={1.75} />}
+                </button>
+              </div>
             </div>
-            {error && <p id="err" role="alert" className="rounded-chip border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">{error}</p>}
-            <Btn kind="grad" type="submit" busy={busy} className="w-full">Sign in</Btn>
+
+            {error && (
+              <p id="err" role="alert" className="rounded-chip border border-bad-border bg-bad-bg px-3 py-2 text-sm text-bad-ink">
+                {error}
+              </p>
+            )}
+
+            <Btn kind="primary" type="submit" busy={busy} className="mt-2 h-11 w-full">
+              <span>Sign in</span>
+              {!busy && <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden />}
+            </Btn>
           </form>
+
+          <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-hair pt-4 text-xs text-ink-3">
+            <ShieldCheck className="h-3.5 w-3.5 text-brand-600" strokeWidth={1.75} aria-hidden />
+            <span>Protected session · Audit-logged access</span>
+          </div>
         </Glass>
       </motion.div>
     </div>
