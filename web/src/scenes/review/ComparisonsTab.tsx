@@ -1,0 +1,313 @@
+import clsx from 'clsx';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Files, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useRun } from '@/api/queries';
+import { useMetrics, useObligations } from '@/api/studio';
+import type { Obligation } from '@/api/types';
+import { humanLabel } from '@/lib/labels';
+import { EASE } from '@/lib/motion';
+import { Empty, Label, Mono, Skel, Tip } from '@/ui/kit';
+
+const PAIRS = [
+  { key: 'circular_vs_policy', statusKey: 'circular_vs_policy_status', label: 'Circular ↔ Policy', rightLabel: 'Policy' },
+  { key: 'circular_vs_rule', statusKey: 'circular_vs_rule_status', label: 'Circular ↔ Rule', rightLabel: 'Rule' },
+  { key: 'policy_vs_rule', statusKey: 'policy_vs_rule_status', label: 'Policy ↔ Rule', rightLabel: 'Rule' },
+] as const;
+
+interface DiffRow {
+  field?: string;
+  kind?: string;
+  left?: unknown;
+  right?: unknown;
+}
+
+interface DrawerState {
+  obligation: Obligation;
+  pairLabel: string;
+  rightLabel: string;
+  status: string;
+  diffs: DiffRow[];
+}
+
+function PairCell({
+  status,
+  diffs,
+  onClick,
+}: {
+  status: string;
+  diffs: DiffRow[];
+  onClick: () => void;
+}) {
+  if (status !== 'compared') {
+    const { label, raw } = humanLabel(status);
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        title={raw ?? undefined}
+        className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-2.5 py-1 text-left text-xs text-ink-2 hover:border-line-strong"
+      >
+        <span className="h-2 w-2 shrink-0 rounded-full bg-ink-300" aria-hidden />
+        <span className="truncate">{label}</span>
+      </button>
+    );
+  }
+  if (!diffs.length) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-2.5 py-1 text-xs font-medium text-ink hover:border-line-strong"
+      >
+        <span className="h-2 w-2 shrink-0 rounded-full bg-ok" aria-hidden />
+        <span>Same</span>
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex flex-wrap gap-1.5 text-left"
+    >
+      {diffs.map((d, i) => {
+        const lbl = humanLabel(String(d.kind ?? 'differs')).label;
+        return (
+          <span
+            key={i}
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-0.5 text-[11px] font-medium text-ink hover:border-line-strong"
+          >
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-bad" aria-hidden />
+            <span>{lbl}</span>
+          </span>
+        );
+      })}
+    </button>
+  );
+}
+
+export function ComparisonsTab({ runId }: { runId: string }) {
+  const reducedMotion = useReducedMotion();
+  const run = useRun(runId);
+  const obs = useObligations(runId, run.data?.status);
+  const m = useMetrics(runId);
+  const [drawer, setDrawer] = useState<DrawerState | null>(null);
+
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawer(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawer]);
+
+  const rows = (obs.data ?? []).filter((o) => o.diff);
+
+  return (
+    <div className="relative flex flex-col gap-4">
+      {/* 3 Summary Cards */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {PAIRS.map(({ key, label }) => {
+          const p = m.data?.comparisons[key];
+          const total = p ? Math.max(1, p.compared + p.not_compared) : 1;
+          const reasons = p ? Object.entries(p.statuses).filter(([s]) => s !== 'compared') : [];
+          return (
+            <div key={key} className="rounded-[12px] border border-line bg-white p-4">
+              <div className="flex items-center gap-2 text-sm font-medium text-ink">
+                <Files className="h-4 w-4 text-ink-2" strokeWidth={1.75} />
+                <span>{label}</span>
+              </div>
+              {p ? (
+                <>
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    <div>
+                      <div className="text-[11px] uppercase tracking-[0.06em] text-ink-3">Compared</div>
+                      <div className="mono text-xl font-light text-ink">{p.compared}</div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] uppercase tracking-[0.06em] text-ink-3">Differences</div>
+                      <div className="mono text-xl font-light text-ink">{p.differences}</div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] uppercase tracking-[0.06em] text-ink-3">Not compared</div>
+                      <div className="mono text-xl font-light text-ink-2">{p.not_compared}</div>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex h-1.5 overflow-hidden rounded-full bg-line">
+                    {p.compared > 0 && (
+                      <div
+                        className={p.differences > 0 ? 'bg-bad' : 'bg-ok'}
+                        style={{ width: `${(p.compared / total) * 100}%` }}
+                        title={`Compared: ${p.compared}`}
+                      />
+                    )}
+                    {reasons.map(([rKey, count]) => (
+                      <div
+                        key={rKey}
+                        className="bg-ink-300"
+                        style={{ width: `${(count / total) * 100}%` }}
+                        title={`${humanLabel(rKey).label} (${rKey}): ${count}`}
+                      />
+                    ))}
+                  </div>
+                  {reasons.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {reasons.map(([rKey, count]) => (
+                        <Tip key={rKey} content={<span className="mono">{rKey} × {count}</span>}>
+                          <span className="rounded-md border border-line bg-white px-2 py-0.5 text-[11px] text-ink-2">
+                            {humanLabel(rKey).label} · {count}
+                          </span>
+                        </Tip>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <Skel className="mt-3 h-16" />
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Comparison Matrix */}
+      <div className="overflow-x-auto rounded-[12px] border border-line bg-white">
+        <table className="w-full border-collapse text-sm">
+          <thead className="border-b border-line bg-[#F8FAFC] text-xs text-ink-2">
+            <tr>
+              <th className="sticky left-0 z-10 min-w-[260px] bg-[#F8FAFC] px-4 py-3 text-left font-medium">Obligation</th>
+              {PAIRS.map((p) => (
+                <th key={p.key} className="px-4 py-3 text-left font-medium">{p.label}</th>
+              ))}
+              <th className="px-4 py-3 text-left font-medium">Matched rule</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((o) => {
+              const d = o.diff as Record<string, unknown>;
+              const rr = o.rule_resolution as Record<string, unknown> | null;
+              return (
+                <tr key={o.id} className="h-16 border-t border-hair bg-white hover:bg-[#F8FAFC]">
+                  <td className="sticky left-0 z-10 bg-white px-4 py-2.5">
+                    <div className="max-w-[260px] truncate text-sm font-medium text-ink" title={o.subject ?? o.quote}>
+                      {o.subject ?? o.quote}
+                    </div>
+                    <Mono className="text-[11px] text-ink-3">{o.id}</Mono>
+                  </td>
+                  {PAIRS.map((p) => {
+                    const status = String(d[p.statusKey] ?? 'compared');
+                    const diffs = (d[p.key] as DiffRow[]) ?? [];
+                    return (
+                      <td key={p.key} className="px-4 py-2.5">
+                        <PairCell
+                          status={status}
+                          diffs={diffs}
+                          onClick={() =>
+                            setDrawer({
+                              obligation: o,
+                              pairLabel: p.label,
+                              rightLabel: p.rightLabel,
+                              status,
+                              diffs,
+                            })
+                          }
+                        />
+                      </td>
+                    );
+                  })}
+                  <td className="px-4 py-2.5">
+                    {rr?.matched ? (
+                      <div>
+                        <Mono className="text-xs font-medium text-ink">{String(rr.rule_id ?? '—')}</Mono>
+                        {Boolean(rr.matched_via) && (
+                          <div className="text-[11px] text-ink-2">{humanLabel(String(rr.matched_via)).label}</div>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-xs text-ink-3">No rule</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {!rows.length && <Empty title="No comparisons in this run." />}
+      </div>
+
+      {/* Cell Detail Drawer */}
+      <AnimatePresence>
+        {drawer && (
+          <motion.aside
+            initial={reducedMotion ? false : { x: 420, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={reducedMotion ? undefined : { x: 420, opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0.001 : 0.22, ease: EASE }}
+            className="glass fixed bottom-4 right-4 top-20 z-40 flex w-[460px] max-w-[92vw] flex-col overflow-hidden rounded-[16px] border border-line shadow-lift"
+            aria-label="Comparison detail"
+          >
+            <div className="flex items-center justify-between border-b border-line bg-white/95 px-5 py-4">
+              <div>
+                <div className="text-sm font-medium text-ink">{drawer.pairLabel}</div>
+                <Mono className="text-xs text-ink-2">{drawer.obligation.id}</Mono>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrawer(null)}
+                aria-label="Close comparison detail"
+                className="rounded-chip border border-line p-1.5 text-ink-2 hover:bg-mist hover:text-ink"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="scroll-panel min-h-0 flex-1 space-y-4 bg-white p-5">
+              <div>
+                <Label className="mb-1">Obligation</Label>
+                <p className="text-sm text-ink">{drawer.obligation.subject ?? drawer.obligation.quote}</p>
+              </div>
+
+              {drawer.status !== 'compared' ? (
+                <div className="rounded-[12px] border border-line bg-white p-4">
+                  <div className="flex items-center gap-2 text-sm font-medium text-ink">
+                    <span className="h-2 w-2 rounded-full bg-ink-300" aria-hidden />
+                    <span>{humanLabel(drawer.status).label}</span>
+                  </div>
+                  <Mono className="mt-1 block text-xs text-ink-3">{drawer.status}</Mono>
+                </div>
+              ) : drawer.diffs.length === 0 ? (
+                <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink">
+                  <span className="h-2 w-2 rounded-full bg-ok" aria-hidden />
+                  <span>Same – no structural differences</span>
+                </span>
+              ) : (
+                <table className="w-full table-fixed border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-line text-left text-ink-2">
+                      <th className="w-24 py-2 font-medium">Field</th>
+                      <th className="py-2 pr-2 font-medium">Circular</th>
+                      <th className="py-2 font-medium">{drawer.rightLabel}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {drawer.diffs.map((r, idx) => (
+                      <tr key={idx} className="border-t border-hair align-top">
+                        <td className="py-2 pr-2 font-medium text-ink-2">
+                          {humanLabel(String(r.field ?? 'field')).label}
+                        </td>
+                        <td className="break-words py-2 pr-2 text-ok-ink">{JSON.stringify(r.left ?? '—')}</td>
+                        <td className={clsx('break-words py-2', 'text-bad-ink')}>{JSON.stringify(r.right ?? '—')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

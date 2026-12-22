@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { lazy, Suspense, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useRef, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import { useReducedMotionPref } from './lib/env';
@@ -9,11 +9,34 @@ import { SignIn } from './scenes/SignIn';
 import { SpaceProvider } from './three/SpaceContext';
 import { Skel } from './ui/kit';
 
-const CommandCenter = lazy(() => import('./scenes/CommandCenter'));
-const NewAnalysis = lazy(() => import('./scenes/NewAnalysis'));
-const LivePipeline = lazy(() => import('./scenes/LivePipeline'));
-const RunReview = lazy(() => import('./scenes/RunReview'));
-const PageInspector = lazy(() => import('./scenes/PageInspector'));
+function lazyWithRetry<T extends ComponentType<unknown>>(factory: () => Promise<{ default: T }>) {
+  return lazy(async () => {
+    const key = 'chunk_reload_attempted';
+    try {
+      const mod = await factory();
+      sessionStorage.removeItem(key);
+      return mod;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const isChunkErr =
+        msg.includes('Failed to fetch dynamically imported module') ||
+        msg.includes('Importing a module script failed') ||
+        msg.includes('Loading chunk');
+      if (isChunkErr && !sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, '1');
+        window.location.reload();
+        return new Promise<{ default: T }>(() => {});
+      }
+      throw err;
+    }
+  });
+}
+
+const CommandCenter = lazyWithRetry(() => import('./scenes/CommandCenter'));
+const NewAnalysis = lazyWithRetry(() => import('./scenes/NewAnalysis'));
+const LivePipeline = lazyWithRetry(() => import('./scenes/LivePipeline'));
+const RunReview = lazyWithRetry(() => import('./scenes/RunReview'));
+const PageInspector = lazyWithRetry(() => import('./scenes/PageInspector'));
 
 function Loading() {
   return (
@@ -47,10 +70,10 @@ export function App() {
 
   return (
     <SpaceProvider depth={depth}>
-      <div className="relative z-10 flex h-full flex-col">
+      <div className="relative z-10 flex min-h-screen flex-col">
         {user && loc.pathname !== '/signin' && <TopBar />}
-        <main className="relative min-h-0 flex-1">
-          <AnimatePresence initial={false} custom={dir}>
+        <main className="relative min-w-0 flex-1">
+          <AnimatePresence mode="wait" initial={false} custom={dir}>
             <motion.div
               key={key}
               custom={dir}
@@ -58,7 +81,7 @@ export function App() {
               initial="initial"
               animate="animate"
               exit="exit"
-              className="absolute inset-0 origin-center will-change-transform"
+              className="w-full origin-center will-change-transform"
             >
               <Suspense fallback={<Loading />}>
                 <Routes location={loc}>

@@ -4,6 +4,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { PALETTE } from '@/theme/palette';
 
 export interface SpaceProps {
   depth: number; // scene depth: 0 command center, 1 run/new/live, 2 inspector
@@ -14,7 +15,7 @@ export interface SpaceProps {
   pulse?: number; // increments on completion
 }
 
-const HUES = [new THREE.Color('#4F46E5'), new THREE.Color('#7C3AED'), new THREE.Color('#DB2777'), new THREE.Color('#F59E0B')];
+const HUES = PALETTE.scene3d.lattice.map((c) => new THREE.Color(c));
 
 function Lattice({ energy }: { energy: number }) {
   const ref = useRef<THREE.Points>(null);
@@ -112,7 +113,7 @@ function Pages({ pages, mode, lit }: { pages: HTMLCanvasElement[]; mode: 'stack'
             {state && (
               <lineSegments position={[0, 0, 0.002]}>
                 <edgesGeometry args={[new THREE.PlaneGeometry(w + 0.06, h + 0.06)]} />
-                <lineBasicMaterial color={state === 'ocr' ? '#EF4444' : state === 'native' ? '#10B981' : '#7C3AED'} />
+                <lineBasicMaterial color={state === 'ocr' ? PALETTE.scene3d.ocr : state === 'native' ? PALETTE.scene3d.native : PALETTE.scene3d.reading} />
               </lineSegments>
             )}
           </group>
@@ -162,6 +163,9 @@ export default function Space({ depth, energy, pages = [], mode = 'none', lit = 
         gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
         style={{ pointerEvents: mode === 'stack' ? 'auto' : 'none' }}
       >
+        <fog attach="fog" args={[PALETTE.scene3d.fog, 18, 38]} />
+        <ambientLight color={PALETTE.scene3d.keyLight} intensity={0.9} />
+        <directionalLight color={PALETTE.scene3d.fillLight} position={[-6, 4, 8]} intensity={0.6} />
         <Rig depth={depth} pulse={pulse} />
         <Lattice energy={energy} />
         {mode !== 'none' && pages.length > 0 && <Pages pages={pages} mode={mode} lit={lit} />}

@@ -39,6 +39,7 @@ CSP = (
 async def lifespan(_: FastAPI):
     setup_logging()
     jobs.ensure_dirs()
+    uploads.warm_pool()
     if get_settings().run_supervisor:
         jobs.SUPERVISOR.start()
     yield

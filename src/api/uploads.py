@@ -36,6 +36,23 @@ def _pool() -> ProcessPoolExecutor:
     return _POOL
 
 
+def _warm() -> None:
+    from src.docintel.router import route  # noqa: F401, PLC0415
+    from src.docintel.signals import measure  # noqa: F401, PLC0415
+
+
+def warm_pool() -> None:
+    """Spawn the classifier process at startup (fire and forget).
+
+    On Windows a cold spawn re-imports the API in the child; doing that at startup keeps the
+    first upload from waiting ~30 s with nothing on screen.
+    """
+    try:
+        _pool().submit(_warm)
+    except Exception as exc:  # noqa: BLE001 - classification still works, just cold
+        log.warning("classifier warm-up skipped: %s", type(exc).__name__)
+
+
 _TOKEN_TTL_S = 3600
 
 
@@ -145,7 +162,9 @@ def _classify(token: str, data_dir: str | None = None) -> None:
                 }.get(bucket, "mixed")
                 meta["counts"][key] += 1
                 meta["classified"] += 1
-                if meta["classified"] % 5 == 0 or meta["classified"] == meta["pages"]:
+                # Per page for short files so progress is visible; every 5 pages for long ones.
+                step = 1 if meta["pages"] <= 50 else 5
+                if meta["classified"] % step == 0 or meta["classified"] == meta["pages"]:
                     write_json_atomic(d / "meta.json", meta)
         finally:
             doc.close()
