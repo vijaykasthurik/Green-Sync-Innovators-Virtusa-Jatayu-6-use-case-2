@@ -921,29 +921,34 @@ def run_summary(
 # ----------------------------------------------------------------------------- audit
 
 
-def audit(run_id: str) -> schemas.AuditOut:
-    db = RunPaths(run_id).audit_db()
-    acts = [
-        schemas.UserAction(
-            ts=r.get("ts", ""),
-            user=r.get("user_name") or r.get("user_id", ""),
-            action=r.get("action", ""),
-            detail=clean_text(r.get("detail", "")),
-        )
-        for r in actions_log().iter_raw()
-        if r.get("run_id") == run_id
-    ]
-    acts_ok, _ = actions_log().verify()
-    if db is None:
-        return schemas.AuditOut(
-            available=False,
-            verified=None,
-            verified_label="No record yet — the check has not started reading.",
-            event_count=0,
-            events=[],
-            user_actions=acts,
-            user_actions_verified=acts_ok,
-        )
+def _file_version(p: Path) -> tuple[str, int, int] | None:
+    """(path, mtime ns, size): changes whenever the file is written."""
+    try:
+        st = p.stat()
+    except OSError:
+        return None
+    return (str(p), st.st_mtime_ns, st.st_size)
+
+
+@lru_cache(maxsize=4)
+def _actions_cached(version: tuple[str, int, int] | None) -> tuple[list[dict[str, Any]], bool]:
+    """Parsed user_actions.jsonl + its chain check, once per file version (any append changes it)."""
+    log = actions_log()
+    ok, _ = log.verify()
+    return list(log.iter_raw()), ok
+
+
+def _actions() -> tuple[list[dict[str, Any]], bool]:
+    log = actions_log()
+    v = _file_version(log.path)
+    if v is None:  # no file yet: nothing to cache
+        ok, _ = log.verify()
+        return list(log.iter_raw()), ok
+    return _actions_cached(v)
+
+
+def _c6_events(db: Path) -> tuple[dict[str, Any], list[schemas.AuditEventOut]]:
+    """Verify the C6 chain with the backend's own verify_chain() and normalise every event."""
     v = audit_reader.verify(db)
     raw = audit_reader.read_events(db, 0, limit=1_000_000)
     from src.api.normalise import normalise
@@ -969,6 +974,48 @@ def audit(run_id: str) -> schemas.AuditOut:
                 span_id=clean_text(str(r["span_id"])) if r["span_id"] else None,
             )
         )
+    return v, events
+
+
+@lru_cache(maxsize=32)
+def _c6_events_cached(
+    db_version: tuple[str, int, int], wal_version: tuple[str, int, int] | None
+) -> tuple[dict[str, Any], list[schemas.AuditEventOut]]:
+    return _c6_events(Path(db_version[0]))
+
+
+def audit(run_id: str, finished: bool = False) -> schemas.AuditOut:
+    """``finished``: the run is in a terminal state, so its audit db is final. Only then is the
+    chain check reused, and only for the same file version (db + -wal: path, mtime, size).
+    A running run is verified on every request."""
+    db = RunPaths(run_id).audit_db()
+    all_acts, acts_ok = _actions()
+    acts = [
+        schemas.UserAction(
+            ts=r.get("ts", ""),
+            user=r.get("user_name") or r.get("user_id", ""),
+            action=r.get("action", ""),
+            detail=clean_text(r.get("detail", "")),
+        )
+        for r in all_acts
+        if r.get("run_id") == run_id
+    ]
+    if db is None:
+        return schemas.AuditOut(
+            available=False,
+            verified=None,
+            verified_label="No record yet — the check has not started reading.",
+            event_count=0,
+            events=[],
+            user_actions=acts,
+            user_actions_verified=acts_ok,
+        )
+    dbv = _file_version(db)
+    if finished and dbv is not None:
+        v, events = _c6_events_cached(dbv, _file_version(db.with_name(db.name + "-wal")))
+        events = list(events)
+    else:
+        v, events = _c6_events(db)
     if v["verified"]:
         label = vocab.AUDIT_VERIFIED
     else:

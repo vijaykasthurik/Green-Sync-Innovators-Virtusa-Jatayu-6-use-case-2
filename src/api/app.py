@@ -614,8 +614,8 @@ def create_app() -> FastAPI:
 
     @app.get("/api/runs/{run_id}/audit", response_model=schemas.AuditOut)
     def run_audit(run_id: str, ctx: SessionCtx = Depends(current_session)):
-        _job_or_404(run_id)
-        return readmodels.audit(run_id)
+        job = _job_or_404(run_id)
+        return readmodels.audit(run_id, finished=job.get("status") in jobs.TERMINAL)
 
     @app.get(
         "/api/runs/{run_id}/document",
