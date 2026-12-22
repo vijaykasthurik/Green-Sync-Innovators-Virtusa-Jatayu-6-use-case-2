@@ -1,0 +1,1573 @@
+{
+ "summary": {
+  "runId": "r-c20a4d8ed52264ed",
+  "eventsInFile": 258,
+  "eventsReceived": 258,
+  "inOrder": true,
+  "identicalToFile": true,
+  "liveEvents": 255,
+  "writtenToDrawnMs": {
+   "p50": 225,
+   "p95": 774,
+   "max": 5032
+  },
+  "writtenToArrivedMs": {
+   "p50": 150,
+   "p95": 645
+  },
+  "arrivedToDrawnMs": {
+   "p50": 126,
+   "p95": 134
+  }
+ },
+ "perEvent": [
+  {
+   "seq": 1,
+   "writtenToArrived": 3116,
+   "arrivedToDrawn": 13,
+   "writtenToDrawn": 3129
+  },
+  {
+   "seq": 2,
+   "writtenToArrived": 2598,
+   "arrivedToDrawn": 13,
+   "writtenToDrawn": 2611
+  },
+  {
+   "seq": 3,
+   "writtenToArrived": 2030,
+   "arrivedToDrawn": 13,
+   "writtenToDrawn": 2043
+  },
+  {
+   "seq": 4,
+   "writtenToArrived": 552,
+   "arrivedToDrawn": 18,
+   "writtenToDrawn": 570
+  },
+  {
+   "seq": 5,
+   "writtenToArrived": 538,
+   "arrivedToDrawn": 18,
+   "writtenToDrawn": 556
+  },
+  {
+   "seq": 6,
+   "writtenToArrived": 535,
+   "arrivedToDrawn": 17,
+   "writtenToDrawn": 552
+  },
+  {
+   "seq": 7,
+   "writtenToArrived": 145,
+   "arrivedToDrawn": 12,
+   "writtenToDrawn": 157
+  },
+  {
+   "seq": 8,
+   "writtenToArrived": 649,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 778
+  },
+  {
+   "seq": 9,
+   "writtenToArrived": 645,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 774
+  },
+  {
+   "seq": 10,
+   "writtenToArrived": 198,
+   "arrivedToDrawn": 47,
+   "writtenToDrawn": 245
+  },
+  {
+   "seq": 11,
+   "writtenToArrived": 196,
+   "arrivedToDrawn": 47,
+   "writtenToDrawn": 243
+  },
+  {
+   "seq": 12,
+   "writtenToArrived": 731,
+   "arrivedToDrawn": 140,
+   "writtenToDrawn": 871
+  },
+  {
+   "seq": 13,
+   "writtenToArrived": 728,
+   "arrivedToDrawn": 140,
+   "writtenToDrawn": 868
+  },
+  {
+   "seq": 14,
+   "writtenToArrived": 724,
+   "arrivedToDrawn": 139,
+   "writtenToDrawn": 863
+  },
+  {
+   "seq": 15,
+   "writtenToArrived": 720,
+   "arrivedToDrawn": 139,
+   "writtenToDrawn": 859
+  },
+  {
+   "seq": 16,
+   "writtenToArrived": 718,
+   "arrivedToDrawn": 138,
+   "writtenToDrawn": 856
+  },
+  {
+   "seq": 17,
+   "writtenToArrived": 715,
+   "arrivedToDrawn": 138,
+   "writtenToDrawn": 853
+  },
+  {
+   "seq": 18,
+   "writtenToArrived": 714,
+   "arrivedToDrawn": 137,
+   "writtenToDrawn": 851
+  },
+  {
+   "seq": 19,
+   "writtenToArrived": 4903,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 5032
+  },
+  {
+   "seq": 20,
+   "writtenToArrived": 172,
+   "arrivedToDrawn": 133,
+   "writtenToDrawn": 305
+  },
+  {
+   "seq": 21,
+   "writtenToArrived": 167,
+   "arrivedToDrawn": 133,
+   "writtenToDrawn": 300
+  },
+  {
+   "seq": 22,
+   "writtenToArrived": 297,
+   "arrivedToDrawn": 82,
+   "writtenToDrawn": 379
+  },
+  {
+   "seq": 23,
+   "writtenToArrived": 292,
+   "arrivedToDrawn": 81,
+   "writtenToDrawn": 373
+  },
+  {
+   "seq": 24,
+   "writtenToArrived": 288,
+   "arrivedToDrawn": 81,
+   "writtenToDrawn": 369
+  },
+  {
+   "seq": 25,
+   "writtenToArrived": 285,
+   "arrivedToDrawn": 80,
+   "writtenToDrawn": 365
+  },
+  {
+   "seq": 26,
+   "writtenToArrived": 282,
+   "arrivedToDrawn": 80,
+   "writtenToDrawn": 362
+  },
+  {
+   "seq": 27,
+   "writtenToArrived": 278,
+   "arrivedToDrawn": 80,
+   "writtenToDrawn": 358
+  },
+  {
+   "seq": 28,
+   "writtenToArrived": 274,
+   "arrivedToDrawn": 79,
+   "writtenToDrawn": 353
+  },
+  {
+   "seq": 29,
+   "writtenToArrived": 264,
+   "arrivedToDrawn": 79,
+   "writtenToDrawn": 343
+  },
+  {
+   "seq": 30,
+   "writtenToArrived": 260,
+   "arrivedToDrawn": 78,
+   "writtenToDrawn": 338
+  },
+  {
+   "seq": 31,
+   "writtenToArrived": 159,
+   "arrivedToDrawn": 85,
+   "writtenToDrawn": 244
+  },
+  {
+   "seq": 32,
+   "writtenToArrived": 156,
+   "arrivedToDrawn": 85,
+   "writtenToDrawn": 241
+  },
+  {
+   "seq": 33,
+   "writtenToArrived": 154,
+   "arrivedToDrawn": 85,
+   "writtenToDrawn": 239
+  },
+  {
+   "seq": 34,
+   "writtenToArrived": 147,
+   "arrivedToDrawn": 85,
+   "writtenToDrawn": 232
+  },
+  {
+   "seq": 35,
+   "writtenToArrived": 192,
+   "arrivedToDrawn": 27,
+   "writtenToDrawn": 219
+  },
+  {
+   "seq": 36,
+   "writtenToArrived": 188,
+   "arrivedToDrawn": 27,
+   "writtenToDrawn": 215
+  },
+  {
+   "seq": 37,
+   "writtenToArrived": 184,
+   "arrivedToDrawn": 27,
+   "writtenToDrawn": 211
+  },
+  {
+   "seq": 38,
+   "writtenToArrived": 183,
+   "arrivedToDrawn": 26,
+   "writtenToDrawn": 209
+  },
+  {
+   "seq": 39,
+   "writtenToArrived": 180,
+   "arrivedToDrawn": 26,
+   "writtenToDrawn": 206
+  },
+  {
+   "seq": 40,
+   "writtenToArrived": 178,
+   "arrivedToDrawn": 25,
+   "writtenToDrawn": 203
+  },
+  {
+   "seq": 41,
+   "writtenToArrived": 175,
+   "arrivedToDrawn": 25,
+   "writtenToDrawn": 200
+  },
+  {
+   "seq": 42,
+   "writtenToArrived": 172,
+   "arrivedToDrawn": 24,
+   "writtenToDrawn": 196
+  },
+  {
+   "seq": 43,
+   "writtenToArrived": 169,
+   "arrivedToDrawn": 24,
+   "writtenToDrawn": 193
+  },
+  {
+   "seq": 44,
+   "writtenToArrived": 166,
+   "arrivedToDrawn": 23,
+   "writtenToDrawn": 189
+  },
+  {
+   "seq": 45,
+   "writtenToArrived": 163,
+   "arrivedToDrawn": 23,
+   "writtenToDrawn": 186
+  },
+  {
+   "seq": 46,
+   "writtenToArrived": 109,
+   "arrivedToDrawn": 22,
+   "writtenToDrawn": 131
+  },
+  {
+   "seq": 47,
+   "writtenToArrived": 106,
+   "arrivedToDrawn": 22,
+   "writtenToDrawn": 128
+  },
+  {
+   "seq": 48,
+   "writtenToArrived": 199,
+   "arrivedToDrawn": 25,
+   "writtenToDrawn": 224
+  },
+  {
+   "seq": 49,
+   "writtenToArrived": 183,
+   "arrivedToDrawn": 25,
+   "writtenToDrawn": 208
+  },
+  {
+   "seq": 50,
+   "writtenToArrived": 180,
+   "arrivedToDrawn": 25,
+   "writtenToDrawn": 205
+  },
+  {
+   "seq": 51,
+   "writtenToArrived": 176,
+   "arrivedToDrawn": 25,
+   "writtenToDrawn": 201
+  },
+  {
+   "seq": 52,
+   "writtenToArrived": 173,
+   "arrivedToDrawn": 24,
+   "writtenToDrawn": 197
+  },
+  {
+   "seq": 53,
+   "writtenToArrived": 170,
+   "arrivedToDrawn": 24,
+   "writtenToDrawn": 194
+  },
+  {
+   "seq": 54,
+   "writtenToArrived": 165,
+   "arrivedToDrawn": 23,
+   "writtenToDrawn": 188
+  },
+  {
+   "seq": 55,
+   "writtenToArrived": 160,
+   "arrivedToDrawn": 23,
+   "writtenToDrawn": 183
+  },
+  {
+   "seq": 56,
+   "writtenToArrived": 154,
+   "arrivedToDrawn": 23,
+   "writtenToDrawn": 177
+  },
+  {
+   "seq": 57,
+   "writtenToArrived": 150,
+   "arrivedToDrawn": 23,
+   "writtenToDrawn": 173
+  },
+  {
+   "seq": 58,
+   "writtenToArrived": 148,
+   "arrivedToDrawn": 22,
+   "writtenToDrawn": 170
+  },
+  {
+   "seq": 59,
+   "writtenToArrived": 143,
+   "arrivedToDrawn": 22,
+   "writtenToDrawn": 165
+  },
+  {
+   "seq": 60,
+   "writtenToArrived": 136,
+   "arrivedToDrawn": 22,
+   "writtenToDrawn": 158
+  },
+  {
+   "seq": 61,
+   "writtenToArrived": 133,
+   "arrivedToDrawn": 22,
+   "writtenToDrawn": 155
+  },
+  {
+   "seq": 62,
+   "writtenToArrived": 132,
+   "arrivedToDrawn": 21,
+   "writtenToDrawn": 153
+  },
+  {
+   "seq": 63,
+   "writtenToArrived": 130,
+   "arrivedToDrawn": 21,
+   "writtenToDrawn": 151
+  },
+  {
+   "seq": 64,
+   "writtenToArrived": 160,
+   "arrivedToDrawn": 132,
+   "writtenToDrawn": 292
+  },
+  {
+   "seq": 65,
+   "writtenToArrived": 146,
+   "arrivedToDrawn": 20,
+   "writtenToDrawn": 166
+  },
+  {
+   "seq": 66,
+   "writtenToArrived": 88,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 219
+  },
+  {
+   "seq": 67,
+   "writtenToArrived": 83,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 214
+  },
+  {
+   "seq": 68,
+   "writtenToArrived": 82,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 212
+  },
+  {
+   "seq": 69,
+   "writtenToArrived": 79,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 209
+  },
+  {
+   "seq": 70,
+   "writtenToArrived": 78,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 207
+  },
+  {
+   "seq": 71,
+   "writtenToArrived": 73,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 202
+  },
+  {
+   "seq": 72,
+   "writtenToArrived": 72,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 200
+  },
+  {
+   "seq": 73,
+   "writtenToArrived": 179,
+   "arrivedToDrawn": 17,
+   "writtenToDrawn": 196
+  },
+  {
+   "seq": 74,
+   "writtenToArrived": 160,
+   "arrivedToDrawn": 17,
+   "writtenToDrawn": 177
+  },
+  {
+   "seq": 75,
+   "writtenToArrived": 156,
+   "arrivedToDrawn": 17,
+   "writtenToDrawn": 173
+  },
+  {
+   "seq": 76,
+   "writtenToArrived": 153,
+   "arrivedToDrawn": 17,
+   "writtenToDrawn": 170
+  },
+  {
+   "seq": 77,
+   "writtenToArrived": 151,
+   "arrivedToDrawn": 16,
+   "writtenToDrawn": 167
+  },
+  {
+   "seq": 78,
+   "writtenToArrived": 31,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 159
+  },
+  {
+   "seq": 79,
+   "writtenToArrived": 179,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 309
+  },
+  {
+   "seq": 80,
+   "writtenToArrived": 52,
+   "arrivedToDrawn": 133,
+   "writtenToDrawn": 185
+  },
+  {
+   "seq": 81,
+   "writtenToArrived": 49,
+   "arrivedToDrawn": 133,
+   "writtenToDrawn": 182
+  },
+  {
+   "seq": 82,
+   "writtenToArrived": 48,
+   "arrivedToDrawn": 133,
+   "writtenToDrawn": 181
+  },
+  {
+   "seq": 83,
+   "writtenToArrived": 47,
+   "arrivedToDrawn": 133,
+   "writtenToDrawn": 180
+  },
+  {
+   "seq": 84,
+   "writtenToArrived": 46,
+   "arrivedToDrawn": 133,
+   "writtenToDrawn": 179
+  },
+  {
+   "seq": 85,
+   "writtenToArrived": 44,
+   "arrivedToDrawn": 133,
+   "writtenToDrawn": 177
+  },
+  {
+   "seq": 86,
+   "writtenToArrived": 43,
+   "arrivedToDrawn": 133,
+   "writtenToDrawn": 176
+  },
+  {
+   "seq": 87,
+   "writtenToArrived": 42,
+   "arrivedToDrawn": 133,
+   "writtenToDrawn": 175
+  },
+  {
+   "seq": 88,
+   "writtenToArrived": 40,
+   "arrivedToDrawn": 133,
+   "writtenToDrawn": 173
+  },
+  {
+   "seq": 89,
+   "writtenToArrived": 150,
+   "arrivedToDrawn": 22,
+   "writtenToDrawn": 172
+  },
+  {
+   "seq": 90,
+   "writtenToArrived": 147,
+   "arrivedToDrawn": 22,
+   "writtenToDrawn": 169
+  },
+  {
+   "seq": 91,
+   "writtenToArrived": 148,
+   "arrivedToDrawn": 21,
+   "writtenToDrawn": 169
+  },
+  {
+   "seq": 92,
+   "writtenToArrived": 154,
+   "arrivedToDrawn": 123,
+   "writtenToDrawn": 277
+  },
+  {
+   "seq": 93,
+   "writtenToArrived": 109,
+   "arrivedToDrawn": 38,
+   "writtenToDrawn": 147
+  },
+  {
+   "seq": 94,
+   "writtenToArrived": 192,
+   "arrivedToDrawn": 41,
+   "writtenToDrawn": 233
+  },
+  {
+   "seq": 95,
+   "writtenToArrived": 189,
+   "arrivedToDrawn": 41,
+   "writtenToDrawn": 230
+  },
+  {
+   "seq": 96,
+   "writtenToArrived": 187,
+   "arrivedToDrawn": 41,
+   "writtenToDrawn": 228
+  },
+  {
+   "seq": 97,
+   "writtenToArrived": 185,
+   "arrivedToDrawn": 41,
+   "writtenToDrawn": 226
+  },
+  {
+   "seq": 98,
+   "writtenToArrived": 185,
+   "arrivedToDrawn": 40,
+   "writtenToDrawn": 225
+  },
+  {
+   "seq": 99,
+   "writtenToArrived": 184,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 315
+  },
+  {
+   "seq": 100,
+   "writtenToArrived": 108,
+   "arrivedToDrawn": 3,
+   "writtenToDrawn": 111
+  },
+  {
+   "seq": 101,
+   "writtenToArrived": 188,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 319
+  },
+  {
+   "seq": 102,
+   "writtenToArrived": 185,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 316
+  },
+  {
+   "seq": 103,
+   "writtenToArrived": 184,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 314
+  },
+  {
+   "seq": 104,
+   "writtenToArrived": 179,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 309
+  },
+  {
+   "seq": 105,
+   "writtenToArrived": 177,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 307
+  },
+  {
+   "seq": 106,
+   "writtenToArrived": 173,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 303
+  },
+  {
+   "seq": 107,
+   "writtenToArrived": 171,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 300
+  },
+  {
+   "seq": 108,
+   "writtenToArrived": 169,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 298
+  },
+  {
+   "seq": 109,
+   "writtenToArrived": 166,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 294
+  },
+  {
+   "seq": 110,
+   "writtenToArrived": 163,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 291
+  },
+  {
+   "seq": 111,
+   "writtenToArrived": 158,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 286
+  },
+  {
+   "seq": 112,
+   "writtenToArrived": 156,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 284
+  },
+  {
+   "seq": 113,
+   "writtenToArrived": 1813,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 1944
+  },
+  {
+   "seq": 114,
+   "writtenToArrived": 136,
+   "arrivedToDrawn": 123,
+   "writtenToDrawn": 259
+  },
+  {
+   "seq": 115,
+   "writtenToArrived": 153,
+   "arrivedToDrawn": 83,
+   "writtenToDrawn": 236
+  },
+  {
+   "seq": 116,
+   "writtenToArrived": 151,
+   "arrivedToDrawn": 83,
+   "writtenToDrawn": 234
+  },
+  {
+   "seq": 117,
+   "writtenToArrived": 150,
+   "arrivedToDrawn": 83,
+   "writtenToDrawn": 233
+  },
+  {
+   "seq": 118,
+   "writtenToArrived": 148,
+   "arrivedToDrawn": 83,
+   "writtenToDrawn": 231
+  },
+  {
+   "seq": 119,
+   "writtenToArrived": 146,
+   "arrivedToDrawn": 83,
+   "writtenToDrawn": 229
+  },
+  {
+   "seq": 120,
+   "writtenToArrived": 143,
+   "arrivedToDrawn": 83,
+   "writtenToDrawn": 226
+  },
+  {
+   "seq": 121,
+   "writtenToArrived": 143,
+   "arrivedToDrawn": 82,
+   "writtenToDrawn": 225
+  },
+  {
+   "seq": 122,
+   "writtenToArrived": 141,
+   "arrivedToDrawn": 82,
+   "writtenToDrawn": 223
+  },
+  {
+   "seq": 123,
+   "writtenToArrived": 140,
+   "arrivedToDrawn": 82,
+   "writtenToDrawn": 222
+  },
+  {
+   "seq": 124,
+   "writtenToArrived": 138,
+   "arrivedToDrawn": 82,
+   "writtenToDrawn": 220
+  },
+  {
+   "seq": 125,
+   "writtenToArrived": 136,
+   "arrivedToDrawn": 82,
+   "writtenToDrawn": 218
+  },
+  {
+   "seq": 126,
+   "writtenToArrived": 135,
+   "arrivedToDrawn": 82,
+   "writtenToDrawn": 217
+  },
+  {
+   "seq": 127,
+   "writtenToArrived": 224,
+   "arrivedToDrawn": 132,
+   "writtenToDrawn": 356
+  },
+  {
+   "seq": 128,
+   "writtenToArrived": 1251,
+   "arrivedToDrawn": 34,
+   "writtenToDrawn": 1285
+  },
+  {
+   "seq": 129,
+   "writtenToArrived": 139,
+   "arrivedToDrawn": 135,
+   "writtenToDrawn": 274
+  },
+  {
+   "seq": 130,
+   "writtenToArrived": 136,
+   "arrivedToDrawn": 135,
+   "writtenToDrawn": 271
+  },
+  {
+   "seq": 131,
+   "writtenToArrived": 135,
+   "arrivedToDrawn": 134,
+   "writtenToDrawn": 269
+  },
+  {
+   "seq": 132,
+   "writtenToArrived": 134,
+   "arrivedToDrawn": 134,
+   "writtenToDrawn": 268
+  },
+  {
+   "seq": 133,
+   "writtenToArrived": 132,
+   "arrivedToDrawn": 134,
+   "writtenToDrawn": 266
+  },
+  {
+   "seq": 134,
+   "writtenToArrived": 134,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 264
+  },
+  {
+   "seq": 135,
+   "writtenToArrived": 134,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 263
+  },
+  {
+   "seq": 136,
+   "writtenToArrived": 131,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 260
+  },
+  {
+   "seq": 137,
+   "writtenToArrived": 130,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 258
+  },
+  {
+   "seq": 138,
+   "writtenToArrived": 127,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 255
+  },
+  {
+   "seq": 139,
+   "writtenToArrived": 127,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 253
+  },
+  {
+   "seq": 140,
+   "writtenToArrived": 126,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 252
+  },
+  {
+   "seq": 141,
+   "writtenToArrived": 145,
+   "arrivedToDrawn": 133,
+   "writtenToDrawn": 278
+  },
+  {
+   "seq": 142,
+   "writtenToArrived": 95,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 223
+  },
+  {
+   "seq": 143,
+   "writtenToArrived": 45,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 174
+  },
+  {
+   "seq": 144,
+   "writtenToArrived": 41,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 170
+  },
+  {
+   "seq": 145,
+   "writtenToArrived": 40,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 169
+  },
+  {
+   "seq": 146,
+   "writtenToArrived": 37,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 166
+  },
+  {
+   "seq": 147,
+   "writtenToArrived": 37,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 165
+  },
+  {
+   "seq": 148,
+   "writtenToArrived": 34,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 162
+  },
+  {
+   "seq": 149,
+   "writtenToArrived": 32,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 160
+  },
+  {
+   "seq": 150,
+   "writtenToArrived": 30,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 158
+  },
+  {
+   "seq": 151,
+   "writtenToArrived": 245,
+   "arrivedToDrawn": 132,
+   "writtenToDrawn": 377
+  },
+  {
+   "seq": 152,
+   "writtenToArrived": 229,
+   "arrivedToDrawn": 132,
+   "writtenToDrawn": 361
+  },
+  {
+   "seq": 153,
+   "writtenToArrived": 228,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 359
+  },
+  {
+   "seq": 154,
+   "writtenToArrived": 226,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 357
+  },
+  {
+   "seq": 155,
+   "writtenToArrived": 138,
+   "arrivedToDrawn": 45,
+   "writtenToDrawn": 183
+  },
+  {
+   "seq": 156,
+   "writtenToArrived": 184,
+   "arrivedToDrawn": 125,
+   "writtenToDrawn": 309
+  },
+  {
+   "seq": 157,
+   "writtenToArrived": 64,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 190
+  },
+  {
+   "seq": 158,
+   "writtenToArrived": 63,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 189
+  },
+  {
+   "seq": 159,
+   "writtenToArrived": 62,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 188
+  },
+  {
+   "seq": 160,
+   "writtenToArrived": 60,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 186
+  },
+  {
+   "seq": 161,
+   "writtenToArrived": 59,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 185
+  },
+  {
+   "seq": 162,
+   "writtenToArrived": 57,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 183
+  },
+  {
+   "seq": 163,
+   "writtenToArrived": 56,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 182
+  },
+  {
+   "seq": 164,
+   "writtenToArrived": 55,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 181
+  },
+  {
+   "seq": 165,
+   "writtenToArrived": 54,
+   "arrivedToDrawn": 125,
+   "writtenToDrawn": 179
+  },
+  {
+   "seq": 166,
+   "writtenToArrived": 53,
+   "arrivedToDrawn": 125,
+   "writtenToDrawn": 178
+  },
+  {
+   "seq": 167,
+   "writtenToArrived": 51,
+   "arrivedToDrawn": 125,
+   "writtenToDrawn": 176
+  },
+  {
+   "seq": 168,
+   "writtenToArrived": 49,
+   "arrivedToDrawn": 125,
+   "writtenToDrawn": 174
+  },
+  {
+   "seq": 169,
+   "writtenToArrived": 119,
+   "arrivedToDrawn": 21,
+   "writtenToDrawn": 140
+  },
+  {
+   "seq": 170,
+   "writtenToArrived": 128,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 259
+  },
+  {
+   "seq": 171,
+   "writtenToArrived": 166,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 295
+  },
+  {
+   "seq": 172,
+   "writtenToArrived": 163,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 292
+  },
+  {
+   "seq": 173,
+   "writtenToArrived": 160,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 289
+  },
+  {
+   "seq": 174,
+   "writtenToArrived": 157,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 286
+  },
+  {
+   "seq": 175,
+   "writtenToArrived": 154,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 283
+  },
+  {
+   "seq": 176,
+   "writtenToArrived": 151,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 280
+  },
+  {
+   "seq": 177,
+   "writtenToArrived": 148,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 277
+  },
+  {
+   "seq": 178,
+   "writtenToArrived": 145,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 274
+  },
+  {
+   "seq": 179,
+   "writtenToArrived": 143,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 271
+  },
+  {
+   "seq": 180,
+   "writtenToArrived": 140,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 268
+  },
+  {
+   "seq": 181,
+   "writtenToArrived": 126,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 254
+  },
+  {
+   "seq": 182,
+   "writtenToArrived": 125,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 253
+  },
+  {
+   "seq": 183,
+   "writtenToArrived": 151,
+   "arrivedToDrawn": 122,
+   "writtenToDrawn": 273
+  },
+  {
+   "seq": 184,
+   "writtenToArrived": 104,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 230
+  },
+  {
+   "seq": 185,
+   "writtenToArrived": 84,
+   "arrivedToDrawn": 125,
+   "writtenToDrawn": 209
+  },
+  {
+   "seq": 186,
+   "writtenToArrived": 81,
+   "arrivedToDrawn": 125,
+   "writtenToDrawn": 206
+  },
+  {
+   "seq": 187,
+   "writtenToArrived": 77,
+   "arrivedToDrawn": 125,
+   "writtenToDrawn": 202
+  },
+  {
+   "seq": 188,
+   "writtenToArrived": 74,
+   "arrivedToDrawn": 125,
+   "writtenToDrawn": 199
+  },
+  {
+   "seq": 189,
+   "writtenToArrived": 72,
+   "arrivedToDrawn": 124,
+   "writtenToDrawn": 196
+  },
+  {
+   "seq": 190,
+   "writtenToArrived": 67,
+   "arrivedToDrawn": 124,
+   "writtenToDrawn": 191
+  },
+  {
+   "seq": 191,
+   "writtenToArrived": 65,
+   "arrivedToDrawn": 123,
+   "writtenToDrawn": 188
+  },
+  {
+   "seq": 192,
+   "writtenToArrived": 62,
+   "arrivedToDrawn": 123,
+   "writtenToDrawn": 185
+  },
+  {
+   "seq": 193,
+   "writtenToArrived": 58,
+   "arrivedToDrawn": 123,
+   "writtenToDrawn": 181
+  },
+  {
+   "seq": 194,
+   "writtenToArrived": 55,
+   "arrivedToDrawn": 123,
+   "writtenToDrawn": 178
+  },
+  {
+   "seq": 195,
+   "writtenToArrived": 52,
+   "arrivedToDrawn": 123,
+   "writtenToDrawn": 175
+  },
+  {
+   "seq": 196,
+   "writtenToArrived": 49,
+   "arrivedToDrawn": 123,
+   "writtenToDrawn": 172
+  },
+  {
+   "seq": 197,
+   "writtenToArrived": 108,
+   "arrivedToDrawn": 55,
+   "writtenToDrawn": 163
+  },
+  {
+   "seq": 198,
+   "writtenToArrived": 146,
+   "arrivedToDrawn": 4,
+   "writtenToDrawn": 150
+  },
+  {
+   "seq": 199,
+   "writtenToArrived": 188,
+   "arrivedToDrawn": 71,
+   "writtenToDrawn": 259
+  },
+  {
+   "seq": 200,
+   "writtenToArrived": 185,
+   "arrivedToDrawn": 71,
+   "writtenToDrawn": 256
+  },
+  {
+   "seq": 201,
+   "writtenToArrived": 183,
+   "arrivedToDrawn": 71,
+   "writtenToDrawn": 254
+  },
+  {
+   "seq": 202,
+   "writtenToArrived": 181,
+   "arrivedToDrawn": 71,
+   "writtenToDrawn": 252
+  },
+  {
+   "seq": 203,
+   "writtenToArrived": 179,
+   "arrivedToDrawn": 71,
+   "writtenToDrawn": 250
+  },
+  {
+   "seq": 204,
+   "writtenToArrived": 177,
+   "arrivedToDrawn": 71,
+   "writtenToDrawn": 248
+  },
+  {
+   "seq": 205,
+   "writtenToArrived": 175,
+   "arrivedToDrawn": 70,
+   "writtenToDrawn": 245
+  },
+  {
+   "seq": 206,
+   "writtenToArrived": 173,
+   "arrivedToDrawn": 70,
+   "writtenToDrawn": 243
+  },
+  {
+   "seq": 207,
+   "writtenToArrived": 172,
+   "arrivedToDrawn": 70,
+   "writtenToDrawn": 242
+  },
+  {
+   "seq": 208,
+   "writtenToArrived": 170,
+   "arrivedToDrawn": 69,
+   "writtenToDrawn": 239
+  },
+  {
+   "seq": 209,
+   "writtenToArrived": 169,
+   "arrivedToDrawn": 69,
+   "writtenToDrawn": 238
+  },
+  {
+   "seq": 210,
+   "writtenToArrived": 166,
+   "arrivedToDrawn": 69,
+   "writtenToDrawn": 235
+  },
+  {
+   "seq": 211,
+   "writtenToArrived": 56,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 187
+  },
+  {
+   "seq": 212,
+   "writtenToArrived": 53,
+   "arrivedToDrawn": 129,
+   "writtenToDrawn": 182
+  },
+  {
+   "seq": 213,
+   "writtenToArrived": 95,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 223
+  },
+  {
+   "seq": 214,
+   "writtenToArrived": 93,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 221
+  },
+  {
+   "seq": 215,
+   "writtenToArrived": 91,
+   "arrivedToDrawn": 128,
+   "writtenToDrawn": 219
+  },
+  {
+   "seq": 216,
+   "writtenToArrived": 88,
+   "arrivedToDrawn": 127,
+   "writtenToDrawn": 215
+  },
+  {
+   "seq": 217,
+   "writtenToArrived": 84,
+   "arrivedToDrawn": 127,
+   "writtenToDrawn": 211
+  },
+  {
+   "seq": 218,
+   "writtenToArrived": 80,
+   "arrivedToDrawn": 127,
+   "writtenToDrawn": 207
+  },
+  {
+   "seq": 219,
+   "writtenToArrived": 79,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 205
+  },
+  {
+   "seq": 220,
+   "writtenToArrived": 75,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 201
+  },
+  {
+   "seq": 221,
+   "writtenToArrived": 73,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 199
+  },
+  {
+   "seq": 222,
+   "writtenToArrived": 70,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 196
+  },
+  {
+   "seq": 223,
+   "writtenToArrived": 67,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 193
+  },
+  {
+   "seq": 224,
+   "writtenToArrived": 64,
+   "arrivedToDrawn": 126,
+   "writtenToDrawn": 190
+  },
+  {
+   "seq": 225,
+   "writtenToArrived": 1725,
+   "arrivedToDrawn": 135,
+   "writtenToDrawn": 1860
+  },
+  {
+   "seq": 226,
+   "writtenToArrived": 112,
+   "arrivedToDrawn": 2,
+   "writtenToDrawn": 114
+  },
+  {
+   "seq": 227,
+   "writtenToArrived": 148,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 278
+  },
+  {
+   "seq": 228,
+   "writtenToArrived": 145,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 275
+  },
+  {
+   "seq": 229,
+   "writtenToArrived": 144,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 274
+  },
+  {
+   "seq": 230,
+   "writtenToArrived": 142,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 272
+  },
+  {
+   "seq": 231,
+   "writtenToArrived": 141,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 271
+  },
+  {
+   "seq": 232,
+   "writtenToArrived": 163,
+   "arrivedToDrawn": 36,
+   "writtenToDrawn": 199
+  },
+  {
+   "seq": 233,
+   "writtenToArrived": 90,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 221
+  },
+  {
+   "seq": 234,
+   "writtenToArrived": 214,
+   "arrivedToDrawn": 132,
+   "writtenToDrawn": 346
+  },
+  {
+   "seq": 235,
+   "writtenToArrived": 213,
+   "arrivedToDrawn": 132,
+   "writtenToDrawn": 345
+  },
+  {
+   "seq": 236,
+   "writtenToArrived": 213,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 344
+  },
+  {
+   "seq": 237,
+   "writtenToArrived": 211,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 342
+  },
+  {
+   "seq": 238,
+   "writtenToArrived": 210,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 341
+  },
+  {
+   "seq": 239,
+   "writtenToArrived": 207,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 338
+  },
+  {
+   "seq": 240,
+   "writtenToArrived": 207,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 337
+  },
+  {
+   "seq": 241,
+   "writtenToArrived": 206,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 336
+  },
+  {
+   "seq": 242,
+   "writtenToArrived": 205,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 335
+  },
+  {
+   "seq": 243,
+   "writtenToArrived": 203,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 333
+  },
+  {
+   "seq": 244,
+   "writtenToArrived": 202,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 332
+  },
+  {
+   "seq": 245,
+   "writtenToArrived": 201,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 331
+  },
+  {
+   "seq": 246,
+   "writtenToArrived": 178,
+   "arrivedToDrawn": 130,
+   "writtenToDrawn": 308
+  },
+  {
+   "seq": 247,
+   "writtenToArrived": 187,
+   "arrivedToDrawn": 131,
+   "writtenToDrawn": 318
+  },
+  {
+   "seq": 248,
+   "writtenToArrived": 113,
+   "arrivedToDrawn": 80,
+   "writtenToDrawn": 193
+  },
+  {
+   "seq": 249,
+   "writtenToArrived": 112,
+   "arrivedToDrawn": 79,
+   "writtenToDrawn": 191
+  },
+  {
+   "seq": 250,
+   "writtenToArrived": 111,
+   "arrivedToDrawn": 79,
+   "writtenToDrawn": 190
+  },
+  {
+   "seq": 251,
+   "writtenToArrived": 110,
+   "arrivedToDrawn": 79,
+   "writtenToDrawn": 189
+  },
+  {
+   "seq": 252,
+   "writtenToArrived": 108,
+   "arrivedToDrawn": 79,
+   "writtenToDrawn": 187
+  },
+  {
+   "seq": 253,
+   "writtenToArrived": 219,
+   "arrivedToDrawn": 6,
+   "writtenToDrawn": 225
+  },
+  {
+   "seq": 254,
+   "writtenToArrived": 216,
+   "arrivedToDrawn": 6,
+   "writtenToDrawn": 222
+  },
+  {
+   "seq": 255,
+   "writtenToArrived": 214,
+   "arrivedToDrawn": 6,
+   "writtenToDrawn": 220
+  },
+  {
+   "seq": 256,
+   "writtenToArrived": 212,
+   "arrivedToDrawn": 6,
+   "writtenToDrawn": 218
+  },
+  {
+   "seq": 257,
+   "writtenToArrived": 210,
+   "arrivedToDrawn": 6,
+   "writtenToDrawn": 216
+  },
+  {
+   "seq": 258,
+   "writtenToArrived": 59,
+   "arrivedToDrawn": 6,
+   "writtenToDrawn": 65
+  }
+ ]
+}

@@ -501,12 +501,17 @@ def create_app() -> FastAPI:
             offset = 0
             buf = ""
             last_ping = time.time()
+            last_job_check = 0.0
             yield "retry: 2000\n\n"
             while True:
                 if await request.is_disconnected():
                     return
                 new_lines: list[str] = []
-                if path.exists():
+                try:  # cheap size check first; open and read only when the file has grown
+                    grown = path.stat().st_size > offset
+                except OSError:
+                    grown = False
+                if grown:
                     with path.open("rb") as fh:
                         fh.seek(offset)
                         chunk = fh.read()
@@ -526,14 +531,20 @@ def create_app() -> FastAPI:
                     sent = ev["seq"]
                     yield f"id: {ev['seq']}\nevent: ui\ndata: {json.dumps(ev, separators=(',', ':'))}\n\n"  # noqa: E501 (user-facing sentence)
                 if not new_lines:
-                    job = jobs.load_job(run_id) or {}
-                    if job.get("status") in jobs.TERMINAL and sent >= int(job.get("events_seq", 0)):
-                        yield f"event: end\ndata: {json.dumps({'status': job.get('status')})}\n\n"
-                        return
+                    # File checked every 0.1 s (was 0.4 s); run status still read at most every
+                    # 0.5 s. The stream still ends only after every event of a finished run is sent.
+                    if time.time() - last_job_check >= 0.5:
+                        last_job_check = time.time()
+                        job = jobs.load_job(run_id) or {}
+                        if job.get("status") in jobs.TERMINAL and sent >= int(
+                            job.get("events_seq", 0)
+                        ):
+                            yield f"event: end\ndata: {json.dumps({'status': job.get('status')})}\n\n"
+                            return
                     if time.time() - last_ping > 15:
                         last_ping = time.time()
                         yield ": ping\n\n"
-                    await asyncio.sleep(0.4)
+                    await asyncio.sleep(0.1)
 
         return StreamingResponse(
             gen(),

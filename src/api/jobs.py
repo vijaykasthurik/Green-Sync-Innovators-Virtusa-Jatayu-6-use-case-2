@@ -167,6 +167,7 @@ class Supervisor:
         self._procs: dict[str, subprocess.Popen[bytes]] = {}
         self.last_tick: float = 0.0
         self._lock = threading.Lock()
+        self._active_ids: list[str] = []
 
     # lifecycle ------------------------------------------------------------
     def start(self) -> None:
@@ -214,7 +215,26 @@ class Supervisor:
                 hb.write_text(str(self.last_tick), encoding="utf-8")
             except OSError:
                 log.warning("supervisor heartbeat not writable")
-            self._stop.wait(0.5)
+            # Full tick every 0.5 s as before; in between, pick up new audit rows of active runs
+            # every 0.1 s so live events reach the UI sooner. Same tailing code, same lock.
+            for _ in range(5):
+                if self._stop.wait(0.1):
+                    break
+                try:
+                    self._fast_tail()
+                except Exception:  # noqa: BLE001
+                    log.exception("supervisor fast tail failed")
+
+    def _fast_tail(self) -> None:
+        if not self._active_ids:
+            return
+        with self._lock:
+            for run_id in list(self._active_ids):
+                job = load_job(run_id)
+                if job is None or job.get("status") not in ACTIVE:
+                    continue
+                if self._tail_audit(job, RunPaths(run_id)):
+                    save_job(job)
 
     def tick(self) -> None:
         # Cancels requested by an API process that does not run the supervisor (split deployment).
@@ -227,6 +247,7 @@ class Supervisor:
             active = [j for j in jobs if j.get("status") in ACTIVE]
             for job in active:
                 self._pump(job)
+            self._active_ids = [j["run_id"] for j in active]
             running = sum(1 for j in list_jobs() if j.get("status") in ACTIVE)
             capacity = max(1, get_settings().concurrency) - running
             if capacity > 0:
