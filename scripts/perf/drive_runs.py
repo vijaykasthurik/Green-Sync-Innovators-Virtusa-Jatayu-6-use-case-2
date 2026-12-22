@@ -44,10 +44,14 @@ def main() -> None:
             _wait(c, pdf[5:], pdf[5:], time.time())
             continue
         p = Path(pdf)
-        up = c.post("/api/uploads", headers=h, files={"file": (p.name, p.read_bytes(), "application/pdf")})
+        up = c.post(
+            "/api/uploads", headers=h, files={"file": (p.name, p.read_bytes(), "application/pdf")}
+        )
         up.raise_for_status()
         tok = up.json()["token"]
-        while not (m := _get(c, f"/api/uploads/{tok}"))["classify_done"] and not m.get("classify_error"):
+        while not (m := _get(c, f"/api/uploads/{tok}"))["classify_done"] and not m.get(
+            "classify_error"
+        ):
             time.sleep(1)
         t0 = time.time()
         run = c.post("/api/runs", headers=h, data={"upload_token": tok, "allow_duplicate": "true"})

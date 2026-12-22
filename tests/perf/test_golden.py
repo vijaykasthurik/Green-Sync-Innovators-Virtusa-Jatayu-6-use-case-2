@@ -24,7 +24,14 @@ def test_read_endpoints_identical_to_golden() -> None:
     runs = [r for r in os.environ.get("PERF_RUNS", "").split(",") if r]
     assert runs, "PERF_RUNS must list label=run_id pairs"
     res = subprocess.run(
-        [sys.executable, str(ROOT / "scripts/perf/golden.py"), "compare", os.environ["PERF_BASE"], str(GOLDEN), *runs],
+        [
+            sys.executable,
+            str(ROOT / "scripts/perf/golden.py"),
+            "compare",
+            os.environ["PERF_BASE"],
+            str(GOLDEN),
+            *runs,
+        ],
         capture_output=True,
         text=True,
         cwd=ROOT,

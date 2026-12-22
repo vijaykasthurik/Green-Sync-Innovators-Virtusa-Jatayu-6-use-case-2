@@ -69,11 +69,11 @@ def _timed_async(bucket: str, fn: Callable[..., Any]) -> Callable[..., Any]:
 
 def install(app: Any, out_path: Any) -> None:
     """Patch read helpers with timers and add the logging middleware."""
+    import sys
+
     import fastapi.routing as fr
 
     from src.api import audit_reader, readmodels, storage, studio
-
-    import sys
 
     orig = storage.read_json
     storage.read_json = _timed("io_ms", orig)

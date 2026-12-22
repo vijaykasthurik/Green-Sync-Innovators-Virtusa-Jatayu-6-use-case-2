@@ -38,7 +38,11 @@ def _client(base: str) -> httpx.Client:
 def _get(c: httpx.Client, url: str) -> Any:
     r = c.get(url)
     if r.headers.get("content-type", "").startswith("image/"):
-        return {"status": r.status_code, "sha256": hashlib.sha256(r.content).hexdigest(), "len": len(r.content)}
+        return {
+            "status": r.status_code,
+            "sha256": hashlib.sha256(r.content).hexdigest(),
+            "len": len(r.content),
+        }
     try:
         body = r.json()
     except ValueError:
@@ -133,14 +137,20 @@ def capture(base: str, out: Path, runs: list[tuple[str, str]]) -> None:
     c = _client(base)
     out.mkdir(parents=True, exist_ok=True)
     for key, url in GLOBAL.items():
-        (out / f"_{key}.json").write_text(json.dumps(_get(c, url), indent=1, ensure_ascii=False), encoding="utf-8")
+        (out / f"_{key}.json").write_text(
+            json.dumps(_get(c, url), indent=1, ensure_ascii=False), encoding="utf-8"
+        )
     for label, rid in runs:
         d = out / label
         d.mkdir(parents=True, exist_ok=True)
         eps = endpoints(c, rid)
-        (d / "_index.json").write_text(json.dumps({"run_id": rid, "endpoints": eps}, indent=1), encoding="utf-8")
+        (d / "_index.json").write_text(
+            json.dumps({"run_id": rid, "endpoints": eps}, indent=1), encoding="utf-8"
+        )
         for key, url in eps.items():
-            (d / f"{key}.json").write_text(json.dumps(_get(c, url), indent=1, ensure_ascii=False), encoding="utf-8")
+            (d / f"{key}.json").write_text(
+                json.dumps(_get(c, url), indent=1, ensure_ascii=False), encoding="utf-8"
+            )
         print(f"captured {label} {rid}: {len(eps)} endpoints")
 
 
@@ -150,7 +160,9 @@ def compare(base: str, gold: Path, runs: list[tuple[str, str]]) -> int:
     checks: list[tuple[str, Path, str]] = [(k, gold / f"_{k}.json", u) for k, u in GLOBAL.items()]
     for label, _rid in runs:
         idx = json.loads((gold / label / "_index.json").read_text(encoding="utf-8"))
-        checks += [(f"{label}/{k}", gold / label / f"{k}.json", u) for k, u in idx["endpoints"].items()]
+        checks += [
+            (f"{label}/{k}", gold / label / f"{k}.json", u) for k, u in idx["endpoints"].items()
+        ]
     for key, path, url in checks:
         want = json.loads(path.read_text(encoding="utf-8"))
         got = json.loads(json.dumps(_get(c, url), ensure_ascii=False))
@@ -176,7 +188,9 @@ def diff(base_old: str, base_new: str, runs: list[tuple[str, str]]) -> int:
         if a != b:
             bad += 1
             print(f"DIFF {key} {url}")
-    print(f"{len(checks) - bad}/{len(checks)} endpoints identical (old {base_old} vs new {base_new})")
+    print(
+        f"{len(checks) - bad}/{len(checks)} endpoints identical (old {base_old} vs new {base_new})"
+    )
     return 1 if bad else 0
 
 

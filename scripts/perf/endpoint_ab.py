@@ -19,7 +19,9 @@ def main() -> None:
     cs = {}
     for b in (old, new):
         c = httpx.Client(base_url=b, timeout=120)
-        c.post("/api/auth/login", json={"email": "analyst@e2e.test", "password": "e2e-password-123"}).raise_for_status()
+        c.post(
+            "/api/auth/login", json={"email": "analyst@e2e.test", "password": "e2e-password-123"}
+        ).raise_for_status()
         cs[b] = c
     for p in paths:
         t: dict[str, list[float]] = {old: [], new: []}

@@ -40,12 +40,20 @@ def main() -> None:
             g[norm(r["path"])].append(r["total_ms"])
         server = {k: st.median(v) for k, v in g.items()}
     for label, run in ui["runs"].items():
-        print(f"\n#### {label} (`{run['runId']}`){' — cold (empty browser cache)' if ui.get('cold') else ' — repeat visit'}\n")
-        print("| Page | first | full | boot | data | render | req | api | dup | slowest API (browser / server ms) | commits |")
+        mode = " — cold (empty browser cache)" if ui.get("cold") else " — repeat visit"
+        print(f"\n#### {label} (`{run['runId']}`){mode}\n")
+        print(
+            "| Page | first | full | boot | data | render | req | api | dup"
+            " | slowest API (browser / server ms) | commits |"
+        )
         print("|---|---:|---:|---:|---:|---:|---:|---:|---|---|---:|")
         for p in run["pages"]:
             reqs = p["reqsFirstView"]
-            api = [r for r in reqs if r["url"].startswith("/api/") and not re.search(r"/events(\?|$)", r["url"])]
+            api = [
+                r
+                for r in reqs
+                if r["url"].startswith("/api/") and not re.search(r"/events(\?|$)", r["url"])
+            ]
             first_api = min((r["startRel"] for r in api), default=0)
             last_data = max((r["endRel"] or 0 for r in api), default=0)
             boot = first_api
@@ -53,12 +61,38 @@ def main() -> None:
             render = p["renderAfterDataMs"]
             sl = p["slowest"] or {}
             srv = server.get(norm(sl.get("url", "")), None)
-            slow = f"`{norm(sl.get('url', '-'))}` {sl.get('ms', 0):.0f} / {srv:.0f}" if sl and srv is not None else (f"`{norm(sl.get('url', '-'))}` {sl.get('ms', 0):.0f}" if sl else "-")
-            dups = ", ".join(f"`{re.sub(r'r-[0-9a-f]{16}', '{id}', d['url'])}`×{d['n']}" for d in p["duplicates"]) or "0"
-            print(f"| {p['page']} | {p['firstContentMs']:.0f} | {p['fullyLoadedMs']:.0f} | {boot:.0f} | {data:.0f} | {render:.0f} | {p['requests']} | {p['apiRequests']} | {dups} | {slow} | {p['commits']} |")
+            slow = (
+                f"`{norm(sl.get('url', '-'))}` {sl.get('ms', 0):.0f} / {srv:.0f}"
+                if sl and srv is not None
+                else (f"`{norm(sl.get('url', '-'))}` {sl.get('ms', 0):.0f}" if sl else "-")
+            )
+            dups = (
+                ", ".join(
+                    f"`{re.sub(r'r-[0-9a-f]{16}', '{id}', d['url'])}`×{d['n']}"
+                    for d in p["duplicates"]
+                )
+                or "0"
+            )
+            cells = [
+                p["page"],
+                f"{p['firstContentMs']:.0f}",
+                f"{p['fullyLoadedMs']:.0f}",
+                f"{boot:.0f}",
+                f"{data:.0f}",
+                f"{render:.0f}",
+                p["requests"],
+                p["apiRequests"],
+                dups,
+                slow,
+                p["commits"],
+            ]
+            print("| " + " | ".join(str(c) for c in cells) + " |")
         sw = run.get("inspectorSwitch") or []
         if sw:
-            print("\nInspector in-app page switch (click → page image decoded): " + ", ".join(f"to page {s['to']}: {s['ms']:.0f} ms" for s in sw))
+            print(
+                "\nInspector in-app page switch (click → page image decoded): "
+                + ", ".join(f"to page {s['to']}: {s['ms']:.0f} ms" for s in sw)
+            )
 
 
 if __name__ == "__main__":

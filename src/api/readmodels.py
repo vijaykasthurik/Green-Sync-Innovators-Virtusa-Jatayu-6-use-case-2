@@ -932,7 +932,9 @@ def _file_version(p: Path) -> tuple[str, int, int] | None:
 
 @lru_cache(maxsize=4)
 def _actions_cached(version: tuple[str, int, int] | None) -> tuple[list[dict[str, Any]], bool]:
-    """Parsed user_actions.jsonl + its chain check, once per file version (any append changes it)."""
+    """Parsed user_actions.jsonl + its chain check, once per file version.
+
+    Any append changes the version, so a new action is always seen and re-verified."""
     log = actions_log()
     ok, _ = log.verify()
     return list(log.iter_raw()), ok
