@@ -187,7 +187,8 @@ const result = { base, bases, when: new Date().toISOString(), repeat: REPEAT, co
 for (const b of bases) result.byBase[b] = { runs: {} };
 for (const [label, id] of runs) {
   const rows = Object.fromEntries(bases.map((b) => [b, []]));
-  for (const spec of pagesFor(id)) {
+  const only = process.env.PERF_PAGES ? new RegExp(process.env.PERF_PAGES, 'i') : null; // e.g. PERF_PAGES='Live|Review: audit'
+  for (const spec of pagesFor(id).filter((p) => !only || only.test(p.name))) {
     if (!COLD) for (const b of bases) await measure(await pageFor(b), b, spec); // warm-up (not counted)
     const views = Object.fromEntries(bases.map((b) => [b, []]));
     for (let i = 0; i < REPEAT; i++) for (const b of bases) views[b].push(await measure(await pageFor(b), b, spec));
@@ -202,9 +203,9 @@ for (const [label, id] of runs) {
     }
   }
   const sws = Object.fromEntries(bases.map((b) => [b, []]));
-  for (let i = 0; i < REPEAT; i++) for (const b of bases) sws[b].push(await inspectorSwitch(await pageFor(b), b, id));
+  if (!only || only.test('inspector switch')) for (let i = 0; i < REPEAT; i++) for (const b of bases) sws[b].push(await inspectorSwitch(await pageFor(b), b, id));
   for (const b of bases) {
-    const sw = [0, 1].map((k) => ({ to: sws[b][0][k]?.to, ms: median(sws[b].map((x) => x[k]?.ms)) }));
+    const sw = sws[b].length ? [0, 1].map((k) => ({ to: sws[b][0][k]?.to, ms: median(sws[b].map((x) => x[k]?.ms)) })) : [];
     console.log(`${bases.length > 1 ? b.replace('http://127.0.0.1:', ':') + ' | ' : ''}${label} | inspector switch | ${JSON.stringify(sw)}`);
     result.byBase[b].runs[label] = { runId: id, pages: rows[b], inspectorSwitch: sw };
   }

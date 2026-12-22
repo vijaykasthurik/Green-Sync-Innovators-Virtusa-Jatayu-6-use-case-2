@@ -1,0 +1,3376 @@
+{
+ "base": "http://127.0.0.1:8035,http://127.0.0.1:8032",
+ "bases": [
+  "http://127.0.0.1:8035",
+  "http://127.0.0.1:8032"
+ ],
+ "when": "2026-12-22T10:03:27.639Z",
+ "repeat": 5,
+ "cold": true,
+ "byBase": {
+  "http://127.0.0.1:8035": {
+   "runs": {
+    "3p": {
+     "runId": "r-5b3dc5d98d6d281b",
+     "pages": [
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-5b3dc5d98d6d281b/live",
+       "firstContentMs": 1228,
+       "fullyLoadedMs": 1350.830189453125,
+       "renderAfterDataMs": 129.302064453125,
+       "commits": 28,
+       "requests": 30,
+       "apiRequests": 10,
+       "totalBytes": 751719,
+       "duplicates": [
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "n": 2
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+         "n": 2
+        }
+       ],
+       "biggest": {
+        "url": "/assets/LivePipeline-n3lZy4Ip.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797933808609.5112,
+        "ms": 681.226,
+        "bytes": 470649,
+        "startRel": 358.4111328125,
+        "endRel": 1039.6371328125
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797933808615.233,
+        "ms": 596.312,
+        "bytes": 1656,
+        "startRel": 364.1328125,
+        "endRel": 960.4448125
+       },
+       "views": [
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-5b3dc5d98d6d281b/live",
+         "wallMs": 2129,
+         "firstContentMs": 1262.2000000029802,
+         "fullyLoadedMs": 1482.74009375,
+         "renderAfterDataMs": 0,
+         "commits": 28,
+         "requests": 31,
+         "apiRequests": 11,
+         "duplicates": [
+          {
+           "url": "/api/runs/r-5b3dc5d98d6d281b",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=100",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=50",
+           "n": 2
+          },
+          {
+           "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+           "n": 2
+          }
+         ],
+         "biggest": {
+          "url": "/assets/LivePipeline-n3lZy4Ip.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933808609.5112,
+          "ms": 681.226,
+          "bytes": 470649,
+          "startRel": 358.4111328125,
+          "endRel": 1039.6371328125
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=50",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933808615.233,
+          "ms": 596.312,
+          "bytes": 1656,
+          "startRel": 364.1328125,
+          "endRel": 960.4448125
+         },
+         "totalBytes": 752952
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-5b3dc5d98d6d281b/live",
+         "wallMs": 2116,
+         "firstContentMs": 1228,
+         "fullyLoadedMs": 1395.5167421875,
+         "renderAfterDataMs": 368.133947265625,
+         "commits": 28,
+         "requests": 30,
+         "apiRequests": 10,
+         "duplicates": [
+          {
+           "url": "/api/runs/r-5b3dc5d98d6d281b",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=50",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=100",
+           "n": 2
+          }
+         ],
+         "biggest": {
+          "url": "/assets/LivePipeline-n3lZy4Ip.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933812976.423,
+          "ms": 382.421,
+          "bytes": 470649,
+          "startRel": 272.822998046875,
+          "endRel": 655.243998046875
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933812981.12,
+          "ms": 291.886,
+          "bytes": 1656,
+          "startRel": 277.52001953125,
+          "endRel": 569.40601953125
+         },
+         "totalBytes": 751719
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-5b3dc5d98d6d281b/live",
+         "wallMs": 2066,
+         "firstContentMs": 1281.5,
+         "fullyLoadedMs": 1350.830189453125,
+         "renderAfterDataMs": 249.54611718749993,
+         "commits": 28,
+         "requests": 30,
+         "apiRequests": 10,
+         "duplicates": [
+          {
+           "url": "/api/runs/r-5b3dc5d98d6d281b",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=50",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=100",
+           "n": 2
+          }
+         ],
+         "biggest": {
+          "url": "/assets/LivePipeline-n3lZy4Ip.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933817524.3452,
+          "ms": 341.263,
+          "bytes": 470649,
+          "startRel": 329.9453125,
+          "endRel": 671.2083124999999
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933817529.0989,
+          "ms": 261.767,
+          "bytes": 1656,
+          "startRel": 334.698974609375,
+          "endRel": 596.465974609375
+         },
+         "totalBytes": 751720
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-5b3dc5d98d6d281b/live",
+         "wallMs": 2011,
+         "firstContentMs": 1180.2000000029802,
+         "fullyLoadedMs": 1231.81683984375,
+         "renderAfterDataMs": 129.302064453125,
+         "commits": 28,
+         "requests": 30,
+         "apiRequests": 10,
+         "duplicates": [
+          {
+           "url": "/api/runs/r-5b3dc5d98d6d281b",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=100",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=50",
+           "n": 2
+          }
+         ],
+         "biggest": {
+          "url": "/assets/LivePipeline-n3lZy4Ip.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933821746.396,
+          "ms": 413.231,
+          "bytes": 470649,
+          "startRel": 259.7958984375,
+          "endRel": 673.0268984375
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=50",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933821750.579,
+          "ms": 354.91,
+          "bytes": 1655,
+          "startRel": 263.97900390625,
+          "endRel": 618.8890039062501
+         },
+         "totalBytes": 751719
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-5b3dc5d98d6d281b/live",
+         "wallMs": 1939,
+         "firstContentMs": 1171.5999999940395,
+         "fullyLoadedMs": 1291.162982421875,
+         "renderAfterDataMs": 28.59286523437504,
+         "commits": 28,
+         "requests": 30,
+         "apiRequests": 10,
+         "duplicates": [
+          {
+           "url": "/api/runs/r-5b3dc5d98d6d281b",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=50",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=100",
+           "n": 2
+          }
+         ],
+         "biggest": {
+          "url": "/assets/LivePipeline-n3lZy4Ip.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933826794.02,
+          "ms": 476.941,
+          "bytes": 470649,
+          "startRel": 282.6201171875,
+          "endRel": 759.5611171875
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933826800.25,
+          "ms": 356.484,
+          "bytes": 1655,
+          "startRel": 288.85009765625,
+          "endRel": 645.3340976562499
+         },
+         "totalBytes": 751716
+        }
+       ],
+       "reqsFirstView": [
+        {
+         "url": "/runs/r-5b3dc5d98d6d281b/live",
+         "type": "document",
+         "status": 200,
+         "start": 1797933808252.478,
+         "ms": 14.397,
+         "bytes": 758,
+         "startRel": 1.3779296875,
+         "endRel": 15.7749296875
+        },
+        {
+         "url": "/assets/index-DNVy1G8F.css",
+         "type": "stylesheet",
+         "status": 200,
+         "start": 1797933808331.157,
+         "ms": 25.944,
+         "bytes": 9531,
+         "startRel": 80.056884765625,
+         "endRel": 106.000884765625
+        },
+        {
+         "url": "/assets/index-BEwImSb7.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933808329.5422,
+         "ms": 40.573,
+         "bytes": 57261,
+         "startRel": 78.442138671875,
+         "endRel": 119.01513867187501
+        },
+        {
+         "url": "/assets/motion-Dd19D8pp.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933808329.5808,
+         "ms": 52.383,
+         "bytes": 42804,
+         "startRel": 78.480712890625,
+         "endRel": 130.863712890625
+        },
+        {
+         "url": "/assets/react-Bd-sUvff.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933808330.506,
+         "ms": 55.349,
+         "bytes": 50991,
+         "startRel": 79.406005859375,
+         "endRel": 134.755005859375
+        },
+        {
+         "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933808522.014,
+         "ms": 21.665,
+         "bytes": 9427,
+         "startRel": 270.913818359375,
+         "endRel": 292.578818359375
+        },
+        {
+         "url": "/api/auth/session",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933808533.3938,
+         "ms": 7.29,
+         "bytes": 136,
+         "startRel": 282.293701171875,
+         "endRel": 289.583701171875
+        },
+        {
+         "url": "/assets/routes-BQ9C0Xsr.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933808609.7952,
+         "ms": 35.618,
+         "bytes": 522,
+         "startRel": 358.695068359375,
+         "endRel": 394.313068359375
+        },
+        {
+         "url": "/assets/format-zWLKr2Fz.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933808609.4238,
+         "ms": 36.205,
+         "bytes": 959,
+         "startRel": 358.32373046875,
+         "endRel": 394.52873046875
+        },
+        {
+         "url": "/assets/palette-BR5slXcZ.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933808609.9749,
+         "ms": 44.246,
+         "bytes": 791,
+         "startRel": 358.874755859375,
+         "endRel": 403.120755859375
+        },
+        {
+         "url": "/assets/rotate-ccw-Co3XhAUK.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933808610.3442,
+         "ms": 45.212,
+         "bytes": 605,
+         "startRel": 359.244140625,
+         "endRel": 404.456140625
+        },
+        {
+         "url": "/assets/file-text-GtEuFxGa.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933808611.428,
+         "ms": 66.641,
+         "bytes": 501,
+         "startRel": 360.327880859375,
+         "endRel": 426.968880859375
+        },
+        {
+         "url": "/assets/arrow-up-right-DzQE4hqd.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933808612.7432,
+         "ms": 156.388,
+         "bytes": 334,
+         "startRel": 361.64306640625,
+         "endRel": 518.03106640625
+        },
+        {
+         "url": "/assets/shield-alert-7ZKek3nd.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933808612.542,
+         "ms": 378.188,
+         "bytes": 521,
+         "startRel": 361.44189453125,
+         "endRel": 739.62989453125
+        },
+        {
+         "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933808669.128,
+         "ms": 386.975,
+         "bytes": 10503,
+         "startRel": 418.02783203125,
+         "endRel": 805.00283203125
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933808669.554,
+         "ms": 507.687,
+         "bytes": 21196,
+         "startRel": 418.453857421875,
+         "endRel": 926.140857421875
+        },
+        {
+         "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933808669.411,
+         "ms": 509.229,
+         "bytes": 10499,
+         "startRel": 418.310791015625,
+         "endRel": 927.539791015625
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933808618.631,
+         "ms": 550.588,
+         "bytes": 910,
+         "startRel": 367.531005859375,
+         "endRel": 918.119005859375
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933808618.331,
+         "ms": 573.243,
+         "bytes": 1656,
+         "startRel": 367.23095703125,
+         "endRel": 940.47395703125
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933808615.233,
+         "ms": 596.312,
+         "bytes": 1656,
+         "startRel": 364.1328125,
+         "endRel": 960.4448125
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933809170.473,
+         "ms": 58.461,
+         "bytes": 9931,
+         "startRel": 919.372802734375,
+         "endRel": 977.833802734375
+        },
+        {
+         "url": "/assets/LivePipeline-n3lZy4Ip.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933808609.5112,
+         "ms": 681.226,
+         "bytes": 470649,
+         "startRel": 358.4111328125,
+         "endRel": 1039.6371328125
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933809498.4272,
+         "ms": 12.367,
+         "bytes": 463,
+         "startRel": 1247.3271484375,
+         "endRel": 1259.6941484375
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/events",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933809500.17,
+         "ms": 34.347,
+         "bytes": 11910,
+         "startRel": 1249.06982421875,
+         "endRel": 1283.41682421875
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933809500.645,
+         "ms": 35.515,
+         "bytes": 1230,
+         "startRel": 1249.544921875,
+         "endRel": 1285.059921875
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933809543.8052,
+         "ms": 45.376,
+         "bytes": 21860,
+         "startRel": 1292.705078125,
+         "endRel": 1338.081078125
+        },
+        {
+         "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933809543.2688,
+         "ms": 45.859,
+         "bytes": 9899,
+         "startRel": 1292.168701171875,
+         "endRel": 1338.027701171875
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933809560.7942,
+         "ms": 34.162,
+         "bytes": 910,
+         "startRel": 1309.694091796875,
+         "endRel": 1343.856091796875
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933809561.3599,
+         "ms": 53.294,
+         "bytes": 1230,
+         "startRel": 1310.259765625,
+         "endRel": 1363.553765625
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933809562.062,
+         "ms": 127.267,
+         "bytes": 1653,
+         "startRel": 1310.9619140625,
+         "endRel": 1438.2289140625
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933809561.7212,
+         "ms": 172.119,
+         "bytes": 1656,
+         "startRel": 1310.62109375,
+         "endRel": 1482.74009375
+        }
+       ]
+      }
+     ],
+     "inspectorSwitch": []
+    },
+    "3p_ocr": {
+     "runId": "r-bfb1740d8ebfd8b8",
+     "pages": [
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-bfb1740d8ebfd8b8/live",
+       "firstContentMs": 788.5999999940395,
+       "fullyLoadedMs": 918.063921875,
+       "renderAfterDataMs": 148.43412695312497,
+       "commits": 28,
+       "requests": 30,
+       "apiRequests": 10,
+       "totalBytes": 741324,
+       "duplicates": [
+        {
+         "url": "/api/runs/r-bfb1740d8ebfd8b8",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "n": 2
+        },
+        {
+         "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/metrics",
+         "n": 2
+        }
+       ],
+       "biggest": {
+        "url": "/assets/LivePipeline-n3lZy4Ip.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797933832401.581,
+        "ms": 342.293,
+        "bytes": 470649,
+        "startRel": 187.281005859375,
+        "endRel": 529.574005859375
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797933832404.531,
+        "ms": 272.747,
+        "bytes": 1655,
+        "startRel": 190.23095703125,
+        "endRel": 462.97795703125
+       },
+       "views": [
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-bfb1740d8ebfd8b8/live",
+         "wallMs": 1526,
+         "firstContentMs": 822.7999999970198,
+         "fullyLoadedMs": 1100.05583203125,
+         "renderAfterDataMs": 64.43369140625009,
+         "commits": 27,
+         "requests": 31,
+         "apiRequests": 11,
+         "duplicates": [
+          {
+           "url": "/api/runs/r-bfb1740d8ebfd8b8",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=100",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=50",
+           "n": 2
+          },
+          {
+           "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/metrics",
+           "n": 2
+          }
+         ],
+         "biggest": {
+          "url": "/assets/LivePipeline-n3lZy4Ip.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933832401.581,
+          "ms": 342.293,
+          "bytes": 470649,
+          "startRel": 187.281005859375,
+          "endRel": 529.574005859375
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=50",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933832404.531,
+          "ms": 272.747,
+          "bytes": 1655,
+          "startRel": 190.23095703125,
+          "endRel": 462.97795703125
+         },
+         "totalBytes": 742667
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-bfb1740d8ebfd8b8/live",
+         "wallMs": 1632,
+         "firstContentMs": 788.5999999940395,
+         "fullyLoadedMs": 918.063921875,
+         "renderAfterDataMs": 148.43412695312497,
+         "commits": 28,
+         "requests": 30,
+         "apiRequests": 10,
+         "duplicates": [
+          {
+           "url": "/api/runs/r-bfb1740d8ebfd8b8",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=50",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=100",
+           "n": 2
+          }
+         ],
+         "biggest": {
+          "url": "/assets/LivePipeline-n3lZy4Ip.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933836673.065,
+          "ms": 273.721,
+          "bytes": 470649,
+          "startRel": 217.764892578125,
+          "endRel": 491.485892578125
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933836681.597,
+          "ms": 200.355,
+          "bytes": 1658,
+          "startRel": 226.296875,
+          "endRel": 426.651875
+         },
+         "totalBytes": 741324
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-bfb1740d8ebfd8b8/live",
+         "wallMs": 1501,
+         "firstContentMs": 682,
+         "fullyLoadedMs": 817.140962890625,
+         "renderAfterDataMs": 85.07697070312497,
+         "commits": 28,
+         "requests": 30,
+         "apiRequests": 10,
+         "duplicates": [
+          {
+           "url": "/api/runs/r-bfb1740d8ebfd8b8",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=100",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=50",
+           "n": 2
+          }
+         ],
+         "biggest": {
+          "url": "/assets/LivePipeline-n3lZy4Ip.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933840187.1309,
+          "ms": 314.85,
+          "bytes": 470649,
+          "startRel": 154.330810546875,
+          "endRel": 469.180810546875
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=50",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933840190.774,
+          "ms": 264.793,
+          "bytes": 1655,
+          "startRel": 157.973876953125,
+          "endRel": 422.766876953125
+         },
+         "totalBytes": 741317
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-bfb1740d8ebfd8b8/live",
+         "wallMs": 1821,
+         "firstContentMs": 1017.2999999970198,
+         "fullyLoadedMs": 1221.74279296875,
+         "renderAfterDataMs": 250.01683398437513,
+         "commits": 28,
+         "requests": 30,
+         "apiRequests": 10,
+         "duplicates": [
+          {
+           "url": "/api/runs/r-bfb1740d8ebfd8b8",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=50",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=100",
+           "n": 2
+          }
+         ],
+         "biggest": {
+          "url": "/assets/LivePipeline-n3lZy4Ip.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933843919.415,
+          "ms": 287.087,
+          "bytes": 470649,
+          "startRel": 231.215087890625,
+          "endRel": 518.302087890625
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933843923.5571,
+          "ms": 245.177,
+          "bytes": 1655,
+          "startRel": 235.357177734375,
+          "endRel": 480.534177734375
+         },
+         "totalBytes": 741310
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-bfb1740d8ebfd8b8/live",
+         "wallMs": 1601,
+         "firstContentMs": 763,
+         "fullyLoadedMs": 873.369921875,
+         "renderAfterDataMs": 230.02170898437498,
+         "commits": 27,
+         "requests": 31,
+         "apiRequests": 11,
+         "duplicates": [
+          {
+           "url": "/api/runs/r-bfb1740d8ebfd8b8",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=50",
+           "n": 2
+          },
+          {
+           "url": "/api/runs?page_size=100",
+           "n": 2
+          },
+          {
+           "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/metrics",
+           "n": 2
+          }
+         ],
+         "biggest": {
+          "url": "/assets/LivePipeline-n3lZy4Ip.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933847599.575,
+          "ms": 211.482,
+          "bytes": 470649,
+          "startRel": 161.875,
+          "endRel": 373.35699999999997
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933847602.503,
+          "ms": 143.718,
+          "bytes": 1657,
+          "startRel": 164.802978515625,
+          "endRel": 308.52097851562496
+         },
+         "totalBytes": 742668
+        }
+       ],
+       "reqsFirstView": [
+        {
+         "url": "/runs/r-bfb1740d8ebfd8b8/live",
+         "type": "document",
+         "status": 200,
+         "start": 1797933832215.0637,
+         "ms": 8.063,
+         "bytes": 758,
+         "startRel": 0.763671875,
+         "endRel": 8.826671875
+        },
+        {
+         "url": "/assets/index-DNVy1G8F.css",
+         "type": "stylesheet",
+         "status": 200,
+         "start": 1797933832274.103,
+         "ms": 38.993,
+         "bytes": 9531,
+         "startRel": 59.802978515625,
+         "endRel": 98.795978515625
+        },
+        {
+         "url": "/assets/index-BEwImSb7.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933832271.2478,
+         "ms": 39.194,
+         "bytes": 57261,
+         "startRel": 56.94775390625,
+         "endRel": 96.14175390625
+        },
+        {
+         "url": "/assets/motion-Dd19D8pp.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933832271.836,
+         "ms": 54.941,
+         "bytes": 42804,
+         "startRel": 57.535888671875,
+         "endRel": 112.476888671875
+        },
+        {
+         "url": "/assets/react-Bd-sUvff.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933832273.085,
+         "ms": 57.882,
+         "bytes": 50991,
+         "startRel": 58.784912109375,
+         "endRel": 116.666912109375
+        },
+        {
+         "url": "/api/auth/session",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933832382.078,
+         "ms": 6.11,
+         "bytes": 136,
+         "startRel": 167.77783203125,
+         "endRel": 173.88783203125
+        },
+        {
+         "url": "/assets/format-zWLKr2Fz.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933832401.4812,
+         "ms": 14.263,
+         "bytes": 959,
+         "startRel": 187.18115234375,
+         "endRel": 201.44415234375
+        },
+        {
+         "url": "/assets/routes-BQ9C0Xsr.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933832401.8428,
+         "ms": 36.62,
+         "bytes": 522,
+         "startRel": 187.542724609375,
+         "endRel": 224.162724609375
+        },
+        {
+         "url": "/assets/palette-BR5slXcZ.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933832401.989,
+         "ms": 37.655,
+         "bytes": 791,
+         "startRel": 187.68896484375,
+         "endRel": 225.34396484375
+        },
+        {
+         "url": "/assets/rotate-ccw-Co3XhAUK.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933832402.167,
+         "ms": 37.843,
+         "bytes": 605,
+         "startRel": 187.866943359375,
+         "endRel": 225.70994335937502
+        },
+        {
+         "url": "/assets/file-text-GtEuFxGa.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933832403.309,
+         "ms": 37.827,
+         "bytes": 501,
+         "startRel": 189.009033203125,
+         "endRel": 226.836033203125
+        },
+        {
+         "url": "/assets/shield-alert-7ZKek3nd.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933832403.9639,
+         "ms": 63.357,
+         "bytes": 521,
+         "startRel": 189.663818359375,
+         "endRel": 253.020818359375
+        },
+        {
+         "url": "/api/runs/r-bfb1740d8ebfd8b8",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933832404.857,
+         "ms": 80.573,
+         "bytes": 953,
+         "startRel": 190.556884765625,
+         "endRel": 271.129884765625
+        },
+        {
+         "url": "/assets/arrow-up-right-DzQE4hqd.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933832404.155,
+         "ms": 100.875,
+         "bytes": 334,
+         "startRel": 189.85498046875,
+         "endRel": 290.72998046875
+        },
+        {
+         "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/obligations",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933832487.308,
+         "ms": 69.821,
+         "bytes": 4884,
+         "startRel": 273.008056640625,
+         "endRel": 342.829056640625
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933832404.737,
+         "ms": 233.371,
+         "bytes": 1655,
+         "startRel": 190.43701171875,
+         "endRel": 423.80801171875
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933832404.531,
+         "ms": 272.747,
+         "bytes": 1655,
+         "startRel": 190.23095703125,
+         "endRel": 462.97795703125
+        },
+        {
+         "url": "/assets/LivePipeline-n3lZy4Ip.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933832401.581,
+         "ms": 342.293,
+         "bytes": 470649,
+         "startRel": 187.281005859375,
+         "endRel": 529.574005859375
+        },
+        {
+         "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/pages",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933832950.9092,
+         "ms": 26.94,
+         "bytes": 366,
+         "startRel": 736.609130859375,
+         "endRel": 763.549130859375
+        },
+        {
+         "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/metrics",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933832953.951,
+         "ms": 33.4,
+         "bytes": 1346,
+         "startRel": 739.65087890625,
+         "endRel": 773.05087890625
+        },
+        {
+         "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/events",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933832953.331,
+         "ms": 46.314,
+         "bytes": 6448,
+         "startRel": 739.031005859375,
+         "endRel": 785.345005859375
+        },
+        {
+         "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/metrics",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933833017.057,
+         "ms": 22.519,
+         "bytes": 1346,
+         "startRel": 802.7568359375,
+         "endRel": 825.2758359375
+        },
+        {
+         "url": "/api/runs/r-bfb1740d8ebfd8b8",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933833016.273,
+         "ms": 57.037,
+         "bytes": 953,
+         "startRel": 801.972900390625,
+         "endRel": 859.009900390625
+        },
+        {
+         "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933833109.888,
+         "ms": 151.099,
+         "bytes": 10499,
+         "startRel": 895.587890625,
+         "endRel": 1046.686890625
+        },
+        {
+         "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933833109.585,
+         "ms": 163.57,
+         "bytes": 9427,
+         "startRel": 895.284912109375,
+         "endRel": 1058.854912109375
+        },
+        {
+         "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933833108.814,
+         "ms": 173.874,
+         "bytes": 10503,
+         "startRel": 894.513916015625,
+         "endRel": 1068.387916015625
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933833110.136,
+         "ms": 179.123,
+         "bytes": 21196,
+         "startRel": 895.8359375,
+         "endRel": 1074.9589375
+        },
+        {
+         "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933833110.7468,
+         "ms": 197.173,
+         "bytes": 9899,
+         "startRel": 896.44677734375,
+         "endRel": 1093.61977734375
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933833111.328,
+         "ms": 203.028,
+         "bytes": 21860,
+         "startRel": 897.02783203125,
+         "endRel": 1100.05583203125
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933833017.663,
+         "ms": 168.725,
+         "bytes": 1657,
+         "startRel": 803.363037109375,
+         "endRel": 972.088037109375
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933833018.1692,
+         "ms": 231.753,
+         "bytes": 1657,
+         "startRel": 803.869140625,
+         "endRel": 1035.622140625
+        }
+       ]
+      }
+     ],
+     "inspectorSwitch": []
+    }
+   }
+  },
+  "http://127.0.0.1:8032": {
+   "runs": {
+    "3p": {
+     "runId": "r-5b3dc5d98d6d281b",
+     "pages": [
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-5b3dc5d98d6d281b/live",
+       "firstContentMs": 1183.3000000044703,
+       "fullyLoadedMs": 1301.777056640625,
+       "renderAfterDataMs": 258.62985546875007,
+       "commits": 27,
+       "requests": 26,
+       "apiRequests": 6,
+       "totalBytes": 746137,
+       "duplicates": [],
+       "biggest": {
+        "url": "/assets/LivePipeline-DAKZoqN3.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797933810924.4941,
+        "ms": 740.265,
+        "bytes": 470935,
+        "startRel": 260.09423828125,
+        "endRel": 1000.35923828125
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797933810927.994,
+        "ms": 118.019,
+        "bytes": 1656,
+        "startRel": 263.593994140625,
+        "endRel": 381.612994140625
+       },
+       "views": [
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-5b3dc5d98d6d281b/live",
+         "wallMs": 1872,
+         "firstContentMs": 1183.3000000044703,
+         "fullyLoadedMs": 1239.52317578125,
+         "renderAfterDataMs": 66.76707617187503,
+         "commits": 27,
+         "requests": 26,
+         "apiRequests": 6,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/LivePipeline-DAKZoqN3.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933810924.4941,
+          "ms": 740.265,
+          "bytes": 470935,
+          "startRel": 260.09423828125,
+          "endRel": 1000.35923828125
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933810927.994,
+          "ms": 118.019,
+          "bytes": 1656,
+          "startRel": 263.593994140625,
+          "endRel": 381.612994140625
+         },
+         "totalBytes": 746137
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-5b3dc5d98d6d281b/live",
+         "wallMs": 1899,
+         "firstContentMs": 1067,
+         "fullyLoadedMs": 1301.777056640625,
+         "renderAfterDataMs": 258.62985546875007,
+         "commits": 26,
+         "requests": 26,
+         "apiRequests": 6,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/LivePipeline-DAKZoqN3.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933815396.054,
+          "ms": 362.535,
+          "bytes": 470935,
+          "startRel": 341.35400390625,
+          "endRel": 703.8890039062501
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933815404.2102,
+          "ms": 287.913,
+          "bytes": 1653,
+          "startRel": 349.51025390625,
+          "endRel": 637.42325390625
+         },
+         "totalBytes": 746134
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-5b3dc5d98d6d281b/live",
+         "wallMs": 1771,
+         "firstContentMs": 930.3999999985099,
+         "fullyLoadedMs": 1172.37880078125,
+         "renderAfterDataMs": 395.04177343749996,
+         "commits": 27,
+         "requests": 26,
+         "apiRequests": 6,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/LivePipeline-DAKZoqN3.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933819719.31,
+          "ms": 310.066,
+          "bytes": 470935,
+          "startRel": 227.010009765625,
+          "endRel": 537.076009765625
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933819725.195,
+          "ms": 220.611,
+          "bytes": 1657,
+          "startRel": 232.89501953125,
+          "endRel": 453.50601953125
+         },
+         "totalBytes": 746138
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-5b3dc5d98d6d281b/live",
+         "wallMs": 2537,
+         "firstContentMs": 2264,
+         "fullyLoadedMs": 2476.30615625,
+         "renderAfterDataMs": 1655.7149921875002,
+         "commits": 25,
+         "requests": 26,
+         "apiRequests": 6,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/LivePipeline-DAKZoqN3.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933824011.472,
+          "ms": 318.208,
+          "bytes": 470935,
+          "startRel": 281.27197265625,
+          "endRel": 599.4799726562501
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933824016.145,
+          "ms": 235.907,
+          "bytes": 1655,
+          "startRel": 285.945068359375,
+          "endRel": 521.852068359375
+         },
+         "totalBytes": 746136
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-5b3dc5d98d6d281b/live",
+         "wallMs": 3410,
+         "firstContentMs": 2700.9000000059605,
+         "fullyLoadedMs": 2741.8039296875,
+         "renderAfterDataMs": 107.02796289062508,
+         "commits": 27,
+         "requests": 26,
+         "apiRequests": 6,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/LivePipeline-DAKZoqN3.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933830519.064,
+          "ms": 579.593,
+          "bytes": 470935,
+          "startRel": 1873.56396484375,
+          "endRel": 2453.15696484375
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933830525.1162,
+          "ms": 444.047,
+          "bytes": 1656,
+          "startRel": 1879.6162109375,
+          "endRel": 2323.6632109375
+         },
+         "totalBytes": 746137
+        }
+       ],
+       "reqsFirstView": [
+        {
+         "url": "/runs/r-5b3dc5d98d6d281b/live",
+         "type": "document",
+         "status": 200,
+         "start": 1797933810665.016,
+         "ms": 28.209,
+         "bytes": 758,
+         "startRel": 0.6162109375,
+         "endRel": 28.8252109375
+        },
+        {
+         "url": "/assets/index-COsCVFvS.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933810748.396,
+         "ms": 30.644,
+         "bytes": 57265,
+         "startRel": 83.99609375,
+         "endRel": 114.64009375
+        },
+        {
+         "url": "/assets/index-DNVy1G8F.css",
+         "type": "stylesheet",
+         "status": 200,
+         "start": 1797933810750.498,
+         "ms": 35.833,
+         "bytes": 9531,
+         "startRel": 86.09814453125,
+         "endRel": 121.93114453125
+        },
+        {
+         "url": "/assets/motion-Dd19D8pp.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933810748.8352,
+         "ms": 100.181,
+         "bytes": 42804,
+         "startRel": 84.435302734375,
+         "endRel": 184.61630273437498
+        },
+        {
+         "url": "/assets/react-Bd-sUvff.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933810749.855,
+         "ms": 116.156,
+         "bytes": 50991,
+         "startRel": 85.455078125,
+         "endRel": 201.611078125
+        },
+        {
+         "url": "/api/auth/session",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933810906.991,
+         "ms": 5.815,
+         "bytes": 136,
+         "startRel": 242.591064453125,
+         "endRel": 248.406064453125
+        },
+        {
+         "url": "/assets/format-zWLKr2Fz.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933810924.856,
+         "ms": 19.582,
+         "bytes": 959,
+         "startRel": 260.4560546875,
+         "endRel": 280.0380546875
+        },
+        {
+         "url": "/assets/palette-BR5slXcZ.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933810925.313,
+         "ms": 20.845,
+         "bytes": 791,
+         "startRel": 260.9130859375,
+         "endRel": 281.7580859375
+        },
+        {
+         "url": "/assets/rotate-ccw-BwpL019I.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933810925.799,
+         "ms": 30.353,
+         "bytes": 605,
+         "startRel": 261.399169921875,
+         "endRel": 291.752169921875
+        },
+        {
+         "url": "/assets/file-text-DdW1gEUI.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933810926.816,
+         "ms": 34.828,
+         "bytes": 501,
+         "startRel": 262.416015625,
+         "endRel": 297.244015625
+        },
+        {
+         "url": "/assets/routes-iMmvZWN0.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933810925.123,
+         "ms": 40.774,
+         "bytes": 522,
+         "startRel": 260.72314453125,
+         "endRel": 301.49714453125
+        },
+        {
+         "url": "/assets/arrow-up-right-B8APRJfC.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933810927.727,
+         "ms": 50.598,
+         "bytes": 334,
+         "startRel": 263.3271484375,
+         "endRel": 313.9251484375
+        },
+        {
+         "url": "/assets/shield-alert-Cj_WmgBg.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933810927.61,
+         "ms": 51.357,
+         "bytes": 521,
+         "startRel": 263.210205078125,
+         "endRel": 314.56720507812497
+        },
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933810928.127,
+         "ms": 70.671,
+         "bytes": 910,
+         "startRel": 263.72705078125,
+         "endRel": 334.39805078125
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933811000.388,
+         "ms": 28.249,
+         "bytes": 9931,
+         "startRel": 335.988037109375,
+         "endRel": 364.237037109375
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933810927.994,
+         "ms": 118.019,
+         "bytes": 1656,
+         "startRel": 263.593994140625,
+         "endRel": 381.612994140625
+        },
+        {
+         "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933811180.753,
+         "ms": 42.485,
+         "bytes": 9427,
+         "startRel": 516.35302734375,
+         "endRel": 558.83802734375
+        },
+        {
+         "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933811181.1099,
+         "ms": 45.037,
+         "bytes": 10499,
+         "startRel": 516.7099609375,
+         "endRel": 561.7469609375
+        },
+        {
+         "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933811179.967,
+         "ms": 45.537,
+         "bytes": 10503,
+         "startRel": 515.567138671875,
+         "endRel": 561.104138671875
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933811181.4429,
+         "ms": 47.852,
+         "bytes": 21196,
+         "startRel": 517.04296875,
+         "endRel": 564.89496875
+        },
+        {
+         "url": "/assets/LivePipeline-DAKZoqN3.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933810924.4941,
+         "ms": 740.265,
+         "bytes": 470935,
+         "startRel": 260.09423828125,
+         "endRel": 1000.35923828125
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933811804.293,
+         "ms": 15.366,
+         "bytes": 463,
+         "startRel": 1139.89306640625,
+         "endRel": 1155.25906640625
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/events",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933811806.517,
+         "ms": 24.765,
+         "bytes": 11910,
+         "startRel": 1142.1171875,
+         "endRel": 1166.8821875
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933811807.302,
+         "ms": 29.854,
+         "bytes": 1230,
+         "startRel": 1142.902099609375,
+         "endRel": 1172.756099609375
+        },
+        {
+         "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933811866.539,
+         "ms": 36.723,
+         "bytes": 9899,
+         "startRel": 1202.13916015625,
+         "endRel": 1238.86216015625
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933811867.08,
+         "ms": 36.843,
+         "bytes": 21860,
+         "startRel": 1202.68017578125,
+         "endRel": 1239.52317578125
+        }
+       ]
+      }
+     ],
+     "inspectorSwitch": []
+    },
+    "3p_ocr": {
+     "runId": "r-bfb1740d8ebfd8b8",
+     "pages": [
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-bfb1740d8ebfd8b8/live",
+       "firstContentMs": 771.5,
+       "fullyLoadedMs": 901.555056640625,
+       "renderAfterDataMs": 277.58610546875,
+       "commits": 27,
+       "requests": 26,
+       "apiRequests": 6,
+       "totalBytes": 735690,
+       "duplicates": [],
+       "biggest": {
+        "url": "/assets/LivePipeline-DAKZoqN3.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797933834179.008,
+        "ms": 266.612,
+        "bytes": 470935,
+        "startRel": 238.2080078125,
+        "endRel": 504.8200078125
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797933834183.7449,
+        "ms": 151.206,
+        "bytes": 1656,
+        "startRel": 242.94482421875,
+        "endRel": 394.15082421875
+       },
+       "views": [
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-bfb1740d8ebfd8b8/live",
+         "wallMs": 1375,
+         "firstContentMs": 689.7000000029802,
+         "fullyLoadedMs": 733.346994140625,
+         "renderAfterDataMs": 62.217269531250054,
+         "commits": 27,
+         "requests": 26,
+         "apiRequests": 6,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/LivePipeline-DAKZoqN3.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933834179.008,
+          "ms": 266.612,
+          "bytes": 470935,
+          "startRel": 238.2080078125,
+          "endRel": 504.8200078125
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933834183.7449,
+          "ms": 151.206,
+          "bytes": 1656,
+          "startRel": 242.94482421875,
+          "endRel": 394.15082421875
+         },
+         "totalBytes": 735690
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-bfb1740d8ebfd8b8/live",
+         "wallMs": 1627,
+         "firstContentMs": 771.5,
+         "fullyLoadedMs": 901.555056640625,
+         "renderAfterDataMs": 349.09214062500007,
+         "commits": 27,
+         "requests": 26,
+         "apiRequests": 6,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/LivePipeline-DAKZoqN3.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933838413.0508,
+          "ms": 210.311,
+          "bytes": 470935,
+          "startRel": 161.05078125,
+          "endRel": 371.36178125000004
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933838417.357,
+          "ms": 108.217,
+          "bytes": 1655,
+          "startRel": 165.35693359375,
+          "endRel": 273.57393359375
+         },
+         "totalBytes": 735689
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-bfb1740d8ebfd8b8/live",
+         "wallMs": 1768,
+         "firstContentMs": 1040.3999999985099,
+         "fullyLoadedMs": 1119.9309921875,
+         "renderAfterDataMs": 263.16695507812494,
+         "commits": 27,
+         "requests": 26,
+         "apiRequests": 6,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/LivePipeline-DAKZoqN3.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933841929.736,
+          "ms": 361.924,
+          "bytes": 470935,
+          "startRel": 203.93603515625,
+          "endRel": 565.86003515625
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933841931.7178,
+          "ms": 197.552,
+          "bytes": 1655,
+          "startRel": 205.917724609375,
+          "endRel": 403.469724609375
+         },
+         "totalBytes": 735689
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-bfb1740d8ebfd8b8/live",
+         "wallMs": 1559,
+         "firstContentMs": 849.2999999970198,
+         "fullyLoadedMs": 955.273875,
+         "renderAfterDataMs": 287.925939453125,
+         "commits": 27,
+         "requests": 26,
+         "apiRequests": 6,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/LivePipeline-DAKZoqN3.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933845957.014,
+          "ms": 254.213,
+          "bytes": 470935,
+          "startRel": 228.513916015625,
+          "endRel": 482.72691601562497
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933845961.814,
+          "ms": 189.687,
+          "bytes": 1657,
+          "startRel": 233.31396484375,
+          "endRel": 423.00096484375
+         },
+         "totalBytes": 735691
+        },
+        {
+         "page": "Live analysis (replay)",
+         "url": "/runs/r-bfb1740d8ebfd8b8/live",
+         "wallMs": 1478,
+         "firstContentMs": 658.4000000059605,
+         "fullyLoadedMs": 775.747044921875,
+         "renderAfterDataMs": 277.58610546875,
+         "commits": 26,
+         "requests": 26,
+         "apiRequests": 6,
+         "duplicates": [],
+         "biggest": {
+          "url": "/assets/LivePipeline-DAKZoqN3.js",
+          "type": "script",
+          "status": 200,
+          "start": 1797933849358.248,
+          "ms": 189.675,
+          "bytes": 470935,
+          "startRel": 159.248046875,
+          "endRel": 348.923046875
+         },
+         "slowest": {
+          "url": "/api/runs?page_size=100",
+          "type": "fetch",
+          "status": 200,
+          "start": 1797933849362.064,
+          "ms": 110.55,
+          "bytes": 1657,
+          "startRel": 163.06396484375,
+          "endRel": 273.61396484375
+         },
+         "totalBytes": 735691
+        }
+       ],
+       "reqsFirstView": [
+        {
+         "url": "/runs/r-bfb1740d8ebfd8b8/live",
+         "type": "document",
+         "status": 200,
+         "start": 1797933833941.749,
+         "ms": 11.071,
+         "bytes": 758,
+         "startRel": 0.948974609375,
+         "endRel": 12.019974609375
+        },
+        {
+         "url": "/assets/index-DNVy1G8F.css",
+         "type": "stylesheet",
+         "status": 200,
+         "start": 1797933834031.7947,
+         "ms": 53.72,
+         "bytes": 9531,
+         "startRel": 90.99462890625,
+         "endRel": 144.71462890625
+        },
+        {
+         "url": "/assets/index-COsCVFvS.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933834028.792,
+         "ms": 49.576,
+         "bytes": 57265,
+         "startRel": 87.991943359375,
+         "endRel": 137.567943359375
+        },
+        {
+         "url": "/assets/react-Bd-sUvff.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933834030.8408,
+         "ms": 73.764,
+         "bytes": 50991,
+         "startRel": 90.040771484375,
+         "endRel": 163.804771484375
+        },
+        {
+         "url": "/assets/motion-Dd19D8pp.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933834029.562,
+         "ms": 70.302,
+         "bytes": 42804,
+         "startRel": 88.761962890625,
+         "endRel": 159.06396289062502
+        },
+        {
+         "url": "/api/auth/session",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933834160.995,
+         "ms": 6.937,
+         "bytes": 136,
+         "startRel": 220.195068359375,
+         "endRel": 227.132068359375
+        },
+        {
+         "url": "/assets/rotate-ccw-BwpL019I.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933834180.394,
+         "ms": 27.791,
+         "bytes": 605,
+         "startRel": 239.593994140625,
+         "endRel": 267.384994140625
+        },
+        {
+         "url": "/assets/routes-iMmvZWN0.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933834179.569,
+         "ms": 40.954,
+         "bytes": 522,
+         "startRel": 238.76904296875,
+         "endRel": 279.72304296875
+        },
+        {
+         "url": "/assets/format-zWLKr2Fz.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933834179.2231,
+         "ms": 41.305,
+         "bytes": 959,
+         "startRel": 238.423095703125,
+         "endRel": 279.728095703125
+        },
+        {
+         "url": "/assets/palette-BR5slXcZ.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933834179.809,
+         "ms": 54.714,
+         "bytes": 791,
+         "startRel": 239.009033203125,
+         "endRel": 293.723033203125
+        },
+        {
+         "url": "/assets/file-text-DdW1gEUI.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933834182.002,
+         "ms": 54.809,
+         "bytes": 501,
+         "startRel": 241.201904296875,
+         "endRel": 296.01090429687497
+        },
+        {
+         "url": "/assets/shield-alert-Cj_WmgBg.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933834183.1929,
+         "ms": 99.529,
+         "bytes": 521,
+         "startRel": 242.392822265625,
+         "endRel": 341.921822265625
+        },
+        {
+         "url": "/assets/arrow-up-right-B8APRJfC.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933834183.3992,
+         "ms": 120.548,
+         "bytes": 334,
+         "startRel": 242.59912109375,
+         "endRel": 363.14712109375
+        },
+        {
+         "url": "/api/runs/r-bfb1740d8ebfd8b8",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933834183.8682,
+         "ms": 134.971,
+         "bytes": 953,
+         "startRel": 243.068115234375,
+         "endRel": 378.039115234375
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933834183.7449,
+         "ms": 151.206,
+         "bytes": 1656,
+         "startRel": 242.94482421875,
+         "endRel": 394.15082421875
+        },
+        {
+         "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/obligations",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933834337.0378,
+         "ms": 63.156,
+         "bytes": 4884,
+         "startRel": 396.23779296875,
+         "endRel": 459.39379296875
+        },
+        {
+         "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933834334.3032,
+         "ms": 100.11,
+         "bytes": 9427,
+         "startRel": 393.503173828125,
+         "endRel": 493.613173828125
+        },
+        {
+         "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933834334.435,
+         "ms": 100.232,
+         "bytes": 10499,
+         "startRel": 393.635009765625,
+         "endRel": 493.86700976562497
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933834334.525,
+         "ms": 100.344,
+         "bytes": 21196,
+         "startRel": 393.724853515625,
+         "endRel": 494.068853515625
+        },
+        {
+         "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933834333.9338,
+         "ms": 100.864,
+         "bytes": 10503,
+         "startRel": 393.1337890625,
+         "endRel": 493.99778906250003
+        },
+        {
+         "url": "/assets/LivePipeline-DAKZoqN3.js",
+         "type": "script",
+         "status": 200,
+         "start": 1797933834179.008,
+         "ms": 266.612,
+         "bytes": 470935,
+         "startRel": 238.2080078125,
+         "endRel": 504.8200078125
+        },
+        {
+         "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/pages",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933834591.437,
+         "ms": 10.168,
+         "bytes": 366,
+         "startRel": 650.636962890625,
+         "endRel": 660.804962890625
+        },
+        {
+         "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/events",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933834593.3652,
+         "ms": 17.633,
+         "bytes": 6448,
+         "startRel": 652.565185546875,
+         "endRel": 670.198185546875
+        },
+        {
+         "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/metrics",
+         "type": "fetch",
+         "status": 200,
+         "start": 1797933834593.7178,
+         "ms": 18.212,
+         "bytes": 1346,
+         "startRel": 652.917724609375,
+         "endRel": 671.129724609375
+        },
+        {
+         "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933834649.6511,
+         "ms": 24.424,
+         "bytes": 21860,
+         "startRel": 708.85107421875,
+         "endRel": 733.27507421875
+        },
+        {
+         "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+         "type": "font",
+         "status": 200,
+         "start": 1797933834649.269,
+         "ms": 24.878,
+         "bytes": 9899,
+         "startRel": 708.468994140625,
+         "endRel": 733.346994140625
+        }
+       ]
+      }
+     ],
+     "inspectorSwitch": []
+    }
+   }
+  }
+ },
+ "runs": {
+  "3p": {
+   "runId": "r-5b3dc5d98d6d281b",
+   "pages": [
+    {
+     "page": "Live analysis (replay)",
+     "url": "/runs/r-5b3dc5d98d6d281b/live",
+     "firstContentMs": 1228,
+     "fullyLoadedMs": 1350.830189453125,
+     "renderAfterDataMs": 129.302064453125,
+     "commits": 28,
+     "requests": 30,
+     "apiRequests": 10,
+     "totalBytes": 751719,
+     "duplicates": [
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "n": 2
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "n": 2
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "n": 2
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+       "n": 2
+      }
+     ],
+     "biggest": {
+      "url": "/assets/LivePipeline-n3lZy4Ip.js",
+      "type": "script",
+      "status": 200,
+      "start": 1797933808609.5112,
+      "ms": 681.226,
+      "bytes": 470649,
+      "startRel": 358.4111328125,
+      "endRel": 1039.6371328125
+     },
+     "slowest": {
+      "url": "/api/runs?page_size=50",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797933808615.233,
+      "ms": 596.312,
+      "bytes": 1656,
+      "startRel": 364.1328125,
+      "endRel": 960.4448125
+     },
+     "views": [
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-5b3dc5d98d6d281b/live",
+       "wallMs": 2129,
+       "firstContentMs": 1262.2000000029802,
+       "fullyLoadedMs": 1482.74009375,
+       "renderAfterDataMs": 0,
+       "commits": 28,
+       "requests": 31,
+       "apiRequests": 11,
+       "duplicates": [
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "n": 2
+        },
+        {
+         "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+         "n": 2
+        }
+       ],
+       "biggest": {
+        "url": "/assets/LivePipeline-n3lZy4Ip.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797933808609.5112,
+        "ms": 681.226,
+        "bytes": 470649,
+        "startRel": 358.4111328125,
+        "endRel": 1039.6371328125
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797933808615.233,
+        "ms": 596.312,
+        "bytes": 1656,
+        "startRel": 364.1328125,
+        "endRel": 960.4448125
+       },
+       "totalBytes": 752952
+      },
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-5b3dc5d98d6d281b/live",
+       "wallMs": 2116,
+       "firstContentMs": 1228,
+       "fullyLoadedMs": 1395.5167421875,
+       "renderAfterDataMs": 368.133947265625,
+       "commits": 28,
+       "requests": 30,
+       "apiRequests": 10,
+       "duplicates": [
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "n": 2
+        }
+       ],
+       "biggest": {
+        "url": "/assets/LivePipeline-n3lZy4Ip.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797933812976.423,
+        "ms": 382.421,
+        "bytes": 470649,
+        "startRel": 272.822998046875,
+        "endRel": 655.243998046875
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797933812981.12,
+        "ms": 291.886,
+        "bytes": 1656,
+        "startRel": 277.52001953125,
+        "endRel": 569.40601953125
+       },
+       "totalBytes": 751719
+      },
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-5b3dc5d98d6d281b/live",
+       "wallMs": 2066,
+       "firstContentMs": 1281.5,
+       "fullyLoadedMs": 1350.830189453125,
+       "renderAfterDataMs": 249.54611718749993,
+       "commits": 28,
+       "requests": 30,
+       "apiRequests": 10,
+       "duplicates": [
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "n": 2
+        }
+       ],
+       "biggest": {
+        "url": "/assets/LivePipeline-n3lZy4Ip.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797933817524.3452,
+        "ms": 341.263,
+        "bytes": 470649,
+        "startRel": 329.9453125,
+        "endRel": 671.2083124999999
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797933817529.0989,
+        "ms": 261.767,
+        "bytes": 1656,
+        "startRel": 334.698974609375,
+        "endRel": 596.465974609375
+       },
+       "totalBytes": 751720
+      },
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-5b3dc5d98d6d281b/live",
+       "wallMs": 2011,
+       "firstContentMs": 1180.2000000029802,
+       "fullyLoadedMs": 1231.81683984375,
+       "renderAfterDataMs": 129.302064453125,
+       "commits": 28,
+       "requests": 30,
+       "apiRequests": 10,
+       "duplicates": [
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "n": 2
+        }
+       ],
+       "biggest": {
+        "url": "/assets/LivePipeline-n3lZy4Ip.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797933821746.396,
+        "ms": 413.231,
+        "bytes": 470649,
+        "startRel": 259.7958984375,
+        "endRel": 673.0268984375
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797933821750.579,
+        "ms": 354.91,
+        "bytes": 1655,
+        "startRel": 263.97900390625,
+        "endRel": 618.8890039062501
+       },
+       "totalBytes": 751719
+      },
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-5b3dc5d98d6d281b/live",
+       "wallMs": 1939,
+       "firstContentMs": 1171.5999999940395,
+       "fullyLoadedMs": 1291.162982421875,
+       "renderAfterDataMs": 28.59286523437504,
+       "commits": 28,
+       "requests": 30,
+       "apiRequests": 10,
+       "duplicates": [
+        {
+         "url": "/api/runs/r-5b3dc5d98d6d281b",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "n": 2
+        }
+       ],
+       "biggest": {
+        "url": "/assets/LivePipeline-n3lZy4Ip.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797933826794.02,
+        "ms": 476.941,
+        "bytes": 470649,
+        "startRel": 282.6201171875,
+        "endRel": 759.5611171875
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797933826800.25,
+        "ms": 356.484,
+        "bytes": 1655,
+        "startRel": 288.85009765625,
+        "endRel": 645.3340976562499
+       },
+       "totalBytes": 751716
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/runs/r-5b3dc5d98d6d281b/live",
+       "type": "document",
+       "status": 200,
+       "start": 1797933808252.478,
+       "ms": 14.397,
+       "bytes": 758,
+       "startRel": 1.3779296875,
+       "endRel": 15.7749296875
+      },
+      {
+       "url": "/assets/index-DNVy1G8F.css",
+       "type": "stylesheet",
+       "status": 200,
+       "start": 1797933808331.157,
+       "ms": 25.944,
+       "bytes": 9531,
+       "startRel": 80.056884765625,
+       "endRel": 106.000884765625
+      },
+      {
+       "url": "/assets/index-BEwImSb7.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933808329.5422,
+       "ms": 40.573,
+       "bytes": 57261,
+       "startRel": 78.442138671875,
+       "endRel": 119.01513867187501
+      },
+      {
+       "url": "/assets/motion-Dd19D8pp.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933808329.5808,
+       "ms": 52.383,
+       "bytes": 42804,
+       "startRel": 78.480712890625,
+       "endRel": 130.863712890625
+      },
+      {
+       "url": "/assets/react-Bd-sUvff.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933808330.506,
+       "ms": 55.349,
+       "bytes": 50991,
+       "startRel": 79.406005859375,
+       "endRel": 134.755005859375
+      },
+      {
+       "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797933808522.014,
+       "ms": 21.665,
+       "bytes": 9427,
+       "startRel": 270.913818359375,
+       "endRel": 292.578818359375
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933808533.3938,
+       "ms": 7.29,
+       "bytes": 136,
+       "startRel": 282.293701171875,
+       "endRel": 289.583701171875
+      },
+      {
+       "url": "/assets/routes-BQ9C0Xsr.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933808609.7952,
+       "ms": 35.618,
+       "bytes": 522,
+       "startRel": 358.695068359375,
+       "endRel": 394.313068359375
+      },
+      {
+       "url": "/assets/format-zWLKr2Fz.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933808609.4238,
+       "ms": 36.205,
+       "bytes": 959,
+       "startRel": 358.32373046875,
+       "endRel": 394.52873046875
+      },
+      {
+       "url": "/assets/palette-BR5slXcZ.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933808609.9749,
+       "ms": 44.246,
+       "bytes": 791,
+       "startRel": 358.874755859375,
+       "endRel": 403.120755859375
+      },
+      {
+       "url": "/assets/rotate-ccw-Co3XhAUK.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933808610.3442,
+       "ms": 45.212,
+       "bytes": 605,
+       "startRel": 359.244140625,
+       "endRel": 404.456140625
+      },
+      {
+       "url": "/assets/file-text-GtEuFxGa.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933808611.428,
+       "ms": 66.641,
+       "bytes": 501,
+       "startRel": 360.327880859375,
+       "endRel": 426.968880859375
+      },
+      {
+       "url": "/assets/arrow-up-right-DzQE4hqd.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933808612.7432,
+       "ms": 156.388,
+       "bytes": 334,
+       "startRel": 361.64306640625,
+       "endRel": 518.03106640625
+      },
+      {
+       "url": "/assets/shield-alert-7ZKek3nd.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933808612.542,
+       "ms": 378.188,
+       "bytes": 521,
+       "startRel": 361.44189453125,
+       "endRel": 739.62989453125
+      },
+      {
+       "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797933808669.128,
+       "ms": 386.975,
+       "bytes": 10503,
+       "startRel": 418.02783203125,
+       "endRel": 805.00283203125
+      },
+      {
+       "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797933808669.554,
+       "ms": 507.687,
+       "bytes": 21196,
+       "startRel": 418.453857421875,
+       "endRel": 926.140857421875
+      },
+      {
+       "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797933808669.411,
+       "ms": 509.229,
+       "bytes": 10499,
+       "startRel": 418.310791015625,
+       "endRel": 927.539791015625
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933808618.631,
+       "ms": 550.588,
+       "bytes": 910,
+       "startRel": 367.531005859375,
+       "endRel": 918.119005859375
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933808618.331,
+       "ms": 573.243,
+       "bytes": 1656,
+       "startRel": 367.23095703125,
+       "endRel": 940.47395703125
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933808615.233,
+       "ms": 596.312,
+       "bytes": 1656,
+       "startRel": 364.1328125,
+       "endRel": 960.4448125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933809170.473,
+       "ms": 58.461,
+       "bytes": 9931,
+       "startRel": 919.372802734375,
+       "endRel": 977.833802734375
+      },
+      {
+       "url": "/assets/LivePipeline-n3lZy4Ip.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933808609.5112,
+       "ms": 681.226,
+       "bytes": 470649,
+       "startRel": 358.4111328125,
+       "endRel": 1039.6371328125
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/pages",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933809498.4272,
+       "ms": 12.367,
+       "bytes": 463,
+       "startRel": 1247.3271484375,
+       "endRel": 1259.6941484375
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/events",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933809500.17,
+       "ms": 34.347,
+       "bytes": 11910,
+       "startRel": 1249.06982421875,
+       "endRel": 1283.41682421875
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933809500.645,
+       "ms": 35.515,
+       "bytes": 1230,
+       "startRel": 1249.544921875,
+       "endRel": 1285.059921875
+      },
+      {
+       "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797933809543.8052,
+       "ms": 45.376,
+       "bytes": 21860,
+       "startRel": 1292.705078125,
+       "endRel": 1338.081078125
+      },
+      {
+       "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797933809543.2688,
+       "ms": 45.859,
+       "bytes": 9899,
+       "startRel": 1292.168701171875,
+       "endRel": 1338.027701171875
+      },
+      {
+       "url": "/api/runs/r-5b3dc5d98d6d281b",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933809560.7942,
+       "ms": 34.162,
+       "bytes": 910,
+       "startRel": 1309.694091796875,
+       "endRel": 1343.856091796875
+      },
+      {
+       "url": "/api/studio/runs/r-5b3dc5d98d6d281b/metrics",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933809561.3599,
+       "ms": 53.294,
+       "bytes": 1230,
+       "startRel": 1310.259765625,
+       "endRel": 1363.553765625
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933809562.062,
+       "ms": 127.267,
+       "bytes": 1653,
+       "startRel": 1310.9619140625,
+       "endRel": 1438.2289140625
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933809561.7212,
+       "ms": 172.119,
+       "bytes": 1656,
+       "startRel": 1310.62109375,
+       "endRel": 1482.74009375
+      }
+     ]
+    }
+   ],
+   "inspectorSwitch": []
+  },
+  "3p_ocr": {
+   "runId": "r-bfb1740d8ebfd8b8",
+   "pages": [
+    {
+     "page": "Live analysis (replay)",
+     "url": "/runs/r-bfb1740d8ebfd8b8/live",
+     "firstContentMs": 788.5999999940395,
+     "fullyLoadedMs": 918.063921875,
+     "renderAfterDataMs": 148.43412695312497,
+     "commits": 28,
+     "requests": 30,
+     "apiRequests": 10,
+     "totalBytes": 741324,
+     "duplicates": [
+      {
+       "url": "/api/runs/r-bfb1740d8ebfd8b8",
+       "n": 2
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "n": 2
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "n": 2
+      },
+      {
+       "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/metrics",
+       "n": 2
+      }
+     ],
+     "biggest": {
+      "url": "/assets/LivePipeline-n3lZy4Ip.js",
+      "type": "script",
+      "status": 200,
+      "start": 1797933832401.581,
+      "ms": 342.293,
+      "bytes": 470649,
+      "startRel": 187.281005859375,
+      "endRel": 529.574005859375
+     },
+     "slowest": {
+      "url": "/api/runs?page_size=50",
+      "type": "fetch",
+      "status": 200,
+      "start": 1797933832404.531,
+      "ms": 272.747,
+      "bytes": 1655,
+      "startRel": 190.23095703125,
+      "endRel": 462.97795703125
+     },
+     "views": [
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-bfb1740d8ebfd8b8/live",
+       "wallMs": 1526,
+       "firstContentMs": 822.7999999970198,
+       "fullyLoadedMs": 1100.05583203125,
+       "renderAfterDataMs": 64.43369140625009,
+       "commits": 27,
+       "requests": 31,
+       "apiRequests": 11,
+       "duplicates": [
+        {
+         "url": "/api/runs/r-bfb1740d8ebfd8b8",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "n": 2
+        },
+        {
+         "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/metrics",
+         "n": 2
+        }
+       ],
+       "biggest": {
+        "url": "/assets/LivePipeline-n3lZy4Ip.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797933832401.581,
+        "ms": 342.293,
+        "bytes": 470649,
+        "startRel": 187.281005859375,
+        "endRel": 529.574005859375
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797933832404.531,
+        "ms": 272.747,
+        "bytes": 1655,
+        "startRel": 190.23095703125,
+        "endRel": 462.97795703125
+       },
+       "totalBytes": 742667
+      },
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-bfb1740d8ebfd8b8/live",
+       "wallMs": 1632,
+       "firstContentMs": 788.5999999940395,
+       "fullyLoadedMs": 918.063921875,
+       "renderAfterDataMs": 148.43412695312497,
+       "commits": 28,
+       "requests": 30,
+       "apiRequests": 10,
+       "duplicates": [
+        {
+         "url": "/api/runs/r-bfb1740d8ebfd8b8",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "n": 2
+        }
+       ],
+       "biggest": {
+        "url": "/assets/LivePipeline-n3lZy4Ip.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797933836673.065,
+        "ms": 273.721,
+        "bytes": 470649,
+        "startRel": 217.764892578125,
+        "endRel": 491.485892578125
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797933836681.597,
+        "ms": 200.355,
+        "bytes": 1658,
+        "startRel": 226.296875,
+        "endRel": 426.651875
+       },
+       "totalBytes": 741324
+      },
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-bfb1740d8ebfd8b8/live",
+       "wallMs": 1501,
+       "firstContentMs": 682,
+       "fullyLoadedMs": 817.140962890625,
+       "renderAfterDataMs": 85.07697070312497,
+       "commits": 28,
+       "requests": 30,
+       "apiRequests": 10,
+       "duplicates": [
+        {
+         "url": "/api/runs/r-bfb1740d8ebfd8b8",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "n": 2
+        }
+       ],
+       "biggest": {
+        "url": "/assets/LivePipeline-n3lZy4Ip.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797933840187.1309,
+        "ms": 314.85,
+        "bytes": 470649,
+        "startRel": 154.330810546875,
+        "endRel": 469.180810546875
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=50",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797933840190.774,
+        "ms": 264.793,
+        "bytes": 1655,
+        "startRel": 157.973876953125,
+        "endRel": 422.766876953125
+       },
+       "totalBytes": 741317
+      },
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-bfb1740d8ebfd8b8/live",
+       "wallMs": 1821,
+       "firstContentMs": 1017.2999999970198,
+       "fullyLoadedMs": 1221.74279296875,
+       "renderAfterDataMs": 250.01683398437513,
+       "commits": 28,
+       "requests": 30,
+       "apiRequests": 10,
+       "duplicates": [
+        {
+         "url": "/api/runs/r-bfb1740d8ebfd8b8",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "n": 2
+        }
+       ],
+       "biggest": {
+        "url": "/assets/LivePipeline-n3lZy4Ip.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797933843919.415,
+        "ms": 287.087,
+        "bytes": 470649,
+        "startRel": 231.215087890625,
+        "endRel": 518.302087890625
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797933843923.5571,
+        "ms": 245.177,
+        "bytes": 1655,
+        "startRel": 235.357177734375,
+        "endRel": 480.534177734375
+       },
+       "totalBytes": 741310
+      },
+      {
+       "page": "Live analysis (replay)",
+       "url": "/runs/r-bfb1740d8ebfd8b8/live",
+       "wallMs": 1601,
+       "firstContentMs": 763,
+       "fullyLoadedMs": 873.369921875,
+       "renderAfterDataMs": 230.02170898437498,
+       "commits": 27,
+       "requests": 31,
+       "apiRequests": 11,
+       "duplicates": [
+        {
+         "url": "/api/runs/r-bfb1740d8ebfd8b8",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=50",
+         "n": 2
+        },
+        {
+         "url": "/api/runs?page_size=100",
+         "n": 2
+        },
+        {
+         "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/metrics",
+         "n": 2
+        }
+       ],
+       "biggest": {
+        "url": "/assets/LivePipeline-n3lZy4Ip.js",
+        "type": "script",
+        "status": 200,
+        "start": 1797933847599.575,
+        "ms": 211.482,
+        "bytes": 470649,
+        "startRel": 161.875,
+        "endRel": 373.35699999999997
+       },
+       "slowest": {
+        "url": "/api/runs?page_size=100",
+        "type": "fetch",
+        "status": 200,
+        "start": 1797933847602.503,
+        "ms": 143.718,
+        "bytes": 1657,
+        "startRel": 164.802978515625,
+        "endRel": 308.52097851562496
+       },
+       "totalBytes": 742668
+      }
+     ],
+     "reqsFirstView": [
+      {
+       "url": "/runs/r-bfb1740d8ebfd8b8/live",
+       "type": "document",
+       "status": 200,
+       "start": 1797933832215.0637,
+       "ms": 8.063,
+       "bytes": 758,
+       "startRel": 0.763671875,
+       "endRel": 8.826671875
+      },
+      {
+       "url": "/assets/index-DNVy1G8F.css",
+       "type": "stylesheet",
+       "status": 200,
+       "start": 1797933832274.103,
+       "ms": 38.993,
+       "bytes": 9531,
+       "startRel": 59.802978515625,
+       "endRel": 98.795978515625
+      },
+      {
+       "url": "/assets/index-BEwImSb7.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933832271.2478,
+       "ms": 39.194,
+       "bytes": 57261,
+       "startRel": 56.94775390625,
+       "endRel": 96.14175390625
+      },
+      {
+       "url": "/assets/motion-Dd19D8pp.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933832271.836,
+       "ms": 54.941,
+       "bytes": 42804,
+       "startRel": 57.535888671875,
+       "endRel": 112.476888671875
+      },
+      {
+       "url": "/assets/react-Bd-sUvff.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933832273.085,
+       "ms": 57.882,
+       "bytes": 50991,
+       "startRel": 58.784912109375,
+       "endRel": 116.666912109375
+      },
+      {
+       "url": "/api/auth/session",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933832382.078,
+       "ms": 6.11,
+       "bytes": 136,
+       "startRel": 167.77783203125,
+       "endRel": 173.88783203125
+      },
+      {
+       "url": "/assets/format-zWLKr2Fz.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933832401.4812,
+       "ms": 14.263,
+       "bytes": 959,
+       "startRel": 187.18115234375,
+       "endRel": 201.44415234375
+      },
+      {
+       "url": "/assets/routes-BQ9C0Xsr.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933832401.8428,
+       "ms": 36.62,
+       "bytes": 522,
+       "startRel": 187.542724609375,
+       "endRel": 224.162724609375
+      },
+      {
+       "url": "/assets/palette-BR5slXcZ.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933832401.989,
+       "ms": 37.655,
+       "bytes": 791,
+       "startRel": 187.68896484375,
+       "endRel": 225.34396484375
+      },
+      {
+       "url": "/assets/rotate-ccw-Co3XhAUK.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933832402.167,
+       "ms": 37.843,
+       "bytes": 605,
+       "startRel": 187.866943359375,
+       "endRel": 225.70994335937502
+      },
+      {
+       "url": "/assets/file-text-GtEuFxGa.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933832403.309,
+       "ms": 37.827,
+       "bytes": 501,
+       "startRel": 189.009033203125,
+       "endRel": 226.836033203125
+      },
+      {
+       "url": "/assets/shield-alert-7ZKek3nd.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933832403.9639,
+       "ms": 63.357,
+       "bytes": 521,
+       "startRel": 189.663818359375,
+       "endRel": 253.020818359375
+      },
+      {
+       "url": "/api/runs/r-bfb1740d8ebfd8b8",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933832404.857,
+       "ms": 80.573,
+       "bytes": 953,
+       "startRel": 190.556884765625,
+       "endRel": 271.129884765625
+      },
+      {
+       "url": "/assets/arrow-up-right-DzQE4hqd.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933832404.155,
+       "ms": 100.875,
+       "bytes": 334,
+       "startRel": 189.85498046875,
+       "endRel": 290.72998046875
+      },
+      {
+       "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/obligations",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933832487.308,
+       "ms": 69.821,
+       "bytes": 4884,
+       "startRel": 273.008056640625,
+       "endRel": 342.829056640625
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933832404.737,
+       "ms": 233.371,
+       "bytes": 1655,
+       "startRel": 190.43701171875,
+       "endRel": 423.80801171875
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933832404.531,
+       "ms": 272.747,
+       "bytes": 1655,
+       "startRel": 190.23095703125,
+       "endRel": 462.97795703125
+      },
+      {
+       "url": "/assets/LivePipeline-n3lZy4Ip.js",
+       "type": "script",
+       "status": 200,
+       "start": 1797933832401.581,
+       "ms": 342.293,
+       "bytes": 470649,
+       "startRel": 187.281005859375,
+       "endRel": 529.574005859375
+      },
+      {
+       "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/pages",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933832950.9092,
+       "ms": 26.94,
+       "bytes": 366,
+       "startRel": 736.609130859375,
+       "endRel": 763.549130859375
+      },
+      {
+       "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/metrics",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933832953.951,
+       "ms": 33.4,
+       "bytes": 1346,
+       "startRel": 739.65087890625,
+       "endRel": 773.05087890625
+      },
+      {
+       "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/events",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933832953.331,
+       "ms": 46.314,
+       "bytes": 6448,
+       "startRel": 739.031005859375,
+       "endRel": 785.345005859375
+      },
+      {
+       "url": "/api/studio/runs/r-bfb1740d8ebfd8b8/metrics",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933833017.057,
+       "ms": 22.519,
+       "bytes": 1346,
+       "startRel": 802.7568359375,
+       "endRel": 825.2758359375
+      },
+      {
+       "url": "/api/runs/r-bfb1740d8ebfd8b8",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933833016.273,
+       "ms": 57.037,
+       "bytes": 953,
+       "startRel": 801.972900390625,
+       "endRel": 859.009900390625
+      },
+      {
+       "url": "/assets/jost-latin-500-normal-41lBe9I9.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797933833109.888,
+       "ms": 151.099,
+       "bytes": 10499,
+       "startRel": 895.587890625,
+       "endRel": 1046.686890625
+      },
+      {
+       "url": "/assets/jost-latin-400-normal-q-RKOgPK.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797933833109.585,
+       "ms": 163.57,
+       "bytes": 9427,
+       "startRel": 895.284912109375,
+       "endRel": 1058.854912109375
+      },
+      {
+       "url": "/assets/jost-latin-600-normal-C497H-z9.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797933833108.814,
+       "ms": 173.874,
+       "bytes": 10503,
+       "startRel": 894.513916015625,
+       "endRel": 1068.387916015625
+      },
+      {
+       "url": "/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797933833110.136,
+       "ms": 179.123,
+       "bytes": 21196,
+       "startRel": 895.8359375,
+       "endRel": 1074.9589375
+      },
+      {
+       "url": "/assets/jost-latin-300-normal-DkBQXsFU.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797933833110.7468,
+       "ms": 197.173,
+       "bytes": 9899,
+       "startRel": 896.44677734375,
+       "endRel": 1093.61977734375
+      },
+      {
+       "url": "/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2",
+       "type": "font",
+       "status": 200,
+       "start": 1797933833111.328,
+       "ms": 203.028,
+       "bytes": 21860,
+       "startRel": 897.02783203125,
+       "endRel": 1100.05583203125
+      },
+      {
+       "url": "/api/runs?page_size=50",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933833017.663,
+       "ms": 168.725,
+       "bytes": 1657,
+       "startRel": 803.363037109375,
+       "endRel": 972.088037109375
+      },
+      {
+       "url": "/api/runs?page_size=100",
+       "type": "fetch",
+       "status": 200,
+       "start": 1797933833018.1692,
+       "ms": 231.753,
+       "bytes": 1657,
+       "startRel": 803.869140625,
+       "endRel": 1035.622140625
+      }
+     ]
+    }
+   ],
+   "inspectorSwitch": []
+  }
+ }
+}

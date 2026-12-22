@@ -25,12 +25,26 @@ const INIT = () => {
     onCommitFiberRoot() { log.commits.push(Date.now()); },
     onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, checkDCE() {},
   };
+  // History (GET .../events or .../events/log) counts as delivered too: the UI loads stored events
+  // first and resumes the live stream after them.
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const res = await nativeFetch(input, init);
+    const url = typeof input === 'string' ? input : input.url;
+    if (/\/events(\/log)?(\?|$)/.test(url)) {
+      res.clone().json().then((list) => {
+        const at = Date.now();
+        for (const d of list) log.arrivals.push({ seq: d.seq, id: String(d.seq), ts: d.ts, at, via: 'history' });
+      }).catch(() => {});
+    }
+    return res;
+  };
   const Native = window.EventSource;
   window.EventSource = class extends Native {
     constructor(url, init) {
       super(url, init);
       this.addEventListener('ui', (e) => {
-        try { const d = JSON.parse(e.data); log.arrivals.push({ seq: d.seq, id: e.lastEventId, ts: d.ts, at: Date.now() }); } catch { /* ignore */ }
+        try { const d = JSON.parse(e.data); log.arrivals.push({ seq: d.seq, id: e.lastEventId, ts: d.ts, at: Date.now(), via: 'stream' }); } catch { /* ignore */ }
       });
       this.addEventListener('end', () => { log.ends++; });
     }
@@ -45,7 +59,13 @@ if (!login.ok()) throw new Error(`login ${login.status()}`);
 const page = await ctx.newPage();
 await page.goto(`${base}/runs/${runId}/live`);
 // until the stream ends (run finished and all events delivered), max 2 h
-for (let i = 0; i < 7200 && !(await page.evaluate(() => window.__live.ends > 0)); i++) await page.waitForTimeout(1000);
+// until the stream ends (or, for a finished run, the history has loaded and settled), max 2 h
+const finishedAtOpen = process.env.PERF_FINISHED === '1';
+for (let i = 0; i < 7200; i++) {
+  const st = await page.evaluate(() => ({ ends: window.__live.ends, n: window.__live.arrivals.length }));
+  if (st.ends > 0 || (finishedAtOpen && st.n > 0 && i > 3)) break;
+  await page.waitForTimeout(1000);
+}
 await page.waitForTimeout(1500);
 const log = await page.evaluate(() => window.__live);
 await browser.close();

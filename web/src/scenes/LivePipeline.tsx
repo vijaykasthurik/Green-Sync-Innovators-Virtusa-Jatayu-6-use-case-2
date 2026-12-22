@@ -29,7 +29,13 @@ export default function LivePipeline() {
   const run = useRun(id, true);
   const cancel = useCancel(id);
   const finished = Boolean(run.data && ['succeeded', 'failed', 'cancelled'].includes(run.data.status));
-  const live = useRunEvents(id, finished);
+  // History loads at once; the live stream is opened only once the run is known to be running
+  // (opening it first and then re-fetching history for a finished run downloaded every event twice).
+  const live = useRunEvents(id, run.data ? finished : undefined);
+  // Whether this page ever saw the run unfinished. Only then can run/metrics/list change when the
+  // stream ends; for a run that was already finished, refetching them returned identical data.
+  const sawLive = useRef(false);
+  if (run.data && !finished) sawLive.current = true;
   const metrics = useMetrics(id, false);
 
   const [replaying, setReplaying] = useState(false);
@@ -92,7 +98,7 @@ export default function LivePipeline() {
   }, [agents, holdingSlot]);
 
   useEffect(() => {
-    if (s.phase.status === 'done' || s.phase.status === 'failed' || s.phase.status === 'cancelled') {
+    if ((s.phase.status === 'done' || s.phase.status === 'failed' || s.phase.status === 'cancelled') && sawLive.current) {
       void qc.invalidateQueries({ queryKey: keys.run(id) });
       void qc.invalidateQueries({ queryKey: ['metrics', id] });
       void qc.invalidateQueries({ queryKey: ['runs'] });
