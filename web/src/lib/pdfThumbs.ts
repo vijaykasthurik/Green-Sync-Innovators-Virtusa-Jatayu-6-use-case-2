@@ -1,4 +1,6 @@
 // Render PDF pages to small canvases with pdf.js (client-side) for the 3D page stack / carousel.
+import { PALETTE } from '@/theme/palette';
+
 let lib: Promise<typeof import('pdfjs-dist')> | null = null;
 function pdfjs() {
   if (!lib) {
@@ -32,7 +34,7 @@ export function renderThumbs(key: string, src: File | string, max = 48, width = 
       c.height = Math.round(vp.height);
       const ctx = c.getContext('2d');
       if (!ctx) continue;
-      ctx.fillStyle = '#fff';
+      ctx.fillStyle = PALETTE.surface;
       ctx.fillRect(0, 0, c.width, c.height);
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
       out.push(c);
