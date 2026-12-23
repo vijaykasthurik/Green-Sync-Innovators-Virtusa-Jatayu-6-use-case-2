@@ -1,5 +1,14 @@
 # Finding: the caller of the rule status endpoint supplies its own gate results
 
+**Status: fixed on `main` in `70d73f5`** (24 December 2026, Vijay). The endpoint now works out the gates from
+recorded evidence and answers 422 if the caller sends any. The audit records the gates and their source.
+
+**Left over.** `src/api/rules.py:103` compares the Gate 2 status with `"approved"`, but the status is `"passed"`
+(`src/gate2/signatures.py`). So this endpoint refuses shadow to live even with all three signatures. It fails
+safe, and the rollout route does not use it. The fix is that one word.
+
+The finding as first written follows.
+
 On `main` as of `12742fe`. Not fixed. The files belong to Akash S M, and a person needs to decide.
 
 **Endpoint:** `PATCH /api/rules/{rule_id}/versions/{version}/status`

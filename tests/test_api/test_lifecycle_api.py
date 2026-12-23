@@ -180,7 +180,6 @@ def test_every_route_needs_a_session(client):
     assert len(got) == len(ROUTES) and set(got.values()) == {401}, got
 
 
-@pytest.mark.stub_dependency
 def test_missing_things_are_404(bank_client):
     c = bank_client
     login(c, "admin")
@@ -193,7 +192,6 @@ def test_missing_things_are_404(bank_client):
     assert r["current"] is None and "not made an application" in r["note"]
 
 
-@pytest.mark.stub_dependency
 def test_roles_and_names_are_enforced(bank_client):
     c = bank_client
     login(c, "analyst")
@@ -214,7 +212,6 @@ def test_roles_and_names_are_enforced(bank_client):
     assert c.request(*ROUTES[10][:2], json=ROUTES[10][2]).status_code == 403
 
 
-@pytest.mark.stub_dependency
 def test_bad_requests_are_422(bank_client):
     c = bank_client
     login(c, "admin")
@@ -231,7 +228,6 @@ def test_bad_requests_are_422(bank_client):
     assert r.status_code == 422 and "reason" in r.json()["message"]
 
 
-@pytest.mark.stub_dependency
 def test_a_quote_that_is_not_in_the_circular_blocks_shadow(bank_client):
     c = bank_client
     login(c, "analyst")
