@@ -6,6 +6,7 @@ import { useReducedMotionPref } from './lib/env';
 import { reducedScene, sceneVariants } from './lib/motion';
 import { depthOf, TopBar } from './shell/Shell';
 import { SignIn } from './scenes/SignIn';
+import { IntroOverlay } from './scenes/IntroOverlay';
 import { SpaceProvider } from './three/SpaceContext';
 import { Skel } from './ui/kit';
 
@@ -71,6 +72,7 @@ export function App() {
 
   return (
     <SpaceProvider depth={depth}>
+      <IntroOverlay />
       <div className="relative z-10 flex min-h-screen flex-col">
         {user && loc.pathname !== '/signin' && <TopBar />}
         <main className="relative min-w-0 flex-1">
