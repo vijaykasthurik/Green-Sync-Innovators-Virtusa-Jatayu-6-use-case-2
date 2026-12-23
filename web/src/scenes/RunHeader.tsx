@@ -54,7 +54,7 @@ export function RunHeader({
           <button
             type="button"
             onClick={() => nav(liveUrl(runId))}
-            className="inline-flex items-center gap-1.5 font-medium text-brand-600 hover:underline"
+            className="inline-flex items-center gap-1.5 font-medium text-black underline decoration-foam underline-offset-2 hover:decoration-black"
           >
             <Play className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
             <span>Pipeline replay</span>
@@ -63,7 +63,7 @@ export function RunHeader({
             <button
               type="button"
               onClick={() => nav(inspectorUrl(runId, 1))}
-              className="inline-flex items-center gap-1.5 font-medium text-brand-600 hover:underline"
+              className="inline-flex items-center gap-1.5 font-medium text-black underline decoration-foam underline-offset-2 hover:decoration-black"
             >
               <ScanLine className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
               <span>Page inspector</span>
@@ -72,7 +72,7 @@ export function RunHeader({
             <button
               type="button"
               onClick={() => nav(reviewUrl(runId))}
-              className="inline-flex items-center gap-1.5 font-medium text-brand-600 hover:underline"
+              className="inline-flex items-center gap-1.5 font-medium text-black underline decoration-foam underline-offset-2 hover:decoration-black"
             >
               <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
               <span>Back to review</span>

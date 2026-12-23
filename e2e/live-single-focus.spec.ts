@@ -21,7 +21,7 @@ test('Live analysis: single Workbench, click-to-focus, Follow live, logs button,
   await expect(page.locator('[data-workbench="true"]')).toHaveCount(1);
 
   // Wait until at least ingest is done and a1 or a2 is running
-  await expect(page.getByRole('button', { name: /ingest Document intelligence: done/ })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: /Source · Document: done/ })).toBeVisible({ timeout: 10_000 });
 
   // Pending node is disabled
   const pendingNode = page.getByRole('button', { name: /intents Change intents: pending/ });
@@ -30,7 +30,7 @@ test('Live analysis: single Workbench, click-to-focus, Follow live, logs button,
   }
 
   // Click finished ingest node -> shows ingest COMPLETED, logs drawer is NOT open, URL has ?step=ingest
-  await page.getByRole('button', { name: /ingest Document intelligence: done/ }).click();
+  await page.getByRole('button', { name: /Source · Document: done/ }).click();
   await expect(page).toHaveURL(/\?step=ingest/);
   await expect(page.locator('[data-workbench-strip="true"]')).toContainText('ingest');
   await expect(page.locator('[data-workbench-strip="true"]')).toContainText('COMPLETED');
@@ -51,7 +51,7 @@ test('Live analysis: single Workbench, click-to-focus, Follow live, logs button,
   await expect(page).not.toHaveURL(/\?step=/);
 
   // Jump to C3 once completed (or wait for C3) via ?step=C3 or clicking C3 when done
-  const c3Btn = page.getByRole('button', { name: /C3 Comparator/ }).first();
+  const c3Btn = page.getByRole('button', { name: /Grounding · Comparator/ }).first();
   await expect(c3Btn).toBeVisible({ timeout: 15_000 });
   await expect(c3Btn).toBeEnabled({ timeout: 15_000 });
   await c3Btn.click();
@@ -67,9 +67,9 @@ test('Live analysis: single Workbench, click-to-focus, Follow live, logs button,
       quarantined: quarantined ? getComputedStyle(quarantined).backgroundColor : null,
     };
   });
-  expect(colors.agreed).toBe('rgb(5, 150, 105)');
-  expect(colors.disputed).toBe('rgb(217, 119, 6)');
-  expect(colors.quarantined).toBe('rgb(225, 29, 72)');
+  expect(colors.agreed).toBe('rgb(30, 122, 71)');
+  expect(colors.disputed).toBe('rgb(154, 107, 0)');
+  expect(colors.quarantined).toBe('rgb(179, 38, 30)');
 });
 
 for (const [label, vp, scale] of [
@@ -134,7 +134,7 @@ test('Completion flow: ends on graph (even after mid-run click), ?step=changes o
   // (d) Graph | Steps toggle works & (e) completed steps show real duration (not 00:00 for multi-second steps)
   await page.getByRole('button', { name: 'Steps', exact: true }).click();
   await expect(page.locator('[data-workbench="true"]')).toHaveCount(1);
-  await page.getByRole('button', { name: /ingest Document intelligence: done/ }).click();
+  await page.getByRole('button', { name: /Source · Document: done/ }).click();
   const ingestStrip = await page.locator('[data-workbench-strip="true"]').innerText();
   expect(ingestStrip).toContain('COMPLETED');
   expect(ingestStrip).toMatch(/\d{2}:\d{2}/);
@@ -148,8 +148,8 @@ test('Completion flow: ends on graph (even after mid-run click), ?step=changes o
 
   // (b) Replay, click a step mid-run -> still ends on graph and strips ?step=
   await page.getByRole('button', { name: 'Replay 4×' }).click();
-  await page.getByRole('button', { name: /ingest Document intelligence: done/ }).waitFor({ timeout: 15_000 });
-  await page.getByRole('button', { name: /ingest Document intelligence: done/ }).click();
+  await page.getByRole('button', { name: /Source · Document: done/ }).waitFor({ timeout: 15_000 });
+  await page.getByRole('button', { name: /Source · Document: done/ }).click();
   await expect(page).toHaveURL(/\?step=ingest/);
   await expect(page.locator('[data-dag-node="a1"]')).toBeVisible({ timeout: 35_000 });
   await expect(page).not.toHaveURL(/\?step=/);

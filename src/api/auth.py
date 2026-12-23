@@ -25,8 +25,18 @@ from fastapi import Depends, HTTPException, Request
 from src.api.config import get_settings
 from src.api.storage import data_path
 
-Role = Literal["analyst", "approver", "admin"]
-ROLE_RANK = {"analyst": 1, "approver": 2, "admin": 3}
+# compliance, risk and it each sign one leg of Gate 2; viewer only reads. None of them ranks
+# as an analyst, so they gain no upload, run or decision rights.
+Role = Literal["analyst", "approver", "admin", "compliance", "risk", "it", "viewer"]
+ROLE_RANK = {
+    "viewer": 0,
+    "compliance": 0,
+    "risk": 0,
+    "it": 0,
+    "analyst": 1,
+    "approver": 2,
+    "admin": 3,
+}
 SESSION_COOKIE = "cc_session"
 CSRF_COOKIE = "cc_csrf"
 CSRF_HEADER = "x-csrf-token"

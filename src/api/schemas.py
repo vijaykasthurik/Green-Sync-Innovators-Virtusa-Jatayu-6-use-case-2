@@ -21,7 +21,7 @@ class UserOut(BaseModel):
     id: str
     email: str
     name: str
-    role: Literal["analyst", "approver", "admin"]
+    role: Literal["analyst", "approver", "admin", "compliance", "risk", "it", "viewer"]
 
 
 class LoginIn(BaseModel):
