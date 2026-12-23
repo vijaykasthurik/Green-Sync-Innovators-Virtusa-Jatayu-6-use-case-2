@@ -46,26 +46,26 @@ export const PALETTE = {
     { offset: '100%', color: '#4A4A45' },
   ],
 
-  // Status (compliant / pending / assessing / action)
-  compliant: { bg: '#D7E8DA', fg: '#1E3B25' }, // 9.63:1
-  pending: { bg: '#F5E9C8', fg: '#4A3B16' }, // 9.01:1
-  assessing: { bg: '#E5E4DF', fg: '#3A3A36' }, // 8.97:1
-  action: { bg: '#F8D7D7', fg: '#4A1C1C' }, // 10.65:1
+  // Status (chip bg/fg pairs unchanged; dedicated dot tokens for 8px markers)
+  compliant: { bg: '#D7E8DA', fg: '#1E3B25', dot: '#1E7A47' }, // fg 9.63:1, dot 5.11:1 hue 147
+  pending: { bg: '#F5E9C8', fg: '#4A3B16', dot: '#9A6B00' }, // fg 9.01:1, dot 4.49:1 hue 42
+  assessing: { bg: '#E5E4DF', fg: '#3A3A36', dot: '#5F5F57' }, // fg 8.97:1, dot 6.16:1 grey
+  action: { bg: '#F8D7D7', fg: '#4A1C1C', dot: '#B3261E' }, // fg 10.65:1, dot 6.25:1 hue 3
 
-  // Structural status aliases
-  success: '#1E3B25',
+  // Structural status aliases (base = dot colour for markers/charts)
+  success: '#1E7A47',
   successInk: '#1E3B25',
   successBg: '#D7E8DA',
 
-  danger: '#4A1C1C',
+  danger: '#B3261E',
   dangerInk: '#4A1C1C',
   dangerBg: '#F8D7D7',
 
-  review: '#4A3B16',
+  review: '#9A6B00',
   reviewInk: '#4A3B16',
   reviewBg: '#F5E9C8',
 
-  neutral: '#575752',
+  neutral: '#5F5F57',
   neutralInk: '#3A3A36',
   neutralBg: '#E5E4DF',
 

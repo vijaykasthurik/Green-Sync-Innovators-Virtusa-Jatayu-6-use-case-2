@@ -33,6 +33,9 @@ function PageTitle() {
   const params = new URLSearchParams(loc.search);
   let title = 'Command Center';
   if (loc.pathname === '/new') title = 'New analysis';
+  else if (loc.pathname === '/dashboard') title = 'Demo dashboard';
+  else if (loc.pathname === '/admin') title = 'Admin';
+  else if (loc.pathname === '/design') title = 'Design system';
   else if (/^\/runs\/[^/]+\/live/.test(loc.pathname)) title = 'Live analysis';
   else if (/^\/runs\/[^/]+\/pages\//.test(loc.pathname)) title = 'Page inspector';
   else if (/^\/runs\/[^/]+/.test(loc.pathname)) {
@@ -350,8 +353,20 @@ export function TopBar() {
           </button>
         </div>
 
-        {/* Right: New analysis + User chip */}
+        {/* Right: Demo links + New analysis + User chip */}
         <div className="flex shrink-0 items-center gap-3">
+          <Link
+            to="/dashboard"
+            className="hidden rounded-sm px-2.5 py-1.5 text-xs font-medium text-foam transition-colors hover:text-ivory-light lg:inline-flex"
+          >
+            Dashboard
+          </Link>
+          <Link
+            to="/admin"
+            className="hidden rounded-sm px-2.5 py-1.5 text-xs font-medium text-foam transition-colors hover:text-ivory-light lg:inline-flex"
+          >
+            Admin
+          </Link>
           <Link
             to="/design"
             className="hidden rounded-sm px-2.5 py-1.5 text-xs font-medium text-foam transition-colors hover:text-ivory-light xl:inline-flex"
