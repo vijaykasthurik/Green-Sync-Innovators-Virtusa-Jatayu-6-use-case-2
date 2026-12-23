@@ -4,13 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from src.api import lifecycle
 from src.api.storage import data_path
 from src.mockbank import seed
-from src.rollout.lifecycle_store import supports_rollout
 from src.store.rules import RuleStore
 from tests.lifecycle_helpers import LAKH, RULE_ID, connect_issue_desk
-from tests.standin_rollout_store import make_store
 from tests.test_api.conftest import PASSWORD, login
 from tests.test_api.test_lifecycle_api import decide, draft
 
@@ -70,16 +67,11 @@ def test_a_shadow_candidate_is_shown_at_stage_zero_with_what_blocks_it(bank):
     assert (r["rule_id"], r["version"], r["stage"]) == (RULE_ID, 8, 0)
     assert not any(u["in_cohort"] for u in r["users"]) and len(r["users"]) == 5
     assert r["blocked_gates"]["25"] == "stage 5% must come before 25%"
-    if not supports_rollout(RuleStore(data_path("rules.sqlite3"))):
-        assert "does not support versioned rollout yet" in r["blocked_gates"]["5"]
     assert d["monitors"]["value"] is None and "start once" in d["monitors"]["reason"]
 
 
 @pytest.mark.stub_dependency
 def test_a_partial_rollout_is_shown_and_unknown_monitors_have_no_colour(bank, monkeypatch):
-    bank.app.dependency_overrides[lifecycle.get_store] = lambda: make_store(
-        data_path("rules.sqlite3")
-    )
     connect_issue_desk(monkeypatch)
     start_shadow(bank)
     for leg in ("compliance", "risk", "it"):

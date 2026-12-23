@@ -64,7 +64,7 @@ def test_a_revision_is_a_new_draft_and_the_rejected_one_is_unchanged(bank):
     before = next(v for v in bank.get(versions).json() if v["version"] == 8)
     reject(bank)
     login(bank, "analyst")
-    r = bank.post(REVISE, json={"dsl": NEW_RULE, "description": "Lower limit"})
+    r = bank.post(REVISE, json={"changes": {"dsl": NEW_RULE, "description": "Lower limit"}})
     assert r.status_code == 201, r.text
     new = r.json()
     assert (new["version"], new["parent_version"], new["status"]) == (9, 8, "draft")
@@ -78,36 +78,12 @@ def test_a_revision_is_a_new_draft_and_the_rejected_one_is_unchanged(bank):
 def test_what_cannot_be_revised(bank):
     assert bank.post(REVISE, json={}).status_code == 409  # nobody rejected it
     assert bank.post(f"/api/gate2/{RULE_ID}/99/revise", json={}).status_code == 404
-    assert bank.post(REVISE, json={"status": "live"}).status_code == 422
-    assert bank.post(REVISE, json={"version": 50}).status_code == 422
+    assert bank.post(REVISE, json={"changes": {"status": "live"}}).status_code == 422
+    assert bank.post(REVISE, json={"changes": {"version": 50}}).status_code == 422
     reject(bank, destination="closed")
     login(bank, "analyst")
     r = bank.post(REVISE, json={})
     assert r.status_code == 409 and "closed for good" in r.json()["message"]
-
-
-# ------------------------------------------------------------------ backtest without decisions
-
-
-def test_the_backtest_refusal_has_its_own_code(bank):
-    store = RuleStore(data_path("rules.sqlite3"))
-    login(bank, "admin")
-    path = f"/api/rules/{RULE_ID}/versions"
-    gates = dict.fromkeys(("validators", "backtest", "selftest", "impact", "gate2",
-                           "shadow_coverage", "no_unexplained_disagreement"), True)  # fmt: skip
-    for version, body in (
-        (8, {"status": "shadow"}),
-        (7, {"status": "retired", "allow_supersede": True}),
-        (8, {"status": "live", "share": 100}),
-    ):
-        r = bank.patch(f"{path}/{version}/status", json=body | {"gates_passed": gates})
-        assert r.status_code == 200, r.text
-    assert store.get_live(RULE_ID).version == 8
-    login(bank, "analyst")
-    draft(bank, version=9, parent_version=8)
-    r = bank.post(f"/api/backtest/{RULE_ID}/9")
-    assert (r.status_code, r.json()["code"]) == (409, "history_outdated")
-    assert "has not decided any application yet" in r.json()["message"]
 
 
 # ------------------------------------------------------------------ artifact.json

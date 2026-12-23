@@ -21,7 +21,6 @@ from src.api.auth import SessionCtx, current_session, require
 from src.api.lifecycle_artifact import publish
 from src.api.storage import RunPaths, data_path, read_json
 from src.backtest.service import (
-    HistoryOutdated,
     NotScorable,
     Scoring,
     latest_scoring,
@@ -90,8 +89,6 @@ def _errors() -> Iterator[None]:
         raise _problem(409, "blocked", str(exc), gate=exc.gate, blocked_by=str(exc)) from exc
     except StageRefused as exc:
         raise _problem(409, "blocked", exc.blocked_by, blocked_by=exc.blocked_by) from exc
-    except HistoryOutdated as exc:
-        raise _problem(409, "history_outdated", str(exc)) from exc
     except (
         SignatureRefused,
         NotScorable,
@@ -247,7 +244,7 @@ def sign_gate2(
     return _gate2_out(state)
 
 
-class ReviseRequest(_Acted):
+class RevisionChanges(_Body):
     """What changes in the new draft. Anything left out is carried over from the rejected one."""
 
     dsl: str | None = Field(default=None, min_length=1, max_length=4000)
@@ -258,17 +255,21 @@ class ReviseRequest(_Acted):
     source_circular: str | None = Field(default=None, max_length=200)
 
     @model_validator(mode="after")
-    def _threshold_follows_the_rule(self) -> ReviseRequest:
+    def _threshold_follows_the_rule(self) -> RevisionChanges:
         if self.dsl is None and self.threshold is not None:
             raise ValueError("A new threshold needs the new rule text as well.")
         return self
 
-    def changes(self) -> dict[str, Any]:
-        given = self.model_dump(exclude={"actor"}, exclude_none=True)
+    def given(self) -> dict[str, Any]:
+        given = self.model_dump(exclude_none=True)
         if self.dsl is not None:
             # The rejected draft's threshold describes its old text, so it is never carried over.
             given["threshold"] = self.threshold
         return given
+
+
+class ReviseRequest(_Acted):
+    changes: RevisionChanges = Field(default_factory=RevisionChanges)
 
 
 @router.post("/api/gate2/{rule_id}/{version}/revise", response_model=RuleVersion, status_code=201)
@@ -293,7 +294,7 @@ def revise_gate2(
                 version,
                 actor=ctx.user.id,
                 actor_role=ctx.user.role,
-                **body.changes(),
+                **body.changes.given(),
             )
         except sqlite3.IntegrityError as exc:
             raise _problem(

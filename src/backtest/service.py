@@ -62,15 +62,11 @@ class NotScorable(Exception):
     """This version cannot be scored, with a reason a person can read."""
 
 
-class HistoryOutdated(NotScorable):
-    """The live version has decided nothing yet, so the self-test has nothing to reproduce."""
-
-
 def served_history(ledger: Ledger, rule_id: str) -> tuple[list[dict[str, Any]], int]:
     """What the bank has decided since the committed history, as history rows, and the last id.
 
     The committed history can only hold the versions that were live when it was generated.
-    Without these rows no rule could be backtested again once a rollout had completed.
+    With these rows the self-test also covers what the newest live version really decided.
     """
     found = ledger.rows(
         "SELECT id, version, subject, outcome, effect, application, decided_at "
@@ -127,18 +123,29 @@ def score_draft(
             manifest += f"+{len(served)} served decisions, last {last}"
     else:
         manifest = "supplied by caller"
-    if not any(r["rule_version"] == live.version for r in history):
-        raise HistoryOutdated(
-            f"Version {live.version} is live but has not decided any application yet, so there "
-            "is nothing to check the backtest against. Try again once the bank has used it."
-        )
 
     ledger.write(event(rule_id, version, "backtest.started", "ok", actor, live=live.version))
     backtest: BacktestResult | None = None
     impact: ImpactResult | None = None
     try:
+        has_live_rows = any(
+            r.get("rule_id") == rule_id and r.get("rule_version") == live.version for r in history
+        )
         backtest = run_backtest(
-            draft, live, history, earlier_versions=earlier.values(), history_manifest=manifest
+            draft,
+            live,
+            history,
+            earlier_versions=earlier.values(),
+            history_manifest=manifest,
+            allow_prior_baseline=not has_live_rows,
+        )
+        tested_reason = (
+            f"All {backtest.rows} recorded decisions were reproduced."
+            if has_live_rows
+            else (
+                f"All {backtest.rows} recorded decisions (prior versions) were reproduced; "
+                f"live version {live.version} has no historical rows yet."
+            )
         )
         tested = SelfTestResult(
             rule_id=rule_id,
@@ -146,7 +153,7 @@ def score_draft(
             passed=True,
             rows=backtest.rows,
             disagreements=0,
-            reason=f"All {backtest.rows} recorded decisions were reproduced.",
+            reason=tested_reason,
         )
         impact = analyse_impact(backtest)
     except SelfTestFailed as exc:

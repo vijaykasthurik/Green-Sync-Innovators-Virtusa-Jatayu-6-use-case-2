@@ -17,8 +17,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.api.auth import SessionCtx, current_session, require
 from src.api.storage import data_path
+from src.backtest.service import latest_scoring
 from src.contracts.obligation import ThresholdSpec
 from src.contracts.rule import RuleStatus, RuleVersion
+from src.gate2.signatures import gate2_state
+from src.rollout.ledger import Ledger
+from src.shadow.service import shadow_result
 from src.store.rules import GateBlocked, IllegalTransition, NotAuthorised, RuleStore
 
 router = APIRouter(prefix="/api/rules", tags=["rules"])
@@ -55,13 +59,54 @@ class CreateDraftRequest(BaseModel):
 
 
 class StatusPatchRequest(BaseModel):
+    """Status transition request. Gate results are ALWAYS computed server-side."""
+
     model_config = ConfigDict(extra="forbid")
 
     status: RuleStatus
     share: int | None = Field(default=None, ge=0, le=100)
-    gates_passed: dict[str, bool] = Field(default_factory=dict)
     reason: str = ""
     allow_supersede: bool = False
+
+
+def _compute_server_gates(
+    store: RuleStore,
+    rule_id: str,
+    version: int,
+    new_status: RuleStatus,
+) -> dict[str, bool]:
+    """Compute gate outcomes strictly from server-side Ledger evidence."""
+    current = store.get_version(rule_id, version)
+    if current is None:
+        return {}
+    ledger = Ledger(data_path("lifecycle.db"))
+    try:
+        if (current.status, new_status) == (RuleStatus.DRAFT, RuleStatus.SHADOW):
+            scoring = latest_scoring(ledger, rule_id, version)
+            if scoring is None:
+                return {
+                    "validators": False,
+                    "backtest": False,
+                    "selftest": False,
+                    "impact": False,
+                }
+            live = store.get_live(rule_id)
+            gates = {g: why is None for g, why in scoring.gates().items()}
+            if live is None or live.version != scoring.compared_with:
+                gates["backtest"] = False
+            return gates
+
+        if (current.status, new_status) == (RuleStatus.SHADOW, RuleStatus.LIVE):
+            g2 = gate2_state(ledger, rule_id, version)
+            sh = shadow_result(store, ledger, rule_id, version)
+            return {
+                "gate2": g2.status == "approved",
+                "shadow_coverage": sh.coverage_met,
+                "no_unexplained_disagreement": sh.unexplained == 0,
+            }
+        return {}
+    finally:
+        ledger.close()
 
 
 @router.get("/{rule_id}")
@@ -146,15 +191,18 @@ def patch_rule_status(
     body: StatusPatchRequest,
     ctx: SessionCtx = Depends(current_session),
 ) -> dict[str, Any]:
+    store = _store()
+    server_gates = _compute_server_gates(store, rule_id, version, body.status)
     try:
-        updated = _store().set_status(
+        updated = store.set_status(
             rule_id,
             version,
             body.status,
             actor=ctx.user.id,
             actor_role=ctx.user.role,
             share=body.share,
-            gates_passed=body.gates_passed,
+            gates_passed=server_gates,
+            gates_source="server",
             reason=body.reason,
             allow_supersede=body.allow_supersede,
         )

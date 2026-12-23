@@ -1,5 +1,5 @@
-"""Tests marked ``stub_dependency`` use a stand-in issue list and, until the rule store has the
-rollout operations, ``tests/standin_rollout_store.py``. They are not proof of the real parts.
+"""Every test here runs on the real rule store. ``stub_dependency`` marks the ones that use a
+stand-in issue list; ``test_issues_adapter.py`` and ``test_lifecycle_api.py`` cover the real one.
 """
 
 from __future__ import annotations
@@ -20,7 +20,6 @@ from src.rollout.ledger import Ledger
 from src.rollout.lifecycle_store import RolloutUnavailable, supports_rollout
 from src.store.rules import IllegalTransition, NotAuthorised, RuleStore
 from tests.lifecycle_helpers import LAKH, RULE_ID, application, connect_issue_desk, rule
-from tests.standin_rollout_store import make_store
 
 CUSTOMERS = [f"CUST-{i:06d}" for i in range(2000)]
 LATER = timedelta(hours=1)
@@ -69,7 +68,7 @@ def test_cohorts_are_the_same_after_a_restart():
 @pytest.fixture()
 def env(tmp_path, monkeypatch):
     """Version 1 live for everyone, version 2 in shadow with every promotion gate satisfied."""
-    store, ledger = make_store(tmp_path / "rules.db"), Ledger(tmp_path / "life.db")
+    store, ledger = RuleStore(tmp_path / "rules.db"), Ledger(tmp_path / "life.db")
     for v, limit in ((1, 20 * LAKH), (2, 25 * LAKH)):
         store.create_draft(rule(v, limit), actor="a")
         store.set_status(
@@ -241,7 +240,7 @@ def test_coming_down_is_never_gated(env):
 @pytest.mark.stub_dependency
 def test_a_full_rollout_can_come_down_but_not_without_an_earlier_version(env, tmp_path):
     with pytest.raises(service.NothingToRollBack):
-        store = make_store(tmp_path / "solo.db")
+        store = RuleStore(tmp_path / "solo.db")
         store.create_draft(rule(1), actor="a")
         for status in (RuleStatus.SHADOW, RuleStatus.LIVE):
             store.set_status(RULE_ID, 1, status, actor="a", actor_role="admin", gates_passed=GATES)
@@ -312,18 +311,16 @@ def test_a_stale_stage_change_is_refused(env):
 
 
 @pytest.mark.stub_dependency
-def test_a_store_that_cannot_roll_back_cannot_start_a_rollout(env, tmp_path):
-    plain = RuleStore(tmp_path / "rules.db")
-    if supports_rollout(plain):
-        pytest.skip("the rule store now has the rollout operations")
+def test_a_store_that_cannot_roll_back_cannot_start_a_rollout(env, monkeypatch):
+    monkeypatch.delattr(RuleStore, "rollback_live")
     with pytest.raises(RolloutUnavailable):
-        move((plain, env[1]), 5)
-    assert plain.get_live(RULE_ID).version == 1
+        move(env, 5)
+    assert env[0].get_live(RULE_ID).version == 1
 
 
 @pytest.mark.stub_dependency
 def test_a_store_with_the_right_names_but_other_inputs_is_not_trusted(env, tmp_path, monkeypatch):
-    store = make_store(tmp_path / "rules.db")
+    store = RuleStore(tmp_path / "rules.db")
     assert supports_rollout(store)
     monkeypatch.setattr(type(store), "rollback_live", lambda self, rule_id: None)
     assert not supports_rollout(store)
