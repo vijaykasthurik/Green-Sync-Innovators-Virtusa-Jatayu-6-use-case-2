@@ -130,3 +130,87 @@ Repository: `Green-Sync-Innovators-Virtusa-Jatayu-6-use-case-2`
    - `real_run_artifact.json` (large raw artifact) is kept locally and not committed; only the extracted summary `real_run_drift.json` is committed.
    - `rule_id` and `policy_clause_id` were not populated on the top-level finding dicts in `real_run_drift.json` (both recorded honestly as `null`).
    - Full `pytest tests -q` was not re-run.
+
+## Final verification
+
+### 1. Full test suite result (`pytest tests -q`, `21m46s`, `--basetemp=D:/tmp/pytest-full`)
+
+Exact progress & failure summary from `task-850`:
+```text
+.......................F................................................ [ 16%]
+........................................................................ [ 33%]
+...........................F.................................F.F...F.... [ 50%]
+............Fs....FFsssss.s............................................. [ 67%]
+........................................................................ [ 84%]
+...................................................................      [100%]
+```
+Counted directly from the progress output: **427 collected — 412 passed, 8 failed, 7 skipped** (duration: `21m46s`, exit code `1`).
+
+```text
+FAILED tests/eval/test_held_out_reproducibility.py::test_held_out_benchmark_manifest_checksums_and_offline_reproducibility
+FAILED tests/test_docintel/test_api_and_pack.py::test_fix_h_retains_low_confidence_fragment_marks_clause_review_and_blocks_grounding
+FAILED tests/test_docintel/test_ocr.py::test_cascade_runs_fallback_once_and_escalates_on_double_failure
+FAILED tests/test_docintel/test_ocr.py::test_kvb_page_25_recovers_4x60_table
+FAILED tests/test_docintel/test_ocr.py::test_quality_gate_fails_on_single_low_confidence_cell_in_fifty_cell_stub
+FAILED tests/test_docintel/test_ocr_default_flip.py::test_p190_default_config_weights_absent_falls_to_rapidocr_and_completes
+FAILED tests/test_docintel/test_ocria_engine.py::test_p181_weights_absent_falls_back_to_rapidocr_and_audits_reason
+FAILED tests/test_docintel/test_ocria_engine.py::test_p182_checksum_mismatch_falls_back_to_rapidocr_and_audits_reason
+```
+
+### 2. Baseline vs extra failures
+- **4 pre-existing OCR baselines (all 4 appeared, unchanged):**
+  - `tests/test_docintel/test_api_and_pack.py::test_fix_h_retains_low_confidence_fragment_marks_clause_review_and_blocks_grounding`
+  - `tests/test_docintel/test_ocr.py::test_cascade_runs_fallback_once_and_escalates_on_double_failure`
+  - `tests/test_docintel/test_ocr.py::test_kvb_page_25_recovers_4x60_table`
+  - `tests/test_docintel/test_ocr.py::test_quality_gate_fails_on_single_low_confidence_cell_in_fifty_cell_stub`
+- **4 extra failures (NONE in `src/contracts/` consumers, `tests/test_rules`, `tests/test_api`, `tests/test_orchestrator`, or `tests/test_e2e`):**
+  1. `tests/test_docintel/test_ocr_default_flip.py::test_p190_default_config_weights_absent_falls_to_rapidocr_and_completes` — `liteparse package unavailable (install optional extra 'ocria')`.
+  2. `tests/test_docintel/test_ocria_engine.py::test_p181_weights_absent_falls_back_to_rapidocr_and_audits_reason` — `liteparse package unavailable (install optional extra 'ocria')`.
+  3. `tests/test_docintel/test_ocria_engine.py::test_p182_checksum_mismatch_falls_back_to_rapidocr_and_audits_reason` — `liteparse package unavailable (install optional extra 'ocria')`.
+  4. `tests/eval/test_held_out_reproducibility.py::test_held_out_benchmark_manifest_checksums_and_offline_reproducibility` — SHA-256 mismatch on `gold_dataset` (`32096e...` vs `65431b...`). `evaluation/held_out/` was **not** opened or modified.
+
+### 3. Services & optional weights during the full run
+- **Local embedding server (Ollama):** Running at `http://127.0.0.1:11434` (`D:\Ollama`, `OLLAMA_MODELS=D:\Ollama\models`, `bge-m3:latest` available).
+- **`ocria` optional extra / weights:** **Not installed** in `.venv` (`liteparse package unavailable`), which explains the 3 `test_ocr*` extra failures above and the 7 skipped tests.
+
+### 4. `finding_id` fix in `docs/evidence/policy-drift/real_run_drift.json`
+Regenerated cleanly from `docs/evidence/policy-drift/real_run_artifact.json` (never hand-edited). The artifact already contains `finding.finding_id`, so each drift now records:
+- `F-001` (`obligation_id`: `run-20261223T171158Z::disputed-1`, 4 diffs)
+- `F-002` (`obligation_id`: `run-20261223T171158Z::disputed-2`, 4 diffs)
+alongside `clause_id`, `page`, `char_start`, `char_end`, `rule_resolution`, and `identifier_source`.
+
+### 5. All 26 `WHEN AM I DONE` checkboxes (with proof)
+
+- [x] Setup report committed; which of the four baseline failures appeared — `docs/setup/setup-report.md` committed (`4a8c027`); all 4 baseline failures listed in section 2 above.
+- [x] `docs/contracts/MILESTONE_0A.md` pushed WITHIN HOURS, not days — pushed in `4af8196`.
+- [x] Every module published in 0a IMPORTS cleanly even where its body raises — verified in `4af8196` and current `pytest tests/test_rules tests/test_contracts`.
+- [x] `MILESTONE_0A.md` kept current as 0b lands — updated in `213a188`, `4a8c027`, `ebed7df`, and `53ce587` (`declared` → `implemented`).
+- [x] `RuleVersion` keeps every `RuleRecord` field, including `dsl` and `threshold` — `src/contracts/rule.py` lines 35–49; `src/rules/adapt.py:to_rule_record`.
+- [x] Rule store append-only AT THE DATABASE LEVEL, proved by a test that bypasses the Python wrapper with a raw cursor — `test_store_append_only_triggers_and_one_live_index` in `tests/test_rules/test_rule_core.py`.
+- [x] Raw `DELETE` raises. Two `live` versions for one rule raises. — `test_store_append_only_triggers_and_one_live_index`.
+- [x] `set_status` writes an audit event in the SAME transaction; a failing audit write leaves status unchanged — tested — `test_store_transitions_gates_and_atomic_audit_rollback` (plus `test_rule_audit_hash_chain_detects_tampering`).
+- [x] Every legal transition succeeds; every illegal one raises — `test_store_append_only_triggers_and_one_live_index` and `test_store_transitions_gates_and_atomic_audit_rollback`.
+- [x] `GateBlocked` carries a readable gate name — asserted on the string — `assert exc.value.gate == "validators"` and `assert "validators" in str(exc.value)` in `tests/test_rules/test_rule_core.py`.
+- [x] The `load_rule_repository` status filter trap handled, and the decision written in the report — kept `RuleStatus.SHADOW` in store, left `c5_diff.py` unchanged, documented above, tested by `test_load_rule_repository_status_filter_behavior`.
+- [x] Four endpoints, full status-code matrix tested: 200 401 403 404 409 409 422 — `tests/test_api/test_rules_api.py` (passes inside `tests/test_api`, `50 passed`).
+- [x] `POST` refuses any non-draft status with 422, at the schema level — `CreateDraftRequest` uses `status: Literal["draft"] = "draft"`, tested in `tests/test_api/test_rules_api.py`.
+- [x] Rule writer deterministic, no model call, proved by patching the LLM client to raise — `test_writer_deterministic_roundtrips_and_no_llm` patches `src.agents.client.LLMClient.__init__` to raise.
+- [x] The `dsl` the writer produces round-trips through `_extract_dsl_threshold` — `test_writer_deterministic_roundtrips_and_no_llm`.
+- [x] A missing threshold raises; a missing quote raises — `test_writer_deterministic_roundtrips_and_no_llm`.
+- [x] `evaluate()` is pure, proved by patching the clock, randomness and the DB — `test_evaluate_all_nine_comparators_and_purity`.
+- [x] `evaluate()` handles all NINE comparators, the boundary, a missing field, a unit mismatch, and an exception — `test_evaluate_all_nine_comparators_and_purity`, `test_evaluate_missing_field_unit_mismatch_and_exception`, `test_evaluate_fixture_rules_produce_distinct_then_outcomes` (`53ce587`).
+- [x] V1–V4 implemented; V4 returns `None` not `False` when the backtest is unavailable — asserted explicitly — `test_validators_v1_to_v4` (`assert v4.passed is None`).
+- [x] V2 finds the quote verbatim at the recorded offsets, and its failure reason says where it looked — `test_validators_v1_to_v4` using `ClauseRegistry.find_quote`.
+- [x] A real `policy_vs_rule` drift reproduced, with committed evidence under `docs/evidence/policy-drift/` — `docs/evidence/policy-drift/real_run_drift.json` (`trace_id=run-20261223T171158Z`, `mode=live_typhoon`, `real_drift_found=true`, `F-001` & `F-002`).
+- [x] The `run_pipeline:154` embedder contradiction resolved, with the reasoning written down — `_load_embedder_from_config()` in `scripts/run_pipeline.py`, tested by `test_run_pipeline_embedder_matches_models_toml`.
+- [x] An absent-input test for every comparison I own — `test_policy_absent_reports_not_compared_never_aligned` (`not_compared_missing_policy`, never `"aligned"` or `"no drift"`).
+- [ ] `pytest tests -q` shows no failures beyond the four baselines — **NOT MET:** 412 passed, 8 failed, 7 skipped. The 4 extra failures are: 3 from missing `ocria`/`liteparse` extra in `.venv` (`test_p190`, `test_p181`, `test_p182`) and 1 SHA-256 mismatch in `tests/eval/test_held_out_reproducibility.py` (untouched). Zero failures in `tests/test_rules`, `tests/test_api`, `tests/test_contracts`, `tests/test_orchestrator`, or `tests/test_e2e`.
+- [ ] `ruff check .` clean — **NOT MET repo-wide:** `ruff check` is clean (`All checks passed!`) on every file touched by `feat/rule-core`, but 13 pre-existing errors remain in untouched files (`src/api/studio.py`, `tests/test_api/test_studio.py`, `tests/test_e2e/test_track_b_standalone_fixes.py`).
+- [x] Every milestone has a report that separates what was verified from what was not — `docs/reports/akash-sm-inventory.md`, `docs/setup/setup-report.md`, `docs/contracts/MILESTONE_0A.md`, and this file (`docs/reports/akash-sm-rule-core.md`).
+
+### 6. Still open
+- **Open Pull Request manually** (`gh` CLI not installed):
+  `https://github.com/vijaykasthurik/Green-Sync-Innovators-Virtusa-Jatayu-6-use-case-2/compare/main...feat/rule-core`
+  - Title: `feat(rules): rule store, four endpoints, writer, evaluate, validators`
+  - Note near the top of the PR body that this branch changes `src/contracts/` (`Decision.outcome`, `Obligation.satisfied_by_rule`, `ChangeIntent.draft_rule_ref`).
+- Install optional extra `ocria` if you want `test_p190`, `test_p181`, `test_p182` and the 7 skipped OCR tests to run in this environment.
