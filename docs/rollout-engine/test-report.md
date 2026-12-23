@@ -4,44 +4,43 @@
 
 | | Collected | Passed | Failed | Skipped |
 |---|---|---|---|---|
-| `main` at `0dbdab1` | 403 | 388 | 6 | 9 |
-| this branch at `24db09b` | 519 | 501 | 5 | 13 |
+| `main` at `7e69726` | 581 | 563 | 7 | 11 |
+| this branch at `bbd763a` | 598 | 583 | 6 | 9 |
 
-Both ran on the same machine at the same time. `main` later moved to `12742fe`. The five failures were run
-there as well and all fail; the full suite was not run there. A repeat run of this branch after merging
-`12742fe` was cut off at 172 tests with no failures. Only documents have changed since `24db09b`.
+Run on one Windows machine on 24 December 2026. Each suite ran in two halves that together are every test:
+`tests/test_docintel`, and everything else. On the branch, the `test_docintel` half ran at `3070216`. No file it
+tests changed between that commit and `bbd763a`.
 
 ## Failures
 
-| Test | `main` | This branch | Cause |
+| Test | `main` | Branch | Cause |
 |---|---|---|---|
 | `tests/test_docintel/test_api_and_pack.py::test_fix_h_retains_low_confidence_fragment_marks_clause_review_and_blocks_grounding` | fails | fails | known baseline |
 | `tests/test_docintel/test_ocr.py::test_cascade_runs_fallback_once_and_escalates_on_double_failure` | fails | fails | known baseline |
 | `tests/test_docintel/test_ocr.py::test_kvb_page_25_recovers_4x60_table` | fails | fails | known baseline |
 | `tests/test_docintel/test_ocr.py::test_quality_gate_fails_on_single_low_confidence_cell_in_fifty_cell_stub` | fails | fails | known baseline |
 | `tests/test_e2e/test_track_b_round3_fixes.py::test_layer5_policy_topic_guard_prevents_prepayment_mismatch` | fails | fails | local embedding service not running |
-| `tests/eval/test_held_out_reproducibility.py::test_held_out_benchmark_manifest_checksums_and_offline_reproducibility` | fails at `0dbdab1`, passes at `12742fe` | passes | wrong checksums, fixed by Akash S M |
+| `tests/eval/test_held_out_reproducibility.py::test_held_out_benchmark_manifest_checksums_and_offline_reproducibility` | fails | fails | a checksum fix on `main` was undone, see below |
+| `tests/test_orchestrator/test_stage4_seam.py::test_stage4_real_pdf_and_fixture_path_and_pack_review_markings` | fails | passes | a page timed out while other tests used the machine. It passes alone on `main`. |
 
-`test_stage5_real_track_a_non_groundable_fragment_fails_c1` had failed on this branch in earlier runs, with
-other tests using the machine. It passes on both sides here.
+**The checksum test.** Akash corrected three source checksums in `evaluation/held_out/rbi/benchmark_manifest.json`.
+The merge `ecf361c` on `feat/doc-and-users` put the old values back, and pull request 4 took that to `main`. The
+command to restore them is in [REQUESTS.md](../contracts/REQUESTS.md), item 5a. An old checkout with Windows line
+endings also fails this test, at an earlier line.
 
 ## Tests that use a stand-in
 
-33 test cases carry `@pytest.mark.stub_dependency`. **A pass there does not prove the real part.**
+The stand-in rule store is gone. All rollout and rollback tests use the real `RuleStore`.
 
-| File | Cases | Stand-in |
-|---|---|---|
-| `tests/test_rollout/test_rollout.py` | 19 | rule store with the four missing functions, and an issue list |
-| `tests/test_rollout/test_issues_adapter.py` | 9 | issue list |
-| `tests/test_api/test_lifecycle_api.py` | 5 | rule store; the demonstration also uses an issue list |
-
-List them with `python -m pytest tests -m stub_dependency --collect-only`.
+30 test cases still use a stand-in **issue list** and carry `@pytest.mark.stub_dependency`. The real issue list is
+covered by three tests in `test_issues_adapter.py`, by `tests/test_api/test_issue_rollback.py`, and by
+`test_the_demonstration_with_the_real_store_and_issue_list`.
 
 ## Skipped
 
-Nine tests skip on both sides: seven need optional model files and two need the local embedding service.
-Four more skip on this branch only: three wait for the issue list, and the demonstration with no stand-ins
-waits for the rule store functions.
+Nine: seven need optional model files and two need the local embedding service. `main` skips two more, which
+waited for the rule store to lack the rollout functions. Here one was rewritten to run, and one was replaced.
 
-Commands, evidence and the remaining gaps:
-[susai-rollout-engine-completion.md](../reports/susai-rollout-engine-completion.md).
+## Web
+
+Typecheck, lint, 44 unit tests and the build all pass, on the web files as they are in this branch.
