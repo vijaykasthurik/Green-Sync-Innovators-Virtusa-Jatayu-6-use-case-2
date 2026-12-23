@@ -13,15 +13,15 @@ export interface AgentDef {
 }
 
 export const AGENT_ORDER: AgentDef[] = [
-  { slot: 'ingest', role: 'Document intelligence', stage: 'read', roles: ['reader'] },
+  { slot: 'ingest', role: 'Source · Document', stage: 'read', roles: ['reader'] },
   { slot: 'a1', role: 'Extractor', stage: 'find', roles: ['first'], llm: 'a1' },
-  { slot: 'a2', role: 'Blind Verifier', stage: 'check', roles: ['second'], llm: 'a2' },
-  { slot: 'C3', role: 'Comparator · coverage', stage: 'readers', roles: ['fact', 'gap'] },
+  { slot: 'a2', role: 'Verifier', stage: 'check', roles: ['second'], llm: 'a2' },
+  { slot: 'C3', role: 'Grounding · Comparator', stage: 'readers', roles: ['fact', 'gap'] },
   { slot: 'a3', role: 'Advocate', stage: 'opinion', roles: ['advocate'], llm: 'a3' },
   { slot: 'a4', role: 'Challenger', stage: 'opinion', roles: ['challenger'], llm: 'a4' },
   { slot: 'a5', role: 'Adjudicator', stage: 'opinion', roles: ['judge'], llm: 'a5' },
-  { slot: 'compare', role: 'Comparison engine', stage: 'compare', roles: ['applicability', 'compare'] },
-  { slot: 'mid', role: 'Gap Analyst (A6)', stage: 'compare', roles: ['drafter'], llm: 'mid' },
+  { slot: 'compare', role: 'Applicability · Diff', stage: 'compare', roles: ['applicability', 'compare'] },
+  { slot: 'mid', role: 'Gap Analyst', stage: 'compare', roles: ['drafter'], llm: 'mid' },
   { slot: 'intents', role: 'Change intents', stage: 'changes', roles: [] },
 ];
 

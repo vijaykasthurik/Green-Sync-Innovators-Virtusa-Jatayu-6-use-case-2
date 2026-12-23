@@ -26,6 +26,12 @@ function shouldShowIntro(): boolean {
     const sp = new URLSearchParams(window.location.search);
     if (sp.get('intro') === '1') return true;
     if (sp.get('intro') === '0') return false;
+    if (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return false;
+    }
   } catch {
     /* ignore */
   }
@@ -93,7 +99,7 @@ export function IntroOverlay() {
       aria-modal="true"
       aria-label="VINCARA OS introduction"
       data-intro-overlay="true"
-      initial={reduce ? false : { opacity: 0 }}
+      initial={{ opacity: 1 }}
       animate={{ opacity: 1 }}
       transition={{ duration: reduce ? 0.001 : 0.35, ease: [0.16, 1, 0.3, 1] }}
       className="on-dark dark-grain fixed inset-0 z-[120] flex flex-col items-center justify-center overflow-hidden bg-ink-900 px-6 text-ivory-light"
