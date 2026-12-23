@@ -417,3 +417,48 @@ def test_rule_audit_hash_chain_detects_tampering(tmp_path: Path):
     ok_after, bad_idx_after = store.verify_audit_chain()
     assert ok_after is False
     assert bad_idx_after == 0
+
+
+def test_evaluate_fixture_rules_produce_distinct_then_outcomes():
+    from src.checks.c5_diff import load_rule_repository
+
+    _forms, recs = load_rule_repository("tests/fixtures/standalone/rule_repository.json")
+    app = {"borrower_class": "MSE", "facility_amount": 600000, "purpose": "business"}
+    outcomes: dict[str, str] = {}
+    for rec in recs.values():
+        if rec.rule_id in outcomes:
+            continue
+        rv = RuleVersion(
+            **{
+                **rec.model_dump(),
+                "status": RuleStatus.LIVE,
+                "created_at": "2026-12-23T00:00:00Z",
+                "created_by": "test",
+            }
+        )
+        dec = evaluate(rv, app)
+        assert dec.matched is True
+        outcomes[rec.rule_id] = dec.outcome
+
+    assert outcomes == {
+        "RULE-MSE-COLLATERAL-01": "require_collateral",
+        "RULE-MSE-PREPAY-01": "prepayment_charge_pct",
+        "RULE-MSE-TAT-01": "sanction_sla_days",
+    }
+    assert len(set(outcomes.values())) == 3
+
+
+def test_evaluate_unparseable_then_returns_indeterminate_not_approve():
+    bad_then = "do something unspecified"
+    r = _rule(dsl=f"IF borrower_class == 'MSE' THEN {bad_then}")
+    dec = evaluate(r, {"borrower_class": "MSE"})
+    assert dec.outcome == "indeterminate"
+    assert dec.outcome != "approve"
+    assert bad_then in dec.reason
+
+
+def test_evaluate_non_matching_condition_returns_no_match():
+    r = _rule(dsl="IF borrower_class == 'MSE' AND facility_amount > 500000 THEN flag = TRUE")
+    dec = evaluate(r, {"borrower_class": "LARGE", "facility_amount": 600000, "currency": "INR"})
+    assert dec.outcome == "no_match"
+    assert dec.matched is False

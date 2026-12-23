@@ -9,7 +9,7 @@
 |---|---|---|
 | `RuleStatus` (`draft`, `shadow`, `live`, `retired`) | `src/contracts/rule.py` | implemented |
 | `RuleVersion` (frozen, `extra="forbid"`, extends `c5_diff.RuleRecord`) | `src/contracts/rule.py` | implemented |
-| `Decision` (frozen, `extra="forbid"`) | `src/contracts/rule.py` | implemented |
+| `Decision` (frozen, `extra="forbid"`, `outcome: str`; reserved: `"no_match"`, `"indeterminate"`) | `src/contracts/rule.py` | implemented |
 | `ValidationResult` (frozen, `extra="forbid"`, `passed: bool \| None`) | `src/contracts/rule.py` | implemented |
 | `Obligation.satisfied_by_rule: str \| None = None` | `src/contracts/obligation.py` | implemented |
 | `ChangeIntent.draft_rule_ref: str \| None = None` | `src/agents/a6_gap_analyst.py` | implemented |

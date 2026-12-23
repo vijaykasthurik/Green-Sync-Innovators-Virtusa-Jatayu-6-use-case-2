@@ -371,7 +371,8 @@ class RuleVersion(BaseModel):
 class Decision(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    outcome: Literal["approve", "reject", "require_collateral", "no_match", "indeterminate"]
+    # Normalised effect name from THEN clause; reserved: "no_match", "indeterminate"
+    outcome: str
     rule_id: str
     rule_version: int
     matched: bool
