@@ -1,4 +1,4 @@
-"""API tests for Milestone C4 — Rulebook endpoints (200, 401, 403, 404, 409, 422)."""
+"""API tests for Milestone C4 — Rulebook endpoints integrated with real RuleStore."""
 
 from __future__ import annotations
 
@@ -7,21 +7,21 @@ from pathlib import Path
 from src.api import rulebook as rulebook_api
 from src.audit.c6 import AuditLog
 from src.rulebook import LocalRulebookSource, RulebookStore, fetch_updates
-from src.rulebook.store import StandaloneDraftStandIn
+from src.store.rules import RuleStore
 from tests.test_api.conftest import login
 
 
-def test_rulebook_api_status_codes(client, tmp_path: Path):
+def test_rulebook_api_creates_real_draft_in_rule_store_and_status_codes(client, tmp_path: Path):
     audit = AuditLog(tmp_path / "audit.db")
     store = RulebookStore(tmp_path / "rulebook.db", audit_log=audit)
     source = LocalRulebookSource()
     assert fetch_updates(source, store) == []
-    standin = StandaloneDraftStandIn()
 
+    # Use the REAL RuleStore adapter writing to the API's own rules.sqlite3.
     rulebook_api.reset_rulebook_services(
         source=source,
         store=store,
-        draft_creator=standin,
+        draft_creator=rulebook_api.RuleStoreDraftCreator(),
         audit=audit,
     )
     try:
@@ -37,11 +37,12 @@ def test_rulebook_api_status_codes(client, tmp_path: Path):
 
         # Admin fetch after revision bump -> 1 pending update
         admin_csrf = login(client, "admin")
+        quote = "Collateral-free loans up to Rs. 25 lakh."
         source.publish_revision(
             rule_id="RULE-MSE-COLLATERAL-01",
             threshold_value=2500000.0,
             source_ref="RBI/2026-27/118",
-            source_quote="Collateral-free loans up to Rs. 25 lakh.",
+            source_quote=quote,
         )
         r_fetch = client.post("/api/rulebook/fetch", headers={"X-CSRF-Token": admin_csrf})
         assert r_fetch.status_code == 200
@@ -69,7 +70,7 @@ def test_rulebook_api_status_codes(client, tmp_path: Path):
         )
         assert r_422.status_code == 422
 
-        # 200 approve -> draft status (never live)
+        # 200 approve -> REAL draft row in Akash's RuleStore (NEVER live)
         r_ok = client.patch(
             f"/api/rulebook/updates/{uid}/decision",
             json={"decision": "approved", "reason": "Approved for consideration"},
@@ -77,7 +78,20 @@ def test_rulebook_api_status_codes(client, tmp_path: Path):
         )
         assert r_ok.status_code == 200
         assert r_ok.json()["draft"]["status"] == "draft"
-        assert r_ok.json()["draft_backend"] == "stand_in_pending_rule_core_merge"
+        assert r_ok.json()["draft_backend"] == "rule_store"
+
+        # Confirm persisted draft via Akash's real GET /api/rules/{id}/versions endpoint
+        r_versions = client.get("/api/rules/RULE-MSE-COLLATERAL-01/versions")
+        assert r_versions.status_code == 200
+        versions = r_versions.json()
+        assert len(versions) == 1
+        assert versions[0]["status"] == "draft"
+        assert versions[0]["share"] is None
+        assert versions[0]["source_circular"] == "RBI/2026-27/118"
+        assert versions[0]["source_quote"] == quote
+
+        # No live rule exists
+        assert client.get("/api/rules/RULE-MSE-COLLATERAL-01").status_code == 404
 
         # 409 already decided
         r_409 = client.patch(
@@ -87,7 +101,11 @@ def test_rulebook_api_status_codes(client, tmp_path: Path):
         )
         assert r_409.status_code == 409
 
-        # Audit chain verifies end-to-end
+        # Both audit chains verify end-to-end
         assert audit.verify_chain() is True
+        from src.api.storage import data_path
+
+        ok, bad_idx = RuleStore(data_path("rules.sqlite3")).verify_audit_chain()
+        assert ok is True and bad_idx is None
     finally:
         rulebook_api.reset_rulebook_services()
