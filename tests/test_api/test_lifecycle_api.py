@@ -181,6 +181,7 @@ ROUTES = [
     ("post", "/api/mockbank/decide", {"facility_amount": 1, "user_id": "user-1",
      "borrower_class": "MSE", "purpose": "business", "sector": "trade"}),
     ("get", "/api/mockbank/user/user-1/current", None),
+    ("post", f"/api/gate2/{RULE_ID}/8/revise", {"changes": {}}),
 ]  # fmt: skip
 
 
@@ -265,3 +266,57 @@ def test_rollout_says_it_is_unavailable_while_the_store_lacks_it(bank_client):
     assert "does not support versioned rollout yet" in state["unavailable_reason"]
     r = c.post(f"/api/rollout/{RULE_ID}/rollback", json={"reason": "x"})
     assert (r.status_code, r.json()["code"]) == (503, "unavailable")
+
+
+def test_revise_rejected_creates_new_draft_and_enforces_role(bank_client):
+    c = bank_client
+    c.app.dependency_overrides.clear()
+
+    login(c, "analyst")
+    draft(c, version=8)
+
+    # Reject via IT leg with destination="authoring"
+    login(c, "it")
+    r = c.post(
+        f"/api/gate2/{RULE_ID}/8/sign",
+        json={
+            "leg": "it",
+            "decision": "reject",
+            "reason": "Threshold wording needs update",
+            "destination": "authoring",
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "rejected"
+
+    # Non-analyst cannot revise
+    assert c.post(f"/api/gate2/{RULE_ID}/8/revise", json={"changes": {}}).status_code == 403
+
+    # Analyst cannot override immutable fields
+    login(c, "analyst")
+    r_bad = c.post(f"/api/gate2/{RULE_ID}/8/revise", json={"changes": {"status": "live"}})
+    assert r_bad.status_code == 422, r_bad.text
+
+    # Analyst revises rejected version 8 into new draft version 9
+    new_dsl = (
+        "IF borrower_class == 'MSE' AND facility_amount > 2000000 "
+        "THEN require_collateral = FALSE"
+    )
+    r_rev = c.post(f"/api/gate2/{RULE_ID}/8/revise", json={"changes": {"dsl": new_dsl}})
+    assert r_rev.status_code == 201, r_rev.text
+    body = r_rev.json()
+    assert body["version"] == 9
+    assert body["status"] == "draft"
+    assert body["parent_version"] == 8
+    assert body["dsl"] == new_dsl
+
+    # Original rejected version 8 is untouched
+    store = RuleStore(data_path("rules.sqlite3"))
+    v8 = store.get_version(RULE_ID, 8)
+    assert v8 is not None and v8.dsl != new_dsl
+    assert store.verify_audit_chain() == (True, None)
+
+    # Cannot revise a non-rejected draft version
+    r_not_rej = c.post(f"/api/gate2/{RULE_ID}/9/revise", json={"changes": {}})
+    assert r_not_rej.status_code == 409, r_not_rej.text
+

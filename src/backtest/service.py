@@ -94,8 +94,24 @@ def score_draft(
     backtest: BacktestResult | None = None
     impact: ImpactResult | None = None
     try:
+        has_live_rows = any(
+            r.get("rule_id") == rule_id and r.get("rule_version") == live.version for r in history
+        )
         backtest = run_backtest(
-            draft, live, history, earlier_versions=earlier.values(), history_manifest=manifest
+            draft,
+            live,
+            history,
+            earlier_versions=earlier.values(),
+            history_manifest=manifest,
+            allow_prior_baseline=not has_live_rows,
+        )
+        tested_reason = (
+            f"All {backtest.rows} recorded decisions were reproduced."
+            if has_live_rows
+            else (
+                f"All {backtest.rows} recorded decisions (prior versions) were reproduced; "
+                f"live version {live.version} has no historical rows yet."
+            )
         )
         tested = SelfTestResult(
             rule_id=rule_id,
@@ -103,7 +119,7 @@ def score_draft(
             passed=True,
             rows=backtest.rows,
             disagreements=0,
-            reason=f"All {backtest.rows} recorded decisions were reproduced.",
+            reason=tested_reason,
         )
         impact = analyse_impact(backtest)
     except SelfTestFailed as exc:

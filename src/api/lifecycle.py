@@ -27,6 +27,7 @@ from src.gate2.signatures import (
     Leg,
     SignatureRefused,
     gate2_state,
+    revise_rejected,
     sign,
 )
 from src.mockbank import app as bank
@@ -231,6 +232,33 @@ def sign_gate2(
                 actor_role=ctx.user.role,
             )
         )
+
+
+class ReviseDraftRequest(_Body):
+    changes: dict[str, Any] = Field(default_factory=dict)
+
+
+@router.post("/api/gate2/{rule_id}/{version}/revise", status_code=201)
+def revise_gate2_rejected(
+    rule_id: str,
+    version: int,
+    body: ReviseDraftRequest,
+    ctx: SessionCtx = Depends(require("analyst")),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+) -> dict[str, Any]:
+    """Turn a Gate 2 rejected version into a NEW draft without editing the rejected row."""
+    with _errors():
+        revised = revise_rejected(
+            store,
+            ledger,
+            rule_id,
+            version,
+            actor=ctx.user.id,
+            actor_role=ctx.user.role,
+            **body.changes,
+        )
+        return revised.model_dump(mode="json")
 
 
 # ------------------------------------------------------------------ shadow

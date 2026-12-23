@@ -84,6 +84,7 @@ def start_shadow(
         actor=actor,
         actor_role=actor_role,
         gates_passed={g: why is None for g, why in gates.items()},
+        gates_source="server",
         reason=f"shadow against live version {live.version}",
     )
     ledger.write(event(rule_id, version, "shadow.started", "ok", actor, live=live.version))
