@@ -59,7 +59,7 @@ export function LiveMap({
       className="on-dark dark-grain flex h-full min-h-0 flex-col overflow-hidden rounded-card border border-ink-500 bg-ink-900 p-4 text-ivory-light"
     >
       <div className="mb-3 flex items-center justify-between gap-2 px-1">
-        <span className="label !text-foam">Live pipeline</span>
+        <span className="label !text-foam">Live map</span>
         {fileName && (
           <span className="mono max-w-[180px] truncate text-[11px] text-foam" title={fileName}>
             {fileName}

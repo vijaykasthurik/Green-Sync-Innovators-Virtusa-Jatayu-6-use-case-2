@@ -56,11 +56,11 @@ export function Tip({ content, children, side }: { content: ReactNode; children:
 
 export type Status = 'ok' | 'bad' | 'warn' | 'idle' | 'info' | 'live';
 const CHIP_DOT: Record<Status, string> = {
-  ok: 'bg-compliant-fg',
-  bad: 'bg-action-fg',
-  warn: 'bg-pending-fg',
-  idle: 'bg-foam',
-  info: 'bg-assessing-fg',
+  ok: 'bg-compliant-dot',
+  bad: 'bg-action-dot',
+  warn: 'bg-pending-dot',
+  idle: 'bg-assessing-dot',
+  info: 'bg-assessing-dot',
   live: 'bg-yellow border border-black',
 };
 const CHIP_ICON: Record<Status, LucideIcon> = { ok: Check, bad: X, warn: AlertTriangle, idle: CircleDashed, info: CircleDashed, live: Loader2 };

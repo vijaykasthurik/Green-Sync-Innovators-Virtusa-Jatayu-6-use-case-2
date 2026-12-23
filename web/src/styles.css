@@ -47,20 +47,24 @@
   /* Status colours — structure kept (base, -ink, -bg) */
   --status-compliant-bg: #d7e8da;
   --status-compliant-fg: #1e3b25; /* 9.63:1 on #D7E8DA */
+  --status-compliant-dot: #1e7a47; /* 5.11:1, hue 147 — 8px dot marker */
   --status-pending-bg: #f5e9c8;
   --status-pending-fg: #4a3b16; /* 9.01:1 on #F5E9C8 */
+  --status-pending-dot: #9a6b00; /* 4.49:1, hue 42 — 8px dot marker */
   --status-assessing-bg: #e5e4df;
   --status-assessing-fg: #3a3a36; /* 8.97:1 on #E5E4DF */
+  --status-assessing-dot: #5f5f57; /* 6.16:1, neutral grey — 8px dot marker */
   --status-action-bg: #f8d7d7;
   --status-action-fg: #4a1c1c; /* 10.65:1 on #F8D7D7 */
+  --status-action-dot: #b3261e; /* 6.25:1, hue 3 — 8px dot marker */
 
-  --success: #1e3b25;
+  --success: var(--status-compliant-dot);
   --success-bg: var(--status-compliant-bg);
-  --danger: #4a1c1c;
+  --danger: var(--status-action-dot);
   --danger-bg: var(--status-action-bg);
-  --review: #4a3b16;
+  --review: var(--status-pending-dot);
   --review-bg: var(--status-pending-bg);
-  --neutral: #575752;
+  --neutral: var(--status-assessing-dot);
   --neutral-bg: var(--status-assessing-bg);
   --info: #3a3a36;
   --info-bg: var(--status-assessing-bg);

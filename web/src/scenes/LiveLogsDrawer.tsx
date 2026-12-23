@@ -21,7 +21,7 @@ function levelTag(status: string): { label: string; cls: string } {
   if (status === 'failed' || status === 'error') return { label: 'ERR ', cls: 'text-bad-ink' };
   if (status === 'warning' || status === 'warn') return { label: 'WARN', cls: 'text-warn-ink' };
   if (status === 'done' || status === 'ok' || status === 'succeeded') return { label: 'OK  ', cls: 'text-ok-ink' };
-  return { label: 'INFO', cls: 'text-brand-600' };
+  return { label: 'INFO', cls: 'text-brand-700' };
 }
 
 function formatLine(e: UiEvent): string {

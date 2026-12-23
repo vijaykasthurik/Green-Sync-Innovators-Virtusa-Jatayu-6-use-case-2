@@ -33,12 +33,14 @@ Secondary/muted text on light surfaces uses `#3A3A36` (**10.92:1** on `#FAFAF7`)
 
 ## Status Colours
 
-| State | Background | Foreground | Measured Ratio | Meaning |
-|---|---|---|---|---|
-| `compliant` | `#D7E8DA` | `#1E3B25` | **9.63 : 1** | Verified, passed, live, healthy |
-| `pending` | `#F5E9C8` | `#4A3B16` | **9.01 : 1** | Draft, awaiting Gate 2 or human decision |
-| `assessing` | `#E5E4DF` | `#3A3A36` | **8.97 : 1** | Running, `not_compared`, shadow gathering |
-| `action` | `#F8D7D7` | `#4A1C1C` | **10.65 : 1** | Drift, failure, critical issue, rollback armed |
+| State | Background | Foreground | Dot (8px marker) | Ratio (bg/fg) | Meaning |
+|---|---|---|---|---|---|
+| `compliant` | `#D7E8DA` | `#1E3B25` | `#1E7A47` (`5.11:1`, hue 147) | **9.63 : 1** | Verified, passed, live, healthy |
+| `pending` | `#F5E9C8` | `#4A3B16` | `#9A6B00` (`4.49:1`, hue 42) | **9.01 : 1** | Draft, awaiting Gate 2 or human decision |
+| `assessing` | `#E5E4DF` | `#3A3A36` | `#5F5F57` (`6.16:1`, grey) | **8.97 : 1** | Running, `not_compared`, shadow gathering |
+| `action` | `#F8D7D7` | `#4A1C1C` | `#B3261E` (`6.25:1`, hue 3) | **10.65 : 1** | Drift, failure, critical issue, rollback armed |
+
+Dedicated dot tokens (`--status-*-dot`) are separate from the chip text colours (`--status-*-fg`) so 8px status dots remain clearly distinguishable by hue at a glance while clearing 3:1 against `#FAFAF7` and `#F0F0EB`.
 
 `not_compared` is **always** `assessing`, never `compliant` and never `action`.
 
