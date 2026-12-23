@@ -20,12 +20,14 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.api import (
+    admin,
     auth,
     decisions,
     issues,
     jobs,
     readmodels,
     reference,
+    rulebook,
     rules,
     schemas,
     studio,
@@ -129,7 +131,7 @@ def create_app() -> FastAPI:
             CORSMiddleware,
             allow_origins=[o.strip() for o in s.allowed_origins.split(",") if o.strip()],
             allow_credentials=True,
-            allow_methods=["GET", "POST"],
+            allow_methods=["GET", "POST", "PATCH"],
             allow_headers=["content-type", auth.CSRF_HEADER, "last-event-id"],
         )
 
@@ -674,6 +676,8 @@ def create_app() -> FastAPI:
 
     app.include_router(studio.router)
     app.include_router(rules.router)
+    app.include_router(rulebook.router)
+    app.include_router(admin.router)
     app.include_router(users_demo.router)
     app.include_router(issues.router)
 
