@@ -18,6 +18,7 @@ COPY pyproject.toml README.md ./
 COPY src ./src
 COPY config ./config
 COPY scripts ./scripts
+COPY data ./data
 COPY tests/fixtures ./tests/fixtures
 COPY tests/__init__.py ./tests/__init__.py
 RUN pip install -e ".[ocr,api]"

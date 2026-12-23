@@ -87,3 +87,15 @@ Not re-confirmed inside `task-1021` (cancelled during `test_docintel`). On `main
 - `tests/test_docintel` stalled at test #171 in the overnight combined run (`task-1021`), so the 4 `test_docintel` baseline failures were **not** freshly re-executed after adding the rollout methods (no `docintel` files changed).
 - `test_layer5_policy_topic_guard_prevents_prepayment_mismatch` failed due to Ollama being stopped after the server restart; it should be green once Ollama is started again.
 - `tests/test_rollout*` (Susai's own rollout engine on `origin/feat/rollout-engine`) was **not** run against our store because it is on a separate unmerged branch.
+
+---
+
+## 8. Overnight Merge Update (`origin/main` at `e31658e`)
+
+`origin/main` advanced to `e31658e` (merging PR #1 `feat/ui-main`, PR #4 `feat/doc-and-users`, PR #5 `setup/denipal`, PR #6 `feat/ui-reviewer`, and PR #7 `feat/rollout-engine`).
+
+- **Conflict resolved (only 1 file, ours):** `src/store/rules.py`. Kept `origin/main`'s `gates_checked` and `gates_source` audit detail inside `promote_candidate` while keeping our `0 <= share <= 100` guard in `_put` and `role = actor_role.lower()` check in `_transaction`.
+- **Verification after merge:**
+  - `ruff check src/store/rules.py tests/test_rules/test_rollout_store.py` → **`All checks passed!`**
+  - `pytest tests/test_rules tests/test_contracts tests/test_api tests/test_rollout -q` → **137 passed, 0 failed, 2 skipped** (`2m40s`).
+  - `LIST B: empty` across all 4 suites run above (zero regressions).

@@ -55,13 +55,13 @@ export function Tip({ content, children, side }: { content: ReactNode; children:
 // ------------------------------------------------------------------ status chip (colour + word)
 
 export type Status = 'ok' | 'bad' | 'warn' | 'idle' | 'info' | 'live';
-const CHIP: Record<Status, string> = {
-  ok: 'text-ok-ink bg-ok-bg border-ok-border',
-  bad: 'text-bad-ink bg-bad-bg border-bad-border',
-  warn: 'text-warn-ink bg-warn-bg border-warn-border',
-  idle: 'text-idle-ink bg-idle-bg border-idle-border',
-  info: 'text-info-ink bg-info-bg border-info-border',
-  live: 'text-brand-700 bg-brand-50 border-brand-100',
+const CHIP_DOT: Record<Status, string> = {
+  ok: 'bg-compliant-dot',
+  bad: 'bg-action-dot',
+  warn: 'bg-pending-dot',
+  idle: 'bg-assessing-dot',
+  info: 'bg-assessing-dot',
+  live: 'bg-yellow border border-black',
 };
 const CHIP_ICON: Record<Status, LucideIcon> = { ok: Check, bad: X, warn: AlertTriangle, idle: CircleDashed, info: CircleDashed, live: Loader2 };
 
@@ -70,9 +70,15 @@ export function Chip({ s, children, mono, tip, dashed, className }: { s: Status;
   const el = (
     <span
       tabIndex={tip ? 0 : undefined}
-      className={clsx('inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-chip border px-2 py-0.5 text-xs font-medium', CHIP[s], dashed && 'border-dashed', mono && 'mono', className)}
+      className={clsx(
+        'inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-pill border border-foam bg-white px-2.5 py-0.5 text-xs font-medium text-black',
+        dashed && 'border-dashed',
+        mono && 'mono',
+        className,
+      )}
     >
-      <Icon className={clsx('h-3 w-3 shrink-0', s === 'live' && 'animate-spin')} strokeWidth={2} aria-hidden />
+      <span className={clsx('h-2 w-2 shrink-0 rounded-full', CHIP_DOT[s])} aria-hidden />
+      <Icon className={clsx('h-3 w-3 shrink-0 text-ink-3', s === 'live' && 'animate-spin')} strokeWidth={2} aria-hidden />
       <span className="truncate">{children}</span>
     </span>
   );
@@ -162,13 +168,13 @@ export const Btn = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButton
         disabled={disabled || busy}
         aria-busy={busy || undefined}
         className={clsx(
-          'inline-flex select-none items-center justify-center gap-2 rounded-chip font-medium transition-[transform,background,box-shadow] duration-200 ease-studio disabled:cursor-not-allowed disabled:opacity-50',
+          'inline-flex select-none items-center justify-center gap-2 rounded-sm font-medium transition-[transform,background-color,box-shadow,border-color] duration-150 ease-e-out disabled:cursor-not-allowed disabled:opacity-50',
           size === 'md' ? 'h-10 px-4 text-sm' : 'h-8 px-3 text-xs',
-          kind === 'primary' && 'bg-brand-600 text-white shadow-card hover:-translate-y-px hover:bg-brand-700 hover:shadow-lift',
-          kind === 'grad' && 'grad-border text-ink shadow-glass backdrop-blur-xl hover:-translate-y-px hover:shadow-lift',
-          kind === 'solid' && 'border border-hair bg-paper text-ink hover:bg-mist',
-          kind === 'ghost' && 'text-ink-2 hover:bg-white/60 hover:text-ink',
-          kind === 'danger' && 'border border-bad-border bg-paper text-bad-ink hover:bg-bad-bg',
+          kind === 'primary' && 'btn-primary-key',
+          kind === 'grad' && 'border border-black bg-white text-black hover:bg-ivory-medium',
+          kind === 'solid' && 'border border-foam bg-transparent text-black hover:bg-ivory-medium',
+          kind === 'ghost' && 'btn-ghost-underline text-ink-2 hover:text-black',
+          kind === 'danger' && 'border border-black bg-black text-white hover:ring-1 hover:ring-action-fg hover:ring-offset-1',
           className,
         )}
         {...rest}
@@ -261,5 +267,498 @@ export function GsiWordmark({ size = 'lg', align = 'left' }: { size?: 'lg' | '3x
         )}
       </AnimatePresence>
     </span>
+  );
+}
+
+// ------------------------------------------------------------------ HoldButton (700ms press-and-hold confirm)
+
+export function HoldButton({
+  children,
+  onConfirm,
+  durationMs = 700,
+  armed = false,
+  disabled = false,
+  tone = 'destructive',
+  className,
+  ariaLabel,
+  subLabel = 'Hold to confirm',
+}: {
+  children: ReactNode;
+  onConfirm: () => void;
+  durationMs?: number;
+  armed?: boolean;
+  disabled?: boolean;
+  tone?: 'primary' | 'destructive';
+  className?: string;
+  ariaLabel?: string;
+  subLabel?: string;
+}) {
+  const reduce = useReducedMotion();
+  const [holding, setHolding] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const rafRef = useRef<number | null>(null);
+  const startRef = useRef<number | null>(null);
+  const firedRef = useRef(false);
+
+  const cancelHold = () => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    startRef.current = null;
+    setHolding(false);
+    setProgress(0);
+    firedRef.current = false;
+  };
+
+  const beginHold = () => {
+    if (disabled || startRef.current !== null) return;
+    firedRef.current = false;
+    setHolding(true);
+    const effectiveMs = reduce ? 120 : durationMs;
+    startRef.current = performance.now();
+    const tick = (now: number) => {
+      if (startRef.current === null) return;
+      const p = Math.min(1, (now - startRef.current) / effectiveMs);
+      setProgress(p);
+      if (p >= 1) {
+        if (!firedRef.current) {
+          firedRef.current = true;
+          onConfirm();
+        }
+        rafRef.current = null;
+        startRef.current = null;
+        setHolding(false);
+        setProgress(0);
+        return;
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+  };
+
+  useEffect(() => () => {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+  }, []);
+
+  const ringStroke = tone === 'primary' ? '#000000' : armed ? '#4A1C1C' : '#EBDBBC';
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      aria-label={ariaLabel}
+      aria-pressed={holding}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        beginHold();
+      }}
+      onPointerUp={cancelHold}
+      onPointerLeave={cancelHold}
+      onPointerCancel={cancelHold}
+      onKeyDown={(e) => {
+        if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+          e.preventDefault();
+          beginHold();
+        }
+      }}
+      onKeyUp={(e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          cancelHold();
+        }
+      }}
+      onBlur={cancelHold}
+      className={clsx(
+        'relative inline-flex h-10 select-none items-center justify-center gap-2 overflow-hidden rounded-sm px-4 text-sm font-medium transition-[transform,box-shadow,background-color] duration-150 ease-e-out disabled:cursor-not-allowed disabled:opacity-50',
+        tone === 'primary'
+          ? 'btn-primary-key'
+          : armed
+            ? 'border border-action-fg bg-action-bg text-action-fg shadow-1'
+            : 'border border-black bg-black text-white hover:ring-1 hover:ring-action-fg hover:ring-offset-1',
+        holding && 'scale-[0.985]',
+        className,
+      )}
+    >
+      {/* Clockwise perimeter progress arc */}
+      <svg
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        viewBox="0 0 100 40"
+        preserveAspectRatio="none"
+        aria-hidden
+      >
+        <rect
+          x="1"
+          y="1"
+          width="98"
+          height="38"
+          rx="5"
+          fill="none"
+          stroke={ringStroke}
+          strokeWidth={holding ? 3 : 0}
+          pathLength={100}
+          strokeDasharray={100}
+          strokeDashoffset={100 - progress * 100}
+          style={{
+            transition: holding ? 'none' : 'stroke-dashoffset 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+          }}
+        />
+      </svg>
+      <span className="relative z-10 inline-flex items-center gap-2">
+        <span>{children}</span>
+        {subLabel && (
+          <span className={clsx('mono text-[10px] uppercase tracking-[0.08em]', tone === 'primary' || armed ? 'opacity-75' : 'text-foam')}>
+            {holding ? `${Math.round(progress * 100)}%` : subLabel}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
+// ------------------------------------------------------------------ StageTrack (connected rollout ladder)
+
+export interface RolloutStageItem {
+  stage: number;
+  userCount: number;
+  blockedBy?: string | null;
+}
+
+export function StageTrack({
+  stages = [
+    { stage: 5, userCount: 1 },
+    { stage: 25, userCount: 2 },
+    { stage: 50, userCount: 3 },
+    { stage: 100, userCount: 5 },
+  ],
+  currentStage,
+  onSelectStage,
+  className,
+}: {
+  stages?: RolloutStageItem[];
+  currentStage: number;
+  onSelectStage: (stage: number) => void;
+  className?: string;
+}) {
+  const reduce = useReducedMotion();
+  const activeIdx = stages.findIndex((s) => s.stage === currentStage);
+  const count = stages.length;
+  const fillPct = activeIdx >= 0 ? activeIdx : 0;
+
+  return (
+    <div
+      role="group"
+      aria-label="Rollout stage track"
+      className={clsx('relative isolate grid overflow-hidden rounded-pill border border-foam bg-white p-0.5', className)}
+      style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+    >
+      {/* Animated sliding fill (transform ONLY — 520ms ease-inout) */}
+      {activeIdx >= 0 && (
+        <div
+          aria-hidden
+          data-stage-indicator="true"
+          className="pointer-events-none absolute inset-y-0.5 left-0.5 rounded-pill bg-yellow"
+          style={{
+            width: `calc((100% - 4px) / ${count})`,
+            transform: `translateX(${fillPct * 100}%)`,
+            transition: reduce ? 'none' : 'transform 520ms cubic-bezier(0.65, 0, 0.35, 1)',
+          }}
+        />
+      )}
+
+      {stages.map((item, idx) => {
+        const isCurrent = item.stage === currentStage;
+        const isPassed = activeIdx >= 0 && idx < activeIdx;
+        const isAhead = activeIdx < 0 ? true : idx > activeIdx;
+        const isBlocked = Boolean(item.blockedBy) && isAhead;
+        const isPromoteAll = item.stage === 100 && !isCurrent && !isBlocked;
+
+        const inner = (
+          <button
+            type="button"
+            disabled={isBlocked}
+            aria-current={isCurrent ? 'step' : undefined}
+            aria-label={`Stage ${item.stage} percent, ${item.userCount} ${item.userCount === 1 ? 'user' : 'users'}${isBlocked ? `, blocked by ${item.blockedBy}` : ''}`}
+            onClick={() => {
+              if (!isBlocked && !isPromoteAll) onSelectStage(item.stage);
+            }}
+            onPointerDown={(e) => {
+              if (isPromoteAll && e.button === 0) {
+                (e.currentTarget as HTMLButtonElement).dataset.holdStart = String(performance.now());
+              }
+            }}
+            onPointerUp={(e) => {
+              if (!isPromoteAll) return;
+              const start = Number((e.currentTarget as HTMLButtonElement).dataset.holdStart || 0);
+              delete (e.currentTarget as HTMLButtonElement).dataset.holdStart;
+              if (start && (reduce || performance.now() - start >= 700)) onSelectStage(item.stage);
+            }}
+            onKeyDown={(e) => {
+              if (isPromoteAll && (e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+                e.preventDefault();
+                (e.currentTarget as HTMLButtonElement).dataset.holdStart = String(performance.now());
+              }
+            }}
+            onKeyUp={(e) => {
+              if (!isPromoteAll) return;
+              if (e.key === ' ' || e.key === 'Enter') {
+                const start = Number((e.currentTarget as HTMLButtonElement).dataset.holdStart || 0);
+                delete (e.currentTarget as HTMLButtonElement).dataset.holdStart;
+                if (start && (reduce || performance.now() - start >= 700)) onSelectStage(item.stage);
+              }
+            }}
+            className={clsx(
+              'relative z-10 flex min-h-[54px] flex-col items-center justify-center px-3 py-2 text-center transition-colors duration-200',
+              idx > 0 && 'border-l border-foam/60',
+              isCurrent && 'font-semibold text-black',
+              isPassed && 'bg-ivory-dark/70 text-black',
+              isAhead && !isBlocked && 'text-black hover:bg-ivory-medium/70',
+              isBlocked && 'cursor-not-allowed text-ink-3 opacity-60',
+              isCurrent && 'rounded-pill',
+            )}
+          >
+            <span className="mono text-[15px] leading-tight">{item.stage}%</span>
+            <span className="label mt-0.5 !text-[10px]">
+              {item.userCount} {item.userCount === 1 ? 'user' : 'users'}
+              {isPromoteAll ? ' · hold' : ''}
+            </span>
+          </button>
+        );
+
+        return isBlocked ? (
+          <Tip key={item.stage} content={<span className="mono text-xs">Blocked by gate: {item.blockedBy}</span>}>
+            <span className="contents" tabIndex={0}>
+              {inner}
+            </span>
+          </Tip>
+        ) : (
+          <span key={item.stage} className="contents">
+            {inner}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ EvidenceCard
+
+export function EvidenceCard({
+  obligationId,
+  title,
+  valueLabel,
+  status = 'ok',
+  statusLabel = 'VERIFIED',
+  quote,
+  sourceRef,
+  page,
+  charStart,
+  charEnd,
+  onOpenSource,
+  className,
+}: {
+  obligationId: string;
+  title: string;
+  valueLabel?: string;
+  status?: Status;
+  statusLabel?: string;
+  quote: string;
+  sourceRef: string;
+  page?: number | null;
+  charStart?: number | null;
+  charEnd?: number | null;
+  onOpenSource?: () => void;
+  className?: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const needsToggle = quote.length > 180;
+  const shownQuote = !needsToggle || expanded ? quote : `${quote.slice(0, 180)}…`;
+
+  const sourceParts = [sourceRef];
+  if (page != null) sourceParts.push(`p.${page}`);
+  if (charStart != null && charEnd != null) {
+    sourceParts.push(`ch ${charStart.toLocaleString('en-IN')}–${charEnd.toLocaleString('en-IN')}`);
+  }
+
+  return (
+    <article className={clsx('rounded-card border border-foam bg-white p-5 shadow-1', className)}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="label">Obligation</span>
+          <Mono className="text-xs font-medium text-ink-2">{obligationId}</Mono>
+        </div>
+        <Chip s={status}>{statusLabel}</Chip>
+      </div>
+
+      <h3 className="mt-2 font-sans text-[18px] font-medium leading-snug text-black">{title}</h3>
+      {valueLabel && <div className="mono mt-1 text-[15px] text-black">{valueLabel}</div>}
+
+      <blockquote className="mt-3 border-l-2 border-yellow bg-white py-1 pl-3">
+        <p className="mono text-[13.5px] leading-relaxed text-black">“{shownQuote}”</p>
+        {needsToggle && (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="mt-1 text-xs font-medium text-ink-2 underline underline-offset-2 hover:text-black"
+          >
+            {expanded ? 'Collapse quote' : 'Expand full quote'}
+          </button>
+        )}
+      </blockquote>
+
+      <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-ink-3">
+        {onOpenSource ? (
+          <button
+            type="button"
+            onClick={onOpenSource}
+            className="mono text-left text-xs text-ink-2 underline decoration-foam underline-offset-2 hover:text-black hover:decoration-black"
+          >
+            {sourceParts.join(' · ')}
+          </button>
+        ) : (
+          <Mono className="text-xs text-ink-3">{sourceParts.join(' · ')}</Mono>
+        )}
+      </div>
+    </article>
+  );
+}
+
+// ------------------------------------------------------------------ ThreeWayCompare
+
+export type ComparisonStatus =
+  | 'compared'
+  | 'not_compared_missing_circular'
+  | 'not_compared_missing_policy'
+  | 'not_compared_missing_rule'
+  | 'not_compared_missing_both'
+  | 'skipped';
+
+const STATUS_REASON: Record<ComparisonStatus, string> = {
+  compared: 'Compared',
+  not_compared_missing_circular: 'not compared — circular obligation unavailable',
+  not_compared_missing_policy: 'not compared — policy clause unavailable',
+  not_compared_missing_rule: 'not compared — live rule unavailable',
+  not_compared_missing_both: 'not compared — both sides unavailable',
+  skipped: 'not compared — comparison skipped',
+};
+
+export interface ThreeWayCompareProps {
+  circularValue?: string | null;
+  circularSource?: string | null;
+  policyValue?: string | null;
+  policySource?: string | null;
+  ruleValue?: string | null;
+  ruleSource?: string | null;
+  circularVsPolicyStatus: ComparisonStatus;
+  policyVsRuleStatus: ComparisonStatus;
+  circularVsPolicyDiffers?: boolean;
+  policyVsRuleDiffers?: boolean;
+  className?: string;
+}
+
+export function ThreeWayCompare({
+  circularValue,
+  circularSource,
+  policyValue,
+  policySource,
+  ruleValue,
+  ruleSource,
+  circularVsPolicyStatus,
+  policyVsRuleStatus,
+  circularVsPolicyDiffers = false,
+  policyVsRuleDiffers = false,
+  className,
+}: ThreeWayCompareProps) {
+  const driftActive = policyVsRuleStatus === 'compared' && policyVsRuleDiffers;
+  const leftDiffers = circularVsPolicyStatus === 'compared' && circularVsPolicyDiffers;
+
+  const gutterLabel = (status: ComparisonStatus, differs: boolean): string => {
+    if (status !== 'compared') return STATUS_REASON[status];
+    return differs ? 'differs' : 'aligned';
+  };
+
+  return (
+    <div
+      data-three-way-compare="true"
+      className={clsx(
+        'relative grid items-stretch gap-0 overflow-hidden rounded-card border border-foam bg-white shadow-1',
+        driftActive
+          ? 'grid-cols-[minmax(0,1fr)_88px_minmax(0,1fr)_164px_minmax(0,1fr)]'
+          : 'grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)_120px_minmax(0,1fr)]',
+        className,
+      )}
+    >
+      {/* Column 1: CIRCULAR */}
+      <div className="flex flex-col justify-between p-4">
+        <div className="label mb-2">Circular</div>
+        <div className="mono text-sm text-black">{circularValue ?? <span className="italic text-ink-3">{NOT_REPORTED}</span>}</div>
+        {circularSource && <div className="mono mt-2 text-xs text-ink-3">{circularSource}</div>}
+      </div>
+
+      {/* Gutter 1: Circular <-> Policy */}
+      <div
+        data-gutter="circular-policy"
+        className={clsx(
+          'flex flex-col items-center justify-center border-x border-foam px-2 py-3 text-center',
+          circularVsPolicyStatus !== 'compared'
+            ? 'bg-assessing-bg text-assessing-fg'
+            : leftDiffers
+              ? 'bg-pending-bg text-pending-fg'
+              : 'bg-ivory-light text-ink-2',
+        )}
+      >
+        <span className="label !text-[10px]">Δ</span>
+        <span className="mt-1 text-[11px] font-medium leading-tight">
+          {gutterLabel(circularVsPolicyStatus, leftDiffers)}
+        </span>
+      </div>
+
+      {/* Column 2: POLICY */}
+      <div className="flex flex-col justify-between p-4">
+        <div className="label mb-2">Policy</div>
+        <div className="mono text-sm text-black">{policyValue ?? <span className="italic text-ink-3">{NOT_REPORTED}</span>}</div>
+        {policySource && <div className="mono mt-2 text-xs text-ink-3">{policySource}</div>}
+      </div>
+
+      {/* Gutter 2: Drift gutter (Policy <-> Live Rule) */}
+      <div
+        data-gutter="policy-rule"
+        data-drift={driftActive ? 'true' : 'false'}
+        className={clsx(
+          'relative flex flex-col items-center justify-center border-x border-foam px-2 py-3 text-center',
+          policyVsRuleStatus !== 'compared'
+            ? 'bg-assessing-bg text-assessing-fg'
+            : driftActive
+              ? 'bg-action-bg text-action-fg'
+              : 'bg-ivory-light text-ink-2',
+        )}
+      >
+        {driftActive && (
+          <svg
+            aria-hidden
+            viewBox="0 0 164 40"
+            className="pointer-events-none mb-1 h-6 w-full"
+            preserveAspectRatio="none"
+          >
+            <line x1="0" y1="20" x2="164" y2="20" stroke="#4A1C1C" strokeWidth="2" />
+            <circle cx="6" cy="20" r="3.5" fill="#4A1C1C" />
+            <circle cx="158" cy="20" r="3.5" fill="#4A1C1C" />
+          </svg>
+        )}
+        <span className="label !text-[10px]" style={driftActive ? { color: '#4A1C1C' } : undefined}>
+          {driftActive ? 'Drift' : 'Δ'}
+        </span>
+        <span className="mt-1 text-[11px] font-semibold leading-tight">
+          {gutterLabel(policyVsRuleStatus, driftActive)}
+        </span>
+      </div>
+
+      {/* Column 3: LIVE RULE */}
+      <div className="flex flex-col justify-between p-4">
+        <div className="label mb-2">Live Rule</div>
+        <div className="mono text-sm text-black">{ruleValue ?? <span className="italic text-ink-3">{NOT_REPORTED}</span>}</div>
+        {ruleSource && <div className="mono mt-2 text-xs text-ink-3">{ruleSource}</div>}
+      </div>
+    </div>
   );
 }

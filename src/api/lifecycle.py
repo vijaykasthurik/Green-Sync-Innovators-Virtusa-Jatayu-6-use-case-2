@@ -1,0 +1,444 @@
+# ruff: noqa: B008  (FastAPI dependency-injection defaults)
+"""Rule lifecycle endpoints: backtest, Gate 2, shadow, rollout and the mock bank.
+
+The person acting is always the signed-in user. A request may name an ``actor``, but it must
+be that same user: otherwise anyone could sign in somebody else's name.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import Any, Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from src.api import jobs
+from src.api.auth import SessionCtx, current_session, require
+from src.api.storage import RunPaths, data_path, read_json
+from src.backtest.service import NotScorable, Scoring, latest_scoring, score_draft
+from src.contracts.clause import Clause, ClauseRegistry
+from src.contracts.rule import RuleVersion
+from src.gate2.signatures import (
+    Destination,
+    Gate2State,
+    Leg,
+    SignatureRefused,
+    gate2_state,
+    revise_rejected,
+    sign,
+)
+from src.mockbank import app as bank
+from src.mockbank.history import HistoryUnavailable
+from src.rollout.cohorts import DEMO_USERS
+from src.rollout.ledger import Ledger
+from src.rollout.lifecycle_store import RolloutUnavailable
+from src.rollout.service import (
+    NothingToRollBack,
+    RolloutState,
+    StageRefused,
+    change_stage,
+    rollback,
+    rollout_state,
+)
+from src.shadow.service import ShadowResult, shadow_result, start_shadow
+from src.store.rules import GateBlocked, IllegalTransition, NotAuthorised, RuleStore
+
+router = APIRouter(tags=["rule lifecycle"])
+
+
+def _store() -> RuleStore:
+    return RuleStore(data_path("rules.sqlite3"))
+
+
+def get_store() -> RuleStore:
+    return _store()
+
+
+def get_ledger() -> Iterator[Ledger]:
+    ledger = Ledger(data_path("lifecycle.db"))
+    try:
+        yield ledger
+    finally:
+        ledger.close()
+
+
+def _problem(status: int, code: str, message: str, **more: Any) -> HTTPException:
+    return HTTPException(status, detail={"code": code, "message": message, **more})
+
+
+@contextmanager
+def _errors() -> Iterator[None]:
+    try:
+        yield
+    except KeyError as exc:
+        raise _problem(404, "not_found", "This rule or version does not exist.") from exc
+    except NotAuthorised as exc:
+        raise _problem(403, "not_authorised", str(exc)) from exc
+    except GateBlocked as exc:
+        raise _problem(409, "blocked", str(exc), gate=exc.gate, blocked_by=str(exc)) from exc
+    except StageRefused as exc:
+        raise _problem(409, "blocked", exc.blocked_by, blocked_by=exc.blocked_by) from exc
+    except (
+        SignatureRefused,
+        NotScorable,
+        NothingToRollBack,
+        IllegalTransition,
+        bank.NoServingVersion,
+    ) as exc:
+        raise _problem(409, "refused", str(exc)) from exc
+    except (RolloutUnavailable, HistoryUnavailable) as exc:
+        raise _problem(503, "unavailable", str(exc)) from exc
+    except ValueError as exc:
+        raise _problem(422, "invalid", str(exc)) from exc
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class _Acted(_Body):
+    actor: str | None = None
+
+    def check_actor(self, ctx: SessionCtx) -> None:
+        if self.actor is not None and self.actor not in (ctx.user.id, ctx.user.email):
+            raise _problem(403, "actor_mismatch", "You can only act in your own name.")
+
+
+# ------------------------------------------------------------------ backtest and impact
+
+_CLAUSE_KEYS = set(Clause.model_fields) - {"document_id"}
+
+
+def _registry_for(document_id: str | None) -> ClauseRegistry | None:
+    """The circular's clauses, from a finished run that read it. None when no run has."""
+    if not document_id:
+        return None
+    for job in jobs.list_jobs():
+        art = read_json(RunPaths(job["run_id"]).artifact)
+        if not art or (art.get("document_record") or {}).get("document_id") != document_id:
+            continue
+        return ClauseRegistry(
+            document_id=document_id,
+            clauses=[
+                # The artifact adds display-only keys the strict Clause type does not have.
+                Clause(document_id=document_id, **{k: c[k] for k in _CLAUSE_KEYS if k in c})
+                for c in (art.get("clauses") or {}).values()
+            ],
+            full_text=art.get("registry_full_text") or "",
+        )
+    return None
+
+
+def _live_rules(store: RuleStore) -> list[RuleVersion]:
+    with store._connect() as con:  # read only
+        ids = [r[0] for r in con.execute("SELECT rule_id FROM rule_versions WHERE status='live'")]
+    return [r for r in map(store.get_live, ids) if r]
+
+
+@router.post("/api/backtest/{rule_id}/{version}", response_model=Scoring)
+def run_scoring(
+    rule_id: str,
+    version: int,
+    ctx: SessionCtx = Depends(require("analyst")),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+):
+    with _errors():
+        draft = store.get_version(rule_id, version)
+        if draft is None:
+            raise KeyError(rule_id)
+        return score_draft(
+            store,
+            ledger,
+            rule_id,
+            version,
+            actor=ctx.user.id,
+            registry=_registry_for(draft.source_circular),
+            live_rules=_live_rules(store),
+        )
+
+
+@router.get("/api/backtest/{rule_id}/{version}", response_model=Scoring)
+def get_scoring(
+    rule_id: str,
+    version: int,
+    ctx: SessionCtx = Depends(current_session),
+    ledger: Ledger = Depends(get_ledger),
+):
+    found = latest_scoring(ledger, rule_id, version)
+    if found is None:
+        raise _problem(404, "not_run", "This version has not been backtested.")
+    return found
+
+
+# ------------------------------------------------------------------ gate 2
+
+
+class SignRequest(_Acted):
+    leg: Leg
+    decision: Literal["approve", "reject"]
+    reason: str = Field(default="", max_length=2000)
+    destination: Destination | None = None
+
+
+class Gate2Out(Gate2State):
+    blocked_by_text: str | None = None
+
+
+def _gate2_out(state: Gate2State) -> Gate2Out:
+    return Gate2Out(**state.model_dump(), blocked_by_text=state.blocked_by)
+
+
+@router.get("/api/gate2/{rule_id}/{version}", response_model=Gate2Out)
+def get_gate2(
+    rule_id: str,
+    version: int,
+    ctx: SessionCtx = Depends(current_session),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+):
+    with _errors():
+        if store.get_version(rule_id, version) is None:
+            raise KeyError(rule_id)
+        return _gate2_out(gate2_state(ledger, rule_id, version))
+
+
+@router.post("/api/gate2/{rule_id}/{version}/sign", response_model=Gate2Out)
+def sign_gate2(
+    rule_id: str,
+    version: int,
+    body: SignRequest,
+    ctx: SessionCtx = Depends(current_session),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+):
+    body.check_actor(ctx)
+    with _errors():
+        return _gate2_out(
+            sign(
+                store,
+                ledger,
+                rule_id,
+                version,
+                leg=body.leg,
+                decision=body.decision,
+                reason=body.reason,
+                destination=body.destination,
+                actor=ctx.user.id,
+                actor_name=ctx.user.name,
+                actor_role=ctx.user.role,
+            )
+        )
+
+
+class ReviseDraftRequest(_Body):
+    changes: dict[str, Any] = Field(default_factory=dict)
+
+
+@router.post("/api/gate2/{rule_id}/{version}/revise", status_code=201)
+def revise_gate2_rejected(
+    rule_id: str,
+    version: int,
+    body: ReviseDraftRequest,
+    ctx: SessionCtx = Depends(require("analyst")),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+) -> dict[str, Any]:
+    """Turn a Gate 2 rejected version into a NEW draft without editing the rejected row."""
+    with _errors():
+        revised = revise_rejected(
+            store,
+            ledger,
+            rule_id,
+            version,
+            actor=ctx.user.id,
+            actor_role=ctx.user.role,
+            **body.changes,
+        )
+        return revised.model_dump(mode="json")
+
+
+# ------------------------------------------------------------------ shadow
+
+
+@router.post("/api/shadow/{rule_id}/{version}/start", response_model=ShadowResult)
+def begin_shadow(
+    rule_id: str,
+    version: int,
+    ctx: SessionCtx = Depends(current_session),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+):
+    with _errors():
+        start_shadow(store, ledger, rule_id, version, actor=ctx.user.id, actor_role=ctx.user.role)
+        return shadow_result(store, ledger, rule_id, version)
+
+
+@router.get("/api/shadow/{rule_id}/{version}", response_model=ShadowResult)
+def get_shadow(
+    rule_id: str,
+    version: int,
+    ctx: SessionCtx = Depends(current_session),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+):
+    with _errors():
+        return shadow_result(store, ledger, rule_id, version)
+
+
+# ------------------------------------------------------------------ rollout
+
+
+class StageRequest(_Acted):
+    stage: int
+    reason: str = Field(min_length=1, max_length=2000)
+
+
+class RollbackRequest(_Acted):
+    reason: str = Field(min_length=1, max_length=2000)
+    issue_id: str | None = Field(default=None, max_length=100)
+
+
+class CohortOut(BaseModel):
+    rule_id: str
+    stage: int
+    users: list[str]
+
+
+@router.get("/api/rollout/{rule_id}", response_model=RolloutState)
+def get_rollout(
+    rule_id: str,
+    ctx: SessionCtx = Depends(current_session),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+):
+    with _errors():
+        return rollout_state(store, ledger, rule_id)
+
+
+@router.get("/api/rollout/{rule_id}/cohort", response_model=CohortOut)
+def get_cohort(
+    rule_id: str,
+    ctx: SessionCtx = Depends(current_session),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+):
+    with _errors():
+        state = rollout_state(store, ledger, rule_id)
+    return CohortOut(rule_id=rule_id, stage=state.stage, users=state.cohort)
+
+
+@router.patch("/api/rollout/{rule_id}/stage", response_model=RolloutState)
+def patch_stage(
+    rule_id: str,
+    body: StageRequest,
+    ctx: SessionCtx = Depends(current_session),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+):
+    body.check_actor(ctx)
+    with _errors():
+        change_stage(
+            store,
+            ledger,
+            rule_id,
+            body.stage,
+            actor=ctx.user.id,
+            actor_role=ctx.user.role,
+            reason=body.reason,
+        )
+        return rollout_state(store, ledger, rule_id)
+
+
+@router.post("/api/rollout/{rule_id}/rollback", response_model=RolloutState)
+def post_rollback(
+    rule_id: str,
+    body: RollbackRequest,
+    ctx: SessionCtx = Depends(current_session),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+):
+    body.check_actor(ctx)
+    with _errors():
+        rollback(
+            store,
+            rule_id,
+            reason=body.reason,
+            actor=ctx.user.id,
+            actor_role=ctx.user.role,
+            issue_id=body.issue_id,
+        )
+        return rollout_state(store, ledger, rule_id)
+
+
+# ------------------------------------------------------------------ mock bank
+
+DEFAULT_RULE = "RULE-MSE-COLLATERAL-01"
+
+
+class DecideRequest(_Body):
+    rule_id: str = DEFAULT_RULE
+    user_id: str | None = None  # one of the demonstration users
+    customer_id: str | None = Field(default=None, max_length=100)
+    application_id: str | None = Field(default=None, max_length=100)
+    facility_amount: float = Field(gt=0, allow_inf_nan=False)
+    currency: str = Field(default="INR", min_length=3, max_length=3)
+    borrower_class: str
+    purpose: str
+    sector: str
+    existing_exposure: float = Field(default=0, ge=0, allow_inf_nan=False)
+    exceptions: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _someone(self) -> DecideRequest:
+        if not (self.user_id or self.customer_id):
+            raise ValueError("user_id or customer_id is required")
+        return self
+
+
+class CurrentOut(BaseModel):
+    user_id: str
+    rule_id: str
+    current: bank.BankDecision | None
+    note: str | None = None
+
+
+def _known_user(user_id: str) -> None:
+    if user_id not in DEMO_USERS:
+        raise _problem(404, "not_found", "This user does not exist.")
+
+
+@router.post("/api/mockbank/decide", response_model=bank.BankDecision)
+def bank_decide(
+    body: DecideRequest,
+    ctx: SessionCtx = Depends(require("analyst")),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+):
+    if body.user_id:
+        _known_user(body.user_id)
+    application = body.model_dump(exclude={"rule_id", "user_id"})
+    application["application_id"] = body.application_id or f"APP-{uuid.uuid4().hex[:12]}"
+    application["loan_amount"] = body.facility_amount
+    with _errors():
+        return bank.decide(
+            store, ledger, body.rule_id, body.user_id or body.customer_id or "", application
+        )
+
+
+@router.get("/api/mockbank/user/{user_id}/current", response_model=CurrentOut)
+def bank_current(
+    user_id: str,
+    rule_id: str = DEFAULT_RULE,
+    ctx: SessionCtx = Depends(current_session),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+):
+    _known_user(user_id)
+    with _errors():
+        found = bank.current_for(store, ledger, rule_id, user_id)
+    note = None if found else "This user has not made an application yet."
+    return CurrentOut(user_id=user_id, rule_id=rule_id, current=found, note=note)

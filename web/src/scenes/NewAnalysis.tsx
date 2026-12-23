@@ -167,7 +167,7 @@ export default function NewAnalysis() {
                     : 'border-line-strong bg-surface-subtle/60 hover:border-brand-500/60 hover:bg-brand-50/30',
                 )}
               >
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-brand-100 bg-brand-50 text-brand-600">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-brand-100 bg-brand-50 text-black">
                   <UploadCloud className="h-7 w-7" strokeWidth={1.5} aria-hidden />
                 </div>
                 <div>
@@ -184,7 +184,7 @@ export default function NewAnalysis() {
             ) : (
               <div className="mt-6 flex min-h-0 flex-1 flex-col">
                 <div className="flex items-start gap-3 rounded-card border border-line bg-surface-subtle/70 p-3.5">
-                  <FileText className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" strokeWidth={1.5} aria-hidden />
+                  <FileText className="mt-0.5 h-5 w-5 shrink-0 text-black" strokeWidth={1.5} aria-hidden />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium text-ink" title={file.name}>{upload?.display_name ?? file.name}</div>
                     <div className="mono mt-0.5 text-xs text-ink-3">{busy && !upload ? 'validating: validate_pdf()…' : 'validated'}</div>

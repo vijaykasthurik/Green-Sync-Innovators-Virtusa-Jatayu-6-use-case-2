@@ -302,11 +302,13 @@ class RuleStore:
         actor_role: str,
         share: int | None = None,
         gates_passed: dict[str, bool] | None = None,
+        gates_source: str = "unspecified",
         reason: str = "",
         allow_supersede: bool = False,
     ) -> RuleVersion:
         gates = gates_passed or {}
         role = actor_role.lower()
+        checked_gates: dict[str, bool] = {}
 
         with self._connect() as con:
             row = con.execute(
@@ -329,7 +331,9 @@ class RuleStore:
                         "(requires admin or compliance)."
                     )
                 for g in _SHADOW_GATES:
-                    if not gates.get(g):
+                    passed = bool(gates.get(g))
+                    checked_gates[g] = passed
+                    if not passed:
                         raise GateBlocked(
                             g, f"Cannot move draft to shadow: gate '{g}' has not passed."
                         )
@@ -344,7 +348,9 @@ class RuleStore:
                         f"Role '{actor_role}' cannot promote shadow to live (requires admin)."
                     )
                 for g in _LIVE_GATES:
-                    if not gates.get(g):
+                    passed = bool(gates.get(g))
+                    checked_gates[g] = passed
+                    if not passed:
                         raise GateBlocked(
                             g, f"Cannot promote shadow to live: gate '{g}' has not passed."
                         )
@@ -382,6 +388,8 @@ class RuleStore:
                         "to": new_status.value,
                         "share": share,
                         "reason": reason,
+                        "gates_checked": checked_gates,
+                        "gates_source": gates_source if checked_gates else None,
                     },
                 )
                 con.commit()
@@ -443,7 +451,16 @@ class RuleStore:
         return None
 
     def promote_candidate(
-        self, rule_id, version, *, share, actor, actor_role, gates_passed, reason
+        self,
+        rule_id,
+        version,
+        *,
+        share,
+        actor,
+        actor_role,
+        gates_passed,
+        reason,
+        gates_source="unspecified",
     ) -> RuleVersion:
         with self._transaction(actor_role) as con:
             row = con.execute(
@@ -454,8 +471,11 @@ class RuleStore:
                 raise KeyError(f"Unknown rule version: {rule_id}@{version}")
             if row["status"] != RuleStatus.SHADOW.value:
                 raise IllegalTransition("Only a shadow version can be promoted.")
+            checked_gates: dict[str, bool] = {}
             for g in _LIVE_GATES:
-                if not gates_passed.get(g):
+                passed = bool(gates_passed.get(g))
+                checked_gates[g] = passed
+                if not passed:
                     raise GateBlocked(
                         g, f"Cannot promote shadow to live: gate '{g}' has not passed."
                     )
@@ -478,6 +498,8 @@ class RuleStore:
                     "to_share": share,
                     "supersedes": live["version"] if live else None,
                     "reason": reason,
+                    "gates_checked": checked_gates,
+                    "gates_source": gates_source,
                 },
             )
         return self.get_version(rule_id, version)  # type: ignore[return-value]
