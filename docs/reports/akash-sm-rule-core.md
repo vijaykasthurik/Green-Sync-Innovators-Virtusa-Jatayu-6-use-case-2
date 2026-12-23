@@ -82,3 +82,51 @@ Repository: `Green-Sync-Innovators-Virtusa-Jatayu-6-use-case-2`
 - [x] Live local embedding retrieval recorded in `docs/evidence/policy-drift/live_ollama_policy_check.json` (117 clauses indexed, matched `RULE-MSE-COLLATERAL-01` to page 9 in 49.87s)
 - [ ] Full `pytest tests -q` (targeted suites `tests/test_rules`, `tests/test_contracts`, and `tests/test_api` run here; 4 pre-existing OCR baseline failures remain untouched)
 - [ ] Open PR on GitHub (`gh` CLI not installed; branch pushed to `origin/feat/rule-core`)
+
+## Post-Review Fixes (`feat/rule-core`)
+
+### Fix 1 — `evaluate()` derives outcome from the rule's own `THEN` clause (`53ce587`)
+
+1. **Three fixture rule outcomes before and after Fix 1** (`app = {"borrower_class": "MSE", "facility_amount": 600000, "purpose": "business", "currency": "INR"}`):
+
+   | Rule | Before Fix 1 | After Fix 1 |
+   |---|---|---|
+   | `RULE-MSE-COLLATERAL-01` | `require_collateral` | `require_collateral` |
+   | `RULE-MSE-PREPAY-01` | `approve` **(wrong)** | `prepayment_charge_pct` |
+   | `RULE-MSE-TAT-01` | `approve` **(wrong)** | `sanction_sla_days` |
+
+2. **Why `outcome: str` over a widened `Literal`:**
+   A rule engine evaluates arbitrary rules whose `THEN` clauses name domain-specific effects (`require_collateral`, `prepayment_charge_pct`, `sanction_sla_days`, and future rules). Using `str` with two documented reserved values (`"no_match"` and `"indeterminate"`) prevents silently flattening unknown effects into `"approve"` and avoids changing `src/contracts/rule.py` every time a new rule is added.
+
+   - `_outcome_from_then()` now reuses `src/checks/c5_diff.py:_extract_dsl_parts` (no second DSL parser) and extracts the normalised left-hand identifier from the `THEN` clause; unparseable `THEN` clauses return `"indeterminate"` with `matched=True` and a reason naming the clause.
+   - `docs/INTERFACE_CONTRACT.md` and `docs/contracts/MILESTONE_0A.md` were updated in the same commit (`53ce587`).
+   - Verified: `ruff check` passed; `tests/test_rules` + `tests/test_contracts` passed (**32/32**); `tests/test_api` passed (**50/50**).
+
+### Fix 2 — Real end-to-end pipeline drift run
+
+3. **Command & mode:**
+   ```bash
+   python -m scripts.run_pipeline \
+     tests/fixtures/track_a/pdfs/rbi_msme_amendment_2026.pdf \
+     --profile tests/fixtures/standalone/bank_profile.json \
+     --policy-pdf tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf \
+     --rules tests/fixtures/standalone/rule_repository.json \
+     --out docs/evidence/policy-drift/real_run_artifact.json
+   ```
+   Ran in **live mode** with local embedding retrieval enabled (`trace_id=run-20261223T171158Z`, `audit_verified=True`, `clauses=6`, `findings=6`, `escalations=3`, duration `7m3s`).
+
+   Actual `policy_vs_rule_status` values across the 6 findings:
+   - `compared`: **2** (`disputed-1`, `disputed-2` — 4 diffs each)
+   - `not_compared_missing_rule`: **2** (`disputed-3`, `disputed-4`)
+   - `skipped`: **2** (`disputed-5`, `disputed-6`)
+
+4. **Was real drift found?**
+   **Yes.** Both `disputed-1` and `disputed-2` reported `policy_vs_rule_status="compared"` with 4 diffs each: `action_differs` (`"prohibit"` vs `"require"`), `threshold_moved` (`2000000 INR <=` vs `500000 INR <=`), `condition_absent`, and `date_differs` (`null` vs `2024-03-11`). Recorded verbatim in `docs/evidence/policy-drift/real_run_drift.json` (`evidence_type="real_pipeline_run_policy_vs_rule_drift"`).
+
+5. **What was done with `policy_vs_rule_drift.json` and why:**
+   Renamed to `docs/evidence/policy-drift/diff_engine_demonstration.json` and relabelled `evidence_type="diff_engine_unit_demonstration"` (and updated `reproduce_drift.py` accordingly) so a hand-supplied unit demonstration of `diff_forms()` is never mistaken for an end-to-end pipeline run. `live_ollama_policy_check.json` was kept untouched.
+
+6. **Not verified here:**
+   - `real_run_artifact.json` (large raw artifact) is kept locally and not committed; only the extracted summary `real_run_drift.json` is committed.
+   - `rule_id` and `policy_clause_id` were not populated on the top-level finding dicts in `real_run_drift.json` (both recorded honestly as `null`).
+   - Full `pytest tests -q` was not re-run.

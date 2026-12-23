@@ -49,7 +49,7 @@ def main() -> None:
     without_policy = diff_forms(circular=circular, policy=None, rule=target_form)
 
     payload = {
-        "evidence_type": "policy_vs_rule_drift",
+        "evidence_type": "diff_engine_unit_demonstration",
         "reproducible_command": "python docs/evidence/policy-drift/reproduce_drift.py",
         "rule_source": "tests/fixtures/standalone/rule_repository.json",
         "rule_id": target_rec.rule_id,
@@ -71,7 +71,7 @@ def main() -> None:
         ),
     }
 
-    out_path = Path(__file__).resolve().parent / "policy_vs_rule_drift.json"
+    out_path = Path(__file__).resolve().parent / "diff_engine_demonstration.json"
     out_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {out_path}")
     print(

@@ -1,5 +1,5 @@
 {
-  "evidence_type": "policy_vs_rule_drift",
+  "evidence_type": "diff_engine_unit_demonstration",
   "reproducible_command": "python docs/evidence/policy-drift/reproduce_drift.py",
   "rule_source": "tests/fixtures/standalone/rule_repository.json",
   "rule_id": "RULE-MSE-COLLATERAL-01",
