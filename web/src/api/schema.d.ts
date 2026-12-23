@@ -574,6 +574,194 @@ export interface paths {
         patch: operations["patch_rule_status_api_rules__rule_id__versions__version__status_patch"];
         trace?: never;
     };
+    "/api/backtest/{rule_id}/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Scoring */
+        get: operations["get_scoring_api_backtest__rule_id___version__get"];
+        put?: never;
+        /** Run Scoring */
+        post: operations["run_scoring_api_backtest__rule_id___version__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/gate2/{rule_id}/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Gate2 */
+        get: operations["get_gate2_api_gate2__rule_id___version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/gate2/{rule_id}/{version}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign Gate2 */
+        post: operations["sign_gate2_api_gate2__rule_id___version__sign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shadow/{rule_id}/{version}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Begin Shadow */
+        post: operations["begin_shadow_api_shadow__rule_id___version__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shadow/{rule_id}/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Shadow */
+        get: operations["get_shadow_api_shadow__rule_id___version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rollout/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rollout */
+        get: operations["get_rollout_api_rollout__rule_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rollout/{rule_id}/cohort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Cohort */
+        get: operations["get_cohort_api_rollout__rule_id__cohort_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rollout/{rule_id}/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Stage */
+        patch: operations["patch_stage_api_rollout__rule_id__stage_patch"];
+        trace?: never;
+    };
+    "/api/rollout/{rule_id}/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Rollback */
+        post: operations["post_rollback_api_rollout__rule_id__rollback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mockbank/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bank Decide */
+        post: operations["bank_decide_api_mockbank_decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mockbank/user/{user_id}/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bank Current */
+        get: operations["bank_current_api_mockbank_user__user_id__current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -642,6 +830,64 @@ export interface components {
             user_actions: components["schemas"]["UserAction"][];
             /** User Actions Verified */
             user_actions_verified: boolean;
+        };
+        /** BacktestResult */
+        BacktestResult: {
+            /** Rule Id */
+            rule_id: string;
+            /** Version */
+            version: number;
+            /** Compared With */
+            compared_with: number;
+            /** Self Test Passed */
+            self_test_passed: boolean;
+            /** Rows */
+            rows: number;
+            /** Changed */
+            changed: number;
+            /** Changed Pct */
+            changed_pct: number;
+            /** Indeterminate */
+            indeterminate: number;
+            direction: components["schemas"]["Direction"];
+            /** Transitions */
+            transitions?: components["schemas"]["Transition"][];
+            /** Sample Changed */
+            sample_changed?: components["schemas"]["ChangedRow"][];
+            /** Affected Customers */
+            affected_customers: number;
+            /** Affected Applications */
+            affected_applications: number;
+            /** Segments */
+            segments?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Ran At */
+            ran_at: string;
+            /** History Manifest */
+            history_manifest: string;
+        };
+        /** BankDecision */
+        BankDecision: {
+            decision: components["schemas"]["Decision"];
+            /** Effect */
+            effect: string;
+            /** Application Id */
+            application_id: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Rule Version */
+            rule_version: number;
+            /** In Rollout */
+            in_rollout: boolean;
+            /** Source Quote */
+            source_quote: string | null;
+            /** Source Circular */
+            source_circular: string | null;
+            /** Source Note */
+            source_note?: string | null;
         };
         /** Body_stage_upload_api_uploads_post */
         Body_stage_upload_api_uploads_post: {
@@ -749,6 +995,27 @@ export interface components {
             /** Cannot Decide Reason */
             cannot_decide_reason?: string | null;
         };
+        /** ChangedRow */
+        ChangedRow: {
+            /** Application Id */
+            application_id: string;
+            /** Customer Id */
+            customer_id: string;
+            /** Decided At */
+            decided_at: string;
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+            /** Direction */
+            direction: string;
+            /** Reason */
+            reason: string;
+            /** Application */
+            application: {
+                [key: string]: unknown;
+            };
+        };
         /** ChangesOut */
         ChangesOut: {
             /** Items */
@@ -767,6 +1034,15 @@ export interface components {
             state: "passed" | "failed" | "not_applicable" | "not_run";
             /** Detail */
             detail?: string | null;
+        };
+        /** CohortOut */
+        CohortOut: {
+            /** Rule Id */
+            rule_id: string;
+            /** Stage */
+            stage: number;
+            /** Users */
+            users: string[];
         };
         /** Comparison */
         Comparison: {
@@ -872,6 +1148,16 @@ export interface components {
             /** Source Quote */
             source_quote?: string | null;
         };
+        /** CurrentOut */
+        CurrentOut: {
+            /** User Id */
+            user_id: string;
+            /** Rule Id */
+            rule_id: string;
+            current: components["schemas"]["BankDecision"] | null;
+            /** Note */
+            note?: string | null;
+        };
         /** Debate */
         Debate: {
             /** Advocate */
@@ -886,6 +1172,63 @@ export interface components {
             ruling_label?: string | null;
             /** Confidence */
             confidence?: number | null;
+        };
+        /** DecideRequest */
+        DecideRequest: {
+            /**
+             * Rule Id
+             * @default RULE-MSE-COLLATERAL-01
+             */
+            rule_id: string;
+            /** User Id */
+            user_id?: string | null;
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Application Id */
+            application_id?: string | null;
+            /** Facility Amount */
+            facility_amount: number;
+            /**
+             * Currency
+             * @default INR
+             */
+            currency: string;
+            /** Borrower Class */
+            borrower_class: string;
+            /** Purpose */
+            purpose: string;
+            /** Sector */
+            sector: string;
+            /**
+             * Existing Exposure
+             * @default 0
+             */
+            existing_exposure: number;
+            /** Exceptions */
+            exceptions?: string[];
+        };
+        /**
+         * Decision
+         * @description Output of pure ``evaluate(rule, application)``.
+         *
+         *     ``outcome`` holds the rule's own normalised effect identifier derived from
+         *     its ``THEN`` clause, except for two reserved values:
+         *
+         *     - ``"no_match"``: the rule's condition did not match this application.
+         *     - ``"indeterminate"``: the rule could not be evaluated, or matched but its
+         *       ``THEN`` clause effect could not be parsed.
+         */
+        Decision: {
+            /** Outcome */
+            outcome: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Rule Version */
+            rule_version: number;
+            /** Matched */
+            matched: boolean;
+            /** Reason */
+            reason: string;
         };
         /** DecisionIn */
         DecisionIn: {
@@ -917,6 +1260,53 @@ export interface components {
             audit_hash?: string | null;
             /** Message */
             message: string;
+        };
+        /**
+         * Direction
+         * @description Which way decisions moved.
+         *
+         *     stricter: the rule now takes effect where it did not (for a rule that permits something,
+         *     the reverse). looser: it no longer does. unclassified: the change cannot be ordered, for
+         *     example a different value for the same effect, or a row that can no longer be decided.
+         */
+        Direction: {
+            /**
+             * Stricter
+             * @default 0
+             */
+            stricter: number;
+            /**
+             * Looser
+             * @default 0
+             */
+            looser: number;
+            /**
+             * Unclassified
+             * @default 0
+             */
+            unclassified: number;
+        };
+        /**
+         * Disagreement
+         * @description One row the harness could not reproduce, in full, so it can be debugged.
+         */
+        Disagreement: {
+            /** Application Id */
+            application_id: string;
+            /** Decided At */
+            decided_at: string;
+            /** Rule Version */
+            rule_version: number;
+            /** Recorded Decision */
+            recorded_decision: string;
+            /** Replayed Decision */
+            replayed_decision: string;
+            /** Reason */
+            reason: string;
+            /** Application */
+            application: {
+                [key: string]: unknown;
+            };
         };
         /** FieldDifference */
         FieldDifference: {
@@ -955,6 +1345,26 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /** Gate2Out */
+        Gate2Out: {
+            /** Rule Id */
+            rule_id: string;
+            /** Version */
+            version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "passed" | "rejected";
+            /** Signatures */
+            signatures?: components["schemas"]["Signature"][];
+            /** Waiting For */
+            waiting_for?: ("compliance" | "risk" | "it")[];
+            /** Destination */
+            destination?: ("authoring" | "extraction" | "closed") | null;
+            /** Blocked By Text */
+            blocked_by_text?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -986,6 +1396,33 @@ export interface components {
             page: number;
             /** Bbox */
             bbox: number[];
+        };
+        /** ImpactResult */
+        ImpactResult: {
+            /** Rule Id */
+            rule_id: string;
+            /** Version */
+            version: number;
+            /** Affected Customers */
+            affected_customers: number;
+            /** Affected Applications */
+            affected_applications: number;
+            /** Changed Pct */
+            changed_pct: number;
+            /** Segments */
+            segments?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            direction: components["schemas"]["Direction"];
+            /**
+             * Gate
+             * @enum {string}
+             */
+            gate: "passed" | "blocked";
+            /** Blocked By */
+            blocked_by?: string | null;
         };
         /** LoginIn */
         LoginIn: {
@@ -1106,6 +1543,18 @@ export interface components {
             };
             /** Show Model Ids */
             show_model_ids: boolean;
+        };
+        /** Monitor */
+        Monitor: {
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "green" | "red" | "unknown";
+            /** Reason */
+            reason: string;
         };
         /** Obligation */
         Obligation: {
@@ -1594,6 +2043,49 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** RollbackRequest */
+        RollbackRequest: {
+            /** Actor */
+            actor?: string | null;
+            /** Reason */
+            reason: string;
+            /** Issue Id */
+            issue_id?: string | null;
+        };
+        /** RolloutState */
+        RolloutState: {
+            /** Rule Id */
+            rule_id: string;
+            /** Version */
+            version: number | null;
+            /** Status */
+            status: string | null;
+            /** Stage */
+            stage: number;
+            /** Stages */
+            stages?: number[];
+            /** Next Stage */
+            next_stage: number | null;
+            /** Blocked By */
+            blocked_by: string | null;
+            /** Previous Version */
+            previous_version: number | null;
+            /** Cohort */
+            cohort: string[];
+            /** Monitors */
+            monitors: components["schemas"]["Monitor"][];
+            /**
+             * Monitors Overall
+             * @enum {string}
+             */
+            monitors_overall: "green" | "red" | "unknown";
+            /** Armed */
+            armed: boolean;
+            /** Armed Reason */
+            armed_reason: string | null;
+            /** Available */
+            available: boolean;
+        };
         /** RuleOut */
         RuleOut: {
             /** Rule Id */
@@ -1733,6 +2225,38 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** Scoring */
+        Scoring: {
+            /** Rule Id */
+            rule_id: string;
+            /** Version */
+            version: number;
+            /** Compared With */
+            compared_with: number;
+            self_test: components["schemas"]["SelfTestResult"];
+            backtest?: components["schemas"]["BacktestResult"] | null;
+            impact?: components["schemas"]["ImpactResult"] | null;
+            /** Validators */
+            validators: components["schemas"]["ValidationResult"][];
+            /** Scored At */
+            scored_at: string;
+        };
+        /** SelfTestResult */
+        SelfTestResult: {
+            /** Rule Id */
+            rule_id: string;
+            /** Version */
+            version: number;
+            /** Passed */
+            passed: boolean;
+            /** Rows */
+            rows: number;
+            /** Disagreements */
+            disagreements: number;
+            first_disagreement?: components["schemas"]["Disagreement"] | null;
+            /** Reason */
+            reason: string;
+        };
         /** SessionOut */
         SessionOut: {
             user: components["schemas"]["UserOut"];
@@ -1744,6 +2268,68 @@ export interface components {
             user: components["schemas"]["UserOut"] | null;
             /** Csrf */
             csrf: string | null;
+        };
+        /** ShadowDifference */
+        ShadowDifference: {
+            /** Application Id */
+            application_id: string;
+            /** Live Effect */
+            live_effect: string;
+            /** Shadow Effect */
+            shadow_effect: string;
+            /** Reason */
+            reason: string;
+            /** Predicted */
+            predicted: boolean;
+            /** Evaluated At */
+            evaluated_at: string;
+            /** Application */
+            application: {
+                [key: string]: unknown;
+            };
+        };
+        /** ShadowResult */
+        ShadowResult: {
+            /** Rule Id */
+            rule_id: string;
+            /** Version */
+            version: number;
+            /** Evaluated */
+            evaluated: number;
+            /** Agreed */
+            agreed: number;
+            /** Differed */
+            differed: number;
+            /** Unexplained */
+            unexplained: number;
+            /** Differences */
+            differences?: components["schemas"]["ShadowDifference"][];
+            /** Coverage Met */
+            coverage_met: boolean;
+            /** Coverage Reason */
+            coverage_reason: string;
+        };
+        /** SignRequest */
+        SignRequest: {
+            /** Actor */
+            actor?: string | null;
+            /**
+             * Leg
+             * @enum {string}
+             */
+            leg: "compliance" | "risk" | "it";
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Destination */
+            destination?: ("authoring" | "extraction" | "closed") | null;
         };
         /** Signals */
         Signals: {
@@ -1765,6 +2351,29 @@ export interface components {
             native_table_count: number;
             /** Rotation */
             rotation: number;
+        };
+        /** Signature */
+        Signature: {
+            /**
+             * Leg
+             * @enum {string}
+             */
+            leg: "compliance" | "risk" | "it";
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /** Reason */
+            reason: string;
+            /** Destination */
+            destination?: ("authoring" | "extraction" | "closed") | null;
+            /** Actor */
+            actor: string;
+            /** Actor Name */
+            actor_name: string;
+            /** Signed At */
+            signed_at: string;
         };
         /** SlotStat */
         SlotStat: {
@@ -1788,6 +2397,15 @@ export interface components {
             fallbacks: number;
             /** Model Id */
             model_id?: string | null;
+        };
+        /** StageRequest */
+        StageRequest: {
+            /** Actor */
+            actor?: string | null;
+            /** Stage */
+            stage: number;
+            /** Reason */
+            reason: string;
         };
         /** StageSpan */
         StageSpan: {
@@ -1857,6 +2475,22 @@ export interface components {
              * @enum {string}
              */
             comparator: "<" | "<=" | ">" | ">=" | "==" | "!=" | "max" | "min" | "exact";
+        };
+        /**
+         * Transition
+         * @description One kind of change the replay saw, and the range of amounts it was seen over.
+         */
+        Transition: {
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+            /** Count */
+            count: number;
+            /** Min Amount */
+            min_amount?: number | null;
+            /** Max Amount */
+            max_amount?: number | null;
         };
         /** TrendPoint */
         TrendPoint: {
@@ -1951,7 +2585,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "analyst" | "approver" | "admin";
+            role: "analyst" | "approver" | "admin" | "compliance" | "risk" | "it" | "viewer";
         };
         /** ValidationError */
         ValidationError: {
@@ -1965,6 +2599,20 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * ValidationResult
+         * @description Result of a rule validator (V1–V4).
+         *
+         *     ``passed=None`` means the validator could NOT run (distinct from ``False``).
+         */
+        ValidationResult: {
+            /** Validator */
+            validator: string;
+            /** Passed */
+            passed: boolean | null;
+            /** Reason */
+            reason: string;
         };
     };
     responses: never;
@@ -3109,6 +3757,400 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_scoring_api_backtest__rule_id___version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scoring"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_scoring_api_backtest__rule_id___version__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scoring"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_gate2_api_gate2__rule_id___version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gate2Out"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_gate2_api_gate2__rule_id___version__sign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gate2Out"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    begin_shadow_api_shadow__rule_id___version__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShadowResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_shadow_api_shadow__rule_id___version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShadowResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rollout_api_rollout__rule_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolloutState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cohort_api_rollout__rule_id__cohort_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CohortOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_stage_api_rollout__rule_id__stage_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolloutState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_rollback_api_rollout__rule_id__rollback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RollbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolloutState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bank_decide_api_mockbank_decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankDecision"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bank_current_api_mockbank_user__user_id__current_get: {
+        parameters: {
+            query?: {
+                rule_id?: string;
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentOut"];
                 };
             };
             /** @description Validation Error */
