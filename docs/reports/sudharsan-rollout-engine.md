@@ -7,8 +7,8 @@
 | [B3 Impact analysis](sudharsan-b3-impact.md) | done |
 | [B4 Gate 2](sudharsan-b4-gate2.md) | done |
 | [B5 Shadow](sudharsan-b5-shadow.md) | done |
-| [B6 Rollout, cohorts, rollback](sudharsan-b6-rollout.md) | built, blocked on the rule store |
-| [B7 Mock bank](sudharsan-b7-mockbank.md) | decisions work; routing by cohort is blocked with B6 |
+| [B6 Rollout, cohorts, rollback](sudharsan-b6-rollout.md) | done |
+| [B7 Mock bank](sudharsan-b7-mockbank.md) | done |
 
 - Checklist with proof: [susai-rollout-engine-completion.md](susai-rollout-engine-completion.md)
 - Tests: [test-report.md](../rollout-engine/test-report.md)

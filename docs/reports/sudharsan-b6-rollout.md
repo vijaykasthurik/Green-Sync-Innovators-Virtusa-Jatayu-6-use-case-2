@@ -1,27 +1,23 @@
 # B6: Rollout, cohorts and rollback
 
-**State: built, not available.** On the real rule store every stage change and rollback answers 503.
-Proven against a stand-in only.
-
-**Blocked on Akash S M:** `promote_candidate`, `set_share`, `previous_stable` and `rollback_live` are missing
-from `RuleStore` in `src/store/rules.py`. They are not on `main` at `12742fe` either. A proposed patch is in
-`docs/rollout-engine/patches/`.
+**State: done**, on the real rule store and the real issue list. The rule store received the four operations it
+lacked in `70d73f5`.
 
 Files: `src/rollout/`. API: `/api/rollout/{rule_id}`, with `/stage`, `/rollback` and `/cohort`.
 
-## Verified without a stand-in
+## Verified on the real rule store and the real issue list
 
-| Claim | Proof |
+| Claim | Test |
 |---|---|
-| Cohorts are cumulative across all four stage pairs | `tests/test_rollout/test_rollout.py::test_cohorts_are_cumulative` |
-| Cohorts are the same after a restart | `::test_cohorts_are_the_same_after_a_restart` |
-| Nothing in the package can advance by itself | `::test_nothing_in_the_package_can_advance_by_itself` |
-| Monitors with nothing to measure say "unknown" and why | command in Section 6 of the [completion report](susai-rollout-engine-completion.md) |
-| Rollout says it is unavailable on the real store | `tests/test_api/test_lifecycle_api.py::test_rollout_says_it_is_unavailable_while_the_store_lacks_it` |
+| Draft, backtest, signatures, shadow, all stages, critical issue and rollback, over the API | `tests/test_api/test_lifecycle_api.py::test_the_demonstration_with_the_real_store_and_issue_list` |
+| An admin can roll back from the issue itself, and a refused attempt changes nothing | `tests/test_api/test_issue_rollback.py` |
+| The issue list registered when the app starts is the one the gate reads | same file |
 
-## Verified against a stand-in only
+## Verified on the real rule store, with a stand-in issue list
 
-| Claim | Test in `tests/test_rollout/test_rollout.py` |
+In `tests/test_rollout/test_rollout.py`:
+
+| Claim | Test |
 |---|---|
 | Stages go up one at a time | `test_the_full_ladder_reaches_everyone_one_stage_at_a_time` |
 | Only an admin changes the stage or rolls back | `test_only_an_admin_changes_the_stage_or_rolls_back` |
@@ -29,13 +25,15 @@ Files: `src/rollout/`. API: `/api/rollout/{rule_id}`, with `/stage`, `/rollback`
 | Coming down is never gated | `test_coming_down_is_never_gated` |
 | Rollback succeeds when everything tries to block it | `test_rollback_succeeds_when_everything_tries_to_block_it` |
 | Promotion and rollback are one transaction | `test_promotion_and_rollback_are_one_transaction` |
+| A store that cannot roll back cannot start a rollout | `test_a_store_that_cannot_roll_back_cannot_start_a_rollout` |
 
-With the patch applied to the real store in a throwaway clone, the rollout, rule-core and lifecycle API tests
-gave 65 passed, 6 skipped. The issue list was still a stand-in. The patch has not been reviewed.
+Cohorts are cumulative and the same after a restart, and nothing in the package can advance by itself. Those
+tests are in the same file and use no stand-in.
 
 ## Not verified, and limits
 
-- The issue list is not on this branch. Until it is merged and registered when the app starts, the check
-  answers "unknown", which blocks every advance.
-- An issue list that has never recorded an issue also counts as "unknown". That is this owner's choice.
-- The shortest time a stage must run is set for a demonstration, not for a bank.
+- An issue list that has never recorded an issue counts as "unknown" and blocks. Record one issue first. This is
+  a choice: `EMPTY_MEANS_UNKNOWN` in `src/rollout/issues_adapter.py`.
+- The shortest time a stage must run is set for a demonstration, not for a bank. The full demonstration test
+  sets it to zero.
+- It has not been used through the screens.
