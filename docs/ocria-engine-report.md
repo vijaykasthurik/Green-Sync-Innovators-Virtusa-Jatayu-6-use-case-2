@@ -88,6 +88,18 @@ Measured in two fresh isolated subprocesses (`bench_prepayment_161.py`):
 | **`rapidocr`** | 161 | 0 (`[]`) | 0 | 987 | 195.196 | 420.28 | 32.64 |
 | **`ocria-nano`** | 161 | 0 (`[]`) | 0 | 987 | 200.832 | 418.85 | 32.64 |
 
+### M7 Heavy-Damage Line-Retention Asymmetry (Recorded Benchmark)
+
+From the frozen 40-page, 6-damage-level, 2-engine benchmark (480 page reads):
+
+| Measure | `ocria-nano` | `rapidocr` | Notes |
+|---|---|---|---|
+| Numeric accuracy | 0.9763 – 0.9826 (every level) | 0.8120 – 0.9336 | `ocria-nano` leads |
+| Rupee symbol (`₹`) recovered | 66–69 of 73 | 0 of 73 (every level) | `rapidocr` substitutes a letter |
+| Line retention (heavy damage) | **0.8805 / 0.8789** | **0.9089 / 0.9195** | **`rapidocr` wins here** |
+
+`ocria-nano` remains the primary engine because of numeric accuracy and rupee-symbol recovery, but it genuinely loses to `rapidocr` on line retention under heavy damage. That asymmetry is real and is not hidden.
+
 ---
 
 ## 5. Licence Note & Declared Evidence Limits (§1.3 & §2.5)

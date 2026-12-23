@@ -1,0 +1,32 @@
+[
+  {
+    "user_id": "user-1",
+    "name": "Asha Menon",
+    "customer_id": "CUST-10001",
+    "segment": "MSE"
+  },
+  {
+    "user_id": "user-2",
+    "name": "Rahul Iyer",
+    "customer_id": "CUST-10002",
+    "segment": "MSE"
+  },
+  {
+    "user_id": "user-3",
+    "name": "Fatima Sheikh",
+    "customer_id": "CUST-10003",
+    "segment": "MSE"
+  },
+  {
+    "user_id": "user-4",
+    "name": "Joseph Thomas",
+    "customer_id": "CUST-10004",
+    "segment": "MSE"
+  },
+  {
+    "user_id": "user-5",
+    "name": "Priya Nair",
+    "customer_id": "CUST-10005",
+    "segment": "MSE"
+  }
+]
