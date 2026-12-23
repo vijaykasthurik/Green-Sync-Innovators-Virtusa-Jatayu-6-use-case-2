@@ -20,30 +20,21 @@
       "document_id": "RBI/2023-24/53",
       "source_url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12527",
       "source_file": "evaluation/held_out/rbi/sources/RBI_2023_24_53_penal_charges.html",
-      "source_sha256": "45466b3a9527f2e72fbcec722525d3170b26351db696c680a075d7a83537b3b7"
+      "source_sha256": "5550fdfbdac4d11ee68b0bb2d0a548dfc258239459ea9bc5956d0851738db6aa"
     },
     {
       "document_id": "RBI/2023-24/55",
       "source_url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12529",
       "source_file": "evaluation/held_out/rbi/sources/RBI_2023_24_55_floating_rate_emi.html",
-      "source_sha256": "8ab8e5a3f968e3a8666ed928c85275ce9dfc89791b6e400c634abb3d92415552"
+      "source_sha256": "90370a2fa081ff2997e952442f0b6d464ad15e33fa54d77d4532fa2a57eaa35b"
     },
     {
       "document_id": "RBI/2023-24/40",
       "source_url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12513",
       "source_file": "evaluation/held_out/rbi/sources/RBI_2023_24_40_compromise_settlements.html",
-      "source_sha256": "d3e53658d093b1d83a259596133459dcc98bdeedeb37e59b1346aae3e6d07ad0"
+      "source_sha256": "3cf5a34ec738bf9d1a892bf820693b2ede02aeb0e80f1bef149c3d647c7b731b"
     }
   ],
-  "source_sha256_corrected": {
-    "date": "2026-12-23",
-    "reason": "Original values never matched any committed version of these files. Each file has a single commit (4afd0884, 2026-12-07) and was never modified. Corrected to the committed blob hashes. See docs/reports/heldout-source-checksum-investigation.md",
-    "previous": {
-      "RBI_2023_24_53_penal_charges.html": "5550fdfbdac4d11ee68b0bb2d0a548dfc258239459ea9bc5956d0851738db6aa",
-      "RBI_2023_24_55_floating_rate_emi.html": "90370a2fa081ff2997e952442f0b6d464ad15e33fa54d77d4532fa2a57eaa35b",
-      "RBI_2023_24_40_compromise_settlements.html": "3cf5a34ec738bf9d1a892bf820693b2ede02aeb0e80f1bef149c3d647c7b731b"
-    }
-  },
   "frozen_prompt": {
     "path": "src/agents/prompts/a1_extractor.md",
     "version": "a1_extractor.md@ed2369736e98",

@@ -23,6 +23,7 @@ from src.api import (
     admin,
     auth,
     decisions,
+    issues,
     jobs,
     lifecycle,
     readmodels,
@@ -32,6 +33,7 @@ from src.api import (
     schemas,
     studio,
     uploads,
+    users_demo,
 )
 from src.api.auth import CSRF_COOKIE, LIMITER, SESSION_COOKIE, SessionCtx, current_session, require
 from src.api.config import get_settings
@@ -678,6 +680,8 @@ def create_app() -> FastAPI:
     app.include_router(lifecycle.router)
     app.include_router(rulebook.router)
     app.include_router(admin.router)
+    app.include_router(users_demo.router)
+    app.include_router(issues.router)
 
     # ------------------------------------------------------------------ SPA
 
