@@ -9,6 +9,7 @@ Going up is gated. Coming down, and rolling back, are not.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -239,3 +240,10 @@ def rollback(
     return rollout.rollback_live(
         rule_id, actor=actor, actor_role=actor_role, reason=reason, issue_id=issue_id
     )
+
+
+def get_active_rollout_summary() -> dict[str, Any]:
+    """For the admin screens. See ``src/rollout/summary.py``."""
+    from src.rollout.summary import rollout_summary
+
+    return rollout_summary()

@@ -626,6 +626,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/gate2/{rule_id}/{version}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revise Gate2
+         * @description Turn a rejected version into a new draft. The rejected version is not changed.
+         */
+        post: operations["revise_gate2_api_gate2__rule_id___version__revise_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shadow/{rule_id}/{version}/start": {
         parameters: {
             query?: never;
@@ -754,6 +774,114 @@ export interface paths {
         };
         /** Bank Current */
         get: operations["bank_current_api_mockbank_user__user_id__current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rulebook/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Entries */
+        get: operations["list_entries_api_rulebook_entries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rulebook/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Updates */
+        get: operations["list_updates_api_rulebook_updates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rulebook/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trigger Fetch */
+        post: operations["trigger_fetch_api_rulebook_fetch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rulebook/updates/{update_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Decide Update */
+        patch: operations["decide_update_api_rulebook_updates__update_id__decision_patch"];
+        trace?: never;
+    };
+    "/api/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Dashboard
+         * @description Return every section of the Admin dashboard in one call.
+         */
+        get: operations["admin_dashboard_api_admin_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Events
+         * @description SSE stream reusing the FastAPI StreamingResponse pattern in src/api/app.py.
+         */
+        get: operations["admin_events_api_admin_events_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1229,19 +1357,6 @@ export interface components {
             matched: boolean;
             /** Reason */
             reason: string;
-        };
-        /** DecisionIn */
-        DecisionIn: {
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "approve" | "reject";
-            /**
-             * Note
-             * @default
-             */
-            note: string;
         };
         /** DecisionRecord */
         DecisionRecord: {
@@ -2043,6 +2158,25 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /**
+         * ReviseRequest
+         * @description What changes in the new draft. Anything left out is carried over from the rejected one.
+         */
+        ReviseRequest: {
+            /** Actor */
+            actor?: string | null;
+            /** Dsl */
+            dsl?: string | null;
+            threshold?: components["schemas"]["ThresholdSpec"] | null;
+            /** Description */
+            description?: string | null;
+            /** Subject */
+            subject?: string | null;
+            /** Source Quote */
+            source_quote?: string | null;
+            /** Source Circular */
+            source_circular?: string | null;
+        };
         /** RollbackRequest */
         RollbackRequest: {
             /** Actor */
@@ -2106,6 +2240,64 @@ export interface components {
          * @enum {string}
          */
         RuleStatus: "draft" | "shadow" | "live" | "retired";
+        /**
+         * RuleVersion
+         * @description Immutable versioned rule record extending ``c5_diff.RuleRecord``.
+         */
+        RuleVersion: {
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /** @default draft */
+            status: components["schemas"]["RuleStatus"];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Dsl
+             * @default
+             */
+            dsl: string;
+            /** Action */
+            action?: string | null;
+            /** Subject */
+            subject?: string | null;
+            /** Document Id */
+            document_id?: string | null;
+            /** Keywords */
+            keywords?: string[];
+            threshold?: components["schemas"]["ThresholdSpec"] | null;
+            /** Exceptions */
+            exceptions?: string[];
+            /** Linked Policy Clause */
+            linked_policy_clause?: string | null;
+            /** Effective Date */
+            effective_date?: string | null;
+            /** Last Changed */
+            last_changed?: string | null;
+            /** Parent Version */
+            parent_version?: number | null;
+            /** Share */
+            share?: number | null;
+            /** Change Intent */
+            change_intent?: string | null;
+            /** Obligation */
+            obligation?: string | null;
+            /** Source Circular */
+            source_circular?: string | null;
+            /** Source Quote */
+            source_quote?: string | null;
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+        };
         /** RunError */
         RunError: {
             /** Message */
@@ -2615,6 +2807,31 @@ export interface components {
             passed: boolean | null;
             /** Reason */
             reason: string;
+        };
+        /** DecisionIn */
+        src__api__schemas__DecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** DecisionIn */
+        src__rulebook__models__DecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "rejected";
+            /** Reason */
+            reason: string;
+            /** Actor */
+            actor?: string | null;
         };
     };
     responses: never;
@@ -3180,7 +3397,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DecisionIn"];
+                "application/json": components["schemas"]["src__api__schemas__DecisionIn"];
             };
         };
         responses: {
@@ -3904,6 +4121,42 @@ export interface operations {
             };
         };
     };
+    revise_gate2_api_gate2__rule_id___version__revise_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleVersion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     begin_shadow_api_shadow__rule_id___version__start_post: {
         parameters: {
             query?: never;
@@ -4162,6 +4415,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_entries_api_rulebook_entries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    list_updates_api_rulebook_updates_get: {
+        parameters: {
+            query?: {
+                decision?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trigger_fetch_api_rulebook_fetch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    decide_update_api_rulebook_updates__update_id__decision_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                update_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["src__rulebook__models__DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_dashboard_api_admin_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    admin_events_api_admin_events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

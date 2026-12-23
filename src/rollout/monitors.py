@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -111,3 +111,10 @@ def _disagreement(ledger: Ledger, rule_id: str, version: int, since: str) -> Mon
         reason=f"{100 * now:.1f}% of decisions differ from the previous version, "
         f"{'up from' if rising else 'against'} {100 * was:.1f}% before this stage",
     )
+
+
+def get_monitors_summary() -> dict[str, Any]:
+    """For the admin screens. See ``src/rollout/summary.py``."""
+    from src.rollout.summary import monitors_summary
+
+    return monitors_summary()
