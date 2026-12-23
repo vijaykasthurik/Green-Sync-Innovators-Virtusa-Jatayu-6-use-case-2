@@ -389,3 +389,31 @@ def test_run_pipeline_embedder_matches_models_toml():
     embedder = _load_embedder_from_config()
     assert embedder.model_name == "bge-m3"
     assert embedder.backend_id == "ollama:bge-m3"
+
+
+def test_rule_audit_hash_chain_detects_tampering(tmp_path: Path):
+    """Mutating a row directly in SQLite must be caught by verify_audit_chain()."""
+    db = tmp_path / "tamper.sqlite3"
+    store = RuleStore(db)
+    r = store.create_draft(_rule(version=1), actor="u-1", role="analyst")
+    all_shadow = {g: True for g in ("validators", "backtest", "selftest", "impact")}
+    store.set_status(
+        r.rule_id,
+        1,
+        RuleStatus.SHADOW,
+        actor="u-c",
+        actor_role="compliance",
+        gates_passed=all_shadow,
+    )
+    ok, bad_idx = store.verify_audit_chain()
+    assert ok is True and bad_idx is None
+
+    # Tamper with the first audit row directly via SQLite
+    con = sqlite3.connect(db)
+    con.execute("UPDATE rule_audit SET actor = 'mallory' WHERE rowid = 1")
+    con.commit()
+    con.close()
+
+    ok_after, bad_idx_after = store.verify_audit_chain()
+    assert ok_after is False
+    assert bad_idx_after == 0

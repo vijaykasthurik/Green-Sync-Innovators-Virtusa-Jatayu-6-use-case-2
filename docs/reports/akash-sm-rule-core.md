@@ -41,8 +41,8 @@ Repository: `Green-Sync-Innovators-Virtusa-Jatayu-6-use-case-2`
   ```
 - Rule core, rules API, and contract tests:
   ```powershell
-  pytest tests/test_rules tests/test_api/test_rules_api.py tests/test_contracts -q --basetemp=D:/tmp/pytest-core2
-  # -> 29 passed
+  pytest tests/test_rules tests/test_api/test_rules_api.py tests/test_contracts -q --basetemp=D:/tmp/pytest-core4
+  # -> 30 passed (includes rule_audit hash-chain tamper detection)
   ```
 - `tests/test_api` suite:
   ```powershell
@@ -58,7 +58,10 @@ Repository: `Green-Sync-Innovators-Virtusa-Jatayu-6-use-case-2`
 
 ## WHEN AM I DONE Checklist
 
+- [x] `docs/setup/setup-report.md` and `docs/reports/akash-sm-inventory.md` committed
 - [x] `docs/contracts/MILESTONE_0A.md` pushed (`4af8196`) and kept updated
+- [x] `scripts/run_pipeline.py` writes all 8 reserved `artifact.json` keys (`[]` / `None`)
+- [x] Hash-chain tamper detection test (`test_rule_audit_hash_chain_detects_tampering`) passes
 - [x] Every module published in 0a imports cleanly
 - [x] `RuleVersion` keeps every `RuleRecord` field, including `dsl` and `threshold`
 - [x] Rule store append-only at the DB level (raw `UPDATE` and `DELETE` raise; two `live` rows raise)
@@ -75,5 +78,5 @@ Repository: `Green-Sync-Innovators-Virtusa-Jatayu-6-use-case-2`
 - [x] `scripts/run_pipeline.py:154` embedder contradiction resolved without changing `config/models.toml` shape
 - [x] Absent-input test for policy comparison (`not_compared_missing_policy`)
 - [x] `ruff check` clean on all files touched by this branch
-- [ ] `artifact.json` reserved keys + `web/` `gen:api` sync (explicitly deferred; see above)
+- [ ] `src/api/schemas.py`, `src/api/readmodels.py`, `src/api/studio.py`, and `web/` `gen:api` sync for the 8 reserved `artifact.json` keys (left untouched so `web/` and unrelated local `studio.py` changes stay clean on this branch)
 - [ ] Full `pytest tests -q` (only targeted suites + `tests/test_api` run on this branch; see above)
