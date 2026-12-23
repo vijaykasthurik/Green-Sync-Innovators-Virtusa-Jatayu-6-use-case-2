@@ -170,7 +170,7 @@ function CollapsibleJson({ data }: { data: Record<string, unknown> }) {
           <div key={k} className="whitespace-pre-wrap break-words">
             {isObj ? (
               <div>
-                <button type="button" onClick={() => toggle(k)} className="inline-flex items-center gap-1 text-brand-600 hover:underline">
+                <button type="button" onClick={() => toggle(k)} className="inline-flex items-center gap-1 text-black hover:underline">
                   {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                   <span>{k}:</span>
                   {!open && <span className="text-ink-3">{Array.isArray(v) ? `[${v.length}]` : '{…}'}</span>}
@@ -206,7 +206,7 @@ function DebateCard({ title, tone, text }: { title: string; tone: 'ok' | 'warn';
       </div>
       <p className={clsx('mt-1.5 text-sm leading-relaxed text-ink-2', collapsed && isLong && 'line-clamp-6')}>{clean}</p>
       {isLong && (
-        <button type="button" onClick={() => setCollapsed((e) => !e)} className="mt-1 text-xs font-medium text-brand-600 hover:underline">
+        <button type="button" onClick={() => setCollapsed((e) => !e)} className="mt-1 text-xs font-medium text-black hover:underline">
           {collapsed ? 'Show more' : 'Collapse'}
         </button>
       )}
@@ -267,7 +267,7 @@ function ObligationDetail({
             <button
               type="button"
               onClick={() => nav(inspectorUrl(runId, o.page ?? 1))}
-              className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand-600 hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-black hover:underline"
             >
               <span>Open in Page inspector</span>
               <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
@@ -661,7 +661,7 @@ export function ObligationsTab({
                     <button
                       type="button"
                       onClick={() => nav(inspectorUrl(runId, p))}
-                      className="rounded-md p-1 text-ink-3 hover:text-brand-600"
+                      className="rounded-md p-1 text-ink-3 hover:text-black"
                       aria-label={`Inspect page ${p}`}
                     >
                       <ScanLine className="h-3.5 w-3.5" strokeWidth={1.5} />

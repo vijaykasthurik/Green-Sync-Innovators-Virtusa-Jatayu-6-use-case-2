@@ -55,17 +55,17 @@ export default {
         500: '#3A3A36',
       },
 
-      // Status tokens (new approved values)
-      compliant: { bg: '#D7E8DA', fg: '#1E3B25' }, // 9.63:1
-      pending: { bg: '#F5E9C8', fg: '#4A3B16' }, // 9.01:1
-      assessing: { bg: '#E5E4DF', fg: '#3A3A36' }, // 8.97:1
-      action: { bg: '#F8D7D7', fg: '#4A1C1C' }, // 10.65:1
+      // Status tokens (chip bg/fg pairs unchanged; dedicated saturated dot tokens for 8px markers)
+      compliant: { bg: '#D7E8DA', fg: '#1E3B25', dot: '#1E7A47' }, // fg 9.63:1, dot 5.11:1 hue 147
+      pending: { bg: '#F5E9C8', fg: '#4A3B16', dot: '#9A6B00' }, // fg 9.01:1, dot 4.49:1 hue 42
+      assessing: { bg: '#E5E4DF', fg: '#3A3A36', dot: '#5F5F57' }, // fg 8.97:1, dot 6.16:1 grey
+      action: { bg: '#F8D7D7', fg: '#4A1C1C', dot: '#B3261E' }, // fg 10.65:1, dot 6.25:1 hue 3
 
-      // Existing scene status class aliases mapped to the 4 approved status pairs
-      ok: '#1E3B25',
-      bad: '#4A1C1C',
-      warn: '#4A3B16',
-      idle: '#575752',
+      // Existing scene status dot aliases mapped to the 4 dedicated dot tokens
+      ok: '#1E7A47',
+      bad: '#B3261E',
+      warn: '#9A6B00',
+      idle: '#5F5F57',
       info: '#3A3A36',
 
       'ok-ink': '#1E3B25',

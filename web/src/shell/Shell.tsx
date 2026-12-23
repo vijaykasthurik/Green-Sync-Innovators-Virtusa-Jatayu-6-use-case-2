@@ -33,6 +33,9 @@ function PageTitle() {
   const params = new URLSearchParams(loc.search);
   let title = 'Command Center';
   if (loc.pathname === '/new') title = 'New analysis';
+  else if (loc.pathname === '/dashboard') title = 'Demo dashboard';
+  else if (loc.pathname === '/admin') title = 'Admin';
+  else if (loc.pathname === '/design') title = 'Design system';
   else if (/^\/runs\/[^/]+\/live/.test(loc.pathname)) title = 'Live analysis';
   else if (/^\/runs\/[^/]+\/pages\//.test(loc.pathname)) title = 'Page inspector';
   else if (/^\/runs\/[^/]+/.test(loc.pathname)) {

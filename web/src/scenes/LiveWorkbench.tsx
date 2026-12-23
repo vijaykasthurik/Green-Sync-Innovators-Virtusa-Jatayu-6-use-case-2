@@ -26,7 +26,7 @@ function eventNameColor(status: string): string {
   if (status === 'failed' || status === 'error') return 'text-bad';
   if (status === 'warning' || status === 'warn') return 'text-warn';
   if (status === 'done' || status === 'ok' || status === 'succeeded') return 'text-ok';
-  return 'text-brand-600';
+  return 'text-black';
 }
 
 /** Convert raw ids like "UPLOAD-8a7eef59::annex-summary-of-changes" into human labels. */
@@ -360,10 +360,10 @@ function ComparatorWorkbench({ state }: { state: LiveState }) {
   const firstQuotes = state.requirements.filter((r) => r.first);
   const secondQuotes = state.requirements.filter((r) => r.second);
   const counts = [
-    { key: 'agreed', label: `agreed: ${state.agreed ?? 0}`, dot: 'bg-ok' },
-    { key: 'disputed', label: `disputed: ${state.needsReview.length}`, dot: 'bg-warn' },
-    { key: 'quarantined', label: `quarantined: ${state.setAside}`, dot: 'bg-bad' },
-    ...(state.coverage.done ? [{ key: 'gaps', label: `gap flags: ${state.coverage.flagged}`, dot: 'bg-ink-300' }] : []),
+    { key: 'agreed', label: `agreed: ${state.agreed ?? 0}`, dot: 'bg-compliant-dot' },
+    { key: 'disputed', label: `disputed: ${state.needsReview.length}`, dot: 'bg-pending-dot' },
+    { key: 'quarantined', label: `quarantined: ${state.setAside}`, dot: 'bg-action-dot' },
+    ...(state.coverage.done ? [{ key: 'gaps', label: `gap flags: ${state.coverage.flagged}`, dot: 'bg-assessing-dot' }] : []),
   ];
 
   return (
@@ -477,7 +477,7 @@ function CompareWorkbench({ state }: { state: LiveState }) {
       <div className="grid grid-cols-3 gap-4">
         {['Circular', 'Bank Policy', 'System Rules'].map((doc) => (
           <div key={doc} className="rounded-card border border-line bg-white p-4 text-center shadow-card">
-            <FileText className="mx-auto h-6 w-6 text-brand-600" strokeWidth={1.5} />
+            <FileText className="mx-auto h-6 w-6 text-black" strokeWidth={1.5} />
             <div className="mt-2 text-sm font-medium text-ink">{doc}</div>
           </div>
         ))}
@@ -631,7 +631,7 @@ function WorkbenchPane({
         {agent.slot === 'intents' && <IntentsWorkbench runId={runId} state={state} status={state.phase.status} />}
         {!['ingest', 'a1', 'a2', 'C3', 'a3', 'a4', 'a5', 'mid', 'compare', 'intents'].includes(agent.slot) && (
           <div className="flex h-full items-center justify-center text-sm text-ink-2">
-            <ShieldAlert className="mr-2 h-4 w-4 text-brand-600" />
+            <ShieldAlert className="mr-2 h-4 w-4 text-black" />
             {agent.description || 'Processing…'}
           </div>
         )}
@@ -698,7 +698,7 @@ export function LiveWorkbench({
               <button
                 type="button"
                 onClick={onFollowLive}
-                className="font-medium text-brand-600 hover:underline"
+                className="font-medium text-black hover:underline"
               >
                 ← Follow live
               </button>
