@@ -393,6 +393,15 @@ def run_end_to_end(
         "findings": serialized_findings,
         "escalations": [esc.model_dump(mode="json") for esc in all_escalations],
         "rejected_quotes": res.rejected_quotes,
+        # VINCARA OS Milestone 0a reserved keys (populated by downstream modules)
+        "rule_versions": [],
+        "backtest": None,
+        "impact": None,
+        "gate2": None,
+        "shadow": None,
+        "rollout": None,
+        "issues": [],
+        "rulebook_update": None,
     }
 
     dest = (

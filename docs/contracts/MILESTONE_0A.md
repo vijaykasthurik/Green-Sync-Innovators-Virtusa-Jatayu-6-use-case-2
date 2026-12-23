@@ -32,5 +32,15 @@ Registered in `AUDIT_ACTIONS`:
 | `evaluate(rule, application) -> Decision` | `src/rules/evaluate.py` | implemented |
 | `validate_v1_structural`, `validate_v2_provenance`, `validate_v3_conflict`, `validate_v4_regression` | `src/validation/validators.py` | implemented |
 
-## 4. `artifact.json` Keys (Reserved)
-`rule_versions`, `backtest`, `impact`, `gate2`, `shadow`, `rollout`, `issues`, `rulebook_update`.
+## 4. `artifact.json` Keys
+Written as empty lists / `None` by `scripts/run_pipeline.py` (Milestone 0a contract); populated by downstream modules:
+`rule_versions` (`[]`), `backtest` (`None`), `impact` (`None`), `gate2` (`None`), `shadow` (`None`), `rollout` (`None`), `issues` (`[]`), `rulebook_update` (`None`).
+
+> Note: `src/api/schemas.py`, `src/api/readmodels.py`, `src/api/studio.py`, and `web/npm run gen:api` are left untouched on `feat/rule-core` so UI/API consumers adopt these fields together with their feature branches.
+
+## 5. Milestone 5 — Policy & Drift
+| Artifact / Helper | File | Status |
+|---|---|---|
+| `_load_embedder_from_config()` | `scripts/run_pipeline.py` | implemented |
+| Reproducible drift generator | `docs/evidence/policy-drift/reproduce_drift.py` | implemented |
+| Drift evidence JSON | `docs/evidence/policy-drift/policy_vs_rule_drift.json` | committed |
