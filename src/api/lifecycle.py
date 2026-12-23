@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.api import jobs
-from src.api.auth import SessionCtx, current_session, require
+from src.api.auth import PROVIDER, SessionCtx, current_session, require
 from src.api.lifecycle_artifact import publish
 from src.api.storage import RunPaths, data_path, read_json
 from src.backtest.service import (
@@ -421,6 +421,24 @@ def post_rollback(
     if before is not None:
         publish(store, ledger, rule_id, before.version)
     return state
+
+
+def rollback_for_issue(rule_id: str, reason: str, actor: str, issue_id: str) -> dict[str, Any]:
+    """What the issue list calls when an admin chooses "roll back" on an issue.
+
+    The issue route has already required an admin session, but it passes on the name typed in
+    the request, not the session. So the name must at least be an active admin.
+    """
+    user = PROVIDER.get(actor)
+    if user is None or user.role != "admin":
+        raise _problem(403, "not_authorised", "The person named is not an admin.")
+    ledger = Ledger(data_path("lifecycle.db"))
+    try:
+        ctx = SessionCtx(user=user, csrf="")
+        body = RollbackRequest(reason=reason, issue_id=issue_id)
+        return post_rollback(rule_id, body, ctx, _store(), ledger).model_dump(mode="json")
+    finally:
+        ledger.close()
 
 
 # ------------------------------------------------------------------ mock bank
