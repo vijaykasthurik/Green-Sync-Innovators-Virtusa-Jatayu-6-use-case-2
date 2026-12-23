@@ -60,5 +60,6 @@ addopts = "-q"
 asyncio_default_fixture_loop_scope = "function"
 markers = [
     "live_ollama: tests requiring a local Ollama server with bge-m3",
+    "stub_dependency: passes against a stand-in for another member's component, not the real one",
     "ocria_weights: tests requiring local ocria-nano@1.5.0 weights (report not_run_missing_dependency if absent)",
 ]

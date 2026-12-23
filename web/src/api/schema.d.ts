@@ -2085,6 +2085,8 @@ export interface components {
             armed_reason: string | null;
             /** Available */
             available: boolean;
+            /** Unavailable Reason */
+            unavailable_reason?: string | null;
         };
         /** RuleOut */
         RuleOut: {

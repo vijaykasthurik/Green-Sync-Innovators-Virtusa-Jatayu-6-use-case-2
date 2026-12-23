@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sys
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 
 from src.backtest.effects import effect_of
 from src.contracts.rule import RuleVersion
@@ -59,9 +59,21 @@ def history(live: RuleVersion, amounts) -> list[dict]:
 
 
 def connect_issue_desk(monkeypatch, issue_id: str | None = None) -> dict:
-    """STAND-IN for ``src/issues`` (another branch). Change ``desk['open']`` to raise an issue."""
+    """STAND-IN for ``src/issues`` (Denipal's branch), with the same functions and results.
+
+    Change ``desk["open"]`` to raise or clear a critical issue.
+    """
     desk = {"open": issue_id}
+    store = SimpleNamespace(
+        verify_chain=lambda: (True, None),
+        iter_events=lambda: [{"event": "issue.reported"}],
+        list=lambda: ["one old issue"],
+    )
     module = ModuleType("src.issues")
-    module.has_open_critical = lambda rule_id: desk["open"]
+    module.get_default_store = lambda: store
+    module.has_open_critical = lambda rule_id, version, *, store=None: (
+        desk["open"] is not None,
+        desk["open"],
+    )
     monkeypatch.setitem(sys.modules, "src.issues", module)
     return desk
