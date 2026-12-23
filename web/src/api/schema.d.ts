@@ -368,6 +368,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/studio/runs/{run_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run Events History */
+        get: operations["run_events_history_api_studio_runs__run_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/studio/runs/{run_id}/metrics": {
         parameters: {
             query?: never;
@@ -503,6 +520,58 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Live Rule */
+        get: operations["get_live_rule_api_rules__rule_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rules/{rule_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rule Versions */
+        get: operations["list_rule_versions_api_rules__rule_id__versions_get"];
+        put?: never;
+        /** Create Rule Draft */
+        post: operations["create_rule_draft_api_rules__rule_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rules/{rule_id}/versions/{version}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Rule Status */
+        patch: operations["patch_rule_status_api_rules__rule_id__versions__version__status_patch"];
         trace?: never;
     };
 }
@@ -752,6 +821,56 @@ export interface components {
             mismatches: number;
             /** Flagged Clauses */
             flagged_clauses: number;
+        };
+        /**
+         * CreateDraftRequest
+         * @description Schema-level refusal: POST can ONLY create a draft with share=None.
+         */
+        CreateDraftRequest: {
+            /** Version */
+            version: number;
+            /**
+             * Status
+             * @default draft
+             * @constant
+             */
+            status: "draft";
+            /** Share */
+            share?: null;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Dsl */
+            dsl: string;
+            /** Action */
+            action?: string | null;
+            /** Subject */
+            subject?: string | null;
+            /** Document Id */
+            document_id?: string | null;
+            /** Keywords */
+            keywords?: string[];
+            threshold?: components["schemas"]["ThresholdSpec"] | null;
+            /** Exceptions */
+            exceptions?: string[];
+            /** Linked Policy Clause */
+            linked_policy_clause?: string | null;
+            /** Effective Date */
+            effective_date?: string | null;
+            /** Last Changed */
+            last_changed?: string | null;
+            /** Parent Version */
+            parent_version?: number | null;
+            /** Change Intent */
+            change_intent?: string | null;
+            /** Obligation */
+            obligation?: string | null;
+            /** Source Circular */
+            source_circular?: string | null;
+            /** Source Quote */
+            source_quote?: string | null;
         };
         /** Debate */
         Debate: {
@@ -1488,6 +1607,11 @@ export interface components {
             /** Last Changed */
             last_changed?: string | null;
         };
+        /**
+         * RuleStatus
+         * @enum {string}
+         */
+        RuleStatus: "draft" | "shadow" | "live" | "retired";
         /** RunError */
         RunError: {
             /** Message */
@@ -1570,6 +1694,44 @@ export interface components {
              * @default 0
              */
             events_seq: number;
+            /**
+             * Rule Versions
+             * @default []
+             */
+            rule_versions: {
+                [key: string]: unknown;
+            }[];
+            /** Backtest */
+            backtest?: {
+                [key: string]: unknown;
+            } | null;
+            /** Impact */
+            impact?: {
+                [key: string]: unknown;
+            } | null;
+            /** Gate2 */
+            gate2?: {
+                [key: string]: unknown;
+            } | null;
+            /** Shadow */
+            shadow?: {
+                [key: string]: unknown;
+            } | null;
+            /** Rollout */
+            rollout?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Issues
+             * @default []
+             */
+            issues: {
+                [key: string]: unknown;
+            }[];
+            /** Rulebook Update */
+            rulebook_update?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** SessionOut */
         SessionOut: {
@@ -1656,12 +1818,45 @@ export interface components {
             /** Duration S */
             duration_s?: number | null;
         };
+        /** StatusPatchRequest */
+        StatusPatchRequest: {
+            status: components["schemas"]["RuleStatus"];
+            /** Share */
+            share?: number | null;
+            /** Gates Passed */
+            gates_passed?: {
+                [key: string]: boolean;
+            };
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Allow Supersede
+             * @default false
+             */
+            allow_supersede: boolean;
+        };
         /** Threshold */
         Threshold: {
             /** Name */
             name: string;
             /** Value */
             value: number;
+        };
+        /** ThresholdSpec */
+        ThresholdSpec: {
+            /** Value */
+            value: number | string;
+            /** Unit */
+            unit?: string | null;
+            /**
+             * Comparator
+             * @default ==
+             * @enum {string}
+             */
+            comparator: "<" | "<=" | ">" | ">=" | "==" | "!=" | "max" | "min" | "exact";
         };
         /** TrendPoint */
         TrendPoint: {
@@ -2479,6 +2674,37 @@ export interface operations {
             };
         };
     };
+    run_events_history_api_studio_runs__run_id__events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     metrics_api_studio_runs__run_id__metrics_get: {
         parameters: {
             query?: never;
@@ -2742,6 +2968,147 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_live_rule_api_rules__rule_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rule_versions_api_rules__rule_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_rule_draft_api_rules__rule_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_rule_status_api_rules__rule_id__versions__version__status_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
