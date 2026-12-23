@@ -48,7 +48,7 @@ export function SignIn() {
         className="w-full max-w-[420px]"
       >
         <div className="mb-8 text-center">
-          <div className="relative z-20 inline-block">
+          <div className="on-light relative z-20 inline-block">
             <GsiWordmark size="3xl" align="center" />
           </div>
           <p className="mt-2 text-sm text-ink-3">Regulatory circular → obligations → policy &amp; rule drift</p>
@@ -66,7 +66,7 @@ export function SignIn() {
                 E-mail
               </label>
               <div className={fieldWrap}>
-                <Mail className="h-4 w-4 shrink-0 text-ink-3 transition-colors group-focus-within:text-brand-600" strokeWidth={1.75} aria-hidden />
+                <Mail className="h-4 w-4 shrink-0 text-ink-3 transition-colors group-focus-within:text-black" strokeWidth={1.75} aria-hidden />
                 <input
                   id="email"
                   type="email"
@@ -85,7 +85,7 @@ export function SignIn() {
                 Password
               </label>
               <div className={fieldWrap}>
-                <Lock className="h-4 w-4 shrink-0 text-ink-3 transition-colors group-focus-within:text-brand-600" strokeWidth={1.75} aria-hidden />
+                <Lock className="h-4 w-4 shrink-0 text-ink-3 transition-colors group-focus-within:text-black" strokeWidth={1.75} aria-hidden />
                 <input
                   id="password"
                   type={showPw ? 'text' : 'password'}
@@ -121,7 +121,7 @@ export function SignIn() {
           </form>
 
           <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-hair pt-4 text-xs text-ink-3">
-            <ShieldCheck className="h-3.5 w-3.5 text-brand-600" strokeWidth={1.75} aria-hidden />
+            <ShieldCheck className="h-3.5 w-3.5 text-black" strokeWidth={1.75} aria-hidden />
             <span>Protected session · Audit-logged access</span>
           </div>
         </Glass>

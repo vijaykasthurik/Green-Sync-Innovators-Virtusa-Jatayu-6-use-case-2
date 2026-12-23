@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,21 @@ from src.orchestrator.escalation import Escalation, EvidenceBundle, compute_sla_
 from src.orchestrator.machine import C3_RETRY_CEILING
 from src.orchestrator.pipeline import TrackBOrchestrator
 from src.report.store import RunStore, resolve_execution_mode, resolve_model_ids
+
+
+def _load_embedder_from_config(config_path: Path | None = None) -> OllamaLocalEmbedder:
+    """Instantiate the local embedder from [embed] in config/models.toml."""
+    path = config_path or (Path(__file__).resolve().parents[1] / "config" / "models.toml")
+    with path.open("rb") as fh:
+        cfg = tomllib.load(fh)
+    embed_cfg = cfg.get("embed") or {}
+    provider = str(embed_cfg.get("provider", "local")).strip().lower()
+    raw_model = str(embed_cfg.get("model", "bge-m3")).strip()
+    if provider != "local":
+        raise ValueError(f"Unsupported [embed].provider '{provider}' in {path}; expected 'local'.")
+    # Ollama registers the HuggingFace repo basename (e.g. 'BAAI/bge-m3' -> 'bge-m3').
+    ollama_model = raw_model.rsplit("/", 1)[-1] or "bge-m3"
+    return OllamaLocalEmbedder(ollama_model)
 
 
 def _fragment_trace_payload(
@@ -151,7 +167,7 @@ def run_end_to_end(
     if policy_pdf_path is not None:
         pol_rec, pol_reg = load_policy(str(policy_pdf_path), audit_log=audit, trace_id=trace_id)
         policy_record_dict = pol_rec.model_dump(mode="json")
-        policy_index = HybridIndex(embedder=OllamaLocalEmbedder("bge-m3"))
+        policy_index = HybridIndex(embedder=_load_embedder_from_config())
         policy_index.add(pol_reg, DocType.POLICY)
         target_pol_reg = pol_reg
         if len(pol_reg.clauses) > 16:
@@ -377,6 +393,15 @@ def run_end_to_end(
         "findings": serialized_findings,
         "escalations": [esc.model_dump(mode="json") for esc in all_escalations],
         "rejected_quotes": res.rejected_quotes,
+        # VINCARA OS Milestone 0a reserved keys (populated by downstream modules)
+        "rule_versions": [],
+        "backtest": None,
+        "impact": None,
+        "gate2": None,
+        "shadow": None,
+        "rollout": None,
+        "issues": [],
+        "rulebook_update": None,
     }
 
     dest = (
