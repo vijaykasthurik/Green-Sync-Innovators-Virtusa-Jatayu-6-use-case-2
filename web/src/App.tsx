@@ -6,6 +6,7 @@ import { useReducedMotionPref } from './lib/env';
 import { reducedScene, sceneVariants } from './lib/motion';
 import { depthOf, TopBar } from './shell/Shell';
 import { SignIn } from './scenes/SignIn';
+import { IntroOverlay } from './scenes/IntroOverlay';
 import { SpaceProvider } from './three/SpaceContext';
 import { Skel } from './ui/kit';
 
@@ -32,7 +33,10 @@ function lazyWithRetry<T extends ComponentType<unknown>>(factory: () => Promise<
   });
 }
 
+const AdminPage = lazyWithRetry(() => import('./scenes/AdminPage'));
 const CommandCenter = lazyWithRetry(() => import('./scenes/CommandCenter'));
+const DemoDashboard = lazyWithRetry(() => import('./scenes/DemoDashboard'));
+const DesignSystem = lazyWithRetry(() => import('./scenes/DesignSystem'));
 const NewAnalysis = lazyWithRetry(() => import('./scenes/NewAnalysis'));
 const LivePipeline = lazyWithRetry(() => import('./scenes/LivePipeline'));
 const RunReview = lazyWithRetry(() => import('./scenes/RunReview'));
@@ -70,6 +74,7 @@ export function App() {
 
   return (
     <SpaceProvider depth={depth}>
+      <IntroOverlay />
       <div className="relative z-10 flex min-h-screen flex-col">
         {user && loc.pathname !== '/signin' && <TopBar />}
         <main className="relative min-w-0 flex-1">
@@ -86,6 +91,9 @@ export function App() {
               <Suspense fallback={<Loading />}>
                 <Routes location={loc}>
                   <Route path="/signin" element={<SignIn />} />
+                  <Route path="/design" element={<DesignSystem />} />
+                  <Route path="/dashboard" element={<Guard><DemoDashboard /></Guard>} />
+                  <Route path="/admin" element={<Guard><AdminPage /></Guard>} />
                   <Route path="/" element={<Guard><CommandCenter /></Guard>} />
                   <Route path="/new" element={<Guard><NewAnalysis /></Guard>} />
                   <Route path="/runs/:id/live" element={<Guard><LivePipeline /></Guard>} />
