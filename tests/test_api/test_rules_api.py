@@ -1,4 +1,4 @@
-"""API status-code matrix tests for Milestone 2 (/api/rules)."""
+"""API status-code matrix tests for Milestone 2 (/api/rules) — server-verified gates."""
 
 from __future__ import annotations
 
@@ -36,30 +36,28 @@ def test_rules_endpoints_status_matrix(client):
     assert r403.status_code == 403
 
     login(client, "admin")
+
+    # Client-supplied gates_passed is REFUSED with 422 (extra="forbid") — never trusted.
+    all_shadow = {g: True for g in ("validators", "backtest", "selftest", "impact")}
+    r422_gates = client.patch(
+        "/api/rules/RULE-API-1/versions/1/status",
+        json={"status": "shadow", "gates_passed": all_shadow},
+    )
+    assert r422_gates.status_code == 422
+
+    # Without real server-side backtest/scoring evidence, draft -> shadow MUST return 409.
     r409_gate = client.patch(
-        "/api/rules/RULE-API-1/versions/1/status", json={"status": "shadow", "gates_passed": {}}
+        "/api/rules/RULE-API-1/versions/1/status",
+        json={"status": "shadow"},
     )
     assert r409_gate.status_code == 409
     assert "validators" in r409_gate.json()["message"]
 
+    # Illegal transition draft -> live MUST return 409.
     r409_ill = client.patch("/api/rules/RULE-API-1/versions/1/status", json={"status": "live"})
     assert r409_ill.status_code == 409
 
-    all_shadow = {g: True for g in ("validators", "backtest", "selftest", "impact")}
-    all_live = {g: True for g in ("gate2", "shadow_coverage", "no_unexplained_disagreement")}
-    assert (
-        client.patch(
-            "/api/rules/RULE-API-1/versions/1/status",
-            json={"status": "shadow", "gates_passed": all_shadow},
-        ).status_code
-        == 200
-    )
-    assert (
-        client.patch(
-            "/api/rules/RULE-API-1/versions/1/status",
-            json={"status": "live", "share": 100, "gates_passed": all_live},
-        ).status_code
-        == 200
-    )
-    assert client.get("/api/rules/RULE-API-1").status_code == 200
-    assert len(client.get("/api/rules/RULE-API-1/versions").json()) == 1
+    # Version remains safely in draft.
+    assert client.get("/api/rules/RULE-API-1").status_code == 404
+    versions = client.get("/api/rules/RULE-API-1/versions").json()
+    assert len(versions) == 1 and versions[0]["status"] == "draft"
