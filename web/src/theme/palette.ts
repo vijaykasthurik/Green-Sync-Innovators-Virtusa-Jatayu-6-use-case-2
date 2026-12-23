@@ -1,89 +1,112 @@
-// Cobalt Glacier design tokens — single source of truth for TS/JS consumers (charts, 3D scene, SVG overlays).
+// VINCARA OS instrument design tokens — single source of truth for TS/JS consumers (charts, 3D scene, SVG overlays).
 // Mirrors the CSS custom properties in src/styles.css and Tailwind theme in tailwind.config.ts.
 
 export const PALETTE = {
-  // 2.1 Base
-  bg: '#FFFFFF',
-  surface: '#FFFFFF',
-  surfaceSubtle: '#F5F8FF',
-  ink900: '#0B1B3F',
-  ink700: '#334155',
-  ink500: '#64748B',
-  ink300: '#CBD5E1',
-  line: '#E2E8F0',
-  lineStrong: '#CBD5E1',
+  // Core approved palette
+  ivoryLight: '#FAFAF7', // #000000 on #FAFAF7 = 20.08:1 (brief: 20.98:1)
+  ivoryMedium: '#F0F0EB', // #000000 on #F0F0EB = 18.37:1 (brief: 18.38:1)
+  ivoryDark: '#E5E4DF', // #000000 on #E5E4DF = 16.49:1 (brief: 15.32:1)
+  yellow: '#EBDBBC', // single action colour | #000000 on #EBDBBC = 15.39:1
+  foam: '#BFBFBA', // hairlines, muted on dark (#BFBFBA on #0A0A0A = 10.73:1)
+  white: '#FFFFFF',
+  black: '#000000', // #FFFFFF on #000000 = 21.00:1
 
-  // 2.2 Brand
-  brand700: '#1D4ED8',
-  brand600: '#2563EB',
-  brand500: '#3B82F6',
-  brand100: '#DBEAFE',
-  brand50: '#EFF6FF',
-  cyan500: '#06B6D4',
-  cyan100: '#CFFAFE',
-  brandGsi: '#166534',
+  // Dark ink scale (live pipeline, intro, top bar)
+  inkScale: {
+    900: '#0A0A0A', // #FAFAF7 on #0A0A0A = 18.93:1
+    800: '#141413', // #FAFAF7 on #141413 = 17.63:1
+    700: '#1F1F1D', // #FAFAF7 on #1F1F1D = 15.79:1
+    600: '#2E2E2B',
+    500: '#4A4A45',
+  },
+
+  // Base aliases
+  bg: '#FAFAF7',
+  surface: '#FFFFFF',
+  surfaceSubtle: '#F0F0EB',
+  ink900: '#0A0A0A',
+  ink700: '#3A3A36',
+  ink500: '#575752',
+  ink300: '#BFBFBA',
+  line: '#BFBFBA',
+  lineStrong: '#9F9F99',
+
+  // Action aliases (mapped to approved yellow / ink)
+  brand700: '#4A3B16',
+  brand600: '#EBDBBC',
+  brand500: '#EBDBBC',
+  brand100: '#F5E9C8',
+  brand50: '#F8F3E7',
+  cyan500: '#3A3A36',
+  cyan100: '#E5E4DF',
+  brandGsi: '#1E3B25',
 
   gradientStops: [
-    { offset: '0%', color: '#1D4ED8' },
-    { offset: '50%', color: '#3B82F6' },
-    { offset: '100%', color: '#06B6D4' },
+    { offset: '0%', color: '#0A0A0A' },
+    { offset: '100%', color: '#4A4A45' },
   ],
 
-  // 2.4 Status (WCAG AA ink shades + base colours + soft backgrounds)
-  success: '#059669',
-  successInk: '#047857',
-  successBg: '#ECFDF5',
+  // Status (compliant / pending / assessing / action)
+  compliant: { bg: '#D7E8DA', fg: '#1E3B25' }, // 9.63:1
+  pending: { bg: '#F5E9C8', fg: '#4A3B16' }, // 9.01:1
+  assessing: { bg: '#E5E4DF', fg: '#3A3A36' }, // 8.97:1
+  action: { bg: '#F8D7D7', fg: '#4A1C1C' }, // 10.65:1
 
-  danger: '#E11D48',
-  dangerInk: '#BE123C',
-  dangerBg: '#FFF1F2',
+  // Structural status aliases
+  success: '#1E3B25',
+  successInk: '#1E3B25',
+  successBg: '#D7E8DA',
 
-  review: '#D97706',
-  reviewInk: '#B45309',
-  reviewBg: '#FFFBEB',
+  danger: '#4A1C1C',
+  dangerInk: '#4A1C1C',
+  dangerBg: '#F8D7D7',
 
-  neutral: '#64748B',
-  neutralInk: '#475569',
-  neutralBg: '#F1F5F9',
+  review: '#4A3B16',
+  reviewInk: '#4A3B16',
+  reviewBg: '#F5E9C8',
 
-  info: '#0891B2',
-  infoInk: '#0E7490',
-  infoBg: '#ECFEFF',
+  neutral: '#575752',
+  neutralInk: '#3A3A36',
+  neutralBg: '#E5E4DF',
 
-  // 2.5 Page inspector routes
+  info: '#3A3A36',
+  infoInk: '#3A3A36',
+  infoBg: '#E5E4DF',
+
+  // Page inspector routes
   inspector: {
-    nativeStroke: '#059669',
-    nativeFillHover: 'rgba(5, 150, 105, 0.14)',
-    ocrStroke: '#E11D48',
-    ocrFillHover: 'rgba(225, 29, 72, 0.14)',
-    tableStroke: '#2563EB',
-    clauseStroke: '#06B6D4',
-    clauseFill: 'rgba(6, 182, 212, 0.06)',
-    evidenceStroke: '#2563EB',
-    evidenceFill: 'rgba(37, 99, 235, 0.10)',
+    nativeStroke: '#1E3B25',
+    nativeFillHover: 'rgba(30, 59, 37, 0.14)',
+    ocrStroke: '#4A1C1C',
+    ocrFillHover: 'rgba(74, 28, 28, 0.14)',
+    tableStroke: '#0A0A0A',
+    clauseStroke: '#4A3B16',
+    clauseFill: 'rgba(235, 219, 188, 0.16)',
+    evidenceStroke: '#EBDBBC',
+    evidenceFill: 'rgba(235, 219, 188, 0.22)',
   },
 
-  // 2.6 Charts
+  // Charts
   charts: {
-    categorical: ['#2563EB', '#06B6D4', '#0B1B3F', '#60A5FA', '#0891B2', '#94A3B8'],
-    gridline: '#EEF2F7',
-    pointStroke: '#2563EB',
-    hoverLine: '#0B1B3F',
-    verifiedLine: '#059669',
+    categorical: ['#0A0A0A', '#4A3B16', '#1E3B25', '#4A1C1C', '#575752', '#BFBFBA'],
+    gridline: '#E5E4DF',
+    pointStroke: '#0A0A0A',
+    hoverLine: '#0A0A0A',
+    verifiedLine: '#1E3B25',
   },
 
-  // 2.7 3D scene
+  // 3D scene
   scene3d: {
-    lattice: ['#3B82F6', '#06B6D4'] as const,
-    pipelineStart: '#1D4ED8',
-    pipelineEnd: '#06B6D4',
-    disputed: '#D97706',
-    failed: '#E11D48',
-    reading: '#3B82F6',
-    native: '#059669',
-    ocr: '#E11D48',
+    lattice: ['#BFBFBA', '#EBDBBC'] as const,
+    pipelineStart: '#0A0A0A',
+    pipelineEnd: '#EBDBBC',
+    disputed: '#4A3B16',
+    failed: '#4A1C1C',
+    reading: '#EBDBBC',
+    native: '#1E3B25',
+    ocr: '#4A1C1C',
     keyLight: '#FFFFFF',
-    fillLight: '#DBEAFE',
-    fog: '#FFFFFF',
+    fillLight: '#E5E4DF',
+    fog: '#FAFAF7',
   },
 } as const;
