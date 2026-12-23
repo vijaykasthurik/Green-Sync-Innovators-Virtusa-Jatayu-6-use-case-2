@@ -33,7 +33,9 @@ function lazyWithRetry<T extends ComponentType<unknown>>(factory: () => Promise<
   });
 }
 
+const AdminPage = lazyWithRetry(() => import('./scenes/AdminPage'));
 const CommandCenter = lazyWithRetry(() => import('./scenes/CommandCenter'));
+const DemoDashboard = lazyWithRetry(() => import('./scenes/DemoDashboard'));
 const DesignSystem = lazyWithRetry(() => import('./scenes/DesignSystem'));
 const NewAnalysis = lazyWithRetry(() => import('./scenes/NewAnalysis'));
 const LivePipeline = lazyWithRetry(() => import('./scenes/LivePipeline'));
@@ -90,6 +92,8 @@ export function App() {
                 <Routes location={loc}>
                   <Route path="/signin" element={<SignIn />} />
                   <Route path="/design" element={<DesignSystem />} />
+                  <Route path="/dashboard" element={<Guard><DemoDashboard /></Guard>} />
+                  <Route path="/admin" element={<Guard><AdminPage /></Guard>} />
                   <Route path="/" element={<Guard><CommandCenter /></Guard>} />
                   <Route path="/new" element={<Guard><NewAnalysis /></Guard>} />
                   <Route path="/runs/:id/live" element={<Guard><LivePipeline /></Guard>} />
