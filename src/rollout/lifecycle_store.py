@@ -3,12 +3,13 @@
 ``RuleStore.set_status`` cannot express them today: it refuses retired -> live (rollback) and
 live -> live (a change of share), and it commits once per version, so replacing one live
 version with another is two transactions. The request to the owner of ``src/store`` is in
-``docs/contracts/REQUESTS.md``. Until it lands, a rollout refuses to start: a rule that
+``docs/rollout-engine/patches/README.md``. Until it lands, a rollout refuses to start: a rule that
 cannot be taken back must not be shipped.
 """
 
 from __future__ import annotations
 
+import inspect
 from typing import Any, Protocol, cast
 
 from src.contracts.rule import RuleVersion
@@ -68,19 +69,32 @@ class RolloutStore(Protocol):
 
 _NEEDED = ("promote_candidate", "set_share", "previous_stable", "rollback_live")
 
+UNAVAILABLE = "Rollout unavailable: rule store does not support versioned rollout yet."
+
 
 class RolloutUnavailable(RuntimeError):
     """The rule store cannot do this yet. Different from a gate refusing."""
 
     def __init__(self) -> None:
-        super().__init__(
-            "The rule store cannot yet change a share or restore an earlier version, so no "
-            "rollout can be started."
-        )
+        super().__init__(UNAVAILABLE)
 
 
 def supports_rollout(store: RuleStore) -> bool:
-    return all(callable(getattr(store, name, None)) for name in _NEEDED)
+    """Asked before every rollout action, so rollout switches on by itself once the store can.
+
+    The parameters are checked too: a method with the right name and different inputs would
+    otherwise be found out half way through a rollback.
+    """
+    for name in _NEEDED:
+        method = getattr(store, name, None)
+        if not callable(method):
+            return False
+        wanted = set(inspect.signature(getattr(RolloutStore, name)).parameters) - {"self"}
+        given = inspect.signature(method).parameters
+        extra_required = {n for n, p in given.items() if n not in wanted and p.default is p.empty}
+        if not wanted <= set(given) or extra_required:
+            return False
+    return True
 
 
 def require_rollout_store(store: RuleStore) -> RolloutStore:

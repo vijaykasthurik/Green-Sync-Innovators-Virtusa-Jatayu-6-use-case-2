@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from src.backtest.effects import INDETERMINATE
-from src.rollout.issues import IssueCheck
+from src.rollout.issues_adapter import IssueCheck, IssueStatus
 from src.rollout.ledger import Ledger
 
 # ---- bounds, in one place ----
@@ -19,6 +19,11 @@ MIN_COMPARISONS = 20
 RISE_TOLERANCE = 0.05
 
 Status = Literal["green", "red", "unknown"]
+_ISSUE_COLOUR: dict[IssueStatus, Status] = {
+    IssueStatus.CRITICAL_OPEN: "red",
+    IssueStatus.NO_CRITICAL: "green",
+    IssueStatus.UNKNOWN: "unknown",
+}
 
 
 class Monitor(BaseModel):
@@ -54,7 +59,7 @@ def read_monitors(
         ),
         Monitor(
             name="critical issues",
-            status="unknown" if not issue.known else ("red" if issue.issue_id else "green"),
+            status=_ISSUE_COLOUR[issue.status],
             reason=issue.reason,
         ),
     ]

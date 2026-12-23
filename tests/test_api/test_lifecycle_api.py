@@ -68,6 +68,7 @@ def stage(c, n):
     return c.patch(f"/api/rollout/{RULE_ID}/stage", json={"stage": n, "reason": "demo"})
 
 
+@pytest.mark.stub_dependency
 def test_the_demonstration_from_draft_to_rollback(bank_client, monkeypatch):
     c = bank_client
     desk = connect_issue_desk(monkeypatch)
@@ -152,6 +153,7 @@ def test_every_route_needs_a_session(client):
     assert len(got) == len(ROUTES) and set(got.values()) == {401}, got
 
 
+@pytest.mark.stub_dependency
 def test_missing_things_are_404(bank_client):
     c = bank_client
     login(c, "admin")
@@ -164,6 +166,7 @@ def test_missing_things_are_404(bank_client):
     assert r["current"] is None and "not made an application" in r["note"]
 
 
+@pytest.mark.stub_dependency
 def test_roles_and_names_are_enforced(bank_client):
     c = bank_client
     login(c, "analyst")
@@ -184,6 +187,7 @@ def test_roles_and_names_are_enforced(bank_client):
     assert c.request(*ROUTES[10][:2], json=ROUTES[10][2]).status_code == 403
 
 
+@pytest.mark.stub_dependency
 def test_bad_requests_are_422(bank_client):
     c = bank_client
     login(c, "admin")
@@ -200,6 +204,7 @@ def test_bad_requests_are_422(bank_client):
     assert r.status_code == 422 and "reason" in r.json()["message"]
 
 
+@pytest.mark.stub_dependency
 def test_a_quote_that_is_not_in_the_circular_blocks_shadow(bank_client):
     c = bank_client
     login(c, "analyst")
@@ -219,6 +224,8 @@ def test_rollout_says_it_is_unavailable_while_the_store_lacks_it(bank_client):
     if supports_rollout(RuleStore(data_path("rules.sqlite3"))):
         pytest.skip("the rule store now has the rollout operations")
     login(c, "admin")
-    assert c.get(f"/api/rollout/{RULE_ID}").json()["available"] is False
+    state = c.get(f"/api/rollout/{RULE_ID}").json()
+    assert state["available"] is False
+    assert "does not support versioned rollout yet" in state["unavailable_reason"]
     r = c.post(f"/api/rollout/{RULE_ID}/rollback", json={"reason": "x"})
     assert (r.status_code, r.json()["code"]) == (503, "unavailable")

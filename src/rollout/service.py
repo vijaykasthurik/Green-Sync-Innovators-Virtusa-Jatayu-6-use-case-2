@@ -15,9 +15,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from src.contracts.rule import RuleStatus, RuleVersion
 from src.gate2.signatures import gate2_state
 from src.rollout.cohorts import DEMO_COHORTS, STAGES, next_stage
-from src.rollout.issues import IssueCheck, open_critical
+from src.rollout.issues_adapter import IssueCheck, IssueStatus, check_issues
 from src.rollout.ledger import Ledger
-from src.rollout.lifecycle_store import require_rollout_store, supports_rollout
+from src.rollout.lifecycle_store import UNAVAILABLE, require_rollout_store, supports_rollout
 from src.rollout.monitors import Monitor, Status, overall, read_monitors
 from src.shadow.service import shadow_result
 from src.store.rules import NotAuthorised, RuleStore
@@ -57,6 +57,7 @@ class RolloutState(BaseModel):
     armed: bool
     armed_reason: str | None
     available: bool  # false when the rule store cannot carry a rollout yet
+    unavailable_reason: str | None = None
 
 
 def _target(store: RuleStore, rule_id: str) -> tuple[RuleVersion, int]:
@@ -112,13 +113,13 @@ def _why_not_up(
     now: datetime,
 ) -> str | None:
     """The first reason the next stage is refused, or None."""
-    if issue.issue_id:
-        return issue.reason
+    if issue.blocks:
+        return issue.reason  # an open critical issue, or no way to know
     if rule.status == RuleStatus.SHADOW:
         return next((w for w in _promotion_blocks(store, ledger, rule).values() if w), None)
     if stage == 0:
         # Stopped at zero: nobody receives the version, so there is no traffic to judge.
-        return None if issue.known else f"critical issues: {issue.reason}"
+        return None
     since = _stage_since(store, rule)
     left = datetime.fromisoformat(since) + MIN_STAGE_WINDOW - now
     if left > timedelta(0):
@@ -133,7 +134,8 @@ def rollout_state(
     store: RuleStore, ledger: Ledger, rule_id: str, *, now: datetime | None = None
 ) -> RolloutState:
     rule, stage = _target(store, rule_id)
-    issue = open_critical(rule_id)
+    issue = check_issues(rule_id, rule.version)
+    armed = issue.status is IssueStatus.CRITICAL_OPEN
     available = supports_rollout(store)
     upcoming = next_stage(stage)
     monitors: list[Monitor] = []
@@ -156,9 +158,10 @@ def rollout_state(
         cohort=DEMO_COHORTS[max(s for s in STAGES if s <= stage)],
         monitors=monitors,
         monitors_overall=overall(monitors),
-        armed=issue.issue_id is not None,
-        armed_reason=issue.reason if issue.issue_id else None,
+        armed=armed,
+        armed_reason=issue.reason if armed else None,
         available=available,
+        unavailable_reason=None if available else UNAVAILABLE,
     )
 
 
@@ -185,7 +188,7 @@ def change_stage(
         upcoming = next_stage(current)
         if stage != upcoming:
             raise StageRefused(f"stage {upcoming}% must come before {stage}%")
-        issue = open_critical(rule_id)
+        issue = check_issues(rule_id, rule.version)
         blocked = _why_not_up(store, ledger, rule, current, issue, now or datetime.now(UTC))
         if blocked:
             raise StageRefused(blocked)
