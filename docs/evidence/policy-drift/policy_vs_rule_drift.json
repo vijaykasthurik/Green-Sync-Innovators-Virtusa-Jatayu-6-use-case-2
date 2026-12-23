@@ -1,0 +1,105 @@
+{
+  "evidence_type": "policy_vs_rule_drift",
+  "reproducible_command": "python docs/evidence/policy-drift/reproduce_drift.py",
+  "rule_source": "tests/fixtures/standalone/rule_repository.json",
+  "rule_id": "RULE-MSE-COLLATERAL-01",
+  "rule_version": 7,
+  "rule_status": "live",
+  "rule_dsl": "IF borrower_class == 'MSE' AND facility_amount > 500000 THEN require_collateral = TRUE",
+  "comparison_with_policy": {
+    "circular_vs_policy": [
+      {
+        "field": "threshold",
+        "left": {
+          "value": 2000000,
+          "unit": "INR",
+          "comparator": "<="
+        },
+        "right": {
+          "value": 1000000,
+          "unit": "INR",
+          "comparator": "<="
+        },
+        "kind": "threshold_moved"
+      }
+    ],
+    "circular_vs_rule": [
+      {
+        "field": "action",
+        "left": "prohibit",
+        "right": "require",
+        "kind": "action_differs"
+      },
+      {
+        "field": "threshold",
+        "left": {
+          "value": 2000000,
+          "unit": "INR",
+          "comparator": "<="
+        },
+        "right": {
+          "value": 500000,
+          "unit": "INR",
+          "comparator": "<="
+        },
+        "kind": "threshold_moved"
+      },
+      {
+        "field": "condition",
+        "left": null,
+        "right": "borrower_class == 'MSE' AND facility_amount > 500000",
+        "kind": "condition_absent"
+      },
+      {
+        "field": "effective_date",
+        "left": null,
+        "right": "2024-03-11",
+        "kind": "date_differs"
+      }
+    ],
+    "policy_vs_rule": [
+      {
+        "field": "action",
+        "left": "prohibit",
+        "right": "require",
+        "kind": "action_differs"
+      },
+      {
+        "field": "threshold",
+        "left": {
+          "value": 1000000,
+          "unit": "INR",
+          "comparator": "<="
+        },
+        "right": {
+          "value": 500000,
+          "unit": "INR",
+          "comparator": "<="
+        },
+        "kind": "threshold_moved"
+      },
+      {
+        "field": "condition",
+        "left": null,
+        "right": "borrower_class == 'MSE' AND facility_amount > 500000",
+        "kind": "condition_absent"
+      },
+      {
+        "field": "effective_date",
+        "left": null,
+        "right": "2024-03-11",
+        "kind": "date_differs"
+      }
+    ],
+    "circular_vs_policy_status": "compared",
+    "circular_vs_rule_status": "compared",
+    "policy_vs_rule_status": "compared"
+  },
+  "comparison_without_policy": {
+    "policy_vs_rule_status": "not_compared_missing_policy",
+    "circular_vs_policy_status": "not_compared_missing_policy",
+    "circular_vs_rule_status": "compared",
+    "display_label": "Not checked \u2014 no bank policy was included"
+  },
+  "note": "Demonstrates real policy-vs-rule drift using the standalone rule repository and policy threshold fixtures. Live embedding-based retrieval in scripts/run_pipeline.py reads [embed] from config/models.toml via _load_embedder_from_config()."
+}
