@@ -9,7 +9,8 @@ import { fmtClock } from '@/lib/format';
 import { EASE } from '@/lib/motion';
 import type { LiveState } from '@/lib/runState';
 import { PALETTE } from '@/theme/palette';
-import { Btn, Chip, Failure, Glass, Label, Mono } from '@/ui/kit';
+import { Btn, Chip, Failure, Glass, Label, Mono, NOT_REPORTED } from '@/ui/kit';
+import { QuoteLift } from '@/ui/QuoteLift';
 
 function fmtShortTime(ts: string): string {
   const d = new Date(ts);
@@ -25,7 +26,7 @@ function eventNameColor(status: string): string {
   if (status === 'failed' || status === 'error') return 'text-bad';
   if (status === 'warning' || status === 'warn') return 'text-warn';
   if (status === 'done' || status === 'ok' || status === 'succeeded') return 'text-ok';
-  return 'text-brand-600';
+  return 'text-black';
 }
 
 /** Convert raw ids like "UPLOAD-8a7eef59::annex-summary-of-changes" into human labels. */
@@ -279,40 +280,36 @@ function ExtractorWorkbench({
   state: LiveState;
   obligations: Obligation[];
 }) {
-  const reducedMotion = useReducedMotion();
   const isBlind = slot === 'a2';
+  const reducedMotion = useReducedMotion();
   const quotes = state.requirements.filter((r) => (slot === 'a1' ? r.first : r.second));
   const items = obligations.length ? obligations : null;
 
   return (
     <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)] items-start gap-4">
-      {/* Left: Clause / quote text with marker sweep highlights (full wrap, no inner scroll) */}
-      <div className="rounded-card border border-line bg-white p-5">
-        <Label className="mb-3">{isBlind ? 'Source text (independent read)' : 'Source text & extracted quotes'}</Label>
-        <div className="max-w-[72ch] space-y-3 text-[15px] leading-[1.65] text-ink">
+      {/* Left: Clause / quote text lifting off the page via shared QuoteLift signature motion */}
+      <div className="on-dark dark-grain rounded-card border border-ink-500 bg-ink-900 p-5 text-ivory-light">
+        <Label className="mb-3 !text-foam">
+          {isBlind ? 'Source text (independent read)' : 'Source text & lifted quotes'}
+        </Label>
+        <div className="max-w-[72ch] space-y-4 text-[14px] leading-[1.6]">
           {quotes.length === 0 && (
-            <p className="text-sm italic text-ink-3">Reading clauses and extracting obligations…</p>
+            <p className="text-sm italic text-foam">Waiting for extraction events — canvas is quiet.</p>
           )}
           {quotes.map((q) => (
-            <div key={q.key} className="rounded-chip border border-hair bg-surface-subtle/50 p-3">
-              <div className="mb-1 flex items-center gap-2">
-                <span className="mono text-xs font-medium text-ink-2">{humanLocation(q.clause, null).label}</span>
+            <div key={q.key} className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="mono text-xs font-medium text-foam">{humanLocation(q.clause, null).label}</span>
                 <Chip s={q.found ? 'ok' : 'bad'} mono>{q.found ? 'grounded' : 'ungrounded'}</Chip>
               </div>
-              <motion.mark
-                initial={reducedMotion ? false : { backgroundSize: '0% 100%' }}
-                animate={{ backgroundSize: '100% 100%' }}
-                transition={{ duration: reducedMotion ? 0.001 : 0.4, ease: EASE }}
-                style={{
-                  backgroundImage: isBlind
-                    ? 'linear-gradient(120deg, rgba(6,182,212,0.18), rgba(6,182,212,0.18))'
-                    : 'linear-gradient(120deg, rgba(37,99,235,0.16), rgba(37,99,235,0.16))',
-                  backgroundRepeat: 'no-repeat',
-                }}
-                className="break-words rounded px-1 text-ink"
-              >
-                “{q.quote}”
-              </motion.mark>
+              <QuoteLift
+                quote={q.quote}
+                sourceRef={`${humanLocation(q.clause, null).label} · ${q.found ? 'Grounding passed' : 'Grounding failed'}`}
+                lifted={Boolean(q.quote)}
+                badge={isBlind ? 'Verifier read' : 'Extractor quote'}
+                tone="dark"
+                offsetY={-4}
+              />
             </div>
           ))}
         </div>
@@ -363,10 +360,10 @@ function ComparatorWorkbench({ state }: { state: LiveState }) {
   const firstQuotes = state.requirements.filter((r) => r.first);
   const secondQuotes = state.requirements.filter((r) => r.second);
   const counts = [
-    { key: 'agreed', label: `agreed: ${state.agreed ?? 0}`, dot: 'bg-ok' },
-    { key: 'disputed', label: `disputed: ${state.needsReview.length}`, dot: 'bg-warn' },
-    { key: 'quarantined', label: `quarantined: ${state.setAside}`, dot: 'bg-bad' },
-    ...(state.coverage.done ? [{ key: 'gaps', label: `gap flags: ${state.coverage.flagged}`, dot: 'bg-ink-300' }] : []),
+    { key: 'agreed', label: `agreed: ${state.agreed ?? 0}`, dot: 'bg-compliant-dot' },
+    { key: 'disputed', label: `disputed: ${state.needsReview.length}`, dot: 'bg-pending-dot' },
+    { key: 'quarantined', label: `quarantined: ${state.setAside}`, dot: 'bg-action-dot' },
+    ...(state.coverage.done ? [{ key: 'gaps', label: `gap flags: ${state.coverage.flagged}`, dot: 'bg-assessing-dot' }] : []),
   ];
 
   return (
@@ -480,7 +477,7 @@ function CompareWorkbench({ state }: { state: LiveState }) {
       <div className="grid grid-cols-3 gap-4">
         {['Circular', 'Bank Policy', 'System Rules'].map((doc) => (
           <div key={doc} className="rounded-card border border-line bg-white p-4 text-center shadow-card">
-            <FileText className="mx-auto h-6 w-6 text-brand-600" strokeWidth={1.5} />
+            <FileText className="mx-auto h-6 w-6 text-black" strokeWidth={1.5} />
             <div className="mt-2 text-sm font-medium text-ink">{doc}</div>
           </div>
         ))}
@@ -634,7 +631,7 @@ function WorkbenchPane({
         {agent.slot === 'intents' && <IntentsWorkbench runId={runId} state={state} status={state.phase.status} />}
         {!['ingest', 'a1', 'a2', 'C3', 'a3', 'a4', 'a5', 'mid', 'compare', 'intents'].includes(agent.slot) && (
           <div className="flex h-full items-center justify-center text-sm text-ink-2">
-            <ShieldAlert className="mr-2 h-4 w-4 text-brand-600" />
+            <ShieldAlert className="mr-2 h-4 w-4 text-black" />
             {agent.description || 'Processing…'}
           </div>
         )}
@@ -677,10 +674,13 @@ export function LiveWorkbench({
 
   if (!agent) {
     return (
-      <Glass className="flex h-[420px] flex-col items-center justify-center gap-2 border-line/80 bg-white/85 p-8 text-center">
-        <div className="mono text-sm text-ink">{state.phase.message}</div>
-        <div className="text-xs text-ink-3">Waiting for agent events…</div>
-      </Glass>
+      <div
+        data-workbench-quiet="true"
+        className="on-dark dark-grain flex h-[420px] flex-col items-center justify-center gap-2 rounded-card border border-ink-500 bg-ink-900 p-8 text-center text-ivory-light"
+      >
+        <div className="mono text-sm text-ivory-light">{state.phase.message || NOT_REPORTED}</div>
+        <div className="text-xs text-foam">Backend is quiet — waiting for real events (no timers run).</div>
+      </div>
     );
   }
 
@@ -698,7 +698,7 @@ export function LiveWorkbench({
               <button
                 type="button"
                 onClick={onFollowLive}
-                className="font-medium text-brand-600 hover:underline"
+                className="font-medium text-black hover:underline"
               >
                 ← Follow live
               </button>
