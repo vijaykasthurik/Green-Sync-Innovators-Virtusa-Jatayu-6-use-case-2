@@ -1,0 +1,112 @@
+import * as RTooltip from '@radix-ui/react-tooltip';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MotionConfig } from 'framer-motion';
+import { MemoryRouter } from 'react-router-dom';
+import AdminPage from '@/scenes/AdminPage';
+import DemoDashboard from '@/scenes/DemoDashboard';
+
+function wrap(ui: React.ReactNode) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <MotionConfig reducedMotion="always">
+          <RTooltip.Provider>{ui}</RTooltip.Provider>
+        </MotionConfig>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+function mockJsonResponse(payload: unknown, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: new Headers({ 'content-type': 'application/json' }),
+    json: async () => payload,
+    text: async () => JSON.stringify(payload),
+  };
+}
+
+describe('DemoDashboard & AdminPage (C6)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('DemoDashboard renders honest not-available reasons and StageTrack', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        mockJsonResponse({
+          pending_updates: { value: [], reason: null },
+          rollout: { value: null, reason: 'not available — src/rollout/ is not yet merged onto main' },
+          open_issues: { value: null, reason: 'not available — src/issues/ is not yet merged onto main' },
+          gate2: { value: null, reason: 'not available — src/gate2/ is not yet merged onto main' },
+          monitors: { value: null, reason: 'not available — src/rollout/ is not yet merged onto main' },
+        }),
+      ),
+    );
+
+    wrap(<DemoDashboard />);
+    await waitFor(() => {
+      expect(screen.getAllByText(/not yet merged onto main/i).length).toBeGreaterThanOrEqual(2);
+    });
+    expect(screen.getByRole('group', { name: /Rollout stage track/i })).toBeInTheDocument();
+  });
+
+  it('AdminPage arms Roll back on critical issue and refuses single click', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      mockJsonResponse({
+        pending_updates: {
+          value: [
+            {
+              update_id: 'RBU-0031',
+              entry_id: 'RBE-8',
+              rule_id: 'RULE-MSE-COLLATERAL-01',
+              from_revision: 7,
+              to_revision: 8,
+              diff: 'threshold 20L -> 25L',
+              detected_at: '2026-12-23T00:00:00Z',
+              decision: 'pending',
+            },
+          ],
+          reason: null,
+        },
+        rollout: {
+          value: { rule_id: 'RULE-MSE-COLLATERAL-01', version: 4, stage: 25 },
+          reason: null,
+        },
+        open_issues: {
+          value: [
+            {
+              issue_id: 'ISS-0007',
+              user_id: 'user-3',
+              severity: 'critical',
+              description: 'Collateral demanded below 25L',
+              status: 'open',
+            },
+          ],
+          reason: null,
+        },
+        gate2: { value: null, reason: 'not available' },
+        monitors: { value: { status: 'green' }, reason: null },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    wrap(<AdminPage />);
+    await waitFor(() => {
+      expect(screen.getByText('Rollback Armed')).toBeInTheDocument();
+    });
+    expect(screen.getByText('RBU-0031')).toBeInTheDocument();
+    expect(screen.getByText('ISS-0007')).toBeInTheDocument();
+
+    // Single click on Reject or Roll back MUST NOT trigger mutation
+    const callsBefore = fetchMock.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: /Reject/i }));
+    const rbBtn = screen.getAllByRole('button', { name: /Roll back/i })[0];
+    if (rbBtn) fireEvent.click(rbBtn);
+    expect(fetchMock.mock.calls.length).toBe(callsBefore);
+  });
+});

@@ -98,7 +98,7 @@ function IntentCard({ runId, c }: { runId: string; c: Change }) {
                 key={rid}
                 type="button"
                 onClick={() => nav(reviewUrl(runId, 'obligations', rid))}
-                className="mono text-brand-600 hover:underline"
+                className="mono text-black hover:underline"
               >
                 {rid}
               </button>
@@ -116,7 +116,7 @@ function IntentCard({ runId, c }: { runId: string; c: Change }) {
             <button
               type="button"
               onClick={() => setShowMoreWhy((v) => !v)}
-              className="mt-1 text-xs font-medium text-brand-600 hover:underline"
+              className="mt-1 text-xs font-medium text-black hover:underline"
             >
               {showMoreWhy ? 'Show less' : 'Show more'}
             </button>

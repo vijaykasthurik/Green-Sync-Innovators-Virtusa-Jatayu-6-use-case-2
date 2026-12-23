@@ -55,7 +55,7 @@ for (const webgl of [true, false]) {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/$/);
     await page.goto(`/runs/${RUN}/live${webgl ? '' : '?webgl=0'}`);
-    await expect(page.getByRole('button', { name: /track_a Document intelligence: done/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Source · Document: done/ })).toBeVisible();
     await page.mouse.move(400, 300);
     await page.waitForTimeout(1500);
 

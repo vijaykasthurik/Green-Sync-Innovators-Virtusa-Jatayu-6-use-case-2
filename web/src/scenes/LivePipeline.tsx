@@ -304,6 +304,33 @@ export default function LivePipeline() {
           </div>
         </Glass>
 
+        {/* Reduced-motion accessible parallel event log surfaced inline as main view */}
+        {reducedMotion && (
+          <section
+            aria-label="Accessible live event log"
+            data-reduced-motion-log="true"
+            className="on-dark rounded-card border border-ink-500 bg-ink-900 p-4 text-ivory-light"
+          >
+            <div className="mb-2 flex items-center justify-between">
+              <span className="label !text-foam">Live event log (reduced motion mode)</span>
+              <span className="mono text-xs text-foam">{activeEvents.length} events</span>
+            </div>
+            <div role="log" aria-live="polite" className="scroll-panel mono max-h-[260px] space-y-1 text-xs">
+              {activeEvents.length === 0 ? (
+                <div className="text-foam">Backend is quiet — no events received yet.</div>
+              ) : (
+                activeEvents.map((ev) => (
+                  <div key={ev.seq} className="border-b border-ink-600 py-1 text-ivory-light">
+                    <span className="text-foam">#{ev.seq}</span>{' '}
+                    <span className="text-yellow">{ev.stage}</span>{' '}
+                    <span>{ev.message}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        )}
+
         {/* Main phase body */}
         <div className="relative min-h-0 flex-1">
           {isDoneView && (
