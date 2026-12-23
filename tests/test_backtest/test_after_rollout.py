@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.backtest.service import HistoryOutdated, latest_scoring, score_draft, served_history
+from src.backtest.service import score_draft, served_history
 from src.contracts.rule import RuleStatus
 from src.mockbank import app as bank
 from src.mockbank import seed
@@ -44,11 +44,10 @@ def env(tmp_path):
     ledger.close()
 
 
-def test_a_live_version_that_has_decided_nothing_is_refused_with_its_own_error(env):
-    with pytest.raises(HistoryOutdated, match="Version 8 is live but has not decided any") as err:
-        score_draft(*env, RULE_ID, 9, actor="a")
-    assert "Try again once the bank has used it" in str(err.value)
-    assert latest_scoring(env[1], RULE_ID, 9) is None
+def test_before_the_new_version_has_decided_the_earlier_decisions_are_the_baseline(env):
+    s = score_draft(*env, RULE_ID, 9, actor="a")
+    assert s.self_test.passed and s.backtest.compared_with == 8
+    assert "live version 8 has no historical rows yet" in s.self_test.reason
 
 
 def test_the_next_draft_is_scored_once_the_new_version_has_decided(env):

@@ -29,3 +29,14 @@ the lifecycle ledger remain the source of truth, and the API serves the current 
 This changes the shape of `RunSummary` in `src/api/schemas.py`, `src/api/readmodels.py`, the pipeline's initial
 values and the two generated web files, so it should be one commit by the owner. Until then, a screen that
 needs every rule should use the lifecycle API.
+
+## Denipal (`feat/doc-and-users`)
+
+Requested additions to `artifact.json` (not added directly; owned by Akash S M):
+
+| Key | Type | Milestone | Why Needed |
+|---|---|---|---|
+| `corpus_complete` | `bool` | D3 | Surfaces whether every outgoing reference in the analysed document/policy resolved within the loaded corpus. |
+| `missing_references` | `list[str]` | D3 | Exact names of unresolved circulars, directions, paragraphs, or annexures when `corpus_complete` is `false`. |
+| `negative_confirmation` | `dict[str, str]` | D4 | Maps obligation/comparison IDs to one of `absent_confirmed`, `absent_unconfirmed`, or `not_searched` plus human-readable label. |
+| `table_extraction_status` | `list[dict]` | D5 | Records DPI refusals (`table_not_extracted: insufficient_resolution`) and column-corroboration refusals (`structure_confidence: low`) per table region. |

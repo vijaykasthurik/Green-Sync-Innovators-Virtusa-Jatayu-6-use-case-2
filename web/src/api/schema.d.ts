@@ -890,6 +890,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/demo/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Demo Users
+         * @description List the five seeded demo borrower accounts with cohort membership at ``stage``.
+         */
+        get: operations["get_demo_users_api_demo_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Single Demo User
+         * @description Return one demo borrower's state, current decision, and circular source quote.
+         */
+        get: operations["get_single_demo_user_api_demo_users__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Issues
+         * @description Return the admin issue queue, pinning open critical issues and reporting ``armed``.
+         */
+        get: operations["list_issues_api_issues_get"];
+        put?: never;
+        /**
+         * Create Issue
+         * @description Report a new issue tied to rule_id, rule_version, and stage.
+         */
+        post: operations["create_issue_api_issues_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/issues/{issue_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Issue
+         * @description Fetch a single issue by id.
+         */
+        get: operations["get_issue_api_issues__issue_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/issues/{issue_id}/action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Action Issue
+         * @description Admin action on an issue: acknowledge, hold, or roll_back.
+         *
+         *     ``roll_back`` delegates to Sudharsan's rollback endpoint hook and never
+         *     mutates rule state inside this package.
+         */
+        patch: operations["action_issue_api_issues__issue_id__action_patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1376,6 +1483,51 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** DecisionView */
+        DecisionView: {
+            /** Outcome */
+            outcome: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Rule Version */
+            rule_version: number;
+            /** Reason */
+            reason: string;
+        };
+        /** DemoUserState */
+        DemoUserState: {
+            /** User Id */
+            user_id: string;
+            /** Name */
+            name: string;
+            /** Customer Id */
+            customer_id: string;
+            /** Segment */
+            segment: string;
+            /** In Cohort */
+            in_cohort: boolean;
+            /** Current Stage */
+            current_stage: number;
+            decision?: components["schemas"]["DecisionView"] | null;
+            source?: components["schemas"]["SourceView"] | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** DemoUserSummary */
+        DemoUserSummary: {
+            /** User Id */
+            user_id: string;
+            /** Name */
+            name: string;
+            /** Customer Id */
+            customer_id: string;
+            /** Segment */
+            segment: string;
+            /** In Cohort */
+            in_cohort: boolean;
+            /** Current Stage */
+            current_stage: number;
+        };
         /**
          * Direction
          * @description Which way decisions moved.
@@ -1538,6 +1690,83 @@ export interface components {
             gate: "passed" | "blocked";
             /** Blocked By */
             blocked_by?: string | null;
+        };
+        /** Issue */
+        Issue: {
+            /** Issue Id */
+            issue_id: string;
+            /** User Id */
+            user_id: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Rule Version */
+            rule_version: number;
+            /** Stage */
+            stage: number;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "low" | "medium" | "high" | "critical";
+            /** Description */
+            description: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "acknowledged" | "held" | "resolved" | "rolled_back";
+            /** Reported At */
+            reported_at: string;
+            /** Actioned By */
+            actioned_by?: string | null;
+            /** Actioned At */
+            actioned_at?: string | null;
+            /** Action Reason */
+            action_reason?: string | null;
+            /**
+             * Armed
+             * @default false
+             */
+            armed: boolean;
+        };
+        /** IssueActionIn */
+        IssueActionIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "acknowledge" | "hold" | "roll_back";
+            /** Reason */
+            reason: string;
+            /** Actor */
+            actor: string;
+        };
+        /** IssueCreate */
+        IssueCreate: {
+            /** User Id */
+            user_id: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Rule Version */
+            rule_version: number;
+            /** Stage */
+            stage: number;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "low" | "medium" | "high" | "critical";
+            /** Description */
+            description: string;
+        };
+        /** IssueQueueOut */
+        IssueQueueOut: {
+            /** Issues */
+            issues: components["schemas"]["Issue"][];
+            /** Armed */
+            armed: boolean;
+            /** Open Critical Count */
+            open_critical_count: number;
         };
         /** LoginIn */
         LoginIn: {
@@ -2158,13 +2387,17 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /**
-         * ReviseRequest
-         * @description What changes in the new draft. Anything left out is carried over from the rejected one.
-         */
+        /** ReviseRequest */
         ReviseRequest: {
             /** Actor */
             actor?: string | null;
+            changes?: components["schemas"]["RevisionChanges"];
+        };
+        /**
+         * RevisionChanges
+         * @description What changes in the new draft. Anything left out is carried over from the rejected one.
+         */
+        RevisionChanges: {
             /** Dsl */
             dsl?: string | null;
             threshold?: components["schemas"]["ThresholdSpec"] | null;
@@ -2592,6 +2825,15 @@ export interface components {
             /** Model Id */
             model_id?: string | null;
         };
+        /** SourceView */
+        SourceView: {
+            /** Circular */
+            circular: string;
+            /** Quote */
+            quote: string;
+            /** Page */
+            page?: number | null;
+        };
         /** StageRequest */
         StageRequest: {
             /** Actor */
@@ -2630,15 +2872,14 @@ export interface components {
             /** Duration S */
             duration_s?: number | null;
         };
-        /** StatusPatchRequest */
+        /**
+         * StatusPatchRequest
+         * @description Status transition request. Gate results are ALWAYS computed server-side.
+         */
         StatusPatchRequest: {
             status: components["schemas"]["RuleStatus"];
             /** Share */
             share?: number | null;
-            /** Gates Passed */
-            gates_passed?: {
-                [key: string]: boolean;
-            };
             /**
              * Reason
              * @default
@@ -4561,6 +4802,203 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_demo_users_api_demo_users_get: {
+        parameters: {
+            query?: {
+                /** @description Rollout stage (0, 5, 25, 50, 100) */
+                stage?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoUserSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_single_demo_user_api_demo_users__user_id__get: {
+        parameters: {
+            query?: {
+                /** @description Rollout stage (0, 5, 25, 50, 100) */
+                stage?: number;
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoUserState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_issues_api_issues_get: {
+        parameters: {
+            query?: {
+                /** @description Optional status filter */
+                status?: ("open" | "acknowledged" | "held" | "resolved" | "rolled_back") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueQueueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_issue_api_issues_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_issue_api_issues__issue_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    action_issue_api_issues__issue_id__action_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueActionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

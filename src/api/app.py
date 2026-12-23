@@ -23,6 +23,7 @@ from src.api import (
     admin,
     auth,
     decisions,
+    issues,
     jobs,
     lifecycle,
     readmodels,
@@ -32,6 +33,7 @@ from src.api import (
     schemas,
     studio,
     uploads,
+    users_demo,
 )
 from src.api.auth import CSRF_COOKIE, LIMITER, SESSION_COOKIE, SessionCtx, current_session, require
 from src.api.config import get_settings
@@ -53,10 +55,19 @@ async def lifespan(_: FastAPI):
     setup_logging()
     jobs.ensure_dirs()
     uploads.warm_pool()
+    from src.issues import IssueStore, set_default_store
+
+    data_dir = get_settings().data_dir
+    issue_store = IssueStore(data_dir / "issues.db", data_dir / "issues_chain.jsonl")
+    set_default_store(issue_store)
     if get_settings().run_supervisor:
         jobs.SUPERVISOR.start()
-    yield
-    jobs.SUPERVISOR.stop()
+    try:
+        yield
+    finally:
+        jobs.SUPERVISOR.stop()
+        set_default_store(None)
+        issue_store.close()
 
 
 def _user_names() -> dict[str, str]:
@@ -678,6 +689,8 @@ def create_app() -> FastAPI:
     app.include_router(lifecycle.router)
     app.include_router(rulebook.router)
     app.include_router(admin.router)
+    app.include_router(users_demo.router)
+    app.include_router(issues.router)
 
     # ------------------------------------------------------------------ SPA
 

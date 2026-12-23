@@ -202,6 +202,7 @@ def change_stage(
                 actor=actor,
                 actor_role=actor_role,
                 gates_passed={g: why is None for g, why in gates.items()},
+                gates_source="server",
                 reason=reason,
             )
 
