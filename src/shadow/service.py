@@ -1,0 +1,193 @@
+"""Shadow: evaluate the candidate on live traffic, record it, never apply it.
+
+Shadow has no clock. It is finished when it has seen enough, and it says what is missing.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from src.backtest.effects import AMOUNT_FIELD, amount_threshold, in_boundary_band, label_of
+from src.backtest.models import BacktestResult
+from src.backtest.service import latest_scoring
+from src.contracts.rule import Decision, RuleStatus, RuleVersion
+from src.rollout.ledger import Ledger, dumps, event, now_iso
+from src.rules.evaluate import evaluate
+from src.store.rules import GateBlocked, RuleStore
+
+log = logging.getLogger("shadow")
+
+# ---- what "seen enough" means, in one place. Both must hold. ----
+# Different applications evaluated, whatever their amount.
+MIN_EVALUATIONS = 200
+# Of those, how many had an amount within 20 percent of the old or the new threshold. Only
+# these can tell the two versions apart.
+MIN_IN_BAND = 50
+# A live amount may fall just outside the range the history happened to contain.
+RANGE_TOLERANCE = 0.05
+
+
+class ShadowDifference(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    application_id: str
+    live_effect: str
+    shadow_effect: str
+    reason: str
+    predicted: bool  # did the backtest see this same kind of change?
+    evaluated_at: str
+    application: dict[str, Any]
+
+
+class ShadowResult(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    rule_id: str
+    version: int
+    evaluated: int
+    agreed: int
+    differed: int
+    unexplained: int
+    differences: list[ShadowDifference] = Field(default_factory=list)
+    coverage_met: bool
+    coverage_reason: str
+
+
+def start_shadow(
+    store: RuleStore, ledger: Ledger, rule_id: str, version: int, *, actor: str, actor_role: str
+) -> RuleVersion:
+    """Move a scored draft into shadow. The gates come from the stored scoring, nowhere else."""
+    if store.get_version(rule_id, version) is None:
+        raise KeyError(f"{rule_id}@{version}")
+    scoring = latest_scoring(ledger, rule_id, version)
+    if scoring is None:
+        raise GateBlocked("backtest", "This draft has not been backtested yet.")
+    live = store.get_live(rule_id)
+    if live is None or live.version != scoring.compared_with:
+        raise GateBlocked(
+            "backtest",
+            f"The live version changed since this draft was backtested against version "
+            f"{scoring.compared_with}. Run the backtest again.",
+        )
+    gates = scoring.gates()
+    for gate, why in gates.items():
+        if why:
+            raise GateBlocked(gate, why)
+    started = store.set_status(
+        rule_id,
+        version,
+        RuleStatus.SHADOW,
+        actor=actor,
+        actor_role=actor_role,
+        gates_passed={g: why is None for g, why in gates.items()},
+        reason=f"shadow against live version {live.version}",
+    )
+    ledger.write(event(rule_id, version, "shadow.started", "ok", actor, live=live.version))
+    return started
+
+
+def observe(
+    store: RuleStore,
+    ledger: Ledger,
+    application: dict[str, Any],
+    live: RuleVersion,
+    live_decision: Decision,
+) -> None:
+    """Evaluate every shadow version of this rule on one live application and record it.
+
+    Returns nothing on purpose: the caller has no way to act on a shadow result.
+    """
+    for candidate in store.list_versions(live.rule_id):
+        if candidate.status != RuleStatus.SHADOW:
+            continue
+        decision = evaluate(candidate, application)
+        thresholds = [t for t in map(amount_threshold, (live, candidate)) if t is not None]
+        ledger.record(
+            "shadow_evaluations",
+            {
+                "rule_id": live.rule_id,
+                "version": candidate.version,
+                "live_version": live.version,
+                "application_id": application["application_id"],
+                "live_effect": label_of(live, live_decision),
+                "shadow_effect": label_of(candidate, decision),
+                "reason": decision.reason,
+                "in_band": int(in_boundary_band(application, thresholds)),
+                "application": dumps(application),
+                "evaluated_at": now_iso(),
+            },
+        )
+
+
+def _was_predicted(backtest: BacktestResult | None, row: dict[str, Any], app: dict) -> bool:
+    if backtest is None:
+        return False
+    amount = app.get(AMOUNT_FIELD)
+    for t in backtest.transitions:
+        if (t.before, t.after) != (row["live_effect"], row["shadow_effect"]):
+            continue
+        if t.min_amount is None or t.max_amount is None:
+            return True
+        if amount is None:
+            return False
+        low, high = t.min_amount * (1 - RANGE_TOLERANCE), t.max_amount * (1 + RANGE_TOLERANCE)
+        return low <= float(amount) <= high
+    return False
+
+
+def shadow_result(store: RuleStore, ledger: Ledger, rule_id: str, version: int) -> ShadowResult:
+    candidate = store.get_version(rule_id, version)
+    if candidate is None:
+        raise KeyError(f"{rule_id}@{version}")
+    scoring = latest_scoring(ledger, rule_id, version)
+    where = "FROM shadow_evaluations WHERE rule_id = ? AND version = ?"
+    key = (rule_id, version)
+    evaluated = ledger.count(f"SELECT COUNT(*) {where}", key)
+    distinct = ledger.count(f"SELECT COUNT(DISTINCT application_id) {where}", key)
+    in_band = ledger.count(f"SELECT COUNT(DISTINCT application_id) {where} AND in_band = 1", key)
+    differences = []
+    for row in ledger.rows(f"SELECT * {where} AND live_effect != shadow_effect ORDER BY id", key):
+        app = json.loads(row["application"])
+        differences.append(
+            ShadowDifference(
+                application_id=row["application_id"],
+                live_effect=row["live_effect"],
+                shadow_effect=row["shadow_effect"],
+                reason=row["reason"],
+                predicted=_was_predicted(scoring.backtest if scoring else None, row, app),
+                evaluated_at=row["evaluated_at"],
+                application=app,
+            )
+        )
+
+    compared = store.get_version(rule_id, scoring.compared_with) if scoring else None
+    has_band = any(amount_threshold(r) is not None for r in (candidate, compared) if r)
+    missing = []
+    if distinct < MIN_EVALUATIONS:
+        missing.append(f"{distinct} of {MIN_EVALUATIONS} applications evaluated")
+    if has_band and in_band < MIN_IN_BAND:
+        missing.append(f"{in_band} of {MIN_IN_BAND} applications near the threshold")
+    if missing:
+        reason = "Not enough seen yet: " + "; ".join(missing) + "."
+    elif has_band:
+        reason = f"{distinct} applications evaluated, {in_band} of them near the threshold."
+    else:
+        reason = (
+            f"{distinct} applications evaluated. This rule tests no amount, so there is no "
+            "threshold to be near."
+        )
+    return ShadowResult(
+        rule_id=rule_id,
+        version=version,
+        evaluated=evaluated,
+        agreed=evaluated - len(differences),
+        differed=len(differences),
+        unexplained=sum(not d.predicted for d in differences),
+        differences=differences,
+        coverage_met=not missing,
+        coverage_reason=reason,
+    )
