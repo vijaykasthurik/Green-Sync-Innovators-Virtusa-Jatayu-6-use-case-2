@@ -46,12 +46,16 @@ def self_test(
     history: Sequence[dict[str, Any]],
     live_rule: RuleVersion,
     earlier_versions: Iterable[RuleVersion] = (),
+    *,
+    allow_prior_baseline: bool = False,
 ) -> SelfTestResult:
     """Replay the recorded decisions and compare each with what was recorded.
 
     Rows the live version decided are replayed with it. A history that spans a version change
     also holds rows an earlier version decided; those are replayed with that version, passed
     in ``earlier_versions``. A row whose version was not supplied is a failure, not a skip.
+    When ``allow_prior_baseline`` is True (post-rollout scoring before history includes the
+    new live version), prior recorded versions must still exist and reproduce 100%.
     """
     versions = {v.version: v for v in earlier_versions if v.rule_id == live_rule.rule_id}
     versions[live_rule.version] = live_rule
@@ -70,7 +74,14 @@ def self_test(
             reason=reason,
         )
 
-    if not any(r["rule_version"] == live_rule.version for r in rows):
+    has_live_rows = any(r["rule_version"] == live_rule.version for r in rows)
+    if not rows:
+        return result(
+            False,
+            f"The history holds no decisions made by {live_rule.rule_id}, "
+            "so there is nothing to reproduce.",
+        )
+    if not has_live_rows and not allow_prior_baseline:
         return result(
             False,
             f"The history holds no decisions made by {live_rule.rule_id} version "
@@ -106,7 +117,13 @@ def self_test(
                 application=application,
             )
     if first is None:
-        return result(True, f"All {len(rows)} recorded decisions were reproduced.")
+        if has_live_rows:
+            return result(True, f"All {len(rows)} recorded decisions were reproduced.")
+        return result(
+            True,
+            f"All {len(rows)} recorded decisions (prior versions) were reproduced; "
+            f"live version {live_rule.version} has no historical rows yet.",
+        )
     return result(
         False,
         f"{bad} of {len(rows)} recorded decisions were not reproduced. First: "
@@ -137,6 +154,7 @@ def run_backtest(
     earlier_versions: Iterable[RuleVersion] = (),
     history_manifest: str,
     ran_at: str | None = None,
+    allow_prior_baseline: bool = False,
 ) -> BacktestResult:
     """Score ``draft`` against ``live_rule`` over the history. Raises if the self-test fails.
 
@@ -146,7 +164,9 @@ def run_backtest(
     """
     if draft.rule_id != live_rule.rule_id:
         raise ValueError(f"{draft.rule_id} cannot be scored against {live_rule.rule_id}.")
-    checked = self_test(history, live_rule, earlier_versions)
+    checked = self_test(
+        history, live_rule, earlier_versions, allow_prior_baseline=allow_prior_baseline
+    )
     if not checked.passed:
         raise SelfTestFailed(checked)
 

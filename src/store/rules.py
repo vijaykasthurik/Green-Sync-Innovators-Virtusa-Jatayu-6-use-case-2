@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -301,11 +302,13 @@ class RuleStore:
         actor_role: str,
         share: int | None = None,
         gates_passed: dict[str, bool] | None = None,
+        gates_source: str = "unspecified",
         reason: str = "",
         allow_supersede: bool = False,
     ) -> RuleVersion:
         gates = gates_passed or {}
         role = actor_role.lower()
+        checked_gates: dict[str, bool] = {}
 
         with self._connect() as con:
             row = con.execute(
@@ -328,7 +331,9 @@ class RuleStore:
                         "(requires admin or compliance)."
                     )
                 for g in _SHADOW_GATES:
-                    if not gates.get(g):
+                    passed = bool(gates.get(g))
+                    checked_gates[g] = passed
+                    if not passed:
                         raise GateBlocked(
                             g, f"Cannot move draft to shadow: gate '{g}' has not passed."
                         )
@@ -343,7 +348,9 @@ class RuleStore:
                         f"Role '{actor_role}' cannot promote shadow to live (requires admin)."
                     )
                 for g in _LIVE_GATES:
-                    if not gates.get(g):
+                    passed = bool(gates.get(g))
+                    checked_gates[g] = passed
+                    if not passed:
                         raise GateBlocked(
                             g, f"Cannot promote shadow to live: gate '{g}' has not passed."
                         )
@@ -385,6 +392,8 @@ class RuleStore:
                         "to": new_status.value,
                         "share": share,
                         "reason": reason,
+                        "gates_checked": checked_gates,
+                        "gates_source": gates_source if checked_gates else None,
                     },
                 )
                 con.commit()
@@ -393,3 +402,157 @@ class RuleStore:
                 raise
 
         return self.get_version(rule_id, version)  # type: ignore[return-value]
+
+    # ---- rollout: replace, re-share and restore a live version, one transaction each ----
+
+    @contextmanager
+    def _transaction(self, actor_role: str):
+        if actor_role.lower() != "admin":
+            raise NotAuthorised(f"Role '{actor_role}' cannot change a rollout (requires admin).")
+        con = self._connect()
+        try:
+            con.execute("BEGIN IMMEDIATE")
+            yield con
+            con.commit()
+        except BaseException:
+            con.rollback()
+            raise
+        finally:
+            con.close()
+
+    @staticmethod
+    def _live_row(con: sqlite3.Connection, rule_id: str) -> sqlite3.Row | None:
+        return con.execute(
+            "SELECT * FROM rule_versions WHERE rule_id = ? AND status = 'live'", (rule_id,)
+        ).fetchone()
+
+    @staticmethod
+    def _put(
+        con: sqlite3.Connection, rule_id: str, version: int, status: RuleStatus, share: int | None
+    ) -> None:
+        con.execute(
+            "UPDATE rule_versions SET status = ?, share = ? WHERE rule_id = ? AND version = ?",
+            (status.value, share, rule_id, version),
+        )
+
+    @staticmethod
+    def _previous_row(con: sqlite3.Connection, rule_id: str, version: int) -> sqlite3.Row | None:
+        """The version that ``version`` replaced when it was promoted, from the audit."""
+        for e in con.execute(
+            "SELECT detail FROM rule_audit WHERE rule_id = ? AND version = ? "
+            "AND action = 'rollout.advance' ORDER BY seq DESC",
+            (rule_id, version),
+        ):
+            replaced = json.loads(e["detail"]).get("supersedes")
+            if replaced is not None:
+                return con.execute(
+                    "SELECT * FROM rule_versions WHERE rule_id = ? AND version = ?",
+                    (rule_id, replaced),
+                ).fetchone()
+        return None
+
+    def promote_candidate(
+        self,
+        rule_id,
+        version,
+        *,
+        share,
+        actor,
+        actor_role,
+        gates_passed,
+        reason,
+        gates_source="unspecified",
+    ) -> RuleVersion:
+        with self._transaction(actor_role) as con:
+            row = con.execute(
+                "SELECT * FROM rule_versions WHERE rule_id = ? AND version = ?",
+                (rule_id, version),
+            ).fetchone()
+            if row is None:
+                raise KeyError(f"Unknown rule version: {rule_id}@{version}")
+            if row["status"] != RuleStatus.SHADOW.value:
+                raise IllegalTransition("Only a shadow version can be promoted.")
+            checked_gates: dict[str, bool] = {}
+            for g in _LIVE_GATES:
+                passed = bool(gates_passed.get(g))
+                checked_gates[g] = passed
+                if not passed:
+                    raise GateBlocked(
+                        g, f"Cannot promote shadow to live: gate '{g}' has not passed."
+                    )
+            live = self._live_row(con, rule_id)
+            if live is not None:
+                if live["share"] not in (None, 100):
+                    raise IllegalTransition("Another version is still being rolled out.")
+                # The share stays on the retired row: it is the stage a rollback restores.
+                self._put(con, rule_id, live["version"], RuleStatus.RETIRED, live["share"])
+            self._put(con, rule_id, version, RuleStatus.LIVE, share)
+            self._append_audit(
+                con,
+                action="rollout.advance",
+                rule_id=rule_id,
+                version=version,
+                actor=actor,
+                role=actor_role,
+                detail={
+                    "from_share": 0,
+                    "to_share": share,
+                    "supersedes": live["version"] if live else None,
+                    "reason": reason,
+                    "gates_checked": checked_gates,
+                    "gates_source": gates_source,
+                },
+            )
+        return self.get_version(rule_id, version)
+
+    def set_share(
+        self, rule_id, version, *, share, expected_share, actor, actor_role, reason
+    ) -> RuleVersion:
+        with self._transaction(actor_role) as con:
+            live = self._live_row(con, rule_id)
+            if live is None or live["version"] != version or live["share"] != expected_share:
+                raise IllegalTransition("The rollout changed in the meantime. Look again.")
+            self._put(con, rule_id, version, RuleStatus.LIVE, share)
+            before = 100 if expected_share is None else expected_share
+            self._append_audit(
+                con,
+                action="rollout.advance" if share > before else "rollout.halt",
+                rule_id=rule_id,
+                version=version,
+                actor=actor,
+                role=actor_role,
+                detail={"from_share": expected_share, "to_share": share, "reason": reason},
+            )
+        return self.get_version(rule_id, version)
+
+    def previous_stable(self, rule_id) -> RuleVersion | None:
+        with self._connect() as con:
+            live = self._live_row(con, rule_id)
+            row = self._previous_row(con, rule_id, live["version"]) if live else None
+        return _row_to_rule(row) if row else None
+
+    def rollback_live(self, rule_id, *, actor, actor_role, reason, issue_id) -> RuleVersion:
+        with self._transaction(actor_role) as con:
+            live = self._live_row(con, rule_id)
+            previous = self._previous_row(con, rule_id, live["version"]) if live else None
+            if previous is None:
+                raise IllegalTransition(f"Rule '{rule_id}' has no earlier version to restore.")
+            self._put(con, rule_id, live["version"], RuleStatus.RETIRED, live["share"])
+            self._put(con, rule_id, previous["version"], RuleStatus.LIVE, previous["share"])
+            self._append_audit(
+                con,
+                action="rollout.rollback",
+                rule_id=rule_id,
+                version=previous["version"],
+                actor=actor,
+                role=actor_role,
+                detail={
+                    "retired": live["version"],
+                    "restored": previous["version"],
+                    "restored_share": previous["share"],
+                    "issue_id": issue_id,
+                    "reason": reason,
+                },
+            )
+            restored = previous["version"]
+        return self.get_version(rule_id, restored)
