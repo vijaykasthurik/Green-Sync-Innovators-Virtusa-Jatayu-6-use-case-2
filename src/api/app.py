@@ -19,7 +19,18 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from src.api import auth, decisions, jobs, readmodels, reference, schemas, studio, uploads
+from src.api import (
+    admin,
+    auth,
+    decisions,
+    jobs,
+    readmodels,
+    reference,
+    rulebook,
+    schemas,
+    studio,
+    uploads,
+)
 from src.api.auth import CSRF_COOKIE, LIMITER, SESSION_COOKIE, SessionCtx, current_session, require
 from src.api.config import get_settings
 from src.api.logs import setup_logging
@@ -117,7 +128,7 @@ def create_app() -> FastAPI:
             CORSMiddleware,
             allow_origins=[o.strip() for o in s.allowed_origins.split(",") if o.strip()],
             allow_credentials=True,
-            allow_methods=["GET", "POST"],
+            allow_methods=["GET", "POST", "PATCH"],
             allow_headers=["content-type", auth.CSRF_HEADER, "last-event-id"],
         )
 
@@ -661,6 +672,8 @@ def create_app() -> FastAPI:
         return JSONResponse(out.model_dump(), status_code=200 if out.ok else 503)
 
     app.include_router(studio.router)
+    app.include_router(rulebook.router)
+    app.include_router(admin.router)
 
     # ------------------------------------------------------------------ SPA
 
