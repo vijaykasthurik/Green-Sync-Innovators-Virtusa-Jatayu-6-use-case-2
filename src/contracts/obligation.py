@@ -35,3 +35,4 @@ class Obligation(BaseModel):
     verified_by: Literal["maker_checker", "human"] = "maker_checker"
     char_offset: int | None = None
     model_used: str = ""
+    satisfied_by_rule: str | None = None
