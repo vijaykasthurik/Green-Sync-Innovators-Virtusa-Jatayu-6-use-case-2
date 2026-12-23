@@ -70,8 +70,44 @@ def stage(c, n):
 
 @pytest.mark.stub_dependency
 def test_the_demonstration_from_draft_to_rollback(bank_client, monkeypatch):
-    c = bank_client
     desk = connect_issue_desk(monkeypatch)
+
+    def raise_critical():
+        desk["open"] = "ISS-0007"
+        return desk["open"]
+
+    run_demonstration(bank_client, monkeypatch, raise_critical)
+
+
+def test_the_demonstration_with_the_real_store_and_issue_list(bank_client, monkeypatch):
+    """No stand-ins. Skipped until both the rule store and the issue list are merged."""
+    c = bank_client
+    c.app.dependency_overrides.clear()
+    if not supports_rollout(RuleStore(data_path("rules.sqlite3"))):
+        pytest.skip("the rule store does not have the rollout operations yet")
+    issues = pytest.importorskip("src.issues", reason="the issue list is not merged yet")
+    # The issue API opens these files itself; the gate needs them registered as well.
+    store = issues.IssueStore(data_path("issues.db"), data_path("issues_chain.jsonl"))
+    monkeypatch.setattr("src.issues.store._default_store", store)
+
+    def report(severity):
+        r = c.post(
+            "/api/issues",
+            json={"user_id": "user-3", "rule_id": RULE_ID, "rule_version": 8, "stage": 25,
+                  "severity": severity, "description": "Collateral demanded"},
+        )  # fmt: skip
+        assert r.status_code == 201, r.text
+        return r.json()["issue_id"]
+
+    login(c, "admin")
+    report("low")  # an issue list that has never been used counts as not set up
+    try:
+        run_demonstration(c, monkeypatch, lambda: report("critical"))
+    finally:
+        store.close()
+
+
+def run_demonstration(c, monkeypatch, raise_critical):
     monkeypatch.setattr(service, "MIN_STAGE_WINDOW", timedelta(0))
 
     login(c, "analyst")
@@ -114,12 +150,12 @@ def test_the_demonstration_from_draft_to_rollback(bank_client, monkeypatch):
     assert c.get(f"/api/rollout/{RULE_ID}/cohort").json()["users"] == ["user-1", "user-2"]
     assert current(c, "user-2")["rule_version"] == 8
 
-    desk["open"] = "ISS-0007"
+    issue_id = raise_critical()
     r = stage(c, 50)
-    assert (r.status_code, r.json()["blocked_by"]) == (409, "open critical issue ISS-0007")
+    assert (r.status_code, r.json()["blocked_by"]) == (409, f"open critical issue {issue_id}")
     assert c.get(f"/api/rollout/{RULE_ID}").json()["armed"]
 
-    r = c.post(f"/api/rollout/{RULE_ID}/rollback", json={"reason": "wrong", "issue_id": "ISS-0007"})
+    r = c.post(f"/api/rollout/{RULE_ID}/rollback", json={"reason": "wrong", "issue_id": issue_id})
     assert r.status_code == 200, r.text
     assert {current(c, f"user-{n}")["rule_version"] for n in range(1, 6)} == {7}
 
