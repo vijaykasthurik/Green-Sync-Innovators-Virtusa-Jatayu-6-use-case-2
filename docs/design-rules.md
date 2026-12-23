@@ -1,16 +1,70 @@
-# Design Rules — Colour Discipline & Layout
+# Design Rules — Instrument Discipline & Layout (VINCARA OS)
 
-## Colour Discipline
-- **90% neutral**: Backgrounds `#FFFFFF` / `#F8FAFC`, borders `#E2E8F0` (1px), primary text `#0B1B3F`, secondary text `#475569`, muted text `#94A3B8`.
-- **Brand blue (`#2563EB`)**: Used only for the single primary button on screen, the active tab underline (2px), the selected item's 1px border (`#2563EB` + `#F8FAFF` background), links, and focus rings.
-- **Status markers only**: Status badges are neutral pills (`bg-white`, `1px solid #E2E8F0`, `#0B1B3F` text) with an **8px coloured dot** before the label:
-  - Verified / Succeeded / Same: `#059669`
-  - Disputed / Needs human review: `#D97706`
-  - Quarantined / Failed / Difference: `#E11D48`
-  - Not run / Skipped / Neutral: `#94A3B8`
-- **Forbidden**: Coloured left borders/stripes on cards (`border-left-width > 1px`), coloured card/cell backgrounds, coloured text for whole labels, more than one filled solid colour element per section, gradients on data elements.
-- **Check pills (`C1`, `C2`, `C4`)**: Neutral pill with `#475569` text and a small icon only (`✓` `#059669` for passed/applies, `✕` `#E11D48` for failed/disagree, `○` `#94A3B8` for not run).
-- **Action verb chips**: Neutral pill, mono 12px, `#475569`.
-- **Risk score bar**: `#CBD5E1` track, `#0B1B3F` fill (turns `#D97706` at `>= 80` and `#E11D48` at `>= 95`).
-- **Page review checkbox**: 18px, `1.5px solid #94A3B8`; checked = `#0B1B3F` fill with white tick.
-- **Route dot (Pages column)**: 6px dot (`#059669` native, `#E11D48` OCR).
+Every screen follows this discipline. Tokens are mirrored in three files that
+must always change together:
+
+- `web/src/styles.css` (CSS custom properties, importing self-hosted `web/src/styles/fonts.css`)
+- `web/tailwind.config.ts` (Tailwind theme — default colours/fonts/shadows removed)
+- `web/src/theme/palette.ts` (TS tokens for charts, 3D scene, and SVG overlays)
+
+## Core Palette (90% Neutral)
+
+| Token | Hex | Role | Measured Contrast |
+|---|---|---|---|
+| `--ivory-light` | `#FAFAF7` | App background | `#000000` on `#FAFAF7` = **20.08 : 1** |
+| `--ivory-medium` | `#F0F0EB` | Cards, panels | `#000000` on `#F0F0EB` = **18.37 : 1** |
+| `--ivory-dark` | `#E5E4DF` | Raised panels, headers | `#000000` on `#E5E4DF` = **16.49 : 1** |
+| `--yellow` | `#EBDBBC` | The single action colour | `#000000` on `#EBDBBC` = **15.39 : 1** |
+| `--foam` | `#BFBFBA` | Hairlines (1px), dividers, muted on dark | `#BFBFBA` on `#0A0A0A` = **10.73 : 1** |
+| `--white` | `#FFFFFF` | Evidence quote paper, high-contrast surface | `#000000` on `#FFFFFF` = **21.00 : 1** |
+| `--black` | `#000000` | Primary text, navigation | `#FFFFFF` on `#000000` = **21.00 : 1** |
+
+Secondary/muted text on light surfaces uses `#3A3A36` (**10.92:1** on `#FAFAF7`) and `#575752` (**6.95:1** on `#FAFAF7`, **6.36:1** on `#F0F0EB`).
+
+### Dark Ink Scale (Live View, Intro, Top Bar)
+
+| Token | Hex | Usage |
+|---|---|---|
+| `--ink-900` | `#0A0A0A` | Primary dark canvas (`#FAFAF7` = **18.93:1**, `#EBDBBC` = **14.51:1**) |
+| `--ink-800` | `#141413` | Secondary dark panel (`#FAFAF7` = **17.63:1**, `#BFBFBA` = **9.99:1**) |
+| `--ink-700` | `#1F1F1D` | Elevated dark card (`#FAFAF7` = **15.79:1**) |
+| `--ink-600` | `#2E2E2B` | Subtle dark border / hover |
+| `--ink-500` | `#4A4A45` | Non-text dark dividers / chrome only (2.22:1 on `#0A0A0A`) |
+
+## Status Colours
+
+| State | Background | Foreground | Measured Ratio | Meaning |
+|---|---|---|---|---|
+| `compliant` | `#D7E8DA` | `#1E3B25` | **9.63 : 1** | Verified, passed, live, healthy |
+| `pending` | `#F5E9C8` | `#4A3B16` | **9.01 : 1** | Draft, awaiting Gate 2 or human decision |
+| `assessing` | `#E5E4DF` | `#3A3A36` | **8.97 : 1** | Running, `not_compared`, shadow gathering |
+| `action` | `#F8D7D7` | `#4A1C1C` | **10.65 : 1** | Drift, failure, critical issue, rollback armed |
+
+`not_compared` is **always** `assessing`, never `compliant` and never `action`.
+
+## Colour & Layout Discipline (Unchanged)
+
+- **90% neutral.** Ivory backgrounds (`#FAFAF7` / `#F0F0EB` / `#FFFFFF`) and 1px `#BFBFBA` hairlines.
+- **Action colour (`#EBDBBC`) appears ONCE per screen**, on the single primary button (plus subtle active focus/selection indicators and the 2px evidence quote rule).
+- **Status is a neutral pill with an 8px coloured dot**, never a coloured card background or coloured whole-label text. Every status chip carries a word — colour is never the sole carrier of state.
+- **Forbidden:**
+  - coloured left stripes on cards (`border-left-width > 1px`, except the 2px `--yellow` rule on `EvidenceCard` quotes)
+  - coloured card or table-cell backgrounds
+  - coloured text for whole labels
+  - more than one filled solid action colour element per section
+  - gradients on data elements
+- **Glow:** only on `--ink-*` surfaces, only to mean **live**, never more than two glowing elements at once, never faster than 2s pulse.
+- **Motion:** opacity and transform only; never animate width, height, top, or left; honour `prefers-reduced-motion: reduce` globally.
+
+## Typography (Self-Hosted — Zero Font CDNs)
+
+- **Display / headings:** `Cabinet Grotesk` (`/fonts/cabinet-grotesk-*.woff2`)
+- **UI / body:** `Switzer` (`/fonts/switzer-*.woff2`)
+- **Numbers, code, quoted sentences:** `JetBrains Mono` (`@fontsource/jetbrains-mono`), tabular numerals default
+- **Wide-tracked eyebrow labels:** `11px`, weight `600`, uppercase, `letter-spacing: 0.14em`
+
+## Irreversible Controls & Truthfulness
+
+- Press-and-hold (`HoldButton`, 700ms, Space supported) is mandatory for **Reject**, **Roll back**, and **Promote to 100%**.
+- Use `NOT_REPORTED` (`'not reported by backend'`) from `web/src/ui/kit.tsx` everywhere the backend reports nothing.
+- Never show a model name, provider name, or library name on screen or in logs. Agents appear by role only: Extractor, Verifier, Advocate, Challenger, Adjudicator, Gap Analyst.
