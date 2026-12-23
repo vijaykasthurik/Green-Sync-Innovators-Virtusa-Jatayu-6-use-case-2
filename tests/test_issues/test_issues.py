@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from src.api import issues as issues_api
+from src.api.auth import SessionCtx, User, current_session
 from src.audit.c6 import AuditLog
 from src.issues import IssueCreate, IssueStore, has_open_critical, set_default_store
 
@@ -29,6 +30,10 @@ def issue_env(tmp_path):
     issues_api.set_rollback_caller(None)
     app = FastAPI()
     app.include_router(issues_api.router)
+    app.dependency_overrides[current_session] = lambda: SessionCtx(
+        user=User(id="u-admin", email="admin@bank.test", name="Admin", role="admin"),
+        csrf="test-csrf",
+    )
     client = TestClient(app)
     yield client, store, audit
     issues_api.set_issue_store(None)

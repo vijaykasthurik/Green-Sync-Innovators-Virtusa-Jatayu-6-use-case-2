@@ -60,7 +60,7 @@ export function GapsTab({ runId }: { runId: string }) {
               <button
                 type="button"
                 onClick={() => nav(inspectorUrl(runId, pageNum))}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-600 hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-black hover:underline"
               >
                 <ScanLine className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
                 <span>Open in Page inspector</span>

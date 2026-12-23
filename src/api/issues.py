@@ -11,8 +11,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
+from src.api.auth import SessionCtx, current_session, require
 from src.api.config import get_settings
 from src.audit.c6 import AuditLog
 from src.issues.models import Issue, IssueActionIn, IssueCreate, IssueQueueOut, IssueStatus
@@ -53,7 +54,10 @@ def _get_store() -> tuple[IssueStore, bool]:
 
 
 @router.post("", response_model=Issue, status_code=201)
-def create_issue(body: IssueCreate) -> Issue:
+def create_issue(
+    body: IssueCreate,
+    ctx: SessionCtx = Depends(require("analyst")),
+) -> Issue:
     """Report a new issue tied to rule_id, rule_version, and stage."""
     store, owned = _get_store()
     try:
@@ -66,6 +70,7 @@ def create_issue(body: IssueCreate) -> Issue:
 @router.get("", response_model=IssueQueueOut)
 def list_issues(
     status: IssueStatus | None = Query(None, description="Optional status filter"),
+    ctx: SessionCtx = Depends(current_session),
 ) -> IssueQueueOut:
     """Return the admin issue queue, pinning open critical issues and reporting ``armed``."""
     store, owned = _get_store()
@@ -90,7 +95,10 @@ def list_issues(
 
 
 @router.get("/{issue_id}", response_model=Issue)
-def get_issue(issue_id: str) -> Issue:
+def get_issue(
+    issue_id: str,
+    ctx: SessionCtx = Depends(current_session),
+) -> Issue:
     """Fetch a single issue by id."""
     store, owned = _get_store()
     try:
@@ -107,7 +115,11 @@ def get_issue(issue_id: str) -> Issue:
 
 
 @router.patch("/{issue_id}/action", response_model=Issue)
-def action_issue(issue_id: str, body: IssueActionIn) -> Issue:
+def action_issue(
+    issue_id: str,
+    body: IssueActionIn,
+    ctx: SessionCtx = Depends(require("admin")),
+) -> Issue:
     """Admin action on an issue: acknowledge, hold, or roll_back.
 
     ``roll_back`` delegates to Sudharsan's rollback endpoint hook and never
