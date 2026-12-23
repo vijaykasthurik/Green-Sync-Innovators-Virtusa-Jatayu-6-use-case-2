@@ -124,6 +124,28 @@ DEBATE_SAME_FAMILY_FLAG = (
     "Advocate and Challenger use the same kind of AI — the second opinion is weaker evidence"
 )
 
+AUDIT_ACTIONS = (
+    "rule.draft.created",
+    "rule.status.changed",
+    "rule.validated",
+    "backtest.started",
+    "backtest.completed",
+    "backtest.selftest",
+    "impact.computed",
+    "gate2.signed",
+    "gate2.completed",
+    "shadow.started",
+    "shadow.completed",
+    "rollout.advance",
+    "rollout.rollback",
+    "rollout.halt",
+    "rulebook.fetched",
+    "rulebook.update.approved",
+    "rulebook.update.rejected",
+    "issue.reported",
+    "issue.actioned",
+)
+
 
 def review_reason(code: str) -> str:
     if code.startswith("low_confidence:"):
