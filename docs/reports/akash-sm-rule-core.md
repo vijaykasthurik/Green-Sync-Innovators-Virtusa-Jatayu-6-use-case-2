@@ -78,5 +78,7 @@ Repository: `Green-Sync-Innovators-Virtusa-Jatayu-6-use-case-2`
 - [x] `scripts/run_pipeline.py:154` embedder contradiction resolved without changing `config/models.toml` shape
 - [x] Absent-input test for policy comparison (`not_compared_missing_policy`)
 - [x] `ruff check` clean on all files touched by this branch
-- [ ] `src/api/schemas.py`, `src/api/readmodels.py`, `src/api/studio.py`, and `web/` `gen:api` sync for the 8 reserved `artifact.json` keys (left untouched so `web/` and unrelated local `studio.py` changes stay clean on this branch)
-- [ ] Full `pytest tests -q` (only targeted suites + `tests/test_api` run on this branch; see above)
+- [x] `src/api/schemas.py`, `src/api/readmodels.py`, `web/openapi.json`, and `web/src/api/schema.d.ts` synced for all 8 reserved `artifact.json` keys (`npm run gen:api`, `typecheck`, `build` passed)
+- [x] Live local embedding retrieval recorded in `docs/evidence/policy-drift/live_ollama_policy_check.json` (117 clauses indexed, matched `RULE-MSE-COLLATERAL-01` to page 9 in 49.87s)
+- [ ] Full `pytest tests -q` (targeted suites `tests/test_rules`, `tests/test_contracts`, and `tests/test_api` run here; 4 pre-existing OCR baseline failures remain untouched)
+- [ ] Open PR on GitHub (`gh` CLI not installed; branch pushed to `origin/feat/rule-core`)

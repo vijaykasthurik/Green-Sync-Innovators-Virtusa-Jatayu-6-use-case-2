@@ -1,0 +1,27 @@
+{
+  "evidence_type": "live_local_embedder_policy_retrieval",
+  "embedder_backend_id": "ollama:bge-m3",
+  "policy_document_id": "KVB-MSME-POLICY-f10c4a56",
+  "policy_clause_count": 117,
+  "query_rule_id": "RULE-MSE-COLLATERAL-01",
+  "query_rule_subject": "Collateral requirement for MSE credit facilities",
+  "top_hits": [
+    {
+      "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::9-concessions-to-msmes::c",
+      "score": 0.0328,
+      "page_start": 9
+    },
+    {
+      "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::9-concessions-to-msmes::f",
+      "score": 0.032,
+      "page_start": 9
+    },
+    {
+      "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::9-concessions-to-msmes::d",
+      "score": 0.031,
+      "page_start": 9
+    }
+  ],
+  "elapsed_s": 49.87,
+  "status": "ok"
+}
