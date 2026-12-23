@@ -55,4 +55,35 @@ POST /a2a (auth, audit_chain_verification) -> HTTP 200
 ## 7. Notes / Uncertainty Check
 - All 8 skill descriptions are grounded directly in `src/api/app.py`, `src/api/readmodels.py`, `src/api/reference.py`, and `src/api/studio.py` and run through `src.api.sanitize.clean_obj()`.
 - `policy_and_rule_comparison` explicitly states that unavailable bank policies report `not-compared` with a plain reason via `reference.snapshot_for_run()` (`policy_included`, `policy_reason`).
-- `stateTransitionHistory: true` is truthfully backed by `jobs.read_events(run_id, after=0)` (last 50 events returned in `history`).
+- `stateTransitionHistory: true` is truthfully backed by the full event list from `jobs.read_events(run_id, after=0)`.
+
+---
+
+## Fixes (6/6 Resolved on `feat/a2a`)
+
+1. **Fix 1 — Role Guard on Mutating Methods (HIGH):** Added `_require_analyst()` in `src/api/a2a.py` enforcing `ctx.user.can("analyst")` (catching unknown roles safely as denied). Applied to `tasks/cancel` and `message/send` (when starting a new run). Returns HTTP `403` JSON-RPC error `-32003` (`"Your role does not allow this."`). Read paths (`tasks/get` and `message/send` with an existing `taskId`) remain on `current_session`.
+2. **Fix 2 — Hash-Chained Actions Log (HIGH):** Added `_record_action()` in `src/api/a2a.py` appending directly to `readmodels.actions_log()` with the exact same record shape as `src/api/app.py:_action` (`ts`, `user_id`, `user_name`, `action`, `detail`, `run_id`) — zero circular import. Uses `"start_check"` on new runs and `"cancel"` on cancellations.
+3. **Fix 3 — Unknown Status ≠ `"failed"`:** Replaced `.get(..., "failed")` with an explicit JSON-RPC error (`-32002`, `"Unknown task status: <raw>"`). Decision: failing loudly with the raw unmapped status avoids falsely claiming a run failed.
+4. **Fix 4 — Duplicate Check + `allowDuplicate`:** Added `_find_duplicate(sha256)` in `src/api/a2a.py` checking `jobs.list_jobs()`. Returns HTTP `409` JSON-RPC error `-32004` with `data: {"code": "duplicate", "run_id": ...}` unless `params.allowDuplicate` is `true` (default `false`).
+5. **Fix 5 — User Name Map:** Added `_user_names()` directly in `src/api/a2a.py` (reading `get_settings().resolved_users_file`) and passed it to `readmodels.run_summary(job, user, _user_names())`. No extra file moved or touched.
+6. **Fix 6 — Full Un-Truncated `history`:** Removed the silent `events[-50:]` cap and returned the full event list along with `historyTotal` and `historyTruncated: false`.
+
+### Live Verification Output (Post-Fix)
+```text
+AGENT CARD: 200 application/json skills: 8
+UNAUTH /a2a: 401 {"code":"signed_out","message":"Please sign in."}
+AUTH tasks/get: 200 state: completed history: 242 historyTotal: 242 historyTruncated: False
+DUPLICATE message/send: 409 {'code': -32004, 'message': 'This exact file was already checked. Open the earlier result or check it again.', 'data': {'code': 'duplicate', 'run_id': 'r-768e97cbf70384ec'}}
+```
+
+### Test Counts (Before → After)
+- `ruff check src/api/a2a.py tests/test_api/test_a2a.py`: **All checks passed!**
+- `pytest tests/test_api/test_a2a.py -q`: **6 passed → 12 passed** (0 failed).
+  - Added tests for below-analyst denied on `message/send` (403) and `tasks/cancel` (403), below-analyst allowed on `tasks/get`, `start_check` written to `actions_log()` with matching shape, unmapped status not reported as `"failed"`, and duplicate rejection (409) + `allowDuplicate: true` override.
+
+### Files Changed
+- `src/api/a2a.py`
+- `tests/test_api/test_a2a.py`
+- `docs/reports/a2a-report.md`
+- **No other files touched.**
+

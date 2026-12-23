@@ -6,7 +6,8 @@ capability: delegates strictly to ``uploads``, ``reference``, ``jobs``, and
 ``readmodels``. All public strings pass through ``sanitize.clean_obj``.
 
 Auth choice: option (a) — reuses ``current_session`` (HttpOnly session cookie +
-``x-csrf-token`` header on POST) so existing auth/CSRF guarantees are never weakened.
+``x-csrf-token`` header on POST) and enforces ``analyst`` role via ``User.can``
+on mutating methods (``message/send`` new runs and ``tasks/cancel``).
 """
 
 from __future__ import annotations
@@ -14,6 +15,8 @@ from __future__ import annotations
 import asyncio
 import base64
 import binascii
+import json
+import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
@@ -25,6 +28,7 @@ from src.api.config import get_settings
 from src.api.sanitize import clean_obj
 from src.api.storage import RunPaths
 
+log = logging.getLogger("api.a2a")
 router = APIRouter(tags=["a2a"])
 
 PROTOCOL_VERSION = "1.0"
@@ -140,6 +144,56 @@ _SKILLS: list[dict[str, Any]] = [
 ]
 
 
+def _user_names() -> dict[str, str]:
+    out: dict[str, str] = {}
+    try:
+        data = json.loads(get_settings().resolved_users_file.read_text(encoding="utf-8"))
+        for u in data.get("users", []):
+            out[u["id"]] = u.get("name") or u["email"]
+    except (OSError, json.JSONDecodeError, KeyError):
+        pass
+    return out
+
+
+def _record_action(
+    user: auth.User, action: str, detail: str = "", run_id: str | None = None
+) -> None:
+    """Append to the same hash-chained actions log as ``app._action`` with identical shape."""
+    readmodels.actions_log().append(
+        {
+            "ts": jobs.now_iso(),
+            "user_id": user.id,
+            "user_name": user.name,
+            "action": action,
+            "detail": detail[:500],
+            "run_id": run_id,
+        }
+    )
+    log.info(
+        "user action",
+        extra={"user_id": user.id, "run_id": run_id, "action": action},
+    )
+
+
+def _find_duplicate(sha256: str) -> dict[str, Any] | None:
+    for j in jobs.list_jobs():
+        if j.get("sha256") == sha256:
+            return j
+    return None
+
+
+def _require_analyst(ctx: SessionCtx, req_id: Any) -> JSONResponse | None:
+    try:
+        allowed = ctx.user.can("analyst")
+    except KeyError:
+        allowed = False
+    if not allowed:
+        return _rpc_error(
+            req_id, -32003, "Your role does not allow this.", http_status=403
+        )
+    return None
+
+
 def _build_agent_card(request: Request) -> dict[str, Any]:
     base = str(request.base_url).rstrip("/")
     card: dict[str, Any] = {
@@ -185,14 +239,19 @@ def _build_agent_card(request: Request) -> dict[str, Any]:
     return clean_obj(card)
 
 
-def _rpc_error(req_id: Any, code: int, message: str, http_status: int = 200) -> JSONResponse:
+def _rpc_error(
+    req_id: Any,
+    code: int,
+    message: str,
+    http_status: int = 200,
+    data: Any = None,
+) -> JSONResponse:
+    err: dict[str, Any] = {"code": code, "message": clean_obj(message)}
+    if data is not None:
+        err["data"] = clean_obj(data)
     return JSONResponse(
         status_code=http_status,
-        content={
-            "jsonrpc": "2.0",
-            "id": req_id,
-            "error": {"code": code, "message": clean_obj(message)},
-        },
+        content={"jsonrpc": "2.0", "id": req_id, "error": err},
     )
 
 
@@ -213,9 +272,15 @@ def _to_jsonable(obj: Any) -> Any:
     return obj
 
 
-def _task_payload(job: dict[str, Any], user: auth.User, skill: str | None = None) -> dict[str, Any]:
+def _task_payload(
+    job: dict[str, Any], user: auth.User, skill: str | None = None
+) -> tuple[dict[str, Any] | None, str | None]:
+    raw_status = job.get("status", "")
+    state = _STATE_MAP.get(raw_status)
+    if state is None:
+        return None, f"Unknown task status: {raw_status!r}"
+
     run_id = job["run_id"]
-    state = _STATE_MAP.get(job.get("status", ""), "failed")
     events = jobs.read_events(run_id, after=0)
     history = [
         {
@@ -226,11 +291,11 @@ def _task_payload(job: dict[str, Any], user: auth.User, skill: str | None = None
             "status": ev.get("status"),
             "message": ev.get("message"),
         }
-        for ev in events[-50:]
+        for ev in events
     ]
 
     artifacts: list[dict[str, Any]] = []
-    if job.get("status") == "succeeded":
+    if raw_status == "succeeded":
         if skill == "audit_chain_verification":
             data = readmodels.audit(run_id)
         elif skill == "policy_and_rule_comparison":
@@ -240,7 +305,7 @@ def _task_payload(job: dict[str, Any], user: auth.User, skill: str | None = None
         elif skill == "obligation_extraction":
             data = readmodels.requirements(run_id)
         else:
-            data = readmodels.run_summary(job, user, {})
+            data = readmodels.run_summary(job, user, _user_names())
         artifacts.append(
             {
                 "artifactId": f"{run_id}:{skill or 'summary'}",
@@ -260,7 +325,9 @@ def _task_payload(job: dict[str, Any], user: auth.User, skill: str | None = None
         },
         "artifacts": artifacts,
         "history": history,
-    }
+        "historyTotal": len(history),
+        "historyTruncated": False,
+    }, None
 
 
 def _extract_pdf_part(params: dict[str, Any]) -> tuple[bytes, str] | None:
@@ -319,9 +386,15 @@ async def a2a_rpc(request: Request, ctx: SessionCtx = Depends(current_session)):
         if job is None:
             return _rpc_error(req_id, -32001, f"Task not found: {task_id}")
         skill = params.get("skill") if isinstance(params.get("skill"), str) else None
-        return _rpc_ok(req_id, _task_payload(job, ctx.user, skill=skill))
+        payload, err = _task_payload(job, ctx.user, skill=skill)
+        if err:
+            return _rpc_error(req_id, -32002, err)
+        return _rpc_ok(req_id, payload)
 
     if method == "tasks/cancel":
+        denied = _require_analyst(ctx, req_id)
+        if denied is not None:
+            return denied
         task_id = params.get("id")
         if not isinstance(task_id, str) or not task_id:
             return _rpc_error(req_id, -32602, "Invalid params: 'id' is required.")
@@ -329,23 +402,35 @@ async def a2a_rpc(request: Request, ctx: SessionCtx = Depends(current_session)):
         if job is None:
             return _rpc_error(req_id, -32001, f"Task not found: {task_id}")
         jobs.request_cancel(task_id, ctx.user.id)
+        _record_action(ctx.user, "cancel", "", run_id=task_id)
         updated = jobs.load_job(task_id) or job
-        return _rpc_ok(req_id, _task_payload(updated, ctx.user))
+        payload, err = _task_payload(updated, ctx.user)
+        if err:
+            return _rpc_error(req_id, -32002, err)
+        return _rpc_ok(req_id, payload)
 
     if method == "message/send":
-        s = get_settings()
-        if not LIMITER.check(f"upload:{ctx.user.id}", s.upload_rate_per_minute):
-            return _rpc_error(
-                req_id, -32000, "Rate limited. Wait a minute and try again.", http_status=429
-            )
-
-        # If continuing/referencing an existing task id, return its current state.
+        # Read-only reference to an existing task stays on current_session.
         existing_id = params.get("taskId") or (params.get("message") or {}).get("taskId")
         if isinstance(existing_id, str) and existing_id:
             job = jobs.load_job(existing_id)
             if job is None:
                 return _rpc_error(req_id, -32001, f"Task not found: {existing_id}")
-            return _rpc_ok(req_id, _task_payload(job, ctx.user))
+            payload, err = _task_payload(job, ctx.user)
+            if err:
+                return _rpc_error(req_id, -32002, err)
+            return _rpc_ok(req_id, payload)
+
+        # Mutating path (starts a new run): requires analyst role.
+        denied = _require_analyst(ctx, req_id)
+        if denied is not None:
+            return denied
+
+        s = get_settings()
+        if not LIMITER.check(f"upload:{ctx.user.id}", s.upload_rate_per_minute):
+            return _rpc_error(
+                req_id, -32000, "Rate limited. Wait a minute and try again.", http_status=429
+            )
 
         pdf = _extract_pdf_part(params)
         if pdf is None:
@@ -359,6 +444,17 @@ async def a2a_rpc(request: Request, ctx: SessionCtx = Depends(current_session)):
             meta = await asyncio.to_thread(uploads.inspect_and_stage, raw_bytes, name, ctx.user.id)
         except uploads.UploadRejected as exc:
             return _rpc_error(req_id, -32602, exc.message)
+
+        allow_duplicate = bool(params.get("allowDuplicate", False))
+        dup = _find_duplicate(meta["sha256"])
+        if dup and not allow_duplicate:
+            return _rpc_error(
+                req_id,
+                -32004,
+                "This exact file was already checked. Open the earlier result or check it again.",
+                http_status=409,
+                data={"code": "duplicate", "run_id": dup["run_id"]},
+            )
 
         snap = reference.snapshot_for_run()
         run_id = jobs.new_run_id()
@@ -396,6 +492,10 @@ async def a2a_rpc(request: Request, ctx: SessionCtx = Depends(current_session)):
             },
         )
         jobs.save_job(job)
-        return _rpc_ok(req_id, _task_payload(job, ctx.user))
+        _record_action(ctx.user, "start_check", meta["display_name"], run_id=run_id)
+        payload, err = _task_payload(job, ctx.user)
+        if err:
+            return _rpc_error(req_id, -32002, err)
+        return _rpc_ok(req_id, payload)
 
     return _rpc_error(req_id, -32601, f"Method not found: {method}")
