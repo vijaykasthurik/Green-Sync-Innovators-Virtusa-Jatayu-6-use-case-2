@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from datetime import date
 from enum import StrEnum
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -60,11 +59,19 @@ class RuleVersion(BaseModel):
 
 
 class Decision(BaseModel):
-    """Output of pure ``evaluate(rule, application)``."""
+    """Output of pure ``evaluate(rule, application)``.
+
+    ``outcome`` holds the rule's own normalised effect identifier derived from
+    its ``THEN`` clause, except for two reserved values:
+
+    - ``"no_match"``: the rule's condition did not match this application.
+    - ``"indeterminate"``: the rule could not be evaluated, or matched but its
+      ``THEN`` clause effect could not be parsed.
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    outcome: Literal["approve", "reject", "require_collateral", "no_match", "indeterminate"]
+    outcome: str
     rule_id: str
     rule_version: int
     matched: bool

@@ -9,14 +9,17 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from src.checks.c5_diff import _extract_dsl_parts
 from src.contracts.rule import Decision, RuleVersion
 
-_IF_THEN_RE = re.compile(r"^\s*IF\s+(?P<cond>.+?)\s+THEN\s+(?P<then>.+?)\s*$", re.IGNORECASE)
 _CLAUSE_RE = re.compile(
     r"^\s*(?P<field>[a-zA-Z_][a-zA-Z0-9_]*)\s*"
     r"(?P<op><=|>=|!=|==|<|>|max|min|exact)\s*"
     r"(?P<raw>.+?)\s*$",
     re.IGNORECASE,
+)
+_THEN_EFFECT_RE = re.compile(
+    r"^\s*(?P<effect>[a-zA-Z_][a-zA-Z0-9_]*)\s*(?:<=|>=|!=|==|=|<|>)\s*(?P<rhs>.+?)\s*$"
 )
 
 
@@ -51,13 +54,12 @@ def _parse_literal(raw: str) -> Any:
     return float(s.replace(",", ""))
 
 
-def _outcome_from_then(then_part: str) -> str:
-    low = then_part.lower()
-    if "require_collateral" in low:
-        return "require_collateral"
-    if "reject" in low:
-        return "reject"
-    return "approve"
+def _outcome_from_then(then_part: str) -> str | None:
+    """Derive the normalised left-hand effect identifier from a THEN clause."""
+    m = _THEN_EFFECT_RE.match(then_part or "")
+    if not m:
+        return None
+    return m.group("effect").strip().lower()
 
 
 def evaluate(rule: RuleVersion, application: dict[str, Any]) -> Decision:
@@ -74,18 +76,16 @@ def evaluate(rule: RuleVersion, application: dict[str, Any]) -> Decision:
                     reason=f"Exception matched: {ex}",
                 )
 
-    m = _IF_THEN_RE.match(rule.dsl or "")
-    if not m:
+    cond_str, then_str = _extract_dsl_parts(rule.dsl or "")
+    if cond_str is None:
         return Decision(
             outcome="indeterminate",
             rule_id=rule.rule_id,
             rule_version=rule.version,
             matched=False,
-            reason="Rule DSL could not be parsed as IF ... THEN ...",
+            reason=f"Rule DSL could not be parsed: {(rule.dsl or '')!r}",
         )
 
-    cond_str = m.group("cond")
-    then_str = m.group("then")
     clauses = [c.strip() for c in re.split(r"\s+AND\s+", cond_str, flags=re.IGNORECASE)]
 
     for clause in clauses:
@@ -157,8 +157,18 @@ def evaluate(rule: RuleVersion, application: dict[str, Any]) -> Decision:
                 reason=f"Could not evaluate '{clause}': {exc}",
             )
 
+    outcome = _outcome_from_then(then_str)
+    if outcome is None:
+        return Decision(
+            outcome="indeterminate",
+            rule_id=rule.rule_id,
+            rule_version=rule.version,
+            matched=True,
+            reason=f"Rule matched, but THEN clause could not be parsed: {then_str!r}",
+        )
+
     return Decision(
-        outcome=_outcome_from_then(then_str),  # type: ignore[arg-type]
+        outcome=outcome,
         rule_id=rule.rule_id,
         rule_version=rule.version,
         matched=True,
