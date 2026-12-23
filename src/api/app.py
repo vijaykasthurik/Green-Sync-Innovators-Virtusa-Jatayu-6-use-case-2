@@ -26,6 +26,7 @@ from src.api import (
     jobs,
     readmodels,
     reference,
+    rules,
     schemas,
     studio,
     uploads,
@@ -672,6 +673,7 @@ def create_app() -> FastAPI:
         return JSONResponse(out.model_dump(), status_code=200 if out.ok else 503)
 
     app.include_router(studio.router)
+    app.include_router(rules.router)
     app.include_router(users_demo.router)
     app.include_router(issues.router)
 
