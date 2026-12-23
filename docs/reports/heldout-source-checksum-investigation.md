@@ -86,3 +86,66 @@ pytest tests/test_docintel/test_ocria_engine.py tests/test_docintel/test_ocr_def
 ...............                                                          [100%]
 ```
 **15 passed, 0 failed, 0 skipped** (`8m4s`). All three previous failures (`test_p190`, `test_p181`, `test_p182`) now pass, dropping the full-suite failure count from **8 → 5** (4 pre-existing OCR baselines + 1 held-out checksum mismatch above). No code was changed.
+
+---
+
+## Repair Applied (Commit 1: `850d111`, Commit 2: manifest correction)
+
+### 1. `.gitattributes` added (Commit 1: `850d111`)
+```gitattributes
+# Held-out evaluation assets are checksummed byte-for-byte by
+# tests/eval/test_held_out_reproducibility.py via Path.read_bytes().
+# Git must never rewrite their line endings on any platform.
+evaluation/held_out/** -text
+src/agents/prompts/a1_extractor.md -text
+tests/eval/run.py -text
+```
+**Decision on JSON / other checksummed files:** Protected `evaluation/held_out/**` (covers the HTML sources **plus** `held_out_gold.json` and `held_out_clauses.json`), `src/agents/prompts/a1_extractor.md` (`frozen_prompt`), and `tests/eval/run.py` (`evaluator`) because `tests/eval/test_held_out_reproducibility.py` hashes all of them directly with `Path.read_bytes()`. Without `-text`, Windows (`core.autocrlf=true`) rewrites all four to CRLF and fails even before reaching `circular_sources`.
+
+Re-checkout applied cleanly to those paths only (preserving unrelated working-tree files), and `git status --porcelain evaluation/` was empty.
+
+### 2. Disk vs `4afd0884` blob verification (all 3 HTML files)
+| File | Disk SHA-256 | `git show 4afd0884:<path>` SHA-256 | Equal? |
+|---|---|---|---|
+| `RBI_2023_24_53_penal_charges.html` | `45466b3a9527f2e72fbcec722525d3170b26351db696c680a075d7a83537b3b7` | `45466b3a9527f2e72fbcec722525d3170b26351db696c680a075d7a83537b3b7` | **True** |
+| `RBI_2023_24_55_floating_rate_emi.html` | `8ab8e5a3f968e3a8666ed928c85275ce9dfc89791b6e400c634abb3d92415552` | `8ab8e5a3f968e3a8666ed928c85275ce9dfc89791b6e400c634abb3d92415552` | **True** |
+| `RBI_2023_24_40_compromise_settlements.html` | `d3e53658d093b1d83a259596133459dcc98bdeedeb37e59b1346aae3e6d07ad0` | `d3e53658d093b1d83a259596133459dcc98bdeedeb37e59b1346aae3e6d07ad0` | **True** |
+
+All four top-level entries (`gold_dataset`, `clauses_dataset`, `frozen_prompt`, `evaluator`) also verified `match=True` on raw Windows disk.
+
+### 3. Old vs new `source_sha256` values in `benchmark_manifest.json`
+| File | Previous `source_sha256` (preserved in `source_sha256_corrected.previous`) | Corrected `source_sha256` (`4afd0884` blob) |
+|---|---|---|
+| `RBI_2023_24_53_penal_charges.html` | `5550fdfbdac4d11ee68b0bb2d0a548dfc258239459ea9bc5956d0851738db6aa` | `45466b3a9527f2e72fbcec722525d3170b26351db696c680a075d7a83537b3b7` |
+| `RBI_2023_24_55_floating_rate_emi.html` | `90370a2fa081ff2997e952442f0b6d464ad15e33fa54d77d4532fa2a57eaa35b` | `8ab8e5a3f968e3a8666ed928c85275ce9dfc89791b6e400c634abb3d92415552` |
+| `RBI_2023_24_40_compromise_settlements.html` | `3cf5a34ec738bf9d1a892bf820693b2ede02aeb0e80f1bef149c3d647c7b731b` | `d3e53658d093b1d83a259596133459dcc98bdeedeb37e59b1346aae3e6d07ad0` |
+
+### 4. Test results
+- `pytest tests/eval/test_held_out_reproducibility.py -q` → **`. [100%]` (passed)**
+- Full suite (`pytest tests -q`, `22m58s`, `--basetemp=D:/tmp/pytest-after-repair`):
+  ```text
+  ........................................................................ [ 16%]
+  ........................................................................ [ 33%]
+  ...........................F.................................F.F...F.... [ 50%]
+  ........................................................................ [ 67%]
+  ........................................................................ [ 84%]
+  ...................................................................      [100%]
+  ```
+  **427 collected — 423 passed, 4 failed, 0 skipped.**
+  ```text
+  FAILED tests/test_docintel/test_api_and_pack.py::test_fix_h_retains_low_confidence_fragment_marks_clause_review_and_blocks_grounding
+  FAILED tests/test_docintel/test_ocr.py::test_cascade_runs_fallback_once_and_escalates_on_double_failure
+  FAILED tests/test_docintel/test_ocr.py::test_kvb_page_25_recovers_4x60_table
+  FAILED tests/test_docintel/test_ocr.py::test_quality_gate_fails_on_single_low_confidence_cell_in_fifty_cell_stub
+  ```
+  All 4 failures are the exact pre-existing OCR baselines. **Zero** extra failures, **zero** skips.
+
+### 5. Empty content diff proof
+`git diff 4afd08844f63ccee6d6f9f26001182739442ec68 HEAD -- evaluation/held_out/rbi/sources/` returned **empty** (0 bytes changed).
+
+### 6. What was NOT done
+- Did **not** re-download, edit, reformat, re-save, or normalise any HTML source file.
+- Did **not** open or read the contents of `held_out_gold.json`.
+- Did **not** modify `tests/eval/test_held_out_reproducibility.py`.
+- Did **not** touch `gold_dataset`, `clauses_dataset`, `frozen_prompt`, or `evaluator` entries in `benchmark_manifest.json`.
+- Did **not** fix the 4 pre-existing OCR baseline failures.
