@@ -2,7 +2,7 @@
 
 Test code only. It runs on the real store's schema, triggers, unique index and audit chain.
 ``make_store`` uses the real methods as soon as they exist. The same methods are proposed to
-the owner of ``src/store`` in ``docs/contracts/proposed/rule-store-rollout.patch``.
+the owner of ``src/store`` in ``docs/rollout-engine/patches/rules_store_rollout.patch``.
 """
 
 from __future__ import annotations

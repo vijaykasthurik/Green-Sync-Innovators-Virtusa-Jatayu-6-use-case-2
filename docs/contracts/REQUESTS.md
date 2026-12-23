@@ -14,7 +14,7 @@ Raised by Sudharsan E from `feat/rollout-engine`. Nothing below was changed in t
 
 Please add `promote_candidate`, `set_share`, `previous_stable` and `rollback_live`. The
 signatures are in `src/rollout/lifecycle_store.py`. A ready patch is in
-`docs/contracts/proposed/rule-store-rollout.patch` (`git apply` it from the repository root).
+`docs/rollout-engine/patches/rules_store_rollout.patch` (`git apply` it from the repository root).
 With the patch applied in a separate clone, the rollout, rule-core and lifecycle API tests
 passed against the real store.
 
@@ -50,11 +50,16 @@ from the request, or restrict the endpoint to the moves that need no gate.
 It passes whenever any backtest object is supplied, without reading it. The impact gate covers
 the gap for now.
 
-## 5. Denipal, `src/issues`
+## 5. Denipal, `src/issues` and `src/api/issues.py`
 
-Rollout calls `src.issues.has_open_critical(rule_id) -> str | None`, returning the id of an open
-critical issue or None. Until the module exists the issue monitor reads "unknown", and a
-rollout cannot move past its first stage.
+- **Register the store when the app starts.** `set_default_store` is called only in tests, and the API
+  opens its own store for each request. `has_open_critical` therefore answers `(False, None)` in the
+  running app even when a critical issue is open. My side reads this as "unknown" and blocks, so no
+  rollout can start until it is registered. The line to add is in `docs/rollout-engine/HANDOVER.md`.
+- **Require a login on `/api/issues`.** No endpoint checks a session, and `actor` is whatever the caller
+  writes. Anyone who can reach the server can acknowledge a critical issue, which clears the rollout
+  gate. `PATCH .../action` should require the admin role and take the actor from the session.
+- **A health function would help**, so my adapter does not have to work it out.
 
 ## 6. Vijay and Akash S, `web/`
 
