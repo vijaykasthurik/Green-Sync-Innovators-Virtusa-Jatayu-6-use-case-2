@@ -9,6 +9,7 @@ from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.rule import RuleStatus
 from src.mockbank import app as bank
 from src.rollout.ledger import Ledger
+from src.rollout.service import _promotion_blocks
 from src.shadow import service as shadow
 from src.store.rules import GateBlocked, NotAuthorised, RuleStore
 from tests.lifecycle_helpers import LAKH, RULE_ID, application, history, rule
@@ -113,6 +114,18 @@ def test_a_difference_the_backtest_did_not_predict_is_unexplained(env):
     serve(env, 1, 30 * LAKH, purpose=None)
     r = shadow.shadow_result(store, ledger, RULE_ID, 3)
     assert r.unexplained == 1 and r.differences[0].shadow_effect == "indeterminate"
+    blocks = _promotion_blocks(store, ledger, store.get_version(RULE_ID, 3))
+    assert blocks["no_unexplained_disagreement"] == (
+        "1 shadow differences were not predicted by the backtest"
+    )
+    with pytest.raises(GateBlocked) as err:  # and the real rule store refuses to make it live
+        store.set_status(
+            RULE_ID, 3, RuleStatus.LIVE, actor="a", actor_role="admin", share=100,
+            gates_passed={"gate2": True, "shadow_coverage": True,
+                          "no_unexplained_disagreement": blocks["no_unexplained_disagreement"]
+                          is None},
+        )  # fmt: skip
+    assert err.value.gate == "no_unexplained_disagreement"
 
 
 def test_coverage_names_what_is_missing_and_repeats_do_not_count(env, monkeypatch):

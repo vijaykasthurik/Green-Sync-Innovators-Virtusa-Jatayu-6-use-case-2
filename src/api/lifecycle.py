@@ -7,6 +7,7 @@ be that same user: otherwise anyone could sign in somebody else's name.
 
 from __future__ import annotations
 
+import sqlite3
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -17,9 +18,17 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.api import jobs
 from src.api.auth import SessionCtx, current_session, require
+from src.api.lifecycle_artifact import publish
 from src.api.storage import RunPaths, data_path, read_json
-from src.backtest.service import NotScorable, Scoring, latest_scoring, score_draft
+from src.backtest.service import (
+    HistoryOutdated,
+    NotScorable,
+    Scoring,
+    latest_scoring,
+    score_draft,
+)
 from src.contracts.clause import Clause, ClauseRegistry
+from src.contracts.obligation import ThresholdSpec
 from src.contracts.rule import RuleVersion
 from src.gate2.signatures import (
     Destination,
@@ -27,6 +36,7 @@ from src.gate2.signatures import (
     Leg,
     SignatureRefused,
     gate2_state,
+    revise_rejected,
     sign,
 )
 from src.mockbank import app as bank
@@ -80,6 +90,8 @@ def _errors() -> Iterator[None]:
         raise _problem(409, "blocked", str(exc), gate=exc.gate, blocked_by=str(exc)) from exc
     except StageRefused as exc:
         raise _problem(409, "blocked", exc.blocked_by, blocked_by=exc.blocked_by) from exc
+    except HistoryOutdated as exc:
+        raise _problem(409, "history_outdated", str(exc)) from exc
     except (
         SignatureRefused,
         NotScorable,
@@ -149,7 +161,7 @@ def run_scoring(
         draft = store.get_version(rule_id, version)
         if draft is None:
             raise KeyError(rule_id)
-        return score_draft(
+        scoring = score_draft(
             store,
             ledger,
             rule_id,
@@ -158,6 +170,8 @@ def run_scoring(
             registry=_registry_for(draft.source_circular),
             live_rules=_live_rules(store),
         )
+    publish(store, ledger, rule_id, version)
+    return scoring
 
 
 @router.get("/api/backtest/{rule_id}/{version}", response_model=Scoring)
@@ -216,21 +230,75 @@ def sign_gate2(
 ):
     body.check_actor(ctx)
     with _errors():
-        return _gate2_out(
-            sign(
+        state = sign(
+            store,
+            ledger,
+            rule_id,
+            version,
+            leg=body.leg,
+            decision=body.decision,
+            reason=body.reason,
+            destination=body.destination,
+            actor=ctx.user.id,
+            actor_name=ctx.user.name,
+            actor_role=ctx.user.role,
+        )
+    publish(store, ledger, rule_id, version)
+    return _gate2_out(state)
+
+
+class ReviseRequest(_Acted):
+    """What changes in the new draft. Anything left out is carried over from the rejected one."""
+
+    dsl: str | None = Field(default=None, min_length=1, max_length=4000)
+    threshold: ThresholdSpec | None = None
+    description: str | None = Field(default=None, max_length=2000)
+    subject: str | None = Field(default=None, max_length=500)
+    source_quote: str | None = Field(default=None, max_length=4000)
+    source_circular: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def _threshold_follows_the_rule(self) -> ReviseRequest:
+        if self.dsl is None and self.threshold is not None:
+            raise ValueError("A new threshold needs the new rule text as well.")
+        return self
+
+    def changes(self) -> dict[str, Any]:
+        given = self.model_dump(exclude={"actor"}, exclude_none=True)
+        if self.dsl is not None:
+            # The rejected draft's threshold describes its old text, so it is never carried over.
+            given["threshold"] = self.threshold
+        return given
+
+
+@router.post("/api/gate2/{rule_id}/{version}/revise", response_model=RuleVersion, status_code=201)
+def revise_gate2(
+    rule_id: str,
+    version: int,
+    body: ReviseRequest,
+    ctx: SessionCtx = Depends(require("analyst")),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+):
+    """Turn a rejected version into a new draft. The rejected version is not changed."""
+    body.check_actor(ctx)
+    with _errors():
+        if store.get_version(rule_id, version) is None:
+            raise KeyError(rule_id)
+        try:
+            return revise_rejected(
                 store,
                 ledger,
                 rule_id,
                 version,
-                leg=body.leg,
-                decision=body.decision,
-                reason=body.reason,
-                destination=body.destination,
                 actor=ctx.user.id,
-                actor_name=ctx.user.name,
                 actor_role=ctx.user.role,
+                **body.changes(),
             )
-        )
+        except sqlite3.IntegrityError as exc:
+            raise _problem(
+                409, "version_exists", "Someone else just created the next version. Try again."
+            ) from exc
 
 
 # ------------------------------------------------------------------ shadow
@@ -246,7 +314,9 @@ def begin_shadow(
 ):
     with _errors():
         start_shadow(store, ledger, rule_id, version, actor=ctx.user.id, actor_role=ctx.user.role)
-        return shadow_result(store, ledger, rule_id, version)
+        result = shadow_result(store, ledger, rule_id, version)
+    publish(store, ledger, rule_id, version)
+    return result
 
 
 @router.get("/api/shadow/{rule_id}/{version}", response_model=ShadowResult)
@@ -313,7 +383,7 @@ def patch_stage(
 ):
     body.check_actor(ctx)
     with _errors():
-        change_stage(
+        changed = change_stage(
             store,
             ledger,
             rule_id,
@@ -322,7 +392,9 @@ def patch_stage(
             actor_role=ctx.user.role,
             reason=body.reason,
         )
-        return rollout_state(store, ledger, rule_id)
+        state = rollout_state(store, ledger, rule_id)
+    publish(store, ledger, rule_id, changed.version)
+    return state
 
 
 @router.post("/api/rollout/{rule_id}/rollback", response_model=RolloutState)
@@ -335,6 +407,7 @@ def post_rollback(
 ):
     body.check_actor(ctx)
     with _errors():
+        before = store.get_live(rule_id)
         rollback(
             store,
             rule_id,
@@ -343,7 +416,10 @@ def post_rollback(
             actor_role=ctx.user.role,
             issue_id=body.issue_id,
         )
-        return rollout_state(store, ledger, rule_id)
+        state = rollout_state(store, ledger, rule_id)
+    if before is not None:
+        publish(store, ledger, rule_id, before.version)
+    return state
 
 
 # ------------------------------------------------------------------ mock bank
