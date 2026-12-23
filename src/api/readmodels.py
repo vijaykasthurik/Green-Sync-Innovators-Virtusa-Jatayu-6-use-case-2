@@ -915,6 +915,14 @@ def run_summary(
             profile_name=ref.get("profile_name"),
         ),
         events_seq=int(job.get("events_seq") or 0),
+        rule_versions=list(art.get("rule_versions") or []) if art else [],
+        backtest=art.get("backtest") if art else None,
+        impact=art.get("impact") if art else None,
+        gate2=art.get("gate2") if art else None,
+        shadow=art.get("shadow") if art else None,
+        rollout=art.get("rollout") if art else None,
+        issues=list(art.get("issues") or []) if art else [],
+        rulebook_update=art.get("rulebook_update") if art else None,
     )
 
 
