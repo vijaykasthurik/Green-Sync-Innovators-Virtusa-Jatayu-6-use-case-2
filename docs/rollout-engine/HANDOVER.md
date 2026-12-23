@@ -1,7 +1,7 @@
 # Rollout engine: handover to Akash S M
 
-Branch `feat/rollout-engine`, milestones B1 to B7. It contains `feat/rule-core@4329dc5`, so merge
-`feat/rule-core` into `main` first.
+Branch `feat/rollout-engine`, milestones B1 to B7. `feat/rule-core` is
+already on `main`, and this branch contains `main` at `12742fe`.
 
 **State:** B1 to B5 work on the real rule store. B6 is built and tested, but rollout and rollback
 stay off until two things land: four methods in the rule store (yours) and the issue list being
