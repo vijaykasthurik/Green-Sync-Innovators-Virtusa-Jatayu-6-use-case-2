@@ -453,9 +453,7 @@ def should_run_fallback(
     ]
     if failed_recoverable:
         return True, f"fallback_triggered: recoverable_checks({','.join(failed_recoverable)})"
-    if not primary_gate.passed:
-        return True, "fallback_triggered: quality_gate_failed"
-    return False, "fallback_skipped: primary_passed"
+    return False, "fallback_skipped: confidence_only_failure (kept primary)"
 
 
 def _selection_rank(
@@ -685,10 +683,43 @@ class OcrCascade:
             )
 
         labeled_fallback = _label_failures(self.fallback.name, fallback_gate.failures)
-        raise OcrEscalation(
-            region=region,
+        provisional_trace = CascadeTrace(
+            primary_engine=self.primary.name,
+            fallback_engine=self.fallback.name,
+            used_engine=self.fallback.name,
+            fell_back=True,
+            gate_result=fallback_gate,
             primary_failures=labeled_primary,
             fallback_failures=labeled_fallback,
+            selection_reason="",
+            primary_gate=primary_gate,
+            fallback_gate=fallback_gate,
+            primary_results=list(primary_results),
+            fallback_results=list(fallback_results),
+        )
+        best_results, best_gate, best_engine, sel_reason = select_best_ocr_attempt_with_reason(
+            provisional_trace
+        )
+        final_trace = CascadeTrace(
+            primary_engine=self.primary.name,
+            fallback_engine=self.fallback.name,
+            used_engine=best_engine,
+            fell_back=True,
+            gate_result=best_gate,
+            primary_failures=labeled_primary,
+            fallback_failures=labeled_fallback,
+            selection_reason=sel_reason,
+            primary_gate=primary_gate,
+            fallback_gate=fallback_gate,
+            primary_results=list(primary_results),
+            fallback_results=list(fallback_results),
+        )
+        self.last_trace = final_trace
+        return CascadeResult(
+            best_results,
+            best_engine,
+            gate_result=best_gate,
+            trace=final_trace,
         )
 
 
