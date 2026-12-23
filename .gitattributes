@@ -1,0 +1,6 @@
+# Held-out evaluation assets are checksummed byte-for-byte by
+# tests/eval/test_held_out_reproducibility.py via Path.read_bytes().
+# Git must never rewrite their line endings on any platform.
+evaluation/held_out/** -text
+src/agents/prompts/a1_extractor.md -text
+tests/eval/run.py -text

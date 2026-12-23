@@ -129,6 +129,14 @@ class RunSummary(BaseModel):
     health_flags: list[HealthFlag] = []
     reference: ReferenceUse
     events_seq: int = 0
+    rule_versions: list[dict[str, object]] = []
+    backtest: dict[str, object] | None = None
+    impact: dict[str, object] | None = None
+    gate2: dict[str, object] | None = None
+    shadow: dict[str, object] | None = None
+    rollout: dict[str, object] | None = None
+    issues: list[dict[str, object]] = []
+    rulebook_update: dict[str, object] | None = None
 
 
 class RunList(BaseModel):

@@ -325,3 +325,64 @@ class AgentError(PipelineError):
 class CheckFailed(PipelineError):
     """Track B: a code check rejected the output. Carries .check, .reason."""
 ```
+
+
+---
+
+## 8. Rule Lifecycle Contracts (`src/contracts/rule.py`)
+
+```python
+# src/contracts/rule.py
+class RuleStatus(StrEnum):
+    DRAFT = "draft"
+    SHADOW = "shadow"
+    LIVE = "live"
+    RETIRED = "retired"
+
+
+class RuleVersion(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    rule_id: str
+    version: int = 1
+    status: RuleStatus = RuleStatus.DRAFT
+    description: str = ""
+    dsl: str = ""
+    action: str | None = None
+    subject: str | None = None
+    document_id: str | None = None
+    keywords: list[str] = Field(default_factory=list)
+    threshold: ThresholdSpec | None = None
+    exceptions: list[str] = Field(default_factory=list)
+    linked_policy_clause: str | None = None
+    effective_date: date | None = None
+    last_changed: date | None = None
+
+    parent_version: int | None = None
+    share: int | None = Field(default=None, ge=0, le=100)
+    change_intent: str | None = None
+    obligation: str | None = None
+    source_circular: str | None = None
+    source_quote: str | None = None
+    created_at: str
+    created_by: str
+
+
+class Decision(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    # Normalised effect name from THEN clause; reserved: "no_match", "indeterminate"
+    outcome: str
+    rule_id: str
+    rule_version: int
+    matched: bool
+    reason: str
+
+
+class ValidationResult(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    validator: str
+    passed: bool | None
+    reason: str
+```
