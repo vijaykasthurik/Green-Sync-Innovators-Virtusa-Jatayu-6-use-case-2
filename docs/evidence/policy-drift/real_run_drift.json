@@ -1,0 +1,251 @@
+{
+  "evidence_type": "real_pipeline_run_policy_vs_rule_drift",
+  "command": "python -m scripts.run_pipeline tests/fixtures/track_a/pdfs/rbi_msme_amendment_2026.pdf --profile tests/fixtures/standalone/bank_profile.json --policy-pdf tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf --rules tests/fixtures/standalone/rule_repository.json --out docs/evidence/policy-drift/real_run_artifact.json",
+  "mode": "live_typhoon",
+  "trace_id": "run-20261223T171158Z",
+  "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
+  "policy_document_id": "KVB-MSME-POLICY-f10c4a56",
+  "clauses_count": 6,
+  "findings_count": 6,
+  "escalations_count": 3,
+  "audit_verified": true,
+  "real_drift_found": true,
+  "real_drift_count": 2,
+  "policy_vs_rule_status_counts": {
+    "compared": 2,
+    "not_compared_missing_rule": 2,
+    "skipped": 2
+  },
+  "real_drifts": [
+    {
+      "obligation_id": "run-20261223T171158Z::disputed-1",
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+      "circular_vs_policy_status": "compared",
+      "circular_vs_rule_status": "compared",
+      "policy_vs_rule_status": "compared",
+      "policy_vs_rule_diff_count": 4,
+      "policy_vs_rule": [
+        {
+          "field": "action",
+          "left": "prohibit",
+          "right": "require",
+          "kind": "action_differs"
+        },
+        {
+          "field": "threshold",
+          "left": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "right": {
+            "value": 500000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "kind": "threshold_moved"
+        },
+        {
+          "field": "condition",
+          "left": null,
+          "right": "borrower_class == 'MSE' AND facility_amount > 500000",
+          "kind": "condition_absent"
+        },
+        {
+          "field": "effective_date",
+          "left": null,
+          "right": "2024-03-11",
+          "kind": "date_differs"
+        }
+      ],
+      "rule_id": null,
+      "policy_clause_id": null,
+      "circular_quote": "Banks are mandated not to accept collateral security in the case of loans up to \u20b920 lakh extended to units in the MSE sector."
+    },
+    {
+      "obligation_id": "run-20261223T171158Z::disputed-2",
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+      "circular_vs_policy_status": "compared",
+      "circular_vs_rule_status": "compared",
+      "policy_vs_rule_status": "compared",
+      "policy_vs_rule_diff_count": 4,
+      "policy_vs_rule": [
+        {
+          "field": "action",
+          "left": "prohibit",
+          "right": "require",
+          "kind": "action_differs"
+        },
+        {
+          "field": "threshold",
+          "left": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "right": {
+            "value": 500000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "kind": "threshold_moved"
+        },
+        {
+          "field": "condition",
+          "left": "shall not be treated as a violation of the Collateral free loan guidelines for MSEs",
+          "right": "borrower_class == 'MSE' AND facility_amount > 500000",
+          "kind": "condition_absent"
+        },
+        {
+          "field": "effective_date",
+          "left": null,
+          "right": "2024-03-11",
+          "kind": "date_differs"
+        }
+      ],
+      "rule_id": null,
+      "policy_clause_id": null,
+      "circular_quote": "Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to \u20b925 lakh as per their internal policy."
+    }
+  ],
+  "all_findings_summary": [
+    {
+      "obligation_id": "run-20261223T171158Z::disputed-1",
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+      "circular_vs_policy_status": "compared",
+      "circular_vs_rule_status": "compared",
+      "policy_vs_rule_status": "compared",
+      "policy_vs_rule_diff_count": 4,
+      "policy_vs_rule": [
+        {
+          "field": "action",
+          "left": "prohibit",
+          "right": "require",
+          "kind": "action_differs"
+        },
+        {
+          "field": "threshold",
+          "left": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "right": {
+            "value": 500000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "kind": "threshold_moved"
+        },
+        {
+          "field": "condition",
+          "left": null,
+          "right": "borrower_class == 'MSE' AND facility_amount > 500000",
+          "kind": "condition_absent"
+        },
+        {
+          "field": "effective_date",
+          "left": null,
+          "right": "2024-03-11",
+          "kind": "date_differs"
+        }
+      ],
+      "rule_id": null,
+      "policy_clause_id": null,
+      "circular_quote": "Banks are mandated not to accept collateral security in the case of loans up to \u20b920 lakh extended to units in the MSE sector."
+    },
+    {
+      "obligation_id": "run-20261223T171158Z::disputed-2",
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::b",
+      "circular_vs_policy_status": "compared",
+      "circular_vs_rule_status": "compared",
+      "policy_vs_rule_status": "compared",
+      "policy_vs_rule_diff_count": 4,
+      "policy_vs_rule": [
+        {
+          "field": "action",
+          "left": "prohibit",
+          "right": "require",
+          "kind": "action_differs"
+        },
+        {
+          "field": "threshold",
+          "left": {
+            "value": 2000000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "right": {
+            "value": 500000,
+            "unit": "INR",
+            "comparator": "<="
+          },
+          "kind": "threshold_moved"
+        },
+        {
+          "field": "condition",
+          "left": "shall not be treated as a violation of the Collateral free loan guidelines for MSEs",
+          "right": "borrower_class == 'MSE' AND facility_amount > 500000",
+          "kind": "condition_absent"
+        },
+        {
+          "field": "effective_date",
+          "left": null,
+          "right": "2024-03-11",
+          "kind": "date_differs"
+        }
+      ],
+      "rule_id": null,
+      "policy_clause_id": null,
+      "circular_quote": "Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to \u20b925 lakh as per their internal policy."
+    },
+    {
+      "obligation_id": "run-20261223T171158Z::disputed-3",
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+      "circular_vs_policy_status": "compared",
+      "circular_vs_rule_status": "not_compared_missing_rule",
+      "policy_vs_rule_status": "not_compared_missing_rule",
+      "policy_vs_rule_diff_count": 0,
+      "policy_vs_rule": [],
+      "rule_id": null,
+      "policy_clause_id": null,
+      "circular_quote": "Banks are also advised to extend collateral-free loans up to \u20b920 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC."
+    },
+    {
+      "obligation_id": "run-20261223T171158Z::disputed-4",
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::a",
+      "circular_vs_policy_status": "compared",
+      "circular_vs_rule_status": "not_compared_missing_rule",
+      "policy_vs_rule_status": "not_compared_missing_rule",
+      "policy_vs_rule_diff_count": 0,
+      "policy_vs_rule": [],
+      "rule_id": null,
+      "policy_clause_id": null,
+      "circular_quote": "Banks are also advised to extend collateral-free loans up to \u20b920 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC."
+    },
+    {
+      "obligation_id": "run-20261223T171158Z::disputed-5",
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::c",
+      "circular_vs_policy_status": "skipped",
+      "circular_vs_rule_status": "skipped",
+      "policy_vs_rule_status": "skipped",
+      "policy_vs_rule_diff_count": 0,
+      "policy_vs_rule": [],
+      "rule_id": null,
+      "policy_clause_id": null,
+      "circular_quote": "Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable."
+    },
+    {
+      "obligation_id": "run-20261223T171158Z::disputed-6",
+      "clause_id": "RBI-MSME-AMENDMENT-2026-8bc69adf::3-the-amendment-directions-modify-the::d",
+      "circular_vs_policy_status": "skipped",
+      "circular_vs_rule_status": "skipped",
+      "policy_vs_rule_status": "skipped",
+      "policy_vs_rule_diff_count": 0,
+      "policy_vs_rule": [],
+      "rule_id": null,
+      "policy_clause_id": null,
+      "circular_quote": "However, accepting gold and silver as collateral pledged voluntarily by borrowers for loans sanctioned by the banks upto the collateral free limit, will not be construed as a violation of the above mandate\u201d."
+    }
+  ]
+}
