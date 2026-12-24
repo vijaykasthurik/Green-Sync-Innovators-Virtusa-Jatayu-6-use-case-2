@@ -100,7 +100,7 @@ def _compute_server_gates(
             g2 = gate2_state(ledger, rule_id, version)
             sh = shadow_result(store, ledger, rule_id, version)
             return {
-                "gate2": g2.status == "approved",
+                "gate2": g2.status == "passed",
                 "shadow_coverage": sh.coverage_met,
                 "no_unexplained_disagreement": sh.unexplained == 0,
             }
@@ -192,20 +192,38 @@ def patch_rule_status(
     ctx: SessionCtx = Depends(current_session),
 ) -> dict[str, Any]:
     store = _store()
+    current = store.get_version(rule_id, version)
     server_gates = _compute_server_gates(store, rule_id, version, body.status)
     try:
-        updated = store.set_status(
-            rule_id,
-            version,
-            body.status,
-            actor=ctx.user.id,
-            actor_role=ctx.user.role,
-            share=body.share,
-            gates_passed=server_gates,
-            gates_source="server",
-            reason=body.reason,
-            allow_supersede=body.allow_supersede,
-        )
+        if (
+            current is not None
+            and current.status == RuleStatus.SHADOW
+            and body.status == RuleStatus.LIVE
+            and store.get_live(rule_id) is not None
+        ):
+            updated = store.promote_candidate(
+                rule_id,
+                version,
+                share=body.share if body.share is not None else 100,
+                actor=ctx.user.id,
+                actor_role=ctx.user.role,
+                gates_passed=server_gates,
+                gates_source="server",
+                reason=body.reason,
+            )
+        else:
+            updated = store.set_status(
+                rule_id,
+                version,
+                body.status,
+                actor=ctx.user.id,
+                actor_role=ctx.user.role,
+                share=body.share,
+                gates_passed=server_gates,
+                gates_source="server",
+                reason=body.reason,
+                allow_supersede=body.allow_supersede,
+            )
     except KeyError as exc:
         raise HTTPException(
             404,
