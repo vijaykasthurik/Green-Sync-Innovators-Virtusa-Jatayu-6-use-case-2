@@ -397,18 +397,7 @@ const DEMO_ROUTES = ['/dashboard', '/admin', '/users'];
 export function DemoRolloutStrip() {
   const loc = useLocation();
   if (!DEMO_ROUTES.includes(loc.pathname)) return null;
-  return (
-    <RolloutStrip
-      initialState={{
-        ruleId: 'RULE-MSE-COLLATERAL-01',
-        version: 1,
-        stage: 0,
-        userCount: 0,
-        monitorName: 'Rollout monitor',
-        monitorState: 'unknown',
-      }}
-    />
-  );
+  return <RolloutStrip initialState={null} />;
 }
 
 // ------------------------------------------------------------------ scene frame

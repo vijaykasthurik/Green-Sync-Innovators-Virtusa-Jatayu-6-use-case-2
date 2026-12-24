@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Plus, Radio } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { forwardRef, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRuns } from '@/api/queries';
 import { useMetrics, useTrend } from '@/api/studio';
@@ -52,27 +52,26 @@ function TileHeader({ title, right }: { title: ReactNode; right?: ReactNode }) {
   );
 }
 
-function KpiButton({
-  id,
-  span,
-  chart,
-  label,
-  onOpen,
-  tileRef,
-  children,
-}: {
-  id: TileId;
-  span: 'span-1' | 'span-2' | 'span-3' | 'span-4';
-  chart?: boolean;
-  label: string;
-  onOpen: (id: TileId) => void;
-  tileRef: (el: HTMLElement | null) => void;
-  children: ReactNode;
-}) {
+const KpiButton = forwardRef<
+  HTMLButtonElement,
+  {
+    id: TileId;
+    span: 'span-1' | 'span-2' | 'span-3' | 'span-4';
+    chart?: boolean;
+    label: string;
+    onOpen: (id: TileId) => void;
+    tileRef: (el: HTMLElement | null) => void;
+    children: ReactNode;
+  }
+>(function KpiButton({ id, span, chart, label, onOpen, tileRef, children }, ref) {
   const reduce = useReducedMotion();
   return (
     <motion.button
-      ref={tileRef}
+      ref={(el) => {
+        tileRef(el);
+        if (typeof ref === 'function') ref(el);
+        else if (ref) ref.current = el;
+      }}
       type="button"
       layoutId={reduce ? undefined : `tile-${id}`}
       onClick={() => onOpen(id)}
@@ -87,7 +86,7 @@ function KpiButton({
       {children}
     </motion.button>
   );
-}
+});
 
 function StatTile({
   id,

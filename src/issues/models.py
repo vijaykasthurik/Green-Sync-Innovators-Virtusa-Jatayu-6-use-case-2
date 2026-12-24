@@ -33,7 +33,6 @@ class IssueActionIn(BaseModel):
 
     action: IssueAction
     reason: str = Field(min_length=1, max_length=1000)
-    actor: str = Field(min_length=1)
 
 
 class Issue(BaseModel):
