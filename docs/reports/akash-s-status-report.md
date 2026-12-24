@@ -10,7 +10,7 @@
 | Item | Status | Notes |
 |---|---|---|
 | Step 0 — Read pack | **Done** | Identified Akash S (`feat/ui-reviewer`), UI only |
-| Step 1 — Setup (`1_SETUP.md`) | **Partial** | Repo cloned, `.env` placed & gitignored, web built, `setup-report.md` pushed. Python 3.11 is **not installed** locally (only Python 3.14), so backend `.venv`/`pytest`/`ruff` did not run. |
+| Step 1 — Setup (`1_SETUP.md`) | **Partial (OS-blocked DLLs)** | Python **3.11.9** installed in `.venv`; `pip install -e ".[dev,ocr,ocria,api]"` succeeded (`pip check`: no broken requirements). However, Windows Application Control blocks unsigned `.pyd` DLLs (`_argon2_cffi_bindings._ffi` and `pymupdf._mupdf`), so `pytest tests/test_api -q` fails collection with 2 errors. |
 | Milestone E1 — Users Page | **Done (merged PR #6)** | `web/src/scenes/users/UsersPage.tsx` + `tests/usersPage.test.tsx` |
 | Milestone E2 — Issue Report Flow | **Done (merged PR #6)** | `web/src/scenes/issues/IssueReportForm.tsx` + `tests/issueReportForm.test.tsx` |
 | Milestone E3 — Rollout Status Strip | **Done (merged PR #6)** | `web/src/components/RolloutStrip.tsx` + `tests/rolloutStrip.test.tsx` |
@@ -25,8 +25,15 @@
 - `npm.cmd run test -- --run` → **11 test files passed, 44 tests passed**
 - `npm.cmd run build` → **succeeded** (`UsersRoute-BdfrOzRf.js`)
 
+## Python Environment Check (2026-12-24 06:43 IST)
+
+- `.venv\Scripts\python.exe --version` → **Python 3.11.9**
+- `pip install -e ".[dev,ocr,ocria,api]"` → **succeeded** (PaddleOCR not installed)
+- `pip check` → **No broken requirements found.**
+- `python -c "import fastapi, argon2; print('ok')"` → **blocked by Windows Application Control** (`ImportError: DLL load failed while importing _ffi: An Application Control policy has blocked this file.`)
+- `pytest tests/test_api -q` → **2 collection errors** (`pymupdf._mupdf` blocked by Windows Application Control in `test_api.py` and `test_studio.py`)
+
 ## Pending / Not Verified
 
 - **PR #9** is open and awaiting review/merge to `main`.
-- **Live backend E2E (Playwright)** against `/api/demo/users`, `/api/issues`, `/api/admin/events`, and `/api/issues/{id}/action` was **not** run locally because Python 3.11 is not installed on this machine.
-- **Python 3.11** is required if backend setup or pytest is to be run locally.
+- **Live backend E2E (Playwright)** and **backend pytest suite** cannot run locally until Windows Application Control allows `.venv` compiled extensions (`_argon2_cffi_bindings._ffi`, `pymupdf._mupdf`).
