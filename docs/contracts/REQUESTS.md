@@ -29,6 +29,24 @@ backtest shows it (3,708 decisions stricter, 4,105 looser) and the impact gate b
 rollout route is not affected. Please change that one word. The earlier problem, gate results sent by
 the caller, is fixed.
 
+> **Correction, 24 December 2026. Do not make the change requested above. It was wrong, and it was my request.**
+>
+> I saw that the wrong word made the route refuse, and called that safe. I did not say that it was also the only
+> thing stopping the route from skipping the rollout. The route never checked for an open critical issue, the
+> stage order or the minimum time per stage, and it gave a rule to everyone when no share was named. Vijay made the
+> change I asked for in `b4b8c6c`. From then until pull request 15, an admin could put a signed shadow version
+> live for every borrower in one request, even with a critical issue open.
+>
+> **What replaced it:** pull request 15 (`e7f35c5`, [ADR 0002](../adr/0002-promotion-only-through-rollout.md)).
+> The route no longer promotes. It answers `409 use_rollout`, and `PATCH /api/rollout/{rule_id}/stage` is the
+> only way to go live. Nothing is requested in `src/api/rules.py` now.
+
+### 3a. Vijay: one line of ADR 0002 is out of date
+
+It says promotion is refused until the issue list has recorded an issue. An empty list now passes if the app
+registered it and its record is intact. The reason is recorded with each upward move. An issue list that is
+missing, damaged or inconsistent still blocks. The ADR is yours, so I did not edit it.
+
 ## 4. Akash S M, `validate_v4_regression`
 
 It passes whenever any backtest object is supplied, without reading it. The impact gate covers

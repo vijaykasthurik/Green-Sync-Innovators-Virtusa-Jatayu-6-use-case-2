@@ -32,6 +32,9 @@ Only the issue list, and only in the tests marked `@pytest.mark.stub_dependency`
 2. By hand: `python -m src.mockbank.seed --actor "<name>"` imports the three production rules. Add
    users with `python -m src.api.users add` for `compliance`, `risk`, `it`, `analyst` and `admin`.
 3. Report one low-severity issue. A list that has never recorded anything counts as not set up.
+
+   > **Correction, 24 December 2026.** This step is no longer needed. See the next correction.
+
 4. Then: create a draft, `POST /api/backtest/{rule}/{version}`, `POST /api/shadow/{rule}/{version}/start`,
    three signatures at `/api/gate2/{rule}/{version}/sign`, at least 200 applications through
    `/api/mockbank/decide` with 50 near the threshold, and `PATCH /api/rollout/{rule}/stage`.
@@ -47,6 +50,11 @@ record and a list that matches it. Anything else is UNKNOWN and blocks. If you w
 an empty list as clear, set `EMPTY_MEANS_UNKNOWN = False` in `src/rollout/issues_adapter.py`.
 It cannot detect a store registered on the wrong files if that store has issues of its own.
 
+> **Correction, 24 December 2026.** `EMPTY_MEANS_UNKNOWN` is gone. A list that the app registered, that is intact, and that
+> was never used now counts as clear, and the reason is recorded with each upward move. A list that is not
+> registered, is damaged, or does not match its record still blocks. One risk remains: if both issue files were
+> deleted, the list would look unused.
+
 **In other people's code** (details in [REQUESTS.md](../contracts/REQUESTS.md)):
 
 | Risk | Owner |
@@ -56,11 +64,29 @@ It cannot detect a store registered on the wrong files if that store has issues 
 | The issue screen does not send `actor`, so every action on an issue answers 422. | Akash S, Denipal |
 | `/api/demo/users` needs no login, so decisions are not connected to it. | Denipal |
 
+> **Correction, 24 December 2026. The second row is wrong, and so was the fix I recommended for it.** The route's refusal was
+> not simply "safe": it was the only thing stopping that route from skipping the critical-issue block, the stage
+> order and the minimum time. When the word was corrected in `b4b8c6c`, as I had asked, an admin could put a signed
+> shadow version live for everyone in one request. Pull request 15 closed this. The route now answers
+> `409 use_rollout`, and the rollout route is the only way to go live
+> ([ADR 0002](../adr/0002-promotion-only-through-rollout.md)).
+
 **In mine:**
 
 - The minimum time per stage is two minutes, for the demonstration (`MIN_STAGE_WINDOW`).
 - Two older rule versions in the history are synthetic and marked so in its manifest.
 - The `artifact.json` keys hold one rule version each. If a circular changes two rules, the last one acted on wins.
 - No screens were built, and the Docker image was not built.
+
+> **Correction, 24 December 2026.**
+>
+> - `MIN_STAGE_WINDOW` is replaced by the environment variable `ROLLOUT_MIN_STAGE_SECONDS`. The default is still
+>   120. Set it to 0 for a live demonstration. Every other check still applies. The value in force is shown in
+>   `GET /api/rollout/{rule}` and recorded with each upward move.
+> - The `artifact.json` keys now keep every rule version, under `versions`. The last one no longer wins.
+> - A rule at 100% can now be rolled back from the admin dashboard, and each change is sent to the screens as an
+>   `admin` event.
+> - A shadow result that could not be saved is now reported, and blocks promotion until that application is
+>   decided again.
 
 Test results: [test-report.md](test-report.md). Interfaces: [contracts.md](contracts.md).

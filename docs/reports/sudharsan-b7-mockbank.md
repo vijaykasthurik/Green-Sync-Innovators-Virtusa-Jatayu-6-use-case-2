@@ -25,3 +25,6 @@ Routing by cohort, and an answer that carries a real source quote, on the real r
 - The import marks the gates as passed, because those rules were live before this system. The audit says
   the gates were not run.
 - No screen was built. The `web/` folder belongs to others.
+
+**Update, 24 December 2026.** The import no longer marks any gate as passed. The audit entry is `rule.imported`, and it
+lists all seven gates as not run. A decision also says whether its own record and its shadow record were saved.

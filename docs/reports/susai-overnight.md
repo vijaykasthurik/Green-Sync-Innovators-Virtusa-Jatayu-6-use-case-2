@@ -14,6 +14,12 @@ regressions.
    The one-line repair is in [REQUESTS.md](../contracts/REQUESTS.md), item 5a.
 3. **Tell Vijay:** `src/api/rules.py:103` looks for the status `approved`, but Gate 2 says `passed`. That route can
    never take a rule live. It fails safe, and rollout does not use it.
+
+   > **Correction, 24 December 2026. Item 3 was bad advice.** That mismatch was the only thing stopping the route from
+   > skipping the critical-issue block, the stage order and the minimum time. Changing the word, in `b4b8c6c`,
+   > opened that bypass on `main`. Pull request 15 closed it: the route now answers `409 use_rollout`, and only the
+   > rollout route can take a rule live ([ADR 0002](../adr/0002-promotion-only-through-rollout.md)).
+
 4. **Tell Akash S and Denipal:** the issue screen does not send `actor`, so acknowledging, holding or rolling back an
    issue from the screen answers 422.
 
@@ -73,6 +79,8 @@ Web typecheck, lint, 44 unit tests and build pass.
 - **Not verified:** the Docker image, tests that need the optional model files, and tests that need the embedding service.
 - A new installation must record one issue before its first rollout. An issue list that was never used counts as not
   set up.
+
+  > **Correction, 24 December 2026.** No longer true. An empty list passes if the app registered it and its record is intact.
 - The document tests ran at `3070216`, not at the last commit. No file they test changed after that.
 
 ## The watch on `main`

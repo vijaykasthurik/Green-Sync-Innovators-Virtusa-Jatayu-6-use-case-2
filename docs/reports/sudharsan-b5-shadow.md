@@ -25,3 +25,8 @@ In `tests/test_shadow/test_shadow.py`, on the real rule store:
 - If a record cannot be written, the borrower still gets a decision and the loss is only logged. A lost
   difference cannot be reviewed.
 - It has seen only test applications, not real traffic.
+
+**Update, 24 December 2026.** A lost record is no longer only logged. The decision says that it was not saved, and
+the shadow result lists the application and blocks promotion until it is decided again
+(`test_a_lost_evaluation_is_returned_and_blocks_until_decided_again`). If the loss itself cannot be written either, it
+is kept in memory only, so a restart would forget it.

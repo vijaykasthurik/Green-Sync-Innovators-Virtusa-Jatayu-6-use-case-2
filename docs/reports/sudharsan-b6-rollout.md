@@ -37,3 +37,8 @@ tests are in the same file and use no stand-in.
 - The shortest time a stage must run is set for a demonstration, not for a bank. The full demonstration test
   sets it to zero.
 - It has not been used through the screens.
+
+**Update, 24 December 2026.** `EMPTY_MEANS_UNKNOWN` is gone: a registered, intact list that was never used passes, with
+the reason recorded. The shortest time per stage is now set by `ROLLOUT_MIN_STAGE_SECONDS` (default 120). A rule at
+100% can be rolled back from the dashboard, and each change is sent to the screens
+(`tests/test_api/test_issue_rollback.py`).
