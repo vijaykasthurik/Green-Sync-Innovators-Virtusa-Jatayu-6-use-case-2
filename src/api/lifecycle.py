@@ -7,6 +7,7 @@ be that same user: otherwise anyone could sign in somebody else's name.
 
 from __future__ import annotations
 
+import sqlite3
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -16,11 +17,19 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.api import jobs
-from src.api.auth import SessionCtx, current_session, require
+from src.api.admin import publish_admin_event
+from src.api.auth import PROVIDER, SessionCtx, current_session, require
+from src.api.lifecycle_artifact import ArtifactCopy, publish
 from src.api.storage import RunPaths, data_path, read_json
-from src.backtest.service import NotScorable, Scoring, latest_scoring, score_draft
+from src.backtest.service import (
+    NotScorable,
+    Scoring,
+    latest_scoring,
+    score_draft,
+)
 from src.contracts.clause import Clause, ClauseRegistry
-from src.contracts.rule import RuleVersion
+from src.contracts.obligation import ThresholdSpec
+from src.contracts.rule import RuleStatus, RuleVersion
 from src.gate2.signatures import (
     Destination,
     Gate2State,
@@ -41,6 +50,7 @@ from src.rollout.service import (
     StageRefused,
     change_stage,
     rollback,
+    rollout_event,
     rollout_state,
 )
 from src.shadow.service import ShadowResult, shadow_result, start_shadow
@@ -107,6 +117,23 @@ class _Acted(_Body):
             raise _problem(403, "actor_mismatch", "You can only act in your own name.")
 
 
+class _Copied(BaseModel):
+    # Whether the result also reached artifact.json. None on a read: nothing was attempted.
+    artifact_copy: ArtifactCopy | None = None
+
+
+class ScoringOut(Scoring, _Copied):
+    pass
+
+
+class ShadowOut(ShadowResult, _Copied):
+    pass
+
+
+class RolloutOut(RolloutState, _Copied):
+    pass
+
+
 # ------------------------------------------------------------------ backtest and impact
 
 _CLAUSE_KEYS = set(Clause.model_fields) - {"document_id"}
@@ -132,13 +159,7 @@ def _registry_for(document_id: str | None) -> ClauseRegistry | None:
     return None
 
 
-def _live_rules(store: RuleStore) -> list[RuleVersion]:
-    with store._connect() as con:  # read only
-        ids = [r[0] for r in con.execute("SELECT rule_id FROM rule_versions WHERE status='live'")]
-    return [r for r in map(store.get_live, ids) if r]
-
-
-@router.post("/api/backtest/{rule_id}/{version}", response_model=Scoring)
+@router.post("/api/backtest/{rule_id}/{version}", response_model=ScoringOut)
 def run_scoring(
     rule_id: str,
     version: int,
@@ -150,18 +171,20 @@ def run_scoring(
         draft = store.get_version(rule_id, version)
         if draft is None:
             raise KeyError(rule_id)
-        return score_draft(
+        scoring = score_draft(
             store,
             ledger,
             rule_id,
             version,
             actor=ctx.user.id,
             registry=_registry_for(draft.source_circular),
-            live_rules=_live_rules(store),
+            live_rules=store.list_by_status(RuleStatus.LIVE),
         )
+    copied = publish(store, ledger, rule_id, version)
+    return ScoringOut(**dict(scoring), artifact_copy=copied)
 
 
-@router.get("/api/backtest/{rule_id}/{version}", response_model=Scoring)
+@router.get("/api/backtest/{rule_id}/{version}", response_model=ScoringOut)
 def get_scoring(
     rule_id: str,
     version: int,
@@ -184,7 +207,7 @@ class SignRequest(_Acted):
     destination: Destination | None = None
 
 
-class Gate2Out(Gate2State):
+class Gate2Out(Gate2State, _Copied):
     blocked_by_text: str | None = None
 
 
@@ -217,54 +240,85 @@ def sign_gate2(
 ):
     body.check_actor(ctx)
     with _errors():
-        return _gate2_out(
-            sign(
-                store,
-                ledger,
-                rule_id,
-                version,
-                leg=body.leg,
-                decision=body.decision,
-                reason=body.reason,
-                destination=body.destination,
-                actor=ctx.user.id,
-                actor_name=ctx.user.name,
-                actor_role=ctx.user.role,
-            )
-        )
-
-
-class ReviseDraftRequest(_Body):
-    changes: dict[str, Any] = Field(default_factory=dict)
-
-
-@router.post("/api/gate2/{rule_id}/{version}/revise", status_code=201)
-def revise_gate2_rejected(
-    rule_id: str,
-    version: int,
-    body: ReviseDraftRequest,
-    ctx: SessionCtx = Depends(require("analyst")),
-    store: RuleStore = Depends(get_store),
-    ledger: Ledger = Depends(get_ledger),
-) -> dict[str, Any]:
-    """Turn a Gate 2 rejected version into a NEW draft without editing the rejected row."""
-    with _errors():
-        revised = revise_rejected(
+        state = sign(
             store,
             ledger,
             rule_id,
             version,
+            leg=body.leg,
+            decision=body.decision,
+            reason=body.reason,
+            destination=body.destination,
             actor=ctx.user.id,
+            actor_name=ctx.user.name,
             actor_role=ctx.user.role,
-            **body.changes,
         )
-        return revised.model_dump(mode="json")
+    copied = publish(store, ledger, rule_id, version)
+    return _gate2_out(state).model_copy(update={"artifact_copy": copied})
+
+
+class RevisionChanges(_Body):
+    """What changes in the new draft. Anything left out is carried over from the rejected one."""
+
+    dsl: str | None = Field(default=None, min_length=1, max_length=4000)
+    threshold: ThresholdSpec | None = None
+    description: str | None = Field(default=None, max_length=2000)
+    subject: str | None = Field(default=None, max_length=500)
+    source_quote: str | None = Field(default=None, max_length=4000)
+    source_circular: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def _threshold_follows_the_rule(self) -> RevisionChanges:
+        if self.dsl is None and self.threshold is not None:
+            raise ValueError("A new threshold needs the new rule text as well.")
+        return self
+
+    def given(self) -> dict[str, Any]:
+        given = self.model_dump(exclude_none=True)
+        if self.dsl is not None:
+            # The rejected draft's threshold describes its old text, so it is never carried over.
+            given["threshold"] = self.threshold
+        return given
+
+
+class ReviseRequest(_Acted):
+    changes: RevisionChanges = Field(default_factory=RevisionChanges)
+
+
+@router.post("/api/gate2/{rule_id}/{version}/revise", response_model=RuleVersion, status_code=201)
+def revise_gate2(
+    rule_id: str,
+    version: int,
+    body: ReviseRequest,
+    ctx: SessionCtx = Depends(require("analyst")),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+):
+    """Turn a rejected version into a new draft. The rejected version is not changed."""
+    body.check_actor(ctx)
+    with _errors():
+        if store.get_version(rule_id, version) is None:
+            raise KeyError(rule_id)
+        try:
+            return revise_rejected(
+                store,
+                ledger,
+                rule_id,
+                version,
+                actor=ctx.user.id,
+                actor_role=ctx.user.role,
+                **body.changes.given(),
+            )
+        except sqlite3.IntegrityError as exc:
+            raise _problem(
+                409, "version_exists", "Someone else just created the next version. Try again."
+            ) from exc
 
 
 # ------------------------------------------------------------------ shadow
 
 
-@router.post("/api/shadow/{rule_id}/{version}/start", response_model=ShadowResult)
+@router.post("/api/shadow/{rule_id}/{version}/start", response_model=ShadowOut)
 def begin_shadow(
     rule_id: str,
     version: int,
@@ -274,10 +328,14 @@ def begin_shadow(
 ):
     with _errors():
         start_shadow(store, ledger, rule_id, version, actor=ctx.user.id, actor_role=ctx.user.role)
-        return shadow_result(store, ledger, rule_id, version)
+        result = shadow_result(store, ledger, rule_id, version)
+        state = rollout_state(store, ledger, rule_id)
+    publish_admin_event(rollout_event(state, "shadow_started"))
+    copied = publish(store, ledger, rule_id, version)
+    return ShadowOut(**dict(result), artifact_copy=copied)
 
 
-@router.get("/api/shadow/{rule_id}/{version}", response_model=ShadowResult)
+@router.get("/api/shadow/{rule_id}/{version}", response_model=ShadowOut)
 def get_shadow(
     rule_id: str,
     version: int,
@@ -308,7 +366,7 @@ class CohortOut(BaseModel):
     users: list[str]
 
 
-@router.get("/api/rollout/{rule_id}", response_model=RolloutState)
+@router.get("/api/rollout/{rule_id}", response_model=RolloutOut)
 def get_rollout(
     rule_id: str,
     ctx: SessionCtx = Depends(current_session),
@@ -331,7 +389,7 @@ def get_cohort(
     return CohortOut(rule_id=rule_id, stage=state.stage, users=state.cohort)
 
 
-@router.patch("/api/rollout/{rule_id}/stage", response_model=RolloutState)
+@router.patch("/api/rollout/{rule_id}/stage", response_model=RolloutOut)
 def patch_stage(
     rule_id: str,
     body: StageRequest,
@@ -341,7 +399,7 @@ def patch_stage(
 ):
     body.check_actor(ctx)
     with _errors():
-        change_stage(
+        changed = change_stage(
             store,
             ledger,
             rule_id,
@@ -350,10 +408,13 @@ def patch_stage(
             actor_role=ctx.user.role,
             reason=body.reason,
         )
-        return rollout_state(store, ledger, rule_id)
+        state = rollout_state(store, ledger, rule_id)
+    publish_admin_event(rollout_event(state, "stage_changed"))
+    copied = publish(store, ledger, rule_id, changed.version)
+    return RolloutOut(**dict(state), artifact_copy=copied)
 
 
-@router.post("/api/rollout/{rule_id}/rollback", response_model=RolloutState)
+@router.post("/api/rollout/{rule_id}/rollback", response_model=RolloutOut)
 def post_rollback(
     rule_id: str,
     body: RollbackRequest,
@@ -363,7 +424,8 @@ def post_rollback(
 ):
     body.check_actor(ctx)
     with _errors():
-        rollback(
+        before = store.get_live(rule_id)
+        restored = rollback(
             store,
             rule_id,
             reason=body.reason,
@@ -371,7 +433,28 @@ def post_rollback(
             actor_role=ctx.user.role,
             issue_id=body.issue_id,
         )
-        return rollout_state(store, ledger, rule_id)
+        state = rollout_state(store, ledger, rule_id)
+    publish_admin_event(rollout_event(state, "rolled_back", restored=restored))
+    copied = publish(store, ledger, rule_id, before.version) if before is not None else None
+    return RolloutOut(**dict(state), artifact_copy=copied)
+
+
+def rollback_for_issue(rule_id: str, reason: str, actor: str, issue_id: str) -> dict[str, Any]:
+    """What the issue list calls when an admin chooses "roll back" on an issue.
+
+    The issue route has already required an admin session, but it passes on the name typed in
+    the request, not the session. So the name must at least be an active admin.
+    """
+    user = PROVIDER.get(actor)
+    if user is None or user.role != "admin":
+        raise _problem(403, "not_authorised", "The person named is not an admin.")
+    ledger = Ledger(data_path("lifecycle.db"))
+    try:
+        ctx = SessionCtx(user=user, csrf="")
+        body = RollbackRequest(reason=reason, issue_id=issue_id)
+        return post_rollback(rule_id, body, ctx, _store(), ledger).model_dump(mode="json")
+    finally:
+        ledger.close()
 
 
 # ------------------------------------------------------------------ mock bank

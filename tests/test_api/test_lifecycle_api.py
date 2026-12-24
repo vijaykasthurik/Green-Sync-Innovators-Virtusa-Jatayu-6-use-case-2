@@ -2,19 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 import pytest
 
-from src.api import lifecycle
+from src import issues
 from src.api.storage import data_path
 from src.mockbank import seed
 from src.rollout import service
 from src.rollout.ledger import Ledger
-from src.rollout.lifecycle_store import supports_rollout
 from src.store.rules import RuleStore
 from tests.lifecycle_helpers import LAKH, RULE_ID, connect_issue_desk
-from tests.standin_rollout_store import make_store
 from tests.test_api.conftest import PASSWORD, login
 
 CIRCULAR = "RBI-MSME-AMENDMENT-2026-8bc69adf"  # read by the recorded run the fixtures seed
@@ -27,10 +23,6 @@ def bank_client(client):
 
     for role in ("compliance", "risk", "it", "viewer"):
         add_user(f"{role}@bank.test", f"{role.title()} Person", role, PASSWORD)
-    # The rollout operations are a stand-in until the rule store has them.
-    client.app.dependency_overrides[lifecycle.get_store] = lambda: make_store(
-        data_path("rules.sqlite3")
-    )
     seed.import_baseline(RuleStore(data_path("rules.sqlite3")), actor="test")
     return client
 
@@ -80,12 +72,8 @@ def test_the_demonstration_from_draft_to_rollback(bank_client, monkeypatch):
 
 
 def test_the_demonstration_with_the_real_store_and_issue_list(bank_client, monkeypatch):
-    """No stand-ins. Skipped until both the rule store and the issue list are merged."""
+    """No stand-ins at all."""
     c = bank_client
-    c.app.dependency_overrides.clear()
-    if not supports_rollout(RuleStore(data_path("rules.sqlite3"))):
-        pytest.skip("the rule store does not have the rollout operations yet")
-    issues = pytest.importorskip("src.issues", reason="the issue list is not merged yet")
     # The issue API opens these files itself; the gate needs them registered as well.
     store = issues.IssueStore(data_path("issues.db"), data_path("issues_chain.jsonl"))
     monkeypatch.setattr("src.issues.store._default_store", store)
@@ -100,7 +88,6 @@ def test_the_demonstration_with_the_real_store_and_issue_list(bank_client, monke
         return r.json()["issue_id"]
 
     login(c, "admin")
-    report("low")  # an issue list that has never been used counts as not set up
     try:
         run_demonstration(c, monkeypatch, lambda: report("critical"))
     finally:
@@ -108,7 +95,7 @@ def test_the_demonstration_with_the_real_store_and_issue_list(bank_client, monke
 
 
 def run_demonstration(c, monkeypatch, raise_critical):
-    monkeypatch.setattr(service, "MIN_STAGE_WINDOW", timedelta(0))
+    monkeypatch.setenv(service.STAGE_SECONDS_VAR, "0")  # what a live demonstration sets
 
     login(c, "analyst")
     draft(c)
@@ -190,7 +177,6 @@ def test_every_route_needs_a_session(client):
     assert len(got) == len(ROUTES) and set(got.values()) == {401}, got
 
 
-@pytest.mark.stub_dependency
 def test_missing_things_are_404(bank_client):
     c = bank_client
     login(c, "admin")
@@ -203,7 +189,6 @@ def test_missing_things_are_404(bank_client):
     assert r["current"] is None and "not made an application" in r["note"]
 
 
-@pytest.mark.stub_dependency
 def test_roles_and_names_are_enforced(bank_client):
     c = bank_client
     login(c, "analyst")
@@ -224,7 +209,6 @@ def test_roles_and_names_are_enforced(bank_client):
     assert c.request(*ROUTES[10][:2], json=ROUTES[10][2]).status_code == 403
 
 
-@pytest.mark.stub_dependency
 def test_bad_requests_are_422(bank_client):
     c = bank_client
     login(c, "admin")
@@ -241,7 +225,6 @@ def test_bad_requests_are_422(bank_client):
     assert r.status_code == 422 and "reason" in r.json()["message"]
 
 
-@pytest.mark.stub_dependency
 def test_a_quote_that_is_not_in_the_circular_blocks_shadow(bank_client):
     c = bank_client
     login(c, "analyst")
@@ -255,11 +238,9 @@ def test_a_quote_that_is_not_in_the_circular_blocks_shadow(bank_client):
         assert r.status_code == 409 and words in r.json()["blocked_by"]
 
 
-def test_rollout_says_it_is_unavailable_while_the_store_lacks_it(bank_client):
+def test_rollout_says_it_is_unavailable_when_the_store_lacks_it(bank_client, monkeypatch):
     c = bank_client
-    c.app.dependency_overrides.clear()
-    if supports_rollout(RuleStore(data_path("rules.sqlite3"))):
-        pytest.skip("the rule store now has the rollout operations")
+    monkeypatch.delattr(RuleStore, "rollback_live")
     login(c, "admin")
     state = c.get(f"/api/rollout/{RULE_ID}").json()
     assert state["available"] is False
@@ -270,7 +251,6 @@ def test_rollout_says_it_is_unavailable_while_the_store_lacks_it(bank_client):
 
 def test_revise_rejected_creates_new_draft_and_enforces_role(bank_client):
     c = bank_client
-    c.app.dependency_overrides.clear()
 
     login(c, "analyst")
     draft(c, version=8)

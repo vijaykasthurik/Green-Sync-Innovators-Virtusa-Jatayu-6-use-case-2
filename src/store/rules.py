@@ -285,6 +285,16 @@ class RuleStore:
             ).fetchall()
         return [_row_to_rule(r) for r in rows]
 
+    def list_by_status(self, *statuses: RuleStatus) -> list[RuleVersion]:
+        """Every version of every rule with one of these statuses, in the order created."""
+        marks = ",".join("?" * len(statuses))
+        with self._connect() as con:
+            rows = con.execute(
+                f"SELECT * FROM rule_versions WHERE status IN ({marks}) ORDER BY rowid",
+                tuple(s.value for s in statuses),
+            ).fetchall()
+        return [_row_to_rule(r) for r in rows]
+
     def list_audit(self, rule_id: str) -> list[dict[str, Any]]:
         with self._connect() as con:
             rows = con.execute(
@@ -407,6 +417,42 @@ class RuleStore:
                 raise
 
         return self.get_version(rule_id, version)  # type: ignore[return-value]
+
+    def import_live(
+        self, rule_id: str, version: int, *, actor: str, actor_role: str, reason: str
+    ) -> RuleVersion:
+        """Record a rule that was already in production before this system existed.
+
+        Not a way to promote anything: it is refused unless the draft is the only version the
+        rule has ever had. No gate is claimed; the audit names every one as not run.
+        """
+        with self._transaction(actor_role) as con:
+            rows = con.execute(
+                "SELECT version, status FROM rule_versions WHERE rule_id = ?", (rule_id,)
+            ).fetchall()
+            if [(r["version"], r["status"]) for r in rows] != [(version, RuleStatus.DRAFT.value)]:
+                raise IllegalTransition(
+                    "Only a rule with a single draft and no other version can be imported as live."
+                )
+            self._put(con, rule_id, version, RuleStatus.LIVE, 100)
+            self._append_audit(
+                con,
+                action="rule.imported",
+                rule_id=rule_id,
+                version=version,
+                actor=actor,
+                role=actor_role,
+                detail={
+                    "from": RuleStatus.DRAFT.value,
+                    "to": RuleStatus.LIVE.value,
+                    "share": 100,
+                    "reason": reason,
+                    "gates_checked": {},
+                    "gates_not_run": [*_SHADOW_GATES, *_LIVE_GATES],
+                    "gates_source": "not_run",
+                },
+            )
+        return self.get_version(rule_id, version)
 
     # ---- rollout: replace, re-share and restore a live version, one transaction each ----
 

@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any
+import threading
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -15,11 +16,18 @@ from src.backtest.effects import AMOUNT_FIELD, amount_threshold, in_boundary_ban
 from src.backtest.models import BacktestResult
 from src.backtest.service import latest_scoring
 from src.contracts.rule import Decision, RuleStatus, RuleVersion
-from src.rollout.ledger import Ledger, dumps, event, now_iso
+from src.rollout.ledger import Ledger, dumps, event, now_iso, trace_of
 from src.rules.evaluate import evaluate
 from src.store.rules import GateBlocked, RuleStore
 
 log = logging.getLogger("shadow")
+
+# Whether an application was kept for shadow. Never what the candidate decided.
+ShadowRecord = Literal["saved", "failed", "not_running"]
+_LOST_ACTION = "shadow.record_failed"
+# Losses that could not even be noted in the ledger: (database, rule, version) -> applications.
+_UNNOTED: dict[tuple[str, str, int], set[str]] = {}
+_LOCK = threading.Lock()
 
 # ---- what "seen enough" means, in one place. Both must hold. ----
 # Different applications evaluated, whatever their amount.
@@ -55,6 +63,9 @@ class ShadowResult(BaseModel):
     differences: list[ShadowDifference] = Field(default_factory=list)
     coverage_met: bool
     coverage_reason: str
+    # Applications that were decided but could not be recorded here. Coverage is not met while
+    # there are any. Deciding the same application again records it and clears it.
+    not_recorded: list[str] = Field(default_factory=list)
 
 
 def start_shadow(
@@ -97,31 +108,89 @@ def observe(
     application: dict[str, Any],
     live: RuleVersion,
     live_decision: Decision,
-) -> None:
+) -> ShadowRecord:
     """Evaluate every shadow version of this rule on one live application and record it.
 
-    Returns nothing on purpose: the caller has no way to act on a shadow result.
+    Never raises, and returns only whether it was recorded: the caller has no way to act on a
+    shadow result, and a borrower's decision must not depend on our record keeping.
     """
+    outcome: ShadowRecord = "not_running"
     for candidate in store.list_versions(live.rule_id):
         if candidate.status != RuleStatus.SHADOW:
             continue
-        decision = evaluate(candidate, application)
-        thresholds = [t for t in map(amount_threshold, (live, candidate)) if t is not None]
-        ledger.record(
-            "shadow_evaluations",
-            {
-                "rule_id": live.rule_id,
-                "version": candidate.version,
-                "live_version": live.version,
-                "application_id": application["application_id"],
-                "live_effect": label_of(live, live_decision),
-                "shadow_effect": label_of(candidate, decision),
-                "reason": decision.reason,
-                "in_band": int(in_boundary_band(application, thresholds)),
-                "application": dumps(application),
-                "evaluated_at": now_iso(),
-            },
+        try:
+            _record(ledger, application, live, live_decision, candidate)
+        except Exception as exc:
+            log.exception("a shadow evaluation could not be recorded")
+            _note_loss(ledger, candidate, application["application_id"], exc)
+            outcome = "failed"
+        else:
+            outcome = "failed" if outcome == "failed" else "saved"
+    return outcome
+
+
+def _note_loss(ledger: Ledger, candidate: RuleVersion, application_id: str, exc: Exception) -> None:
+    rule_id, version = candidate.rule_id, candidate.version
+    try:
+        ledger.write(
+            event(
+                rule_id,
+                version,
+                _LOST_ACTION,
+                "failed",
+                "system",
+                application_id=application_id,
+                error=type(exc).__name__,
+            )
         )
+    except Exception:
+        log.exception("the lost shadow evaluation could not be noted either")
+        with _LOCK:
+            _UNNOTED.setdefault((ledger.db_path, rule_id, version), set()).add(application_id)
+
+
+def _not_recorded(ledger: Ledger, rule_id: str, version: int) -> list[str]:
+    """Applications lost and not recorded since."""
+    noted = ledger.rows(
+        "SELECT payload_json FROM audit_events WHERE trace_id = ? AND span_id = ? AND action = ?",
+        (trace_of(rule_id), f"{rule_id}@{version}", _LOST_ACTION),
+    )
+    lost = {json.loads(r["payload_json"])["application_id"] for r in noted}
+    with _LOCK:
+        lost |= _UNNOTED.get((ledger.db_path, rule_id, version), set())
+    if not lost:
+        return []
+    kept = ledger.rows(
+        "SELECT DISTINCT application_id FROM shadow_evaluations WHERE rule_id = ? AND version = ?",
+        (rule_id, version),
+    )
+    return sorted(lost - {r["application_id"] for r in kept})
+
+
+def _record(
+    ledger: Ledger,
+    application: dict[str, Any],
+    live: RuleVersion,
+    live_decision: Decision,
+    candidate: RuleVersion,
+) -> None:
+    decision = evaluate(candidate, application)
+    thresholds = [t for t in map(amount_threshold, (live, candidate)) if t is not None]
+    ledger.record(
+        "shadow_evaluations",
+        {
+            "rule_id": live.rule_id,
+            "version": candidate.version,
+            "live_version": live.version,
+            "application_id": application["application_id"],
+            "live_effect": label_of(live, live_decision),
+            "shadow_effect": label_of(candidate, decision),
+            "reason": decision.reason,
+            "in_band": int(in_boundary_band(application, thresholds)),
+            "application": dumps(application),
+            "evaluated_at": now_iso(),
+        },
+    )
 
 
 def _was_predicted(backtest: BacktestResult | None, row: dict[str, Any], app: dict) -> bool:
@@ -172,6 +241,12 @@ def shadow_result(store: RuleStore, ledger: Ledger, rule_id: str, version: int) 
         missing.append(f"{distinct} of {MIN_EVALUATIONS} applications evaluated")
     if has_band and in_band < MIN_IN_BAND:
         missing.append(f"{in_band} of {MIN_IN_BAND} applications near the threshold")
+    lost = _not_recorded(ledger, rule_id, version)
+    if lost:
+        missing.append(
+            f"{len(lost)} applications could not be recorded and must be decided again "
+            f"({', '.join(lost[:5])}{', ...' if len(lost) > 5 else ''})"
+        )
     if missing:
         reason = "Not enough seen yet: " + "; ".join(missing) + "."
     elif has_band:
@@ -191,4 +266,5 @@ def shadow_result(store: RuleStore, ledger: Ledger, rule_id: str, version: int) 
         differences=differences,
         coverage_met=not missing,
         coverage_reason=reason,
+        not_recorded=lost,
     )

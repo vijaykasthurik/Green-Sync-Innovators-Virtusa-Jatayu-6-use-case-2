@@ -18,11 +18,18 @@ In `tests/test_gate2/test_signatures.py`, on the real rule store:
 | A failed audit leaves no signature | `test_a_failed_audit_leaves_no_signature` |
 
 The API answers 403 for the wrong role and 409 for a second leg
-(`tests/test_api/test_lifecycle_api.py::test_roles_and_names_are_enforced`). That test runs on the stand-in store.
+(`tests/test_api/test_lifecycle_api.py::test_roles_and_names_are_enforced`).
+
+`POST .../revise` turns a rejected version into a new draft. It needs an analyst: 401 without a session, 403 for
+other roles, 409 if the version was not rejected or was closed for good
+(`tests/test_api/test_lifecycle_followups.py`).
 
 ## Not verified, and limits
 
-- **The signatures can be bypassed.** `PATCH /api/rules/{rule_id}/versions/{n}/status` accepts gate results
-  from the caller. It is not in this branch's code. See [gates-passed-finding.md](gates-passed-finding.md).
-- `revise_rejected` has no API route. The work order does not list one. An analyst can create the next
-  version through `/api/rules`, but that route does not check whether the rejection was final.
+- The bypass described in [gates-passed-finding.md](gates-passed-finding.md) is closed. The rule status endpoint now
+  works out the gates itself and refuses results sent by the caller.
+- That endpoint compares the Gate 2 status with `approved`, but the status is called `passed`. So it refuses
+  shadow to live even when all three have signed. That is safe, and the rollout route is not affected.
+
+**Update, 24 December 2026.** The last point above is out of date, and calling it safe was a mistake: see the correction in
+[gates-passed-finding.md](gates-passed-finding.md). The endpoint no longer promotes at all.

@@ -1,5 +1,5 @@
-"""Tests marked ``stub_dependency`` use a stand-in issue list and, until the rule store has the
-rollout operations, ``tests/standin_rollout_store.py``. They are not proof of the real parts.
+"""Every test here runs on the real rule store. ``stub_dependency`` marks the ones that use a
+stand-in issue list; ``test_issues_adapter.py`` and ``test_lifecycle_api.py`` cover the real one.
 """
 
 from __future__ import annotations
@@ -20,7 +20,6 @@ from src.rollout.ledger import Ledger
 from src.rollout.lifecycle_store import RolloutUnavailable, supports_rollout
 from src.store.rules import IllegalTransition, NotAuthorised, RuleStore
 from tests.lifecycle_helpers import LAKH, RULE_ID, application, connect_issue_desk, rule
-from tests.standin_rollout_store import make_store
 
 CUSTOMERS = [f"CUST-{i:06d}" for i in range(2000)]
 LATER = timedelta(hours=1)
@@ -69,7 +68,7 @@ def test_cohorts_are_the_same_after_a_restart():
 @pytest.fixture()
 def env(tmp_path, monkeypatch):
     """Version 1 live for everyone, version 2 in shadow with every promotion gate satisfied."""
-    store, ledger = make_store(tmp_path / "rules.db"), Ledger(tmp_path / "life.db")
+    store, ledger = RuleStore(tmp_path / "rules.db"), Ledger(tmp_path / "life.db")
     for v, limit in ((1, 20 * LAKH), (2, 25 * LAKH)):
         store.create_draft(rule(v, limit), actor="a")
         store.set_status(
@@ -170,6 +169,61 @@ def test_the_minimum_window_refuses_but_never_advances(env):
 
 
 @pytest.mark.stub_dependency
+@pytest.mark.parametrize(
+    ("value", "seconds"),
+    [("0", 0), ("45", 45), ("", 120), ("-1", 120), ("soon", 120), ("1.5", 120)],
+)
+def test_a_demonstration_can_shorten_the_window_and_it_shows(env, monkeypatch, value, seconds):
+    monkeypatch.setenv(service.STAGE_SECONDS_VAR, value)
+    shadow_traffic(env)
+    move(env, 5)
+    assert service.rollout_state(*env[:2], RULE_ID).min_stage_seconds == seconds
+    if seconds == 0:  # only the wait is shortened: there is still nothing to judge
+        with pytest.raises(service.StageRefused, match="monitor 'decisions' is unknown"):
+            move(env, 25, later=timedelta(0))
+        traffic(env)
+        assert move(env, 25, later=timedelta(0)).share == 25
+    else:
+        traffic(env)
+        with pytest.raises(service.StageRefused, match="must run for"):
+            move(env, 25, later=timedelta(0))
+
+
+@pytest.mark.stub_dependency
+def test_what_was_checked_is_recorded_before_anyone_moves_up(env, monkeypatch):
+    monkeypatch.setenv(service.STAGE_SECONDS_VAR, "7")
+    shadow_traffic(env)
+    move(env, 5)
+    checked = [e for e in env[1].list_events() if e["action"] == "rollout.checked"]
+    assert len(checked) == 1 and "no open critical issue" in str(checked[0])
+    assert "min_stage_seconds" in str(checked[0])
+    traffic(env)
+
+    def fail(*_a, **_k):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(env[1], "write", fail)
+    with pytest.raises(OSError):
+        move(env, 25)
+    assert env[0].get_live(RULE_ID).share == 5
+    assert back(env).version == 1  # a rollback needs no such record
+
+
+@pytest.mark.stub_dependency
+def test_a_critical_issue_on_the_live_version_arms_while_a_candidate_waits(env):
+    move(env, 5)
+    env[0].set_share(RULE_ID, 2, share=100, expected_share=5, actor="a", actor_role="admin",
+                     reason="")  # fmt: skip
+    env[0].create_draft(rule(3, 30 * LAKH), actor="a")
+    env[0].set_status(RULE_ID, 3, RuleStatus.SHADOW, actor="a", actor_role="admin",
+                      gates_passed=GATES)  # fmt: skip
+    assert not service.rollout_state(*env[:2], RULE_ID).armed
+    env[2]["open"] = "ISS-0007"
+    s = service.rollout_state(*env[:2], RULE_ID)
+    assert (s.version, s.stage, s.rollback_to, s.armed) == (3, 0, 1, True)
+
+
+@pytest.mark.stub_dependency
 def test_an_open_critical_issue_blocks_going_up_and_only_arms_rollback(env):
     shadow_traffic(env)
     move(env, 5)
@@ -241,7 +295,7 @@ def test_coming_down_is_never_gated(env):
 @pytest.mark.stub_dependency
 def test_a_full_rollout_can_come_down_but_not_without_an_earlier_version(env, tmp_path):
     with pytest.raises(service.NothingToRollBack):
-        store = make_store(tmp_path / "solo.db")
+        store = RuleStore(tmp_path / "solo.db")
         store.create_draft(rule(1), actor="a")
         for status in (RuleStatus.SHADOW, RuleStatus.LIVE):
             store.set_status(RULE_ID, 1, status, actor="a", actor_role="admin", gates_passed=GATES)
@@ -312,18 +366,16 @@ def test_a_stale_stage_change_is_refused(env):
 
 
 @pytest.mark.stub_dependency
-def test_a_store_that_cannot_roll_back_cannot_start_a_rollout(env, tmp_path):
-    plain = RuleStore(tmp_path / "rules.db")
-    if supports_rollout(plain):
-        pytest.skip("the rule store now has the rollout operations")
+def test_a_store_that_cannot_roll_back_cannot_start_a_rollout(env, monkeypatch):
+    monkeypatch.delattr(RuleStore, "rollback_live")
     with pytest.raises(RolloutUnavailable):
-        move((plain, env[1]), 5)
-    assert plain.get_live(RULE_ID).version == 1
+        move(env, 5)
+    assert env[0].get_live(RULE_ID).version == 1
 
 
 @pytest.mark.stub_dependency
 def test_a_store_with_the_right_names_but_other_inputs_is_not_trusted(env, tmp_path, monkeypatch):
-    store = make_store(tmp_path / "rules.db")
+    store = RuleStore(tmp_path / "rules.db")
     assert supports_rollout(store)
     monkeypatch.setattr(type(store), "rollback_live", lambda self, rule_id: None)
     assert not supports_rollout(store)

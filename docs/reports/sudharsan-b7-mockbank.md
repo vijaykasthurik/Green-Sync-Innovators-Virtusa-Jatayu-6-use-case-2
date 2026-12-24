@@ -1,13 +1,11 @@
 # B7: Mock bank
 
-**State: decisions work on the real rule store. Sending borrowers to the old or new version during a
-rollout is proven against a stand-in only**, because it needs a partial rollout (see
-[B6](sudharsan-b6-rollout.md)).
+**State: done**, on the real rule store, including sending borrowers to the old or new version during a rollout.
 
 Files: `src/mockbank/app.py`, `src/mockbank/seed.py`. API: `POST /api/mockbank/decide` and
 `GET /api/mockbank/user/{user_id}/current`.
 
-## Verified without a stand-in
+## Verified
 
 In `tests/test_mockbank/test_app.py`:
 
@@ -18,10 +16,8 @@ In `tests/test_mockbank/test_app.py`:
 | "No live rule" and "no application" are different answers | `test_no_live_version_and_no_application_are_different_answers` |
 | Importing the current rules can be repeated, and the audit admits that no gates ran | `test_import_is_repeatable_and_the_audit_admits_no_gates_ran` |
 
-## Verified against a stand-in only
-
-Routing by cohort, and an answer that carries a real source quote:
-`tests/test_api/test_lifecycle_api.py::test_the_demonstration_from_draft_to_rollback`.
+Routing by cohort, and an answer that carries a real source quote, on the real rule store and issue list:
+`tests/test_api/test_lifecycle_api.py::test_the_demonstration_with_the_real_store_and_issue_list`.
 
 ## Not verified, and limits
 
@@ -29,3 +25,6 @@ Routing by cohort, and an answer that carries a real source quote:
 - The import marks the gates as passed, because those rules were live before this system. The audit says
   the gates were not run.
 - No screen was built. The `web/` folder belongs to others.
+
+**Update, 24 December 2026.** The import no longer marks any gate as passed. The audit entry is `rule.imported`, and it
+lists all seven gates as not run. A decision also says whether its own record and its shadow record were saved.

@@ -2,24 +2,9 @@
 
 Raised by Sudharsan E from `feat/rollout-engine`. Nothing below was changed in the owner's code.
 
-## 1. Akash S M, `src/store/rules.py`: rollout operations (blocks every rollout)
+## 1. Done: the four rollout operations in `src/store/rules.py`
 
-`set_status` cannot express three things a rollout needs:
-
-| Needed | What happens today |
-|---|---|
-| Rollback: retired version back to live | `IllegalTransition: Retired versions cannot change status.` |
-| Changing the share of a live version (5 to 25) | `IllegalTransition: Rule is already in status 'live'.` |
-| Replacing the live version in one transaction | Two `set_status` calls, two commits. A failure between them leaves no live rule. |
-
-Please add `promote_candidate`, `set_share`, `previous_stable` and `rollback_live`. The
-signatures are in `src/rollout/lifecycle_store.py`. A ready patch is in
-`docs/rollout-engine/patches/rules_store_rollout.patch` (`git apply` it from the repository root).
-With the patch applied in a separate clone, the rollout, rule-core and lifecycle API tests
-passed against the real store.
-
-Until then `/api/rollout` answers 503 to every change. That is deliberate: a rule that cannot
-be rolled back must not be rolled out.
+Added in `70d73f5`. Rollout and rollback now run on the real rule store.
 
 ## 2. Akash S M, `src/rules/writer.py`: a draft can say the opposite of the circular
 
@@ -37,29 +22,58 @@ The draft would demand collateral from exactly the borrowers the regulator prote
 backtest shows it (3,708 decisions stricter, 4,105 looser) and the impact gate blocks it. See
 `test_a_draft_that_reverses_the_regulator_is_blocked`.
 
-## 3. Akash S M, `PATCH /api/rules/{id}/versions/{n}/status`: gates can be skipped
+## 3. Vijay, `src/api/rules.py:103`: this route can never take a rule live
 
-The endpoint takes `gates_passed` from the request body. An admin can send
-`{"gate2": true, "shadow_coverage": true, "no_unexplained_disagreement": true}` and take a
-shadow rule live with no signatures. Our own services read the recorded evidence and never
-accept this from a caller, but this endpoint goes around them. Please refuse `gates_passed`
-from the request, or restrict the endpoint to the moves that need no gate.
+`_compute_server_gates` compares the Gate 2 status with `"approved"`. The status is `"passed"`
+(`src/gate2/signatures.py`), so the gate is always reported as not passed. It fails safe, and the
+rollout route is not affected. Please change that one word. The earlier problem, gate results sent by
+the caller, is fixed.
+
+> **Correction, 24 December 2026. Do not make the change requested above. It was wrong, and it was my request.**
+>
+> I saw that the wrong word made the route refuse, and called that safe. I did not say that it was also the only
+> thing stopping the route from skipping the rollout. The route never checked for an open critical issue, the
+> stage order or the minimum time per stage, and it gave a rule to everyone when no share was named. Vijay made the
+> change I asked for in `b4b8c6c`. From then until pull request 15, an admin could put a signed shadow version
+> live for every borrower in one request, even with a critical issue open.
+>
+> **What replaced it:** pull request 15 (`e7f35c5`, [ADR 0002](../adr/0002-promotion-only-through-rollout.md)).
+> The route no longer promotes. It answers `409 use_rollout`, and `PATCH /api/rollout/{rule_id}/stage` is the
+> only way to go live. Nothing is requested in `src/api/rules.py` now.
+
+### 3a. Vijay: one line of ADR 0002 is out of date
+
+It says promotion is refused until the issue list has recorded an issue. An empty list now passes if the app
+registered it and its record is intact. The reason is recorded with each upward move. An issue list that is
+missing, damaged or inconsistent still blocks. The ADR is yours, so I did not edit it.
 
 ## 4. Akash S M, `validate_v4_regression`
 
 It passes whenever any backtest object is supplied, without reading it. The impact gate covers
 the gap for now.
 
-## 5. Denipal, `src/issues` and `src/api/issues.py`
+## 5. Denipal, issues and demonstration users
 
-- **Register the store when the app starts.** `set_default_store` is called only in tests, and the API
-  opens its own store for each request. `has_open_critical` therefore answers `(False, None)` in the
-  running app even when a critical issue is open. My side reads this as "unknown" and blocks, so no
-  rollout can start until it is registered. The line to add is in `docs/rollout-engine/HANDOVER.md`.
-- **Require a login on `/api/issues`.** No endpoint checks a session, and `actor` is whatever the caller
-  writes. Anyone who can reach the server can acknowledge a critical issue, which clears the rollout
-  gate. `PATCH .../action` should require the admin role and take the actor from the session.
-- **A health function would help**, so my adapter does not have to work it out.
+- **`actor` on `PATCH /api/issues/{id}/action`** is still whatever the caller writes. Please take it from
+  the session (`ctx.user.id`). My rollback refuses a name that is not an admin, but one admin can still
+  name another. The issue screen does not send `actor` at all, so every action there answers 422.
+- **`/api/demo/users` needs no login.** I have therefore not connected `set_decision_fetcher`: it would show
+  decisions to anyone who can reach the server. Add `Depends(current_session)` and I will connect it.
+- **The borrower screen expects another shape.** `web/src/scenes/users/types.ts` reads an object with
+  `ruleId`, `stage` and `users`; the API returns a plain list with names like `user_id`.
+- **A health function for the issue list** would help, so my adapter does not have to work it out.
+
+Done since the first request: the store is registered when the app starts, and `/api/issues` needs a login.
+
+## 5a. Denipal, `evaluation/held_out/rbi/benchmark_manifest.json`: a fix was undone
+
+Akash corrected three source checksums (blob `80e6cb5`, on `main` at `12742fe`). The merge `ecf361c` put the
+old values back (blob `3d627ce`), and pull request 4 took that to `main`. So
+`tests/eval/test_held_out_reproducibility.py` fails on `main` again. To restore it:
+
+```
+git checkout 12742fe -- evaluation/held_out/rbi/benchmark_manifest.json
+```
 
 ## 6. Vijay and Akash S, `web/`
 

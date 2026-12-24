@@ -62,12 +62,14 @@ async def lifespan(_: FastAPI):
     seed_demo_users(data_dir / "demo_users.db")
     issue_store = IssueStore(data_dir / "issues.db", data_dir / "issues_chain.jsonl")
     set_default_store(issue_store)
+    issues.set_rollback_caller(lifecycle.rollback_for_issue)
     if get_settings().run_supervisor:
         jobs.SUPERVISOR.start()
     try:
         yield
     finally:
         jobs.SUPERVISOR.stop()
+        issues.set_rollback_caller(None)
         set_default_store(None)
         issue_store.close()
 

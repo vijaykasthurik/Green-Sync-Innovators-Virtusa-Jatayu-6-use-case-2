@@ -12,6 +12,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
+from src.backtest.effects import INDETERMINATE, NO_MATCH
 from src.backtest.harness import SelfTestFailed, run_backtest
 from src.backtest.models import BacktestResult, SelfTestResult
 from src.contracts.clause import ClauseRegistry
@@ -61,6 +62,35 @@ class NotScorable(Exception):
     """This version cannot be scored, with a reason a person can read."""
 
 
+def served_history(ledger: Ledger, rule_id: str) -> tuple[list[dict[str, Any]], int]:
+    """What the bank has decided since the committed history, as history rows, and the last id.
+
+    The committed history can only hold the versions that were live when it was generated.
+    With these rows the self-test also covers what the newest live version really decided.
+    """
+    found = ledger.rows(
+        "SELECT id, version, subject, outcome, effect, application, decided_at "
+        "FROM served_decisions WHERE rule_id = ? ORDER BY id",
+        (rule_id,),
+    )
+    rows = []
+    for r in found:
+        application = json.loads(r["application"])
+        took_effect = r["effect"] not in (NO_MATCH, INDETERMINATE)
+        rows.append(
+            application
+            | {
+                "customer_id": application.get("customer_id") or r["subject"],
+                "decided_at": r["decided_at"],
+                "rule_id": rule_id,
+                "rule_version": r["version"],
+                "decision": r["outcome"],
+                "effect": r["effect"] if took_effect else None,
+            }
+        )
+    return rows, found[-1]["id"] if found else 0
+
+
 def score_draft(
     store: RuleStore,
     ledger: Ledger,
@@ -86,7 +116,11 @@ def score_draft(
     earlier = {r.version: r for r in known_versions(rule_id)}
     earlier.update({r.version: r for r in store.list_versions(rule_id)})
     if history is None:
-        history, manifest = load_history(rule_id=rule_id), manifest_id()
+        served, last = served_history(ledger, rule_id)
+        history, manifest = load_history(rule_id=rule_id) + served, manifest_id()
+        if served:
+            # Served decisions are never changed or removed, so the last id fixes the set.
+            manifest += f"+{len(served)} served decisions, last {last}"
     else:
         manifest = "supplied by caller"
 

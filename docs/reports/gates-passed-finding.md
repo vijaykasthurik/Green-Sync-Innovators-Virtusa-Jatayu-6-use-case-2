@@ -1,5 +1,25 @@
 # Finding: the caller of the rule status endpoint supplies its own gate results
 
+**Status: fixed on `main` in `70d73f5`** (24 December 2026, Vijay). The endpoint now works out the gates from
+recorded evidence and answers 422 if the caller sends any. The audit records the gates and their source.
+
+**Left over.** `src/api/rules.py:103` compares the Gate 2 status with `"approved"`, but the status is `"passed"`
+(`src/gate2/signatures.py`). So this endpoint refuses shadow to live even with all three signatures. It fails
+safe, and the rollout route does not use it. The fix is that one word.
+
+> **Correction, 24 December 2026. "The fix is that one word" was wrong.** That word was the only thing stopping this endpoint from
+> taking a rule live without the rollout. The endpoint checked Gate 2 and shadow coverage, but not open critical
+> issues, stage order or minimum time, and it gave the rule to everyone when no share was named. The word was
+> changed in `b4b8c6c`, on my advice, and that opened a working bypass on `main`: one request by an admin put a
+> signed shadow version live for every borrower. I should have listed what the endpoint did not check before
+> calling the fix one word.
+>
+> **What replaced it:** pull request 15 (`e7f35c5`). The endpoint no longer promotes and answers
+> `409 use_rollout`. The only way to go live is `PATCH /api/rollout/{rule_id}/stage`. See
+> [ADR 0002](../adr/0002-promotion-only-through-rollout.md).
+
+The finding as first written follows.
+
 On `main` as of `12742fe`. Not fixed. The files belong to Akash S M, and a person needs to decide.
 
 **Endpoint:** `PATCH /api/rules/{rule_id}/versions/{version}/status`

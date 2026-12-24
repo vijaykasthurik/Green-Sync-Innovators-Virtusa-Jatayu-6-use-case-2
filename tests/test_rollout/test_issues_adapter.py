@@ -7,7 +7,7 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from src.rollout.issues_adapter import IssueStatus, check_issues
+from src.rollout.issues_adapter import NEVER_USED, IssueStatus, check_issues
 from tests.lifecycle_helpers import RULE_ID, connect_issue_desk
 
 
@@ -45,7 +45,6 @@ def store_with(chain=(True, None), events=1, rows=1):
     ("store", "answer", "words"),
     [
         (None, (False, None), "not set up"),
-        (store_with(events=0, rows=0), (False, None), "empty"),
         (store_with(chain=(False, 3)), (False, None), "altered"),
         (store_with(events=2, rows=0), (False, None), "do not match"),
         (store_with(), (None, None), "not clear"),
@@ -108,8 +107,22 @@ def test_real_issue_list_not_set_up_is_unknown_though_it_says_none_open(real):
     assert found.status is IssueStatus.UNKNOWN and "not set up" in found.reason
 
 
-def test_real_issue_list_empty_or_closed_is_unknown(real):
+def test_real_issue_list_never_used_passes_and_says_so(real):
+    found = check_issues(RULE_ID, 2)
+    assert found.status is IssueStatus.NO_CRITICAL and not found.blocks
+    assert found.reason == NEVER_USED and "nothing was ever reported" in found.reason
+
+
+def test_real_issue_list_that_lost_its_rows_is_unknown(real):
+    issues, store = real
+    report(issues, store, "critical")
+    store._conn.execute("DELETE FROM issues")
+    store._conn.commit()
+    found = check_issues(RULE_ID, 2)
+    assert found.status is IssueStatus.UNKNOWN and "do not match" in found.reason
+
+
+def test_real_issue_list_closed_is_unknown(real):
     _, store = real
-    assert "empty" in check_issues(RULE_ID, 2).reason
     store.close()
     assert check_issues(RULE_ID, 2).status is IssueStatus.UNKNOWN

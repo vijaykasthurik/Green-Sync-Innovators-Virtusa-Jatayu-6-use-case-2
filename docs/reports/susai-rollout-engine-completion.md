@@ -10,11 +10,13 @@ Owner: Sudharsan E (work pack `VINCARA_02_Sudharsan`). Written 24 December 2026.
 
 Commands are for Git Bash, from the repository root, with the project installed with all four extras.
 
-**Added later.** This report describes `24db09b` and its results are left as they were. Three missing documents
-have been written since: `docs/setup/setup-report-sudharsan.md` (item 1), one report per milestone, indexed in
-`docs/reports/sudharsan-rollout-engine.md` (item 28), and `docs/rollout-engine/test-report.md`. `main` at
-`12742fe` has also been merged in. Counting items 1 and 28, 23 of 28 are now met. Items 20, 21, 22, 25 and
-27 are still not met.
+**Added later.** This report describes `24db09b` and its results are left as they were. Since then:
+
+- Items 1 and 28 are met. The setup report, the test report and one report per milestone were written.
+- Items 20, 21, 22 and 25 are met. The four functions landed in the rule store in `70d73f5`, the stand-in store was
+  deleted, and every rollout and rollback test now runs on the real one. See [B6](sudharsan-b6-rollout.md).
+- Item 27 is reported in [susai-overnight.md](susai-overnight.md).
+- The proposed patch and its folder were removed, because the change is on `main`.
 
 ## Section 1: Identity
 

@@ -22,6 +22,11 @@ In `tests/test_backtest/test_harness.py`:
 ## Not verified, and limits
 
 - Each recorded row is replayed with the rule version that decided it, not with today's version.
-- After a rollout completes, the history has no decisions by the new version. The next backtest of that rule
-  is refused until the history is regenerated.
-- Results are not written to `artifact.json`. They are stored per rule version and served by the API.
+- Results are stored per rule version and served by the API. A copy is written to `artifact.json` for finished
+  runs that read the same circular and already have the reserved keys.
+
+## After a rollout has completed
+
+A rule can be backtested again. The history is now the committed file plus every decision the bank has served
+since. If the new live version has decided nothing yet, only earlier versions' decisions are replayed, and the
+self-test's reason says that the live version has no historical rows. Tests: `tests/test_backtest/test_after_rollout.py`.
