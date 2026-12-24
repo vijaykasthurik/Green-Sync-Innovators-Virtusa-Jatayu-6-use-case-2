@@ -309,3 +309,33 @@ def has_open_critical(
     if active is None:
         return False, None
     return active.find_open_critical(rule_id, version)
+
+
+def list_open_issues_summary(
+    *,
+    store: IssueStore | None = None,
+) -> list[dict[str, Any]]:
+    """Return open issues in the summary shape consumed by ``src/api/admin.py``.
+
+    Raises ``RuntimeError`` when no issue store is initialised so the admin
+    dashboard reports ``value: null`` with a reason instead of a misleading
+    empty list.
+    """
+    active = store if store is not None else _default_store
+    if active is None:
+        raise RuntimeError("issue store is not initialised")
+    return [
+        {
+            "issue_id": item.issue_id,
+            "user_id": item.user_id,
+            "rule_id": item.rule_id,
+            "rule_version": item.rule_version,
+            "stage": item.stage,
+            "severity": item.severity,
+            "description": item.description,
+            "status": item.status,
+            "reported_at": item.reported_at,
+            "armed": item.armed,
+        }
+        for item in active.list(status="open")
+    ]

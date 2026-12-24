@@ -7,7 +7,15 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from src.api import users_demo
+from src.api.auth import SessionCtx, User, current_session
 from src.users.store import in_cohort, list_demo_users, seed_demo_users
+
+
+def _fake_session() -> SessionCtx:
+    return SessionCtx(
+        user=User(id="u-test", email="test@example.com", name="Test User", role="analyst"),
+        csrf="csrf-test",
+    )
 
 
 @pytest.fixture()
@@ -16,11 +24,22 @@ def client(tmp_path, monkeypatch):
     from src.api.config import get_settings
 
     get_settings.cache_clear()
-    users_demo.set_decision_fetcher(None)
+    app = FastAPI()
+    app.dependency_overrides[current_session] = _fake_session
+    app.include_router(users_demo.router)
+    yield TestClient(app)
+    get_settings.cache_clear()
+
+
+@pytest.fixture()
+def unauth_client(tmp_path, monkeypatch):
+    monkeypatch.setenv("API_DATA_DIR", str(tmp_path / "data"))
+    from src.api.config import get_settings
+
+    get_settings.cache_clear()
     app = FastAPI()
     app.include_router(users_demo.router)
     yield TestClient(app)
-    users_demo.set_decision_fetcher(None)
     get_settings.cache_clear()
 
 
@@ -81,6 +100,11 @@ def test_in_cohort_ladder_all_25_assertions(stage: int, user_id: str, expected: 
     assert in_cohort(user_id, stage) is expected
 
 
+def test_list_users_requires_auth(unauth_client):
+    assert unauth_client.get("/api/demo/users").status_code == 401
+    assert unauth_client.get("/api/demo/users?stage=25").status_code == 401
+
+
 def test_list_users_endpoint_cohort_membership(client):
     r = client.get("/api/demo/users?stage=25")
     assert r.status_code == 200
@@ -95,56 +119,9 @@ def test_list_users_endpoint_cohort_membership(client):
     assert by_id["user-1"]["current_stage"] == 25
 
 
-def test_single_user_returns_null_and_reason_when_engine_unavailable(client):
-    r = client.get("/api/demo/users/user-1?stage=5")
-    assert r.status_code == 200
-    body = r.json()
-    assert body["user_id"] == "user-1"
-    assert body["name"] == "Asha Menon"
-    assert body["customer_id"] == "CUST-10001"
-    assert body["segment"] == "MSE"
-    assert body["in_cohort"] is True
-    assert body["current_stage"] == 5
-    assert body["decision"] is None
-    assert body["source"] is None
-    assert body["reason"] == "decision engine not available"
-
-
-def test_single_user_returns_source_quote_when_decision_engine_present(client):
-    def _fake_fetcher(user_id: str):
-        assert user_id == "user-1"
-        return {
-            "decision": {
-                "outcome": "collateral_free",
-                "rule_id": "RULE-MSE-COLLATERAL-01",
-                "rule_version": 8,
-                "reason": "facility amount within updated limit",
-            },
-            "source": {
-                "circular": "RBI/2026-27/12",
-                "quote": "collateral free loans up to 25 lakh",
-                "page": 3,
-            },
-        }
-
-    users_demo.set_decision_fetcher(_fake_fetcher)
-    r = client.get("/api/demo/users/user-1?stage=5")
-    assert r.status_code == 200
-    body = r.json()
-    assert body["decision"]["outcome"] == "collateral_free"
-    assert body["decision"]["rule_version"] == 8
-    assert body["source"] == {
-        "circular": "RBI/2026-27/12",
-        "quote": "collateral free loans up to 25 lakh",
-        "page": 3,
-    }
-    assert body["reason"] is None
-
-
-def test_single_user_404_and_invalid_stage_422(client):
-    assert client.get("/api/demo/users/user-999").status_code == 404
+def test_invalid_stage_422_and_single_user_endpoint_removed(client):
     assert client.get("/api/demo/users?stage=13").status_code == 422
-    assert client.get("/api/demo/users/user-1?stage=13").status_code == 422
+    assert client.get("/api/demo/users/user-1").status_code == 404
 
 
 def test_fresh_app_startup_seeds_five_demo_users_idempotently(tmp_path, monkeypatch):
@@ -170,6 +147,11 @@ def test_fresh_app_startup_seeds_five_demo_users_idempotently(tmp_path, monkeypa
                 conn.close()
             assert count == 5
 
+            # Unauthenticated request is rejected with 401.
+            assert tc.get("/api/demo/users").status_code == 401
+
+            # Authenticated request returns all five demo borrowers.
+            app.dependency_overrides[current_session] = _fake_session
             r = tc.get("/api/demo/users")
             assert r.status_code == 200
             assert len(r.json()) == 5

@@ -241,3 +241,49 @@ def test_no_automatic_rollback_trigger_in_src_issues():
             assert pat.search(text) is None, (
                 f"Forbidden auto-rollback pattern {pat.pattern} in {py}"
             )
+
+
+def test_list_open_issues_summary_returns_open_items_and_raises_when_uninitialised(issue_env):
+    from src.issues.store import list_open_issues_summary
+
+    _, store, _ = issue_env
+
+    # Raises when no default store is registered so admin dashboard shows reason, not []
+    set_default_store(None)
+    with pytest.raises(RuntimeError, match="not initialised"):
+        list_open_issues_summary()
+
+    set_default_store(store)
+    assert list_open_issues_summary() == []
+
+    store.report(
+        IssueCreate(
+            user_id="user-1",
+            rule_id="RULE-MSE-COLLATERAL-01",
+            rule_version=8,
+            stage=5,
+            severity="low",
+            description="Minor UI typo",
+        )
+    )
+    crit = store.report(
+        IssueCreate(
+            user_id="user-2",
+            rule_id="RULE-MSE-COLLATERAL-01",
+            rule_version=8,
+            stage=25,
+            severity="critical",
+            description="Collateral demanded below threshold",
+        )
+    )
+    store.record_action(
+        crit.issue_id,
+        action="acknowledge",
+        reason="Investigating",
+        actor="admin:me",
+    )
+    open_items = list_open_issues_summary()
+    assert len(open_items) == 1
+    assert open_items[0]["user_id"] == "user-1"
+    assert open_items[0]["status"] == "open"
+    assert set(open_items[0].keys()) >= {"issue_id", "user_id", "severity", "description", "status"}
