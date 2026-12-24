@@ -56,8 +56,10 @@ async def lifespan(_: FastAPI):
     jobs.ensure_dirs()
     uploads.warm_pool()
     from src.issues import IssueStore, set_default_store
+    from src.users import seed_demo_users
 
     data_dir = get_settings().data_dir
+    seed_demo_users(data_dir / "demo_users.db")
     issue_store = IssueStore(data_dir / "issues.db", data_dir / "issues_chain.jsonl")
     set_default_store(issue_store)
     if get_settings().run_supervisor:

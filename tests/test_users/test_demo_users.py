@@ -145,3 +145,33 @@ def test_single_user_404_and_invalid_stage_422(client):
     assert client.get("/api/demo/users/user-999").status_code == 404
     assert client.get("/api/demo/users?stage=13").status_code == 422
     assert client.get("/api/demo/users/user-1?stage=13").status_code == 422
+
+
+def test_fresh_app_startup_seeds_five_demo_users_idempotently(tmp_path, monkeypatch):
+    import sqlite3
+
+    monkeypatch.setenv("API_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("API_RUN_SUPERVISOR", "false")
+    from src.api.app import create_app
+    from src.api.config import get_settings
+
+    get_settings.cache_clear()
+    try:
+        app = create_app()
+        with TestClient(app) as tc:
+            db = tmp_path / "data" / "demo_users.db"
+            assert db.is_file()
+            # Calling seed_demo_users again keeps row count at exactly 5.
+            seed_demo_users(db)
+            conn = sqlite3.connect(str(db))
+            try:
+                count = conn.execute("SELECT COUNT(*) FROM demo_users").fetchone()[0]
+            finally:
+                conn.close()
+            assert count == 5
+
+            r = tc.get("/api/demo/users")
+            assert r.status_code == 200
+            assert len(r.json()) == 5
+    finally:
+        get_settings.cache_clear()
