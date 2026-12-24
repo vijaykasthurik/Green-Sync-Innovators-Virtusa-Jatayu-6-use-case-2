@@ -108,23 +108,19 @@ def test_acknowledge_clears_gate_and_audits_actor(issue_env):
 
     r = client.patch(
         f"/api/issues/{created['issue_id']}/action",
-        json={
-            "action": "acknowledge",
-            "reason": "Investigating branch case",
-            "actor": "admin:me",
-        },
+        json={"action": "acknowledge", "reason": "Investigating branch case"},
     )
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "acknowledged"
-    assert body["actioned_by"] == "admin:me"
+    assert body["actioned_by"] == "u-admin"
     assert body["armed"] is False
     assert has_open_critical("RULE-MSE-COLLATERAL-01", 8) == (False, None)
 
     events = audit.list_events("test-issues")
     actioned = [e for e in events if e["action"] == "issue.actioned"]
     assert len(actioned) == 1
-    assert actioned[0]["actor"] == "admin:me"
+    assert actioned[0]["actor"] == "u-admin"
     assert audit.verify_chain() is True
     assert store.verify_chain() == (True, None)
 
@@ -146,7 +142,7 @@ def test_rollback_action_calls_external_endpoint_and_returns_503_if_missing(issu
     # Without Sudharsan's rollback endpoint wired, returns 503 and leaves issue open
     missing = client.patch(
         f"/api/issues/{created['issue_id']}/action",
-        json={"action": "roll_back", "reason": "Confirmed defect", "actor": "admin:me"},
+        json={"action": "roll_back", "reason": "Confirmed defect"},
     )
     assert missing.status_code == 503
     assert store.get(created["issue_id"]).status == "open"
@@ -161,12 +157,12 @@ def test_rollback_action_calls_external_endpoint_and_returns_503_if_missing(issu
     issues_api.set_rollback_caller(_fake_rollback)
     ok = client.patch(
         f"/api/issues/{created['issue_id']}/action",
-        json={"action": "roll_back", "reason": "Confirmed defect", "actor": "admin:me"},
+        json={"action": "roll_back", "reason": "Confirmed defect"},
     )
     assert ok.status_code == 200
     assert ok.json()["status"] == "rolled_back"
     assert calls == [
-        ("RULE-MSE-COLLATERAL-01", "Confirmed defect", "admin:me", created["issue_id"])
+        ("RULE-MSE-COLLATERAL-01", "Confirmed defect", "u-admin", created["issue_id"])
     ]
     assert store.verify_chain() == (True, None)
     assert audit.verify_chain() is True
@@ -219,7 +215,7 @@ def test_issue_404_on_unknown_id(issue_env):
     assert (
         client.patch(
             "/api/issues/ISS-9999/action",
-            json={"action": "hold", "reason": "N/A", "actor": "admin:me"},
+            json={"action": "hold", "reason": "N/A"},
         ).status_code
         == 404
     )

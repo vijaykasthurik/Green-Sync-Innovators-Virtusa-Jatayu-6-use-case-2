@@ -38,7 +38,7 @@ def test_issues_api_requires_auth_and_admin_for_actions(client, tmp_path: Path):
         assert (
             client.patch(
                 "/api/issues/ISS-0001/action",
-                json={"action": "acknowledge", "reason": "nope", "actor": "anon"},
+                json={"action": "acknowledge", "reason": "nope"},
             ).status_code
             == 401
         )
@@ -58,7 +58,7 @@ def test_issues_api_requires_auth_and_admin_for_actions(client, tmp_path: Path):
         # Analyst trying to close/action a critical issue MUST return 403
         forbidden = client.patch(
             f"/api/issues/{issue_id}/action",
-            json={"action": "acknowledge", "reason": "unauthorized", "actor": "analyst"},
+            json={"action": "acknowledge", "reason": "unauthorized"},
             headers={"X-CSRF-Token": analyst_csrf},
         )
         assert forbidden.status_code == 403
@@ -68,20 +68,31 @@ def test_issues_api_requires_auth_and_admin_for_actions(client, tmp_path: Path):
         approver_csrf = login(client, "approver")
         forbidden_approver = client.patch(
             f"/api/issues/{issue_id}/action",
-            json={"action": "acknowledge", "reason": "unauthorized", "actor": "approver"},
+            json={"action": "acknowledge", "reason": "unauthorized"},
             headers={"X-CSRF-Token": approver_csrf},
         )
         assert forbidden_approver.status_code == 403
 
         # Admin CAN acknowledge (200)
         admin_csrf = login(client, "admin")
+        # A client cannot say who acted: a spoofed actor is refused and nothing changes.
+        spoofed = client.patch(
+            f"/api/issues/{issue_id}/action",
+            json={"action": "acknowledge", "reason": "Investigating", "actor": "someone-else"},
+            headers={"X-CSRF-Token": admin_csrf},
+        )
+        assert spoofed.status_code == 422
+        assert store.get(issue_id).status == "open"
+
         ok = client.patch(
             f"/api/issues/{issue_id}/action",
-            json={"action": "acknowledge", "reason": "Investigating", "actor": "admin:me"},
+            json={"action": "acknowledge", "reason": "Investigating"},
             headers={"X-CSRF-Token": admin_csrf},
         )
         assert ok.status_code == 200
         assert ok.json()["status"] == "acknowledged"
+        # The user's id, not their email.
+        assert ok.json()["actioned_by"] == client.get("/api/auth/me").json()["user"]["id"]
         assert audit.verify_chain() is True
     finally:
         issues_api.set_issue_store(None)

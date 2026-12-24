@@ -127,6 +127,12 @@ describe('DemoDashboard & AdminPage (C6)', () => {
     await waitFor(() => {
       expect(screen.getByText('Rollback Armed')).toBeInTheDocument();
     });
+    // Reason input starts empty rather than pre-filled with a fabricated audit reason
+    expect(screen.getByLabelText('Decision reason')).toHaveValue('');
+    // Real IssueQueue component is mounted with data-issue-queue and data-rollback-armed
+    const queue = document.querySelector('[data-issue-queue="true"]');
+    expect(queue).not.toBeNull();
+    expect(queue).toHaveAttribute('data-rollback-armed', 'true');
     expect(screen.getByText('RBU-0031')).toBeInTheDocument();
     expect(screen.getByText('ISS-0007')).toBeInTheDocument();
 
@@ -136,5 +142,60 @@ describe('DemoDashboard & AdminPage (C6)', () => {
     const rbBtn = screen.getAllByRole('button', { name: /Roll back/i })[0];
     if (rbBtn) fireEvent.click(rbBtn);
     expect(fetchMock.mock.calls.length).toBe(callsBefore);
+  });
+
+  it('AdminPage sends acknowledge and hold (not acknowledged/held) with typed reason', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      mockJsonResponse({
+        pending_updates: { value: [], reason: null },
+        rollout: { value: { rule_id: 'RULE-MSE-COLLATERAL-01', version: 4, stage: 25 }, reason: null },
+        open_issues: {
+          value: [
+            {
+              issue_id: 'ISS-0007',
+              user_id: 'user-3',
+              severity: 'critical',
+              description: 'Collateral demanded below 25L',
+              status: 'open',
+            },
+          ],
+          reason: null,
+        },
+        gate2: { value: null, reason: 'not available' },
+        monitors: { value: { status: 'green' }, reason: null },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    wrap(<AdminPage />);
+    await waitFor(() => {
+      expect(screen.getByText('ISS-0007')).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText('Action reason for ISS-0007'), {
+      target: { value: 'Verified by compliance lead' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Acknowledge' }));
+    await waitFor(() => {
+      const ackCall = fetchMock.mock.calls.find(([url]) => String(url).includes('/api/issues/ISS-0007/action'));
+      expect(ackCall).toBeDefined();
+      expect(JSON.parse(ackCall?.[1]?.body as string)).toEqual({
+        action: 'acknowledge',
+        reason: 'Verified by compliance lead',
+      });
+    });
+
+    fireEvent.change(screen.getByLabelText('Action reason for ISS-0007'), {
+      target: { value: 'Holding pending review' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Hold' }));
+    await waitFor(() => {
+      const actionCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/issues/ISS-0007/action'));
+      expect(actionCalls.length).toBeGreaterThanOrEqual(2);
+      expect(JSON.parse(actionCalls[1]?.[1]?.body as string)).toEqual({
+        action: 'hold',
+        reason: 'Holding pending review',
+      });
+    });
   });
 });

@@ -84,11 +84,9 @@ the gap for now.
 
 No code edits made yet pending joint agreement.
 
-## 8. `PATCH /api/issues/{issue_id}/action` — Server-Derived `actor` (Proposed)
+## 8. `PATCH /api/issues/{issue_id}/action` — server-derived `actor` & `roll_back` action name
 
-- **Mismatch found on `main`:** `web/src/components/IssueQueue.tsx:62` sends `{ action, reason }`, while `src/issues/models.py::IssueActionIn` requires `actor: str = Field(min_length=1)` and `src/api/issues.py:145,150` reads `body.actor`. Every Acknowledge / Hold / Roll back from `IssueQueue` returns HTTP 422.
-- **Decision (Denipal agrees):** **Drop `actor` from `IssueActionIn` and derive `actor` on the server from `ctx.user.id`** (matching `src/api/lifecycle.py:4,105-107`, which never trusts a client-supplied actor on an audited action).
-  - `IssueActionIn` accepts `{ action, reason }` only (`extra="forbid"` rejects spoofed `actor` fields).
-  - `src/api/issues.py::action_issue` passes `actor = ctx.user.id` (from `Depends(require("admin"))`) to both `_rollback_caller(...)` and `store.record_action(...)`.
-  - No code changes until both sides confirm this section.
-- **Second mismatch spotted on the same line:** `sendIssueAction(issueId, action, reason = '')` at `web/src/components/IssueQueue.tsx:58` defaults `reason` to `""`, while `IssueActionIn.reason` requires `min_length=1`. To avoid a second 422 on click, the UI should collect/pass a non-empty `reason` (recommended for audited admin actions) or settle explicitly whether `reason` may be empty.
+**Settled decision (same principle as `gates_passed`):**
+- `actor` is **removed from `IssueActionIn`** (`extra="forbid"` returns **422** if a client tries to send it).
+- `src/api/issues.py::action_issue` reads `actor = ctx.user.id` from the authenticated `SessionCtx` returned by `Depends(require("admin"))`.
+- Action literal stays `acknowledge | hold | roll_back` (snake_case). `web/src/components/IssueQueue.tsx` updated from `'rollback'` to `'roll_back'`.
