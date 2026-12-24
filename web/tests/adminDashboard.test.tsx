@@ -52,7 +52,35 @@ describe('DemoDashboard & AdminPage (C6)', () => {
     await waitFor(() => {
       expect(screen.getAllByText(/not yet merged onto main/i).length).toBeGreaterThanOrEqual(2);
     });
-    expect(screen.getByRole('group', { name: /Rollout stage track/i })).toBeInTheDocument();
+    const track = screen.getByRole('group', { name: /Rollout stage track/i });
+    expect(track).toHaveAttribute('data-stage-unknown', 'true');
+    expect(track.querySelector('[data-stage-indicator="true"]')).toBeNull();
+    expect(track.querySelector('[aria-current="step"]')).toBeNull();
+    expect(screen.getByText(/stage not known/i)).toBeInTheDocument();
+  });
+
+  it('AdminPage shows stage not known instead of defaulting to 5% when rollout is unavailable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        mockJsonResponse({
+          pending_updates: { value: [], reason: null },
+          rollout: { value: null, reason: 'not available' },
+          open_issues: { value: [], reason: null },
+          gate2: { value: null, reason: 'not available' },
+          monitors: { value: null, reason: 'not available' },
+        }),
+      ),
+    );
+
+    wrap(<AdminPage />);
+    await waitFor(() => {
+      expect(screen.getByText(/stage not known/i)).toBeInTheDocument();
+    });
+    const track = screen.getByRole('group', { name: /Rollout stage track/i });
+    expect(track).toHaveAttribute('data-stage-unknown', 'true');
+    expect(track.querySelector('[data-stage-indicator="true"]')).toBeNull();
+    expect(track.querySelector('[aria-current="step"]')).toBeNull();
   });
 
   it('AdminPage arms Roll back on critical issue and refuses single click', async () => {
