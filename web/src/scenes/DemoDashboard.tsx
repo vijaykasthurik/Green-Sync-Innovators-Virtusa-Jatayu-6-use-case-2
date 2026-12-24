@@ -90,7 +90,7 @@ export default function DemoDashboard() {
   const pending = data?.pending_updates.value ?? null;
   const hasCritical = Boolean(issues?.some((i) => i.severity === 'critical' && i.status === 'open'));
 
-  const currentStage = rollout?.stage ?? stageOverride ?? 5;
+  const currentStage = rollout?.stage ?? stageOverride ?? null;
   const stages: RolloutStageItem[] = [
     { stage: 5, userCount: 1, blockedBy: rollout?.blocked_gates?.['5'] ?? null },
     { stage: 25, userCount: 2, blockedBy: rollout?.blocked_gates?.['25'] ?? null },

@@ -68,6 +68,22 @@ the gap for now.
 - `web/openapi.json` and `web/src/api/schema.d.ts` were regenerated with `gen:api`; typecheck passes.
 - Show `blocked_by` and `coverage_reason` as they are. They are written for the reader.
 
+## 7. Denipal & Akash S, `GET /api/demo/users` contract (settle before coding)
+
+**Current mismatch (confirmed by Akash S's E2E spec):**
+- Backend (`src/api/users_demo.py`) returns `list[DemoUserSummary]` (JSON array, snake_case): `user_id, name, customer_id, segment, in_cohort, current_stage`.
+- Frontend (`web/src/scenes/users/types.ts`) expects a camelCase object: `{ ruleId, stage, activeVersion, previousVersion, users: DemoUser[] }` with nested `current: DemoUserDecision` containing `decision, unavailableReason, ruleId, ruleVersion, inCohort, stage, quote, sourceRef, page, charStart, charEnd`.
+- Result: `query.data?.users` is `undefined` on an array, so `/users` always renders empty even on `200 OK`.
+- Related: `src/api/users_demo.py::set_decision_fetcher` has no caller, so `GET /api/demo/users/{user_id}` always returns `decision: null` with `"decision engine not available"`.
+
+**Akash S's proposal (open for Denipal's agreement before either edits code):**
+1. **Array or wrapped object:** Keep `GET /api/demo/users` returning a JSON array of `DemoUserSummary` (matches the existing FastAPI/OpenAPI schema and Denipal's unit tests), OR wrap only if Denipal prefers a single-round-trip envelope with `rule_id`, `stage`, `active_version`, `previous_version`.
+2. **Decision / quote / sourceRef:** Either include `decision`, `source`, `reason` directly on `DemoUserState` returned by `GET /api/demo/users` (avoids 5 extra requests and guarantees all 5 cards render decisions atomically on stage change), OR keep `GET /api/demo/users` as summary and have `UsersPage` call `GET /api/demo/users/{user_id}` per user with `useQueries`.
+3. **Wire casing:** **`snake_case` over the wire** (matching every other router in `src/api/`) with a small typed mapper in `web/src/scenes/users/` to convert to the UI types.
+4. **`set_decision_fetcher`:** Must be wired in `src/api/app.py` lifespan to the real decision engine if the contract carries decisions; otherwise `/users` will honestly render `"decision engine not available"` (not empty, not a placeholder).
+
+No code edits made yet pending joint agreement.
+
 ## 8. `PATCH /api/issues/{issue_id}/action` — Server-Derived `actor` (Proposed)
 
 - **Mismatch found on `main`:** `web/src/components/IssueQueue.tsx:62` sends `{ action, reason }`, while `src/issues/models.py::IssueActionIn` requires `actor: str = Field(min_length=1)` and `src/api/issues.py:145,150` reads `body.actor`. Every Acknowledge / Hold / Roll back from `IssueQueue` returns HTTP 422.

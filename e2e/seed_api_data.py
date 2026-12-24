@@ -67,6 +67,36 @@ def main(data_dir: str) -> None:
     shutil.copyfile(pdfs / "rbi_prepayment_charges.pdf", m / "rbi_161_pages.pdf")
     shutil.copyfile(pdfs / "rbi_ucb_credit_facilities_2026.pdf", m / "non_rbi_style_ucb.pdf")
     shutil.copyfile(pdfs / "rbi_msme_amendment_2026.pdf", m / "duplicate.pdf")
+
+    # Seed baseline rules and ONE mockbank application for user-1 only, leaving
+    # user-2..user-5 in the honest "no decision available" state.
+    os.environ["API_RUN_SUPERVISOR"] = "false"
+    os.environ.setdefault("API_SECURE_COOKIES", "false")
+    config.get_settings.cache_clear()
+    from fastapi.testclient import TestClient
+
+    from src.api.app import create_app
+    from src.mockbank import seed as mockbank_seed
+    from src.store.rules import RuleStore
+
+    mockbank_seed.import_baseline(RuleStore(data / "rules.sqlite3"), actor="e2e-seed")
+    with TestClient(create_app()) as tc:
+        r_login = tc.post("/api/auth/login", json={"email": "analyst@e2e.test", "password": pw})
+        assert r_login.status_code == 200, r_login.text
+        csrf = r_login.json()["csrf"]
+        r_dec = tc.post(
+            "/api/mockbank/decide",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "rule_id": "RULE-MSE-COLLATERAL-01",
+                "user_id": "user-1",
+                "facility_amount": 1_000_000,
+                "borrower_class": "MSE",
+                "purpose": "business",
+                "sector": "trade",
+            },
+        )
+        assert r_dec.status_code == 200, r_dec.text
     print(f"seeded {data}")
 
 

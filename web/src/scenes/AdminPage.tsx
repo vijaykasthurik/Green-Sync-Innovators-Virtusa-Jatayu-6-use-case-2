@@ -262,7 +262,7 @@ export default function AdminPage() {
           </div>
           <StageTrack
             stages={stages}
-            currentStage={rollout?.stage ?? 5}
+            currentStage={rollout?.stage ?? null}
             onSelectStage={(s) => void setStage(s)}
           />
         </section>

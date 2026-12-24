@@ -10,6 +10,7 @@ from src.agents.a4_challenger import A4Challenger
 from src.agents.a5_adjudicator import A5Adjudicator, DebateResult, run_debate
 from src.agents.base import ModelConfig, load_model_configs
 from src.agents.client import AccountRateLimiter, LLMClient
+from src.audit.alias import alias_names
 from src.audit.c6 import AuditLog
 from src.checks.c4_applicability import (
     Predicate,
@@ -235,7 +236,7 @@ def test_a5_ultra_runs_first_and_nano_not_called_on_success(tmp_path: Path) -> N
     }
     events = audit.list_events("tr-1")
     assert len(events) == 1
-    assert events[0]["payload"]["model_used"] == "typhoon-v2.5-30b-a3b-instruct"
+    assert events[0]["payload"]["model_used"] == alias_names("typhoon-v2.5-30b-a3b-instruct")
     audit.close()
 
 
