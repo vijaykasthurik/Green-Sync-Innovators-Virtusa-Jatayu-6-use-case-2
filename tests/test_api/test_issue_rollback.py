@@ -37,10 +37,10 @@ def live():
     return RuleStore(data_path("rules.sqlite3")).get_live(RULE_ID).version
 
 
-def roll_back(c, issue, actor):
+def roll_back(c, issue, **extra):
     return c.patch(
         f"/api/issues/{issue}/action",
-        json={"action": "roll_back", "reason": "Confirmed", "actor": actor},
+        json={"action": "roll_back", "reason": "Confirmed", **extra},
     )
 
 
@@ -52,7 +52,7 @@ def test_an_admin_rolls_back_from_the_issue(rolling_out):
     c, issue = rolling_out
     assert sections(c)["rollout"]["value"]["armed"] and live() == 8  # armed, not pulled
     admin = me(c)
-    r = roll_back(c, issue, admin)
+    r = roll_back(c, issue)
     assert (r.status_code, r.json()["status"]) == (200, "rolled_back"), r.text
     assert live() == 7
     store = RuleStore(data_path("rules.sqlite3"))
@@ -63,9 +63,9 @@ def test_an_admin_rolls_back_from_the_issue(rolling_out):
 
 def test_a_rollback_that_is_refused_leaves_the_rule_and_the_issue_alone(rolling_out):
     c, issue = rolling_out
-    assert roll_back(c, issue, "somebody-else").status_code == 403
+    assert roll_back(c, issue, actor="somebody-else").status_code == 422
     login(c, "analyst")
-    assert roll_back(c, issue, me(c)).status_code == 403
+    assert roll_back(c, issue).status_code == 403
     assert live() == 8
     login(c, "admin")
     assert c.get(f"/api/issues/{issue}").json()["status"] == "open"
