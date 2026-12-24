@@ -44,3 +44,33 @@ waited for the rule store to lack the rollout functions. Here one was rewritten 
 ## Web
 
 Typecheck, lint, 44 unit tests and the build all pass, on the web files as they are in this branch.
+
+---
+
+# Update, 24 December 2026, 13:40: after merging `main` and the final fixes
+
+> **Correction.** The results above are for older commits and are kept as they were. The table below replaces them.
+> This report never recommended the change to `src/api/rules.py`, but it did not mention the risk either. Passing
+> tests did not show that the change opened a bypass. See the correction in
+> [gates-passed-finding.md](../reports/gates-passed-finding.md).
+
+**No regressions.** `python -m pytest <half> -q -rfEs`, each suite in two halves that together are every test.
+
+| | Collected | Passed | Failed | Skipped |
+|---|---|---|---|---|
+| `main` at `0b26b07` | 594 | 580 | 3 | 11 |
+| this branch at `88813b9` | 628 | 616 | 3 | 9 |
+
+Only documents changed after these commits, on both sides.
+
+**Fails on both:**
+
+- `tests/test_docintel/test_api_and_pack.py::test_fix_h_retains_low_confidence_fragment_marks_clause_review_and_blocks_grounding`
+- `tests/test_docintel/test_ocr.py::test_kvb_page_25_recovers_4x60_table`
+- `tests/test_e2e/test_track_b_round3_fixes.py::test_layer5_policy_topic_guard_prevents_prepayment_mismatch`
+  (Ollama is not running on this machine)
+
+**Passes on `main`, fails here:** none. **Fails on `main`, passes here:** none.
+
+Skipped here: seven need the ocria-nano model files and two need Ollama. Web typecheck, lint, 50 unit tests and the
+build pass. Not run: Playwright and the Docker image.
