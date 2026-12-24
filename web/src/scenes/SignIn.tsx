@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { isApiError } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { EASE } from '@/lib/motion';
@@ -9,9 +9,9 @@ import { Btn, Glass, Wordmark } from '@/ui/kit';
 
 export function SignIn() {
   const { user, login } = useAuth();
-  const nav = useNavigate();
   const loc = useLocation();
-  const from = (loc.state as { from?: string } | null)?.from ?? '/';
+  const rawFrom = (loc.state as { from?: string } | null)?.from ?? '/';
+  const from = rawFrom === '/signin' ? '/' : rawFrom;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -26,7 +26,7 @@ export function SignIn() {
     setBusy(true);
     try {
       await login(email.trim(), password);
-      nav(from, { replace: true });
+      // Let the `if (user)` <Navigate> render perform a single redirect once AuthContext commits.
     } catch (err) {
       setError(isApiError(err) ? err.message : 'Sign-in failed.');
     } finally {
