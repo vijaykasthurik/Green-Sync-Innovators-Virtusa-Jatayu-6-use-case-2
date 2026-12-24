@@ -165,7 +165,7 @@ describe('UsersPage (E1)', () => {
     };
 
     const fetchMock = vi.fn().mockImplementation(async (url: string) => {
-      if (url === '/api/demo/users') {
+      if (url.startsWith('/api/demo/users')) {
         return {
           ok: true,
           status: 200,
@@ -211,7 +211,7 @@ describe('UsersPage (E1)', () => {
       }),
     );
 
-    renderWithQuery(<UsersPage />);
+    renderWithQuery(<UsersPage rolloutStage={5} />);
     await waitFor(() => {
       expect(screen.getByText('Decision engine is offline for maintenance')).toBeInTheDocument();
     });
