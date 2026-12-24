@@ -4,8 +4,8 @@ From Vijay. Numbers below are from `main` at `3709f22`, on one Windows 11 laptop
 
 ## Start here
 
-1. **`main` has two failing tests until PR #28 is merged.** They still send `actor` on an issue
-   action. Test-only fix.
+1. **PR #28 was merged after the runs below.** It fixes two of the 5 Python failures; that test
+   file passes on `main` (4/4). The full suite was not rerun. The other 3 are older failures.
 2. **`users-issues-rollout.spec.ts` still fails**, now at line 52 (details below).
 3. **Denipal's items E and F** were requested in a comment on #23. No follow-up PR had arrived when
    this was written.
