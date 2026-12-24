@@ -34,7 +34,9 @@ def test_metrics_are_real_or_null(client):
     assert m["coverage_flags"] == 1 and m["coverage_total_clauses"] == 8
     assert m["comparisons"]["circular_vs_policy"]["compared"] == 0
     sts = m["comparisons"]["circular_vs_policy"]["statuses"]
-    assert sum(sts.values()) == 6 and "compared" not in sts and sts["not_compared_missing_policy"] >= 5
+    assert (
+        sum(sts.values()) == 6 and "compared" not in sts and sts["not_compared_missing_policy"] >= 5
+    )
     assert m["comparisons"]["circular_vs_rule"]["differences"] > 0
     assert m["pages_total"] == 2 and m["ocr_pages"] == 2
     assert 0.98 < m["mean_ocr_confidence"] < 1.0
@@ -114,7 +116,12 @@ def test_page_review_ticks_persist(client):
     r = client.post(f"/api/studio/runs/{DIGITAL}/reviews", json={"page": 2, "reviewed": True})
     assert r.status_code == 200 and r.json()["pages"] == {"2": True}
     assert client.get(f"/api/studio/runs/{DIGITAL}/reviews").json()["pages"] == {"2": True}
-    assert client.post(f"/api/studio/runs/{DIGITAL}/reviews", json={"page": 9, "reviewed": True}).status_code == 422
+    assert (
+        client.post(
+            f"/api/studio/runs/{DIGITAL}/reviews", json={"page": 9, "reviewed": True}
+        ).status_code
+        == 422
+    )
     audit = client.get(f"/api/runs/{DIGITAL}/audit").json()
     assert any(a["action"] == "page_reviewed" for a in audit["user_actions"])
 
@@ -124,11 +131,22 @@ def test_studio_responses_hide_model_provider_and_keys(client):
 
     login(client)
     _wait_pages(client, SCANNED)
-    blob = "\n".join(client.get(p).text for p in [
-        f"/api/studio/runs/{SCANNED}/metrics", "/api/studio/trend",
-        f"/api/studio/runs/{SCANNED}/pages", f"/api/studio/runs/{SCANNED}/pages/1",
-        f"/api/studio/runs/{SCANNED}/obligations", f"/api/studio/runs/{SCANNED}/calls"]).lower()
-    hits = [t for t in forbidden_terms() if re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", blob)]
+    blob = "\n".join(
+        client.get(p).text
+        for p in [
+            f"/api/studio/runs/{SCANNED}/metrics",
+            "/api/studio/trend",
+            f"/api/studio/runs/{SCANNED}/pages",
+            f"/api/studio/runs/{SCANNED}/pages/1",
+            f"/api/studio/runs/{SCANNED}/obligations",
+            f"/api/studio/runs/{SCANNED}/calls",
+        ]
+    ).lower()
+    hits = [
+        t
+        for t in forbidden_terms()
+        if re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", blob)
+    ]
     assert not hits, hits
     for s in _secret_values():
         assert s.lower() not in blob

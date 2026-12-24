@@ -28,6 +28,7 @@ from src.agents.client import (
     build_maker_checker_deltas,
     summarize_key_telemetry,
 )
+from src.audit.alias import alias_names
 from src.audit.c6 import AuditLog
 from src.checks.c5_diff import NormalisedForm, RuleRecord, load_rule_repository
 from src.contracts.clause import Clause, ClauseRegistry
@@ -40,7 +41,6 @@ from src.knowledge.profile import BankProfile
 from src.orchestrator.escalation import Escalation, EvidenceBundle, compute_sla_status
 from src.orchestrator.machine import C3_RETRY_CEILING
 from src.orchestrator.pipeline import TrackBOrchestrator
-from src.audit.alias import alias_names
 from src.report.store import RunStore, resolve_execution_mode, resolve_model_ids
 
 

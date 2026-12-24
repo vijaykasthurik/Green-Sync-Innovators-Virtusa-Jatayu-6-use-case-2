@@ -301,6 +301,8 @@ class RuleStore:
         actor: str,
         actor_role: str,
         share: int | None = None,
+        # Gates are verified at the API boundary (src/api/rules.py), not inside this
+        # persistence layer; see docs/adr/0003-gates-verified-at-api-boundary.md.
         gates_passed: dict[str, bool] | None = None,
         gates_source: str = "unspecified",
         reason: str = "",
