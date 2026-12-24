@@ -282,9 +282,7 @@ def test_fix_b_layer4_ruling_routing_and_gates(tmp_path: Path, ruling: str) -> N
         "Banks are mandated not to accept collateral security in the case of loans "
         "up to Rs 20 lakh extended to units in the MSE sector.",
     )
-    mse_subj = (
-        "Acceptance of collateral security for loans extended to units in the MSE sector"
-    )
+    mse_subj = "Acceptance of collateral security for loans extended to units in the MSE sector"
     reg = ClauseRegistry(document_id="RBI-1", clauses=[c1], full_text=c1.text)
     a1_payload = json.dumps(
         {
@@ -534,7 +532,9 @@ def test_dynamic_mode_model_ids_unified_audit_and_provenance(tmp_path: Path) -> 
         "a5": ModelConfig(provider="typhoon", model="typhoon-v2.5-30b-a3b-instruct"),
         "mid": ModelConfig(provider="typhoon", model="typhoon-v2.5-30b-a3b-instruct"),
     }
-    assert resolve_execution_mode([{"provider": "typhoon", "model": "m1"}], cfgs) == "live_service_a"
+    assert (
+        resolve_execution_mode([{"provider": "typhoon", "model": "m1"}], cfgs) == "live_service_a"
+    )
     assert (
         resolve_execution_mode(
             [{"provider": "typhoon", "model": "m1"}, {"provider": "nvidia", "model": "m2"}], cfgs
