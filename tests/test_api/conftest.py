@@ -29,7 +29,7 @@ def _seed_run(runs_dir: Path, name: str, run_id: str, created_by: str) -> None:
     shutil.copyfile(REC / name / "artifact.json", d / "artifact.json")
     pdf = (
         "rbi_msme_amendment_2026.pdf"
-        if name == "digital"
+        if name.startswith("digital")
         else "rbi_msme_amendment_2026_scanned.pdf"
     )
     shutil.copyfile(PDFS / pdf, d / "upload.pdf")

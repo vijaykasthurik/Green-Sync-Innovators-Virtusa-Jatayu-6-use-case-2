@@ -38,6 +38,8 @@ def main(data_dir: str) -> None:
     add_user("it@e2e.test", "Isha IT", "it", pw)
     # digital: started by the analyst -> any approver may decide
     _seed_run(data / "runs", "digital", "r-00000000000000d1", analyst["id"])
+    # digital_with_policy: real run with reference bank policy + live rules (policy-vs-rule drift)
+    _seed_run(data / "runs", "digital_with_policy", "r-00000000000000d2", analyst["id"])
     # scanned: started by approver -> that approver may not decide (maker-checker)
     _seed_run(data / "runs", "scanned", "r-000000000000005c", approver["id"])
 
@@ -52,6 +54,17 @@ def main(data_dir: str) -> None:
     job = json.loads(jf.read_text(encoding="utf-8"))
     job["sha256"] = hashlib.sha256(digital).hexdigest()  # re-uploading it shows "already checked"
     jf.write_text(json.dumps(job), encoding="utf-8")
+
+    policy_pdf = pdfs / "kvb_msme_policy.pdf"
+    jf2 = data / "runs" / "r-00000000000000d2" / "job.json"
+    job2 = json.loads(jf2.read_text(encoding="utf-8"))
+    job2["policy_included"] = True
+    job2["worker_config"] = {
+        **(job2.get("worker_config") or {}),
+        "policy_pdf": str(policy_pdf),
+        "policy_name": policy_pdf.name,
+    }
+    jf2.write_text(json.dumps(job2), encoding="utf-8")
 
     # Upload matrix files (work order §8.4) — generated, never committed.
     m = data / "matrix"
