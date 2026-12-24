@@ -296,7 +296,7 @@ export default function CommandCenter() {
             {d?.audit_verified == null ? <div className="text-xs italic text-ink-3">{NOT_REPORTED}</div> : (
               <div className="space-y-1.5 text-[11px]">
                 <div>
-                  <Chip s={d.audit_verified ? 'ok' : 'bad'} mono>{d.audit_verified ? `chain verified · ${d.audit_events}` : 'chain broken'}</Chip>
+                  <Chip s={d.audit_verified ? 'ok' : 'bad'} mono>{d.audit_verified ? `verified · ${d.audit_events}` : 'chain broken'}</Chip>
                 </div>
                 {([['a1_a2_same_family', d.a1_a2_same_family], ['a3_a4_same_family', d.a3_a4_same_family]] as const).map(([k, v]) => (
                   <div key={k} className="mono flex items-center justify-between gap-1.5">
