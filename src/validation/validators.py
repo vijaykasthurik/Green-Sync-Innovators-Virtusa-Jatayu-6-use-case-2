@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from src.backtest.models import BacktestResult
 from src.contracts.clause import ClauseRegistry
 from src.contracts.rule import RuleVersion, ValidationResult
 
@@ -93,17 +94,66 @@ def validate_v3_conflict(rule: RuleVersion, live_rules: list[RuleVersion]) -> Va
 
 
 def validate_v4_regression(
-    rule: RuleVersion, backtest_result: object | None = None
+    rule: RuleVersion,
+    backtest_result: BacktestResult | None = None,
 ) -> ValidationResult:
-    """V4: returns ``passed=None`` (NOT ``False``) while backtest is unavailable."""
+    """V4: inspect a typed ``BacktestResult`` and report regressions honestly.
+
+    - ``passed=None`` when ``backtest_result`` is missing or not a ``BacktestResult``.
+    - ``passed=False`` when the self-test failed, any row was indeterminate, or
+      any unclassified / mixed-direction regression occurred, naming them in ``reason``.
+    - ``passed=True`` only when there are no regressions, stating how many rows
+      were replayed in ``reason``.
+    """
     if backtest_result is None:
         return ValidationResult(
             validator="V4_regression",
             passed=None,
             reason="backtest_unavailable",
         )
+    if not isinstance(backtest_result, BacktestResult):
+        return ValidationResult(
+            validator="V4_regression",
+            passed=None,
+            reason=(
+                "backtest_unreadable: expected BacktestResult, "
+                f"got {type(backtest_result).__name__}."
+            ),
+        )
+
+    issues: list[str] = []
+    if not backtest_result.self_test_passed:
+        issues.append("self_test_failed")
+    if backtest_result.indeterminate > 0:
+        issues.append(f"indeterminate={backtest_result.indeterminate}")
+    if backtest_result.direction.unclassified > 0:
+        issues.append(f"unclassified={backtest_result.direction.unclassified}")
+    if backtest_result.direction.stricter > 0 and backtest_result.direction.looser > 0:
+        issues.append(
+            f"mixed_direction(stricter={backtest_result.direction.stricter},"
+            f"looser={backtest_result.direction.looser})"
+        )
+
+    if issues:
+        sample_ids = [
+            row.application_id
+            for row in backtest_result.sample_changed
+            if row.direction == "unclassified" or row.after == "indeterminate"
+        ]
+        detail = "; ".join(issues)
+        if sample_ids:
+            detail += f" (samples: {', '.join(sample_ids[:5])})"
+        return ValidationResult(
+            validator="V4_regression",
+            passed=False,
+            reason=f"Backtest over {backtest_result.rows} rows found regression(s): {detail}.",
+        )
+
     return ValidationResult(
         validator="V4_regression",
         passed=True,
-        reason="Backtest replay supplied with no unpredicted regressions.",
+        reason=(
+            f"Backtest replayed {backtest_result.rows} rows with no regressions "
+            f"(changed={backtest_result.changed}, indeterminate=0)."
+        ),
     )

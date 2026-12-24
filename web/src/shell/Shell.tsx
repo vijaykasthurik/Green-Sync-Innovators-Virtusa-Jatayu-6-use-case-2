@@ -10,6 +10,7 @@ import { useRun, useRuns } from '@/api/queries';
 import { useObligations } from '@/api/studio';
 import { useAuth } from '@/auth/AuthContext';
 import { Btn, GsiWordmark, Kbd } from '@/ui/kit';
+import { RolloutStrip } from '@/components/RolloutStrip';
 
 // ------------------------------------------------------------------ depth model
 
@@ -35,6 +36,7 @@ function PageTitle() {
   if (loc.pathname === '/new') title = 'New analysis';
   else if (loc.pathname === '/dashboard') title = 'Demo dashboard';
   else if (loc.pathname === '/admin') title = 'Admin';
+  else if (loc.pathname === '/users') title = 'Users';
   else if (loc.pathname === '/design') title = 'Design system';
   else if (/^\/runs\/[^/]+\/live/.test(loc.pathname)) title = 'Live analysis';
   else if (/^\/runs\/[^/]+\/pages\//.test(loc.pathname)) title = 'Page inspector';
@@ -362,6 +364,12 @@ export function TopBar() {
             Dashboard
           </Link>
           <Link
+            to="/users"
+            className="hidden rounded-sm px-2.5 py-1.5 text-xs font-medium text-foam transition-colors hover:text-ivory-light lg:inline-flex"
+          >
+            Users
+          </Link>
+          <Link
             to="/admin"
             className="hidden rounded-sm px-2.5 py-1.5 text-xs font-medium text-foam transition-colors hover:text-ivory-light lg:inline-flex"
           >
@@ -383,6 +391,25 @@ export function TopBar() {
       <Palette open={palette} onOpenChange={setPalette} returnFocusRef={searchBtnRef} />
       <Shortcuts open={keys} onOpenChange={setKeys} />
     </header>
+  );
+}
+
+const DEMO_ROUTES = ['/dashboard', '/admin', '/users'];
+
+export function DemoRolloutStrip() {
+  const loc = useLocation();
+  if (!DEMO_ROUTES.includes(loc.pathname)) return null;
+  return (
+    <RolloutStrip
+      initialState={{
+        ruleId: 'RULE-MSE-COLLATERAL-01',
+        version: 1,
+        stage: 0,
+        userCount: 0,
+        monitorName: 'Rollout monitor',
+        monitorState: 'unknown',
+      }}
+    />
   );
 }
 

@@ -48,4 +48,30 @@ describe('IssueQueue (E4)', () => {
       expect(onAction).toHaveBeenCalledWith('ISS-0002', 'acknowledge');
     });
   });
+
+  it('completes press-and-hold on Roll back and renders API refusal reason', async () => {
+    let now = 1000;
+    const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      now += 800;
+      cb(now);
+      return 1;
+    });
+
+    try {
+      const onAction = vi.fn().mockRejectedValue(new Error('Rollback blocked: missing actor role'));
+      render(<IssueQueue issues={ISSUES} onAction={onAction} />);
+      const holdBtn = screen.getByRole('button', { name: 'Hold to roll back rule for ISS-0002' });
+      fireEvent.keyDown(holdBtn, { key: ' ' });
+      await waitFor(() => {
+        expect(onAction).toHaveBeenCalledWith('ISS-0002', 'rollback');
+      });
+      await waitFor(() => {
+        expect(screen.getByText('Rollback blocked: missing actor role')).toBeInTheDocument();
+      });
+    } finally {
+      rafSpy.mockRestore();
+      nowSpy.mockRestore();
+    }
+  });
 });

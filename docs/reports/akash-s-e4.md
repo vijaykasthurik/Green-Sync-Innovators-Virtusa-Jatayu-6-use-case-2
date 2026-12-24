@@ -9,8 +9,9 @@
 
 ## Verified
 - `npm.cmd run typecheck` → exit 0
-- `npm.cmd run test -- --run` → `tests/issueQueue.test.tsx` passed (2/2)
+- `npm.cmd run lint` (`--max-warnings 0`) → exit 0
+- `npm.cmd run test -- --run` → `tests/issueQueue.test.tsx` (3 tests: pins critical & arms without auto-rollback, Acknowledge calls `onAction`, completing press-and-hold on `Roll back` calls `onAction('rollback')` and renders API refusal inline)
 - `npm.cmd run build` → exit 0
 
 ## Not Verified (and Why)
-- Live backend `PATCH /api/issues/{id}/action` was not verified (endpoint not yet on `main`, Python 3.11 not installed locally).
+- `PATCH /api/issues/{id}/action` **exists on `main`** (merged via PR #4 `src/api/issues.py`). Live browser verification against the local FastAPI backend is blocked by Windows Application Control blocking unsigned `.pyd` DLLs (`pymupdf._mupdf`, `_argon2_cffi_bindings._ffi`) inside `.venv`.

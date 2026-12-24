@@ -91,7 +91,7 @@ Duration: 20m40s
 Result: **579 total — 565 passed, 5 failed, 9 skipped, 0 errors**
 
 #### Exact failing node IDs (all 5 pre-existing; 0 regressions)
-1. `tests/eval/test_held_out_reproducibility.py::test_held_out_benchmark_manifest_checksums_and_offline_reproducibility` — `gold_dataset` SHA-256 mismatch on Windows checkout (`expected 65431bab917892f190e0093b9119af3e3fdfd7b05e3f385e4f6f91365c7f24c0`, `got 32096e66416828fe4dc7a8d0af5ff16372dfcab98704efd557fc0217262fc482`). Nothing under `evaluation/held_out/` was opened.
+1. `tests/eval/test_held_out_reproducibility.py::test_held_out_benchmark_manifest_checksums_and_offline_reproducibility` — **Actual defect on `main`:** `circular_sources` at `test_held_out_reproducibility.py:34`. Overnight merge `db65b17` (PR #4 `feat/doc-and-users`) silently reverted `evaluation/held_out/rbi/benchmark_manifest.json`, restoring the 3 old wrong `source_sha256` values and deleting the `source_sha256_corrected` block that Akash added in `eb52667`. `gold_dataset` is **not** corrupted and `.gitattributes` is working (reproduced on Linux with `core.autocrlf` unset and confirmed passing in a clean worktree on Windows after restoring the manifest from `eb52667` in PR #10). In the pre-`.gitattributes` local Windows working tree specifically, old `w/crlf` bytes on disk caused line 21 (`gold_dataset`) to fail before execution reached line 34 (`circular_sources`), which misled the earlier overnight note. Nothing under `evaluation/held_out/` was opened or edited besides restoring `benchmark_manifest.json` from `eb52667` on branch `fix/restore-heldout-manifest` (PR #10).
 2. `tests/test_docintel/test_api_and_pack.py::test_fix_h_retains_low_confidence_fragment_marks_clause_review_and_blocks_grounding` — pre-existing baseline failure (`find_quote('collateral-free loans up to 20 lakh')` returned `[]`).
 3. `tests/test_docintel/test_ocr.py::test_cascade_runs_fallback_once_and_escalates_on_double_failure` — pre-existing baseline failure (expects raising `OcrEscalation`; contradicts Fix B1–C5 non-raising contract).
 4. `tests/test_docintel/test_ocr.py::test_kvb_page_25_recovers_4x60_table` — pre-existing baseline failure (`confidence: 1/244 line(s) below 0.85 (min=0.685, mean=0.988)`; `0.85` gate kept unchanged).
@@ -119,9 +119,8 @@ Result: **579 total — 565 passed, 5 failed, 9 skipped, 0 errors**
 
 ## 5. Open Decisions & Items Requiring Human Follow-Up
 
-1. **OCR `cascade.py` contract contradiction (Team Lead decision needed):**
-   - Option A (current `main`, Fix B1–C5): keep non-raising `CascadeResult` and update the 2 superseded tests in `tests/test_docintel/test_ocr.py`.
-   - Option B (strict raising): raise `OcrEscalation` and update `tests/test_docintel/test_seam_and_fixes.py` (`test_b1`, `test_c1`, `test_c2`, `test_c3`, `test_c5`) and callers in `src/docintel/api.py`.
+1. **OCR `cascade.py` contract contradiction (Decided — Option A):**
+   - Adopted **Option A** (non-raising `CascadeResult`). Updated the two superseded tests in `tests/test_docintel/test_ocr.py` to assert `gate_passed is False` and `trace.primary_failures` / `trace.fallback_failures`. Recorded in `docs/adr/0001-ocr-cascade-non-raising-result.md`.
 2. **`src/api/admin.py` live section getters not yet implemented in owning packages:**
    - `admin.py` currently returns `{"value": null, "reason": "not available — ..."}` honestly because these exact functions do not exist yet:
      - `src.rollout.service.get_active_rollout_summary`
@@ -130,8 +129,8 @@ Result: **579 total — 565 passed, 5 failed, 9 skipped, 0 errors**
      - `src.rollout.monitors.get_monitors_summary`
 3. **Akash S UI components (`web/src/scenes/users/UsersPage.tsx`, `web/src/scenes/issues/IssueReportForm.tsx`, `web/src/components/IssueQueue.tsx`, `web/src/components/RolloutStrip.tsx`):**
    - Merged cleanly into `main` with all unit tests passing (44/44), but not yet mounted as routes in `web/src/App.tsx`.
-4. **Windows `gold_dataset` checksum failure in `tests/eval/test_held_out_reproducibility.py`:**
-   - Check line-ending/checkout handling without violating held-out access rules.
+4. **Held-out `benchmark_manifest.json` reverted by merge `db65b17` (corrected diagnosis):**
+   - Earlier versions of this report misdiagnosed this as a "Windows `gold_dataset` SHA-256 mismatch." Both halves were wrong as a root-cause diagnosis: the repo defect is **`circular_sources` at `test_held_out_reproducibility.py:34`** (merge `db65b17` reverted `benchmark_manifest.json` and deleted `source_sha256_corrected`), and **not Windows / `.gitattributes`** (reproduced on Linux with `core.autocrlf` unset; `.gitattributes` works). `gold_dataset` is fine. Fixed on branch `fix/restore-heldout-manifest` (PR #10) by restoring `benchmark_manifest.json` from `eb52667`. Confirmed `tests/eval/test_held_out_reproducibility.py` passes (`1 passed`) in a clean checkout.
 5. **Pre-existing ruff warnings outside PR #7 scope:**
    - Earlier full-repo `ruff` reported 13 pre-existing errors in `src/api/studio.py`, `tests/test_api/test_studio.py`, and `tests/test_e2e/test_track_b_standalone_fixes.py` (untouched).
 6. **Degraded-scan benchmark question (`docs/reports/denipal-d5.md`):**
