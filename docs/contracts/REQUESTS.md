@@ -83,3 +83,10 @@ the gap for now.
 4. **`set_decision_fetcher`:** Must be wired in `src/api/app.py` lifespan to the real decision engine if the contract carries decisions; otherwise `/users` will honestly render `"decision engine not available"` (not empty, not a placeholder).
 
 No code edits made yet pending joint agreement.
+
+## 8. `PATCH /api/issues/{issue_id}/action` — server-derived `actor` & `roll_back` action name
+
+**Settled decision (same principle as `gates_passed`):**
+- `actor` is **removed from `IssueActionIn`** (`extra="forbid"` returns **422** if a client tries to send it).
+- `src/api/issues.py::action_issue` reads `actor = ctx.user.email` from the authenticated `SessionCtx` returned by `Depends(require("admin"))`.
+- Action literal stays `acknowledge | hold | roll_back` (snake_case). `web/src/components/IssueQueue.tsx` updated from `'rollback'` to `'roll_back'`.

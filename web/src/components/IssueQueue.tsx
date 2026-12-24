@@ -4,7 +4,7 @@ import { Btn, Chip, Empty, Failure, HoldButton, Label, Mono } from '@/ui/kit';
 import type { IssueSeverity } from '@/scenes/issues/types';
 
 export type IssueStatus = 'open' | 'acknowledged' | 'held' | 'resolved' | 'rolled_back';
-export type IssueAction = 'acknowledge' | 'hold' | 'rollback';
+export type IssueAction = 'acknowledge' | 'hold' | 'roll_back';
 
 export interface IssueRecord {
   issue_id: string;
@@ -192,7 +192,7 @@ export function IssueQueue({ issues, onAction }: IssueQueueProps) {
                       disabled={busyKey !== null}
                       ariaLabel={`Hold to roll back rule for ${issue.issue_id}`}
                       subLabel="Hold"
-                      onConfirm={() => void runAction(issue.issue_id, 'rollback')}
+                      onConfirm={() => void runAction(issue.issue_id, 'roll_back')}
                     >
                       Roll back
                     </HoldButton>
