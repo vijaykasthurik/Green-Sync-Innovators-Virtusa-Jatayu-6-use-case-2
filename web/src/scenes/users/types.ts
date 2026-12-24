@@ -8,9 +8,23 @@ export interface DemoUserSummary {
   current_stage: number;
 }
 
-/** Wire shape nested inside CurrentOut.current from GET /api/mockbank/user/{user_id}/current. */
+/** Wire shape matching src/contracts/rule.py:61 (Decision). */
+export interface RuleDecision {
+  outcome: string;
+  rule_id: string;
+  rule_version: number;
+  matched: boolean;
+  reason: string;
+}
+
+/**
+ * Wire shape nested inside CurrentOut.current from GET /api/mockbank/user/{user_id}/current.
+ * Single source of truth: we read rule_id and rule_version from the outer BankDecision
+ * (rather than decision.rule_id / decision.rule_version) so every card, EvidenceCard, and
+ * IssueReportForm uses the exact version recorded on the mockbank decision envelope.
+ */
 export interface BankDecision {
-  decision: string;
+  decision: RuleDecision;
   effect: string;
   application_id: string;
   rule_id: string;

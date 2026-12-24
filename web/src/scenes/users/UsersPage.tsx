@@ -191,17 +191,56 @@ export function UsersPage({
                     </div>
 
                     <div>
-                      <Label>Current decision</Label>
-                      <p
-                        data-decision-line="true"
-                        className={
-                          user.inCohort
-                            ? 'mt-1 rounded-sm bg-yellow p-2 font-mono text-sm font-medium text-black'
-                            : 'mt-1 rounded-sm bg-ivory-light p-2 font-mono text-sm text-ink-2'
-                        }
-                      >
-                        {bankDecision.decision}
-                      </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <Label>Current decision</Label>
+                        <Chip s={bankDecision.decision.matched ? 'ok' : 'idle'}>
+                          {bankDecision.decision.matched ? 'Matched' : 'Not matched'}
+                        </Chip>
+                      </div>
+                      {bankDecision.decision.outcome === 'indeterminate' ? (
+                        <div
+                          data-decision-line="true"
+                          data-outcome="indeterminate"
+                          className="mt-1 rounded-sm border border-foam bg-assessing-bg p-2 text-xs text-assessing-fg"
+                        >
+                          <p className="font-mono font-medium">
+                            Indeterminate — the rule could not be evaluated
+                          </p>
+                          {bankDecision.decision.reason && (
+                            <p className="mt-1">{bankDecision.decision.reason}</p>
+                          )}
+                        </div>
+                      ) : bankDecision.decision.outcome === 'no_match' ? (
+                        <div
+                          data-decision-line="true"
+                          data-outcome="no_match"
+                          className="mt-1 rounded-sm border border-foam bg-ivory-light p-2 text-xs text-ink-2"
+                        >
+                          <p className="font-mono font-medium text-black">
+                            No match — the rule&apos;s condition did not match this application
+                          </p>
+                          {bankDecision.decision.reason && (
+                            <p className="mt-1">{bankDecision.decision.reason}</p>
+                          )}
+                        </div>
+                      ) : (
+                        <div
+                          data-decision-line="true"
+                          data-outcome={bankDecision.decision.outcome}
+                          className={
+                            user.inCohort
+                              ? 'mt-1 rounded-sm bg-yellow p-2 text-black'
+                              : 'mt-1 rounded-sm bg-ivory-light p-2 text-ink-2'
+                          }
+                        >
+                          <p className="font-mono text-sm font-medium">
+                            {bankDecision.decision.outcome}
+                          </p>
+                          {bankDecision.decision.reason && (
+                            <p className="mt-1 text-xs opacity-90">{bankDecision.decision.reason}</p>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {bankDecision.source_quote ? (
