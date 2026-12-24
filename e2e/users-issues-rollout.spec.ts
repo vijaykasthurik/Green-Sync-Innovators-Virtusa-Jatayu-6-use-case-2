@@ -1,8 +1,18 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+const PW = process.env.E2E_PASSWORD ?? 'e2e-password-123';
+
+async function signIn(page: Page) {
+  await page.goto('/signin');
+  await page.getByLabel('E-mail').fill('analyst@e2e.test');
+  await page.getByLabel('Password').fill(PW);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
 
 /**
  * Required E2E flow from 2_TASK.md:
- * 1. Open the Users Page (/users)
+ * 1. Sign in and open the Users Page (/users)
  * 2. Report a critical issue via press-and-hold
  * 3. Confirm it appears in the Admin Issue Queue (/admin)
  * 4. Try to advance rollout to 50% and verify refusal naming the blocking gate
@@ -11,6 +21,9 @@ import { expect, test } from '@playwright/test';
  */
 test.describe('Users -> Critical Issue -> Admin Queue -> Rollout Gate', () => {
   test('reports a critical issue and blocks advancing rollout to 50%', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signIn(page);
+
     await page.goto('/users');
     await expect(page.getByRole('heading', { name: 'Users Page' })).toBeVisible();
 
