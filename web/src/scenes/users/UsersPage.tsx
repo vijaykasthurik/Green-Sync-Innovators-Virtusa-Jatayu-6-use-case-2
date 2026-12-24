@@ -1,57 +1,82 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
 import { Btn, Chip, Empty, EvidenceCard, Failure, Label, Mono, NOT_REPORTED, Skel } from '@/ui/kit';
-import type { DemoUser, DemoUsersResponse } from './types';
+import { mapDemoUser, type CurrentOut, type DemoUserSummary, type DemoUserView } from './types';
 
 export const DEMO_USERS_QUERY_KEY = ['demo-users'] as const;
 
 export interface UsersPageProps {
-  /** Current rollout stage, used to invalidate the user query when the admin acts. */
+  /** Current rollout stage, used to invalidate queries when the admin acts. */
   rolloutStage?: number;
   /** Called when a user clicks "Report an issue" on their card. */
-  onReportIssue?: (user: DemoUser) => void;
-  /** Optional override for tests / Storybook when the backend endpoint is not running yet. */
-  initialData?: DemoUsersResponse;
+  onReportIssue?: (user: DemoUserView) => void;
+  /** Optional overrides for isolated tests. */
+  initialUsers?: DemoUserSummary[];
+  initialDecisions?: Record<string, CurrentOut>;
 }
 
-export function UsersPage({ rolloutStage, onReportIssue, initialData }: UsersPageProps) {
+export function UsersPage({
+  rolloutStage,
+  onReportIssue,
+  initialUsers,
+  initialDecisions,
+}: UsersPageProps) {
   const queryClient = useQueryClient();
   const reduce = useReducedMotion();
   const prevCohortRef = useRef<Map<string, boolean>>(new Map());
   const [changedIds, setChangedIds] = useState<Set<string>>(new Set());
 
-  const query = useQuery<DemoUsersResponse>({
+  const usersQuery = useQuery<DemoUserSummary[]>({
     queryKey: DEMO_USERS_QUERY_KEY,
-    queryFn: () => api<DemoUsersResponse>('/api/demo/users'),
-    initialData,
+    queryFn: () => api<DemoUserSummary[]>('/api/demo/users'),
+    initialData: initialUsers,
+  });
+
+  const summaries = usersQuery.data ?? [];
+
+  const decisionQueries = useQueries({
+    queries: summaries.map((u) => ({
+      queryKey: ['mockbank-current', u.user_id] as const,
+      queryFn: () => api<CurrentOut>(`/api/mockbank/user/${encodeURIComponent(u.user_id)}/current`),
+      initialData: initialDecisions?.[u.user_id],
+    })),
   });
 
   // Invalidate whenever the rollout stage changes so the page updates without manual refresh.
   useEffect(() => {
     if (rolloutStage === undefined) return;
     void queryClient.invalidateQueries({ queryKey: DEMO_USERS_QUERY_KEY });
+    void queryClient.invalidateQueries({ queryKey: ['mockbank-current'] });
   }, [rolloutStage, queryClient]);
+
+  const users: DemoUserView[] = summaries.map((summary, idx) =>
+    mapDemoUser(summary, decisionQueries[idx]?.data ?? null),
+  );
+
+  const cohortSignature = users.map((u) => `${u.userId}:${u.inCohort ? '1' : '0'}`).join('|');
 
   // Track which user cards changed cohort membership on a stage update.
   useEffect(() => {
-    const users = query.data?.users;
-    if (!users) return;
+    if (!cohortSignature) return;
     const prev = prevCohortRef.current;
     const nextChanged = new Set<string>();
     const nextMap = new Map<string, boolean>();
-    for (const u of users) {
-      nextMap.set(u.userId, u.current.inCohort);
-      if (prev.has(u.userId) && prev.get(u.userId) !== u.current.inCohort) {
-        nextChanged.add(u.userId);
+    for (const pair of cohortSignature.split('|')) {
+      const [id, flag] = pair.split(':');
+      if (!id) continue;
+      const member = flag === '1';
+      nextMap.set(id, member);
+      if (prev.has(id) && prev.get(id) !== member) {
+        nextChanged.add(id);
       }
     }
     prevCohortRef.current = nextMap;
     setChangedIds(nextChanged);
-  }, [query.data]);
+  }, [cohortSignature]);
 
-  if (query.isLoading) {
+  if (usersQuery.isLoading) {
     return (
       <section aria-label="Loading demo users" className="space-y-4 p-6">
         <Label>Loading borrower accounts and current rule decisions</Label>
@@ -64,30 +89,34 @@ export function UsersPage({ rolloutStage, onReportIssue, initialData }: UsersPag
     );
   }
 
-  if (query.isError) {
+  if (usersQuery.isError) {
     return (
       <section className="p-6">
+        <h1 id="users-page-heading" className="mb-4 font-display text-3xl font-medium text-black">
+          Users Page
+        </h1>
         <Failure
           message="Could not load borrower accounts from the backend."
-          detail={query.error instanceof Error ? query.error.message : String(query.error)}
-          onRetry={() => void query.refetch()}
+          detail={usersQuery.error instanceof Error ? usersQuery.error.message : String(usersQuery.error)}
+          onRetry={() => void usersQuery.refetch()}
         />
       </section>
     );
   }
 
-  const users = query.data?.users ?? [];
   if (users.length === 0) {
     return (
-      <section className="p-6">
+      <section aria-labelledby="users-page-heading" className="p-6">
+        <h1 id="users-page-heading" className="mb-4 font-display text-3xl font-medium text-black">
+          Users Page
+        </h1>
         <Empty title="No borrower accounts are seeded yet. Run the demo seed or check /api/demo/users." />
       </section>
     );
   }
 
-  const inCohortCount = users.filter((u) => u.current.inCohort).length;
-  const activeVersion = query.data?.activeVersion;
-  const stage = query.data?.stage;
+  const inCohortCount = users.filter((u) => u.inCohort).length;
+  const stage = rolloutStage ?? users[0]?.currentStage ?? 0;
 
   return (
     <section aria-labelledby="users-page-heading" className="space-y-6 p-6">
@@ -98,9 +127,8 @@ export function UsersPage({ rolloutStage, onReportIssue, initialData }: UsersPag
             Users Page
           </h1>
           <p className="mt-1 text-sm text-ink-2">
-            Five borrower accounts side by side. Stage <Mono>{stage ?? 0}%</Mono> places{' '}
-            <Mono>{inCohortCount}</Mono> of <Mono>{users.length}</Mono> accounts on{' '}
-            <Mono>v{activeVersion ?? 1}</Mono>.
+            Five borrower accounts side by side. Stage <Mono>{stage}%</Mono> places{' '}
+            <Mono>{inCohortCount}</Mono> of <Mono>{users.length}</Mono> accounts in cohort.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -110,16 +138,24 @@ export function UsersPage({ rolloutStage, onReportIssue, initialData }: UsersPag
       </header>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
-        {users.map((user) => {
-          const { current } = user;
+        {users.map((user, idx) => {
+          const dQuery = decisionQueries[idx];
           const didChange = changedIds.has(user.userId);
-          const decisionMissing = current.decision === null;
+          const bankDecision = user.decision;
+          const noDecisionReason =
+            user.decisionNote && user.decisionNote.trim().length > 0
+              ? user.decisionNote
+              : NOT_REPORTED;
+          const noQuoteReason =
+            bankDecision?.source_note && bankDecision.source_note.trim().length > 0
+              ? bankDecision.source_note
+              : NOT_REPORTED;
 
           return (
             <motion.article
               key={user.userId}
               data-user-card={user.userId}
-              data-in-cohort={current.inCohort ? 'true' : 'false'}
+              data-in-cohort={user.inCohort ? 'true' : 'false'}
               data-stage-changed={didChange ? 'true' : 'false'}
               initial={didChange && !reduce ? { opacity: 0.4, y: 12 } : false}
               animate={{ opacity: 1, y: 0 }}
@@ -129,7 +165,7 @@ export function UsersPage({ rolloutStage, onReportIssue, initialData }: UsersPag
                   : { duration: 0 }
               }
               className={
-                current.inCohort
+                user.inCohort
                   ? 'flex h-full flex-col justify-between gap-4 rounded-card border border-black bg-ivory-medium p-4 shadow-2'
                   : 'flex h-full flex-col justify-between gap-4 rounded-card border border-foam bg-white p-4 shadow-1'
               }
@@ -140,59 +176,120 @@ export function UsersPage({ rolloutStage, onReportIssue, initialData }: UsersPag
                     <h2 className="font-display text-lg font-medium text-black">{user.name}</h2>
                     <Mono className="text-xs text-ink-3">{user.customerId}</Mono>
                   </div>
-                  <Chip s={current.inCohort ? 'ok' : 'idle'}>
-                    {current.inCohort ? 'IN COHORT' : 'CONTROL'}
+                  <Chip s={user.inCohort ? 'ok' : 'idle'}>
+                    {user.inCohort ? 'IN COHORT' : 'CONTROL'}
                   </Chip>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 border-y border-foam py-2">
-                  <Label>Rule version</Label>
-                  <Chip s={current.inCohort ? 'warn' : 'idle'} mono>
-                    v{current.ruleVersion}
-                  </Chip>
-                </div>
+                {bankDecision ? (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2 border-y border-foam py-2">
+                      <Label>Rule version</Label>
+                      <Chip s={user.inCohort ? 'warn' : 'idle'} mono>
+                        v{bankDecision.rule_version}
+                      </Chip>
+                    </div>
 
-                <div>
-                  <Label>Current decision</Label>
-                  {decisionMissing ? (
-                    <p
-                      data-decision-unavailable="true"
-                      className="mt-1 rounded-sm border border-foam bg-assessing-bg p-2 text-xs text-assessing-fg"
-                    >
-                      {current.unavailableReason ?? NOT_REPORTED}
-                    </p>
-                  ) : (
-                    <p
-                      data-decision-line="true"
-                      className={
-                        current.inCohort
-                          ? 'mt-1 rounded-sm bg-yellow p-2 font-mono text-sm font-medium text-black'
-                          : 'mt-1 rounded-sm bg-ivory-light p-2 font-mono text-sm text-ink-2'
-                      }
-                    >
-                      {current.decision}
-                    </p>
-                  )}
-                </div>
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <Label>Current decision</Label>
+                        <Chip s={bankDecision.decision.matched ? 'ok' : 'idle'}>
+                          {bankDecision.decision.matched ? 'Matched' : 'Not matched'}
+                        </Chip>
+                      </div>
+                      {bankDecision.decision.outcome === 'indeterminate' ? (
+                        <div
+                          data-decision-line="true"
+                          data-outcome="indeterminate"
+                          className="mt-1 rounded-sm border border-foam bg-assessing-bg p-2 text-xs text-assessing-fg"
+                        >
+                          <p className="font-mono font-medium">
+                            Indeterminate — the rule could not be evaluated
+                          </p>
+                          {bankDecision.decision.reason && (
+                            <p className="mt-1">{bankDecision.decision.reason}</p>
+                          )}
+                        </div>
+                      ) : bankDecision.decision.outcome === 'no_match' ? (
+                        <div
+                          data-decision-line="true"
+                          data-outcome="no_match"
+                          className="mt-1 rounded-sm border border-foam bg-ivory-light p-2 text-xs text-ink-2"
+                        >
+                          <p className="font-mono font-medium text-black">
+                            No match — the rule&apos;s condition did not match this application
+                          </p>
+                          {bankDecision.decision.reason && (
+                            <p className="mt-1">{bankDecision.decision.reason}</p>
+                          )}
+                        </div>
+                      ) : (
+                        <div
+                          data-decision-line="true"
+                          data-outcome={bankDecision.decision.outcome}
+                          className={
+                            user.inCohort
+                              ? 'mt-1 rounded-sm bg-yellow p-2 text-black'
+                              : 'mt-1 rounded-sm bg-ivory-light p-2 text-ink-2'
+                          }
+                        >
+                          <p className="font-mono text-sm font-medium">
+                            {bankDecision.decision.outcome}
+                          </p>
+                          {bankDecision.decision.reason && (
+                            <p className="mt-1 text-xs opacity-90">{bankDecision.decision.reason}</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
 
-                <EvidenceCard
-                  obligationId={current.ruleId}
-                  title={`Rule v${current.ruleVersion} basis`}
-                  status={current.inCohort ? 'ok' : 'idle'}
-                  statusLabel={current.inCohort ? 'ACTIVE' : 'PREVIOUS'}
-                  quote={current.quote}
-                  sourceRef={current.sourceRef}
-                  page={current.page}
-                  charStart={current.charStart}
-                  charEnd={current.charEnd}
-                  className="p-3 shadow-none"
-                />
+                    {bankDecision.source_quote ? (
+                      <EvidenceCard
+                        obligationId={bankDecision.rule_id}
+                        title={`Rule v${bankDecision.rule_version} basis`}
+                        status={user.inCohort ? 'ok' : 'idle'}
+                        statusLabel={user.inCohort ? 'ACTIVE' : 'PREVIOUS'}
+                        quote={bankDecision.source_quote}
+                        sourceRef={
+                          bankDecision.source_circular && bankDecision.source_circular.trim().length > 0
+                            ? bankDecision.source_circular
+                            : NOT_REPORTED
+                        }
+                        className="p-3 shadow-none"
+                      />
+                    ) : (
+                      <div
+                        data-source-quote-missing="true"
+                        className="rounded-sm border border-action-fg bg-action-bg p-3 text-xs text-action-fg"
+                      >
+                        <Label className="!text-action-fg">No quote on decision</Label>
+                        <p className="mt-1">{noQuoteReason}</p>
+                      </div>
+                    )}
+                  </>
+                ) : dQuery?.isLoading ? (
+                  <Skel className="h-32 w-full" />
+                ) : dQuery?.isError ? (
+                  <Failure
+                    message="Could not load current decision."
+                    detail={dQuery.error instanceof Error ? dQuery.error.message : String(dQuery.error)}
+                  />
+                ) : (
+                  <div
+                    data-decision-unavailable="true"
+                    className="rounded-sm border border-foam bg-assessing-bg p-3 text-xs text-assessing-fg"
+                  >
+                    <Label className="!text-assessing-fg">No decision available</Label>
+                    <p className="mt-1">{noDecisionReason}</p>
+                  </div>
+                )}
               </div>
 
               <Btn
-                kind={current.inCohort ? 'primary' : 'solid'}
+                kind={user.inCohort ? 'primary' : 'solid'}
                 size="sm"
                 className="w-full"
+                disabled={!bankDecision}
                 aria-label={`Report an issue for ${user.name}`}
                 onClick={() => onReportIssue?.(user)}
               >

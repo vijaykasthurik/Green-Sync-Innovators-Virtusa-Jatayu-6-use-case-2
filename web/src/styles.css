@@ -39,7 +39,7 @@
   --brand-500: var(--yellow);
   --brand-100: #f5e9c8;
   --brand-50: #f8f3e7;
-  --brand-gsi: #1e3b25; /* 9.63:1 on #D7E8DA */
+  --brand-pine: #1e3b25; /* 9.63:1 on #D7E8DA */
 
   --brand-gradient: linear-gradient(120deg, #0a0a0a 0%, #2e2e2b 100%);
   --grad: var(--brand-gradient);
@@ -399,8 +399,8 @@
   }
 }
 
-/* GSI wordmark */
-@keyframes gsi-breathe {
+/* Product wordmark */
+@keyframes wordmark-breathe {
   0%,
   100% {
     opacity: 1;
@@ -410,27 +410,37 @@
   }
 }
 
-.gsi-wordmark {
+.wordmark {
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--ivory-light);
-  animation: gsi-breathe 2.4s ease-in-out infinite;
+  animation: wordmark-breathe 2.4s ease-in-out infinite;
 }
 
-.on-light .gsi-wordmark {
+/* top-bar size: tighter tracking so the page title still fits beside it */
+.wordmark.text-lg {
+  letter-spacing: 0.06em;
+}
+
+.wordmark-os {
+  font-size: 0.62em;
+  font-weight: 500;
+}
+
+.on-light .wordmark {
   color: var(--black);
 }
 
-.gsi-trigger:hover .gsi-wordmark,
-.gsi-trigger:focus-visible .gsi-wordmark,
-.gsi-wordmark:hover,
-.gsi-wordmark:focus-visible {
+.wordmark-trigger:hover .wordmark,
+.wordmark-trigger:focus-visible .wordmark,
+.wordmark:hover,
+.wordmark:focus-visible {
   animation: none;
   opacity: 1;
 }
 
-.gsi-tooltip {
+.wordmark-tooltip {
   background: var(--ink-900);
   border: 1px solid var(--ink-500);
   color: var(--ivory-light);
@@ -445,7 +455,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gsi-wordmark,
+  .wordmark,
   .breathe::after,
   .mesh.drift::before,
   .sweep {

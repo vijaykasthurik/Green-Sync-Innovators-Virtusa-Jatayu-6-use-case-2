@@ -2,6 +2,7 @@ import * as RTooltip from '@radix-ui/react-tooltip';
 import clsx from 'clsx';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { AlertTriangle, Check, CircleDashed, Loader2, X, type LucideIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 import { rise } from '@/lib/motion';
 
@@ -230,25 +231,34 @@ export function Skel({ className }: { className?: string }) {
   return <div aria-hidden className={clsx('animate-pulse rounded-card bg-mist', className)} />;
 }
 
-// ------------------------------------------------------------------ GSI wordmark
+// ------------------------------------------------------------------ Product wordmark
 
-export function GsiWordmark({ size = 'lg', align = 'left' }: { size?: 'lg' | '3xl'; align?: 'left' | 'center' }) {
+export function Wordmark({ size = 'lg', align = 'left', to }: { size?: 'lg' | '3xl'; align?: 'left' | 'center'; to?: string }) {
   const [open, setOpen] = useState(false);
+  const mark = clsx('wordmark inline-block select-none whitespace-nowrap rounded-md', size === '3xl' ? 'text-3xl' : 'text-lg');
+  const text = (
+    <>
+      VINCARA<span className="wordmark-os"> OS</span>
+    </>
+  );
   return (
     <span
-      className="gsi-trigger relative inline-flex items-baseline"
+      className="wordmark-trigger relative inline-flex items-baseline"
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
       onBlur={() => setOpen(false)}
     >
-      <span
-        tabIndex={0}
-        aria-label="Green Sync Innovators"
-        className={clsx('gsi-wordmark inline-block select-none rounded-md', size === '3xl' ? 'text-3xl' : 'text-lg')}
-      >
-        GSI
-      </span>
+      {/* One tab stop: as a home link the link itself is the focus target. */}
+      {to ? (
+        <Link to={to} aria-label="VINCARA OS" className="flex h-10 items-center">
+          <span className={mark}>{text}</span>
+        </Link>
+      ) : (
+        <span tabIndex={0} aria-label="VINCARA OS" className={mark}>
+          {text}
+        </span>
+      )}
       <AnimatePresence>
         {open && (
           <motion.span
@@ -258,7 +268,7 @@ export function GsiWordmark({ size = 'lg', align = 'left' }: { size?: 'lg' | '3x
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
             className={clsx(
-              'gsi-tooltip pointer-events-none absolute top-[calc(100%+6px)] z-50',
+              'wordmark-tooltip pointer-events-none absolute top-[calc(100%+6px)] z-50',
               align === 'center' ? 'left-1/2 -translate-x-1/2' : 'left-0',
             )}
           >
@@ -436,107 +446,118 @@ export function StageTrack({
   className,
 }: {
   stages?: RolloutStageItem[];
-  currentStage: number;
+  currentStage: number | null;
   onSelectStage: (stage: number) => void;
   className?: string;
 }) {
   const reduce = useReducedMotion();
-  const activeIdx = stages.findIndex((s) => s.stage === currentStage);
+  const isUnknown = currentStage === null;
+  const activeIdx = isUnknown ? -1 : stages.findIndex((s) => s.stage === currentStage);
   const count = stages.length;
   const fillPct = activeIdx >= 0 ? activeIdx : 0;
 
   return (
-    <div
-      role="group"
-      aria-label="Rollout stage track"
-      className={clsx('relative isolate grid overflow-hidden rounded-pill border border-foam bg-white p-0.5', className)}
-      style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
-    >
-      {/* Animated sliding fill (transform ONLY — 520ms ease-inout) */}
-      {activeIdx >= 0 && (
-        <div
-          aria-hidden
-          data-stage-indicator="true"
-          className="pointer-events-none absolute inset-y-0.5 left-0.5 rounded-pill bg-yellow"
-          style={{
-            width: `calc((100% - 4px) / ${count})`,
-            transform: `translateX(${fillPct * 100}%)`,
-            transition: reduce ? 'none' : 'transform 520ms cubic-bezier(0.65, 0, 0.35, 1)',
-          }}
-        />
-      )}
+    <div className={clsx('space-y-1.5', className)}>
+      <div
+        role="group"
+        aria-label="Rollout stage track"
+        data-stage-unknown={isUnknown ? 'true' : undefined}
+        className={clsx(
+          'relative isolate grid overflow-hidden rounded-pill border bg-white p-0.5',
+          isUnknown ? 'border-dashed border-foam' : 'border-foam',
+        )}
+        style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+      >
+        {/* Animated sliding fill (transform ONLY — 520ms ease-inout) */}
+        {activeIdx >= 0 && (
+          <div
+            aria-hidden
+            data-stage-indicator="true"
+            className="pointer-events-none absolute inset-y-0.5 left-0.5 rounded-pill bg-yellow"
+            style={{
+              width: `calc((100% - 4px) / ${count})`,
+              transform: `translateX(${fillPct * 100}%)`,
+              transition: reduce ? 'none' : 'transform 520ms cubic-bezier(0.65, 0, 0.35, 1)',
+            }}
+          />
+        )}
 
-      {stages.map((item, idx) => {
-        const isCurrent = item.stage === currentStage;
-        const isPassed = activeIdx >= 0 && idx < activeIdx;
-        const isAhead = activeIdx < 0 ? true : idx > activeIdx;
-        const isBlocked = Boolean(item.blockedBy) && isAhead;
-        const isPromoteAll = item.stage === 100 && !isCurrent && !isBlocked;
+        {stages.map((item, idx) => {
+          const isCurrent = !isUnknown && item.stage === currentStage;
+          const isPassed = activeIdx >= 0 && idx < activeIdx;
+          const isAhead = activeIdx < 0 ? true : idx > activeIdx;
+          const isBlocked = Boolean(item.blockedBy) && isAhead;
+          const isPromoteAll = item.stage === 100 && !isCurrent && !isBlocked;
 
-        const inner = (
-          <button
-            type="button"
-            disabled={isBlocked}
-            aria-current={isCurrent ? 'step' : undefined}
-            aria-label={`Stage ${item.stage} percent, ${item.userCount} ${item.userCount === 1 ? 'user' : 'users'}${isBlocked ? `, blocked by ${item.blockedBy}` : ''}`}
-            onClick={() => {
-              if (!isBlocked && !isPromoteAll) onSelectStage(item.stage);
-            }}
-            onPointerDown={(e) => {
-              if (isPromoteAll && e.button === 0) {
-                (e.currentTarget as HTMLButtonElement).dataset.holdStart = String(performance.now());
-              }
-            }}
-            onPointerUp={(e) => {
-              if (!isPromoteAll) return;
-              const start = Number((e.currentTarget as HTMLButtonElement).dataset.holdStart || 0);
-              delete (e.currentTarget as HTMLButtonElement).dataset.holdStart;
-              if (start && (reduce || performance.now() - start >= 700)) onSelectStage(item.stage);
-            }}
-            onKeyDown={(e) => {
-              if (isPromoteAll && (e.key === ' ' || e.key === 'Enter') && !e.repeat) {
-                e.preventDefault();
-                (e.currentTarget as HTMLButtonElement).dataset.holdStart = String(performance.now());
-              }
-            }}
-            onKeyUp={(e) => {
-              if (!isPromoteAll) return;
-              if (e.key === ' ' || e.key === 'Enter') {
+          const inner = (
+            <button
+              type="button"
+              disabled={isBlocked}
+              aria-current={isCurrent ? 'step' : undefined}
+              aria-label={`Stage ${item.stage} percent, ${item.userCount} ${item.userCount === 1 ? 'user' : 'users'}${isBlocked ? `, blocked by ${item.blockedBy}` : ''}`}
+              onClick={() => {
+                if (!isBlocked && !isPromoteAll) onSelectStage(item.stage);
+              }}
+              onPointerDown={(e) => {
+                if (isPromoteAll && e.button === 0) {
+                  (e.currentTarget as HTMLButtonElement).dataset.holdStart = String(performance.now());
+                }
+              }}
+              onPointerUp={(e) => {
+                if (!isPromoteAll) return;
                 const start = Number((e.currentTarget as HTMLButtonElement).dataset.holdStart || 0);
                 delete (e.currentTarget as HTMLButtonElement).dataset.holdStart;
                 if (start && (reduce || performance.now() - start >= 700)) onSelectStage(item.stage);
-              }
-            }}
-            className={clsx(
-              'relative z-10 flex min-h-[54px] flex-col items-center justify-center px-3 py-2 text-center transition-colors duration-200',
-              idx > 0 && 'border-l border-foam/60',
-              isCurrent && 'font-semibold text-black',
-              isPassed && 'bg-ivory-dark/70 text-black',
-              isAhead && !isBlocked && 'text-black hover:bg-ivory-medium/70',
-              isBlocked && 'cursor-not-allowed text-ink-3 opacity-60',
-              isCurrent && 'rounded-pill',
-            )}
-          >
-            <span className="mono text-[15px] leading-tight">{item.stage}%</span>
-            <span className="label mt-0.5 !text-[10px]">
-              {item.userCount} {item.userCount === 1 ? 'user' : 'users'}
-              {isPromoteAll ? ' · hold' : ''}
-            </span>
-          </button>
-        );
+              }}
+              onKeyDown={(e) => {
+                if (isPromoteAll && (e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+                  e.preventDefault();
+                  (e.currentTarget as HTMLButtonElement).dataset.holdStart = String(performance.now());
+                }
+              }}
+              onKeyUp={(e) => {
+                if (!isPromoteAll) return;
+                if (e.key === ' ' || e.key === 'Enter') {
+                  const start = Number((e.currentTarget as HTMLButtonElement).dataset.holdStart || 0);
+                  delete (e.currentTarget as HTMLButtonElement).dataset.holdStart;
+                  if (start && (reduce || performance.now() - start >= 700)) onSelectStage(item.stage);
+                }
+              }}
+              className={clsx(
+                'relative z-10 flex min-h-[54px] flex-col items-center justify-center px-3 py-2 text-center transition-colors duration-200',
+                idx > 0 && 'border-l border-foam/60',
+                isUnknown && 'text-ink-3',
+                isCurrent && 'font-semibold text-black',
+                isPassed && 'bg-ivory-dark/70 text-black',
+                !isUnknown && isAhead && !isBlocked && 'text-black hover:bg-ivory-medium/70',
+                isBlocked && 'cursor-not-allowed text-ink-3 opacity-60',
+                isCurrent && 'rounded-pill',
+              )}
+            >
+              <span className="mono text-[15px] leading-tight">{item.stage}%</span>
+              <span className="label mt-0.5 !text-[10px]">
+                {item.userCount} {item.userCount === 1 ? 'user' : 'users'}
+                {isPromoteAll ? ' · hold' : ''}
+              </span>
+            </button>
+          );
 
-        return isBlocked ? (
-          <Tip key={item.stage} content={<span className="mono text-xs">Blocked by gate: {item.blockedBy}</span>}>
-            <span className="contents" tabIndex={0}>
+          return isBlocked ? (
+            <Tip key={item.stage} content={<span className="mono text-xs">Blocked by gate: {item.blockedBy}</span>}>
+              <span className="contents" tabIndex={0}>
+                {inner}
+              </span>
+            </Tip>
+          ) : (
+            <span key={item.stage} className="contents">
               {inner}
             </span>
-          </Tip>
-        ) : (
-          <span key={item.stage} className="contents">
-            {inner}
-          </span>
-        );
-      })}
+          );
+        })}
+      </div>
+      {isUnknown && (
+        <p className="mono text-xs italic text-ink-3">stage not known</p>
+      )}
     </div>
   );
 }

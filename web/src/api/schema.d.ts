@@ -2886,10 +2886,10 @@ export interface components {
              */
             reason: string;
             /**
-             * Allow Supersede
+             * Withdraw Rule
              * @default false
              */
-            allow_supersede: boolean;
+            withdraw_rule: boolean;
         };
         /** Threshold */
         Threshold: {

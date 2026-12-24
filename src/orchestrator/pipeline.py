@@ -388,7 +388,7 @@ class TrackBOrchestrator:
         def _resolved_meta() -> tuple[ExecutionMode, dict[str, str]]:
             cfgs = load_model_configs()
             eff_mode: ExecutionMode = mode
-            if mode in ("live_nim", "live_typhoon", "live_hybrid") and llm_records:
+            if mode.startswith("live_") and llm_records:
                 eff_mode = resolve_execution_mode(llm_records, cfgs, offline=False)
             eff_models = dict(model_ids or {})
             if llm_records:
