@@ -1,29 +1,61 @@
-export interface DemoUserDecision {
-  decision: string | null;
-  unavailableReason?: string | null;
-  ruleId: string;
-  ruleVersion: number;
-  inCohort: boolean;
-  stage: number;
-  quote: string;
-  sourceRef: string;
-  page?: number | null;
-  charStart?: number | null;
-  charEnd?: number | null;
+/** Wire shape returned by GET /api/demo/users (JSON array, snake_case). */
+export interface DemoUserSummary {
+  user_id: string;
+  name: string;
+  customer_id: string;
+  segment: string;
+  in_cohort: boolean;
+  current_stage: number;
 }
 
-export interface DemoUser {
+/** Wire shape nested inside CurrentOut.current from GET /api/mockbank/user/{user_id}/current. */
+export interface BankDecision {
+  decision: string;
+  effect: string;
+  application_id: string;
+  rule_id: string;
+  rule_version: number;
+  in_rollout: boolean;
+  source_quote: string | null;
+  source_circular: string | null;
+  source_note: string | null;
+}
+
+/** Wire shape returned by GET /api/mockbank/user/{user_id}/current. */
+export interface CurrentOut {
+  user_id: string;
+  rule_id: string;
+  note: string | null;
+  current: BankDecision | null;
+}
+
+/** Mapped view model consumed by UsersPage and IssueReportForm. */
+export interface DemoUserView {
   userId: string;
   name: string;
   customerId: string;
   segment: string;
-  current: DemoUserDecision;
+  inCohort: boolean;
+  currentStage: number;
+  ruleId: string | null;
+  decisionNote: string | null;
+  decision: BankDecision | null;
 }
 
-export interface DemoUsersResponse {
-  ruleId: string;
-  stage: number;
-  activeVersion: number;
-  previousVersion: number;
-  users: DemoUser[];
+export function mapDemoUser(
+  summary: DemoUserSummary,
+  currentOut?: CurrentOut | null,
+): DemoUserView {
+  const decision = currentOut?.current ?? null;
+  return {
+    userId: summary.user_id,
+    name: summary.name,
+    customerId: summary.customer_id,
+    segment: summary.segment,
+    inCohort: decision ? decision.in_rollout : summary.in_cohort,
+    currentStage: summary.current_stage,
+    ruleId: decision?.rule_id ?? currentOut?.rule_id ?? null,
+    decisionNote: currentOut?.note ?? null,
+    decision,
+  };
 }
