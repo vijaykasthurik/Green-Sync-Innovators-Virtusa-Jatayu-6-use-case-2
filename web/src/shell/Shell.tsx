@@ -9,7 +9,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useRun, useRuns } from '@/api/queries';
 import { useObligations } from '@/api/studio';
 import { useAuth } from '@/auth/AuthContext';
-import { Btn, GsiWordmark, Kbd } from '@/ui/kit';
+import { Btn, Kbd, Wordmark } from '@/ui/kit';
 import { RolloutStrip } from '@/components/RolloutStrip';
 
 // ------------------------------------------------------------------ depth model
@@ -331,10 +331,10 @@ export function TopBar() {
   return (
     <header className="on-dark sticky top-0 z-40 h-[72px] shrink-0 border-b border-ink-500 bg-ink-900 text-ivory-light">
       <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-4 px-10">
-        {/* Left: GSI wordmark + divider + page title */}
+        {/* Left: product wordmark + divider + page title */}
         <div className="flex min-w-0 items-center gap-4">
-          <Link to="/" className="flex h-10 shrink-0 items-center" aria-label="Green Sync Innovators">
-            <GsiWordmark size="lg" align="left" />
+          <Link to="/" className="flex h-10 shrink-0 items-center" aria-label="VINCARA OS">
+            <Wordmark size="lg" align="left" />
           </Link>
           <div className="hidden h-6 w-px bg-ink-500 lg:block" aria-hidden />
           <PageTitle />
