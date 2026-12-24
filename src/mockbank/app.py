@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -18,7 +18,7 @@ from src.rollout.cohorts import in_cohort
 from src.rollout.ledger import Ledger, dumps, now_iso
 from src.rollout.lifecycle_store import supports_rollout
 from src.rules.evaluate import evaluate
-from src.shadow.service import observe
+from src.shadow.service import ShadowRecord, observe
 from src.store.rules import RuleStore
 
 log = logging.getLogger("mockbank")
@@ -42,6 +42,9 @@ class BankDecision(BaseModel):
     source_quote: str | None
     source_circular: str | None
     source_note: str | None = None  # why there is no quote, when there is none
+    # Whether we kept a record. A decision is given either way, so a failure is said here.
+    decision_record: Literal["saved", "failed", "not_attempted"] = "not_attempted"
+    shadow_record: ShadowRecord = "not_running"
 
 
 def _route(
@@ -85,6 +88,10 @@ def decide(
 ) -> BankDecision:
     live, serving, other, inside = _route(store, rule_id, subject)
     decision = evaluate(serving, application)
+    kept: Literal["saved", "failed"] = "saved"
+    shadow: ShadowRecord = "not_running"
+    # The borrower's decision must not depend on our record keeping. What was lost is returned
+    # with the decision, and blocks: as missing monitor data, or as missing shadow coverage.
     try:
         ledger.record(
             "served_decisions",
@@ -101,14 +108,18 @@ def decide(
                 "decided_at": now_iso(),
             },
         )
-        # Shadow compares with what the live rule says, so only when everyone gets it.
-        if serving.version == live.version and other is None:
-            observe(store, ledger, application, live, decision)
     except Exception:
-        # The borrower's decision must not depend on our record keeping. What was lost shows
-        # up as missing coverage and missing monitor data, which block; it never passes a gate.
         log.exception("a decision was given but could not be recorded")
-    return _answer(serving, decision, application, inside)
+        kept = "failed"
+    # Shadow compares with what the live rule says, so only when everyone gets it.
+    if serving.version == live.version and other is None:
+        try:
+            shadow = observe(store, ledger, application, live, decision)
+        except Exception:
+            log.exception("shadow could not run for a decision")
+            shadow = "failed"
+    answer = _answer(serving, decision, application, inside)
+    return answer.model_copy(update={"decision_record": kept, "shadow_record": shadow})
 
 
 def current_for(
