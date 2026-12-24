@@ -55,17 +55,22 @@ function severityChip(severity: IssueSeverity) {
 export async function sendIssueAction(
   issueId: string,
   action: IssueAction,
-  reason = '',
+  reason: string,
 ): Promise<unknown> {
+  const trimmed = reason.trim();
+  if (!trimmed) {
+    throw new Error('A non-empty reason is required before submitting this action.');
+  }
   return api(`/api/issues/${encodeURIComponent(issueId)}/action`, {
     method: 'PATCH',
-    json: { action, reason },
+    json: { action, reason: trimmed },
   });
 }
 
 export function IssueQueue({ issues, onAction }: IssueQueueProps) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [errorByIssue, setErrorByIssue] = useState<Record<string, string>>({});
+  const [reasonByIssue, setReasonByIssue] = useState<Record<string, string>>({});
 
   // Pin critical issues to the top while preserving order within each group.
   const sorted = [...issues].sort((a, b) => {
@@ -80,13 +85,24 @@ export function IssueQueue({ issues, onAction }: IssueQueueProps) {
   const rollbackArmed = openCriticalCount > 0;
 
   async function runAction(issueId: string, action: IssueAction) {
+    const trimmed = (reasonByIssue[issueId] ?? '').trim();
+    if (!trimmed) {
+      setErrorByIssue((prev) => ({
+        ...prev,
+        [issueId]: 'Enter a reason before submitting this action.',
+      }));
+      return;
+    }
     const key = `${issueId}:${action}`;
     setBusyKey(key);
     setErrorByIssue((prev) =>
       Object.fromEntries(Object.entries(prev).filter(([k]) => k !== issueId)),
     );
     try {
-      await onAction(issueId, action);
+      await onAction(issueId, action, trimmed);
+      setReasonByIssue((prev) =>
+        Object.fromEntries(Object.entries(prev).filter(([k]) => k !== issueId)),
+      );
     } catch (err) {
       const msg = isApiError(err)
         ? err.message
@@ -168,6 +184,19 @@ export function IssueQueue({ issues, onAction }: IssueQueueProps) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={reasonByIssue[issue.issue_id] ?? ''}
+                      onChange={(e) =>
+                        setReasonByIssue((prev) => ({
+                          ...prev,
+                          [issue.issue_id]: e.target.value,
+                        }))
+                      }
+                      aria-label={`Action reason for ${issue.issue_id}`}
+                      placeholder="Reason (required)"
+                      className="h-8 w-44 rounded-sm border border-foam bg-white px-2.5 text-xs text-black placeholder:text-ink-3"
+                    />
                     <Btn
                       kind="solid"
                       size="sm"

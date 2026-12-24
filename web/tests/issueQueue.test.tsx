@@ -38,14 +38,29 @@ describe('IssueQueue (E4)', () => {
     expect(onAction).not.toHaveBeenCalled();
   });
 
-  it('calls onAction when Acknowledge is clicked', async () => {
+  it('refuses to submit Acknowledge without a non-empty reason', async () => {
     const onAction = vi.fn().mockResolvedValue(undefined);
     render(<IssueQueue issues={ISSUES} onAction={onAction} />);
     const [firstAck] = screen.getAllByRole('button', { name: 'Acknowledge' });
     expect(firstAck).toBeDefined();
     if (firstAck) fireEvent.click(firstAck);
     await waitFor(() => {
-      expect(onAction).toHaveBeenCalledWith('ISS-0002', 'acknowledge');
+      expect(screen.getByText('Enter a reason before submitting this action.')).toBeInTheDocument();
+    });
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('calls onAction with typed reason when Acknowledge is clicked', async () => {
+    const onAction = vi.fn().mockResolvedValue(undefined);
+    render(<IssueQueue issues={ISSUES} onAction={onAction} />);
+    fireEvent.change(screen.getByLabelText('Action reason for ISS-0002'), {
+      target: { value: 'Confirmed with loan officer' },
+    });
+    const [firstAck] = screen.getAllByRole('button', { name: 'Acknowledge' });
+    expect(firstAck).toBeDefined();
+    if (firstAck) fireEvent.click(firstAck);
+    await waitFor(() => {
+      expect(onAction).toHaveBeenCalledWith('ISS-0002', 'acknowledge', 'Confirmed with loan officer');
     });
   });
 
@@ -61,10 +76,17 @@ describe('IssueQueue (E4)', () => {
     try {
       const onAction = vi.fn().mockRejectedValue(new Error('Rollback blocked: missing actor role'));
       render(<IssueQueue issues={ISSUES} onAction={onAction} />);
+      fireEvent.change(screen.getByLabelText('Action reason for ISS-0002'), {
+        target: { value: 'Rolling back due to collateral error' },
+      });
       const holdBtn = screen.getByRole('button', { name: 'Hold to roll back rule for ISS-0002' });
       fireEvent.keyDown(holdBtn, { key: ' ' });
       await waitFor(() => {
-        expect(onAction).toHaveBeenCalledWith('ISS-0002', 'roll_back');
+        expect(onAction).toHaveBeenCalledWith(
+          'ISS-0002',
+          'roll_back',
+          'Rolling back due to collateral error',
+        );
       });
       await waitFor(() => {
         expect(screen.getByText('Rollback blocked: missing actor role')).toBeInTheDocument();

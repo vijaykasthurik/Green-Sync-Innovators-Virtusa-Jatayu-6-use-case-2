@@ -29,8 +29,8 @@ const MONITOR_LABEL: Record<MonitorHealth, string> = {
 };
 
 export interface RolloutStripProps {
-  /** Initial snapshot before SSE events arrive. */
-  initialState: RolloutStripState;
+  /** Initial snapshot before SSE events arrive. Null hides the strip until real data arrives. */
+  initialState: RolloutStripState | null;
   /** Override SSE endpoint URL (defaults to /api/admin/events). */
   eventUrl?: string;
   /** Disable SSE connection (useful in isolated tests). */
@@ -45,7 +45,7 @@ export function RolloutStrip({
   disableStream = false,
   onEvent,
 }: RolloutStripProps) {
-  const [state, setState] = useState<RolloutStripState>(initialState);
+  const [state, setState] = useState<RolloutStripState | null>(initialState);
   const [dismissedRollbackVersion, setDismissedRollbackVersion] = useState<number | null>(null);
 
   useEffect(() => {
@@ -59,6 +59,32 @@ export function RolloutStrip({
       try {
         const parsed = JSON.parse(ev.data) as Partial<RolloutStripState>;
         setState((prev) => {
+          if (!prev) {
+            if (
+              typeof parsed.ruleId !== 'string' ||
+              typeof parsed.version !== 'number' ||
+              typeof parsed.stage !== 'number' ||
+              typeof parsed.userCount !== 'number'
+            ) {
+              return prev;
+            }
+            const next: RolloutStripState = {
+              ruleId: parsed.ruleId,
+              version: parsed.version,
+              stage: parsed.stage,
+              userCount: parsed.userCount,
+              monitorName: parsed.monitorName,
+              monitorState:
+                parsed.monitorState === 'green' ||
+                parsed.monitorState === 'red' ||
+                parsed.monitorState === 'unknown'
+                  ? parsed.monitorState
+                  : 'unknown',
+              rolledBackToVersion: parsed.rolledBackToVersion ?? null,
+            };
+            onEvent?.(next);
+            return next;
+          }
           const next: RolloutStripState = {
             ...prev,
             ...parsed,
@@ -79,12 +105,13 @@ export function RolloutStrip({
         /* ignore malformed event */
       }
     };
-    es.addEventListener('message', handleMessage);
-    es.addEventListener('rollout', handleMessage as EventListener);
+    es.addEventListener('admin', handleMessage as EventListener);
     return () => {
       es.close();
     };
   }, [eventUrl, disableStream, onEvent]);
+
+  if (!state) return null;
 
   const monitorName = state.monitorName ?? 'Rollout monitor';
   const monitorText = `${monitorName}: ${MONITOR_LABEL[state.monitorState]}`;
