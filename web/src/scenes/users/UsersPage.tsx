@@ -79,7 +79,15 @@ export function UsersPage({ rolloutStage, onReportIssue, initialData }: UsersPag
   const users = query.data?.users ?? [];
   if (users.length === 0) {
     return (
-      <section className="p-6">
+      <section aria-labelledby="users-page-heading" className="space-y-6 p-6">
+        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-foam pb-4">
+          <div>
+            <Label>Demo rollout · Borrower view</Label>
+            <h1 id="users-page-heading" className="mt-1 font-display text-3xl font-medium text-black">
+              Users Page
+            </h1>
+          </div>
+        </header>
         <Empty title="No borrower accounts are seeded yet. Run the demo seed or check /api/demo/users." />
       </section>
     );
