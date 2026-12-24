@@ -4,12 +4,10 @@ import numpy as np
 import pymupdf
 import pytest
 
-from src.contracts.errors import DocIntelError
 from src.docintel.ocr.base import OcrResult, assemble_ocr_table
 from src.docintel.ocr.cascade import (
     GateResult,
     OcrCascade,
-    OcrEscalation,
     create_cascade,
     quality_gate,
 )
@@ -111,9 +109,10 @@ def test_quality_gate_checks_all_four_conditions() -> None:
 
 
 def test_cascade_runs_fallback_once_and_escalates_on_double_failure() -> None:
+    # Include a recoverable failure (junk ratio > 0.25) so conditional fallback runs once.
     bad_res = [
         OcrResult(
-            text="blurry",
+            text="blurry \ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd",
             bbox=(0.0, 0.0, 100.0, 20.0),
             confidence=0.50,
         )
@@ -131,20 +130,25 @@ def test_cascade_runs_fallback_once_and_escalates_on_double_failure() -> None:
     cascade = OcrCascade(primary=primary, fallback=fallback)
 
     dummy_img = np.zeros((100, 100, 3), dtype=np.uint8)
-    out, engine_name = cascade.run(dummy_img, (0.0, 0.0, 100.0, 100.0))
+    result = cascade.run(dummy_img, (0.0, 0.0, 100.0, 100.0))
+    out, engine_name = result
     assert out == good_res
     assert engine_name == "rapidocr"
+    assert result.gate_passed is True
     assert primary.calls == 1
     assert fallback.calls == 1
 
-    # Both fail -> raise OcrEscalation (subclass of DocIntelError), no primary re-run.
+    # Both fail -> return non-raising CascadeResult with gate_passed=False and trace failures.
     primary2 = _StubEngine("stub-structured", bad_res)
     fallback2 = _StubEngine("rapidocr", bad_res)
     cascade2 = OcrCascade(primary=primary2, fallback=fallback2)
-    with pytest.raises(OcrEscalation) as exc_info:
-        cascade2.run(dummy_img, (0.0, 0.0, 100.0, 100.0))
+    result2 = cascade2.run(dummy_img, (0.0, 0.0, 100.0, 100.0))
 
-    assert isinstance(exc_info.value, DocIntelError)
+    assert result2.gate_passed is False
+    assert result2.gate_result.passed is False
+    assert result2.trace.fell_back is True
+    assert result2.trace.primary_failures
+    assert result2.trace.fallback_failures
     assert primary2.calls == 1
     assert fallback2.calls == 1
 
@@ -297,10 +301,11 @@ def test_quality_gate_fails_on_single_low_confidence_cell_in_fifty_cell_stub() -
     cascade = OcrCascade(primary=stub, fallback=empty_fb)
 
     dummy_img = np.zeros((300, 500, 3), dtype=np.uint8)
-    with pytest.raises(OcrEscalation) as exc_info:
-        cascade.run(dummy_img, (0.0, 0.0, 500.0, 300.0))
+    result = cascade.run(dummy_img, (0.0, 0.0, 500.0, 300.0))
 
-    assert any("1/50" in f and "0.600" in f for f in exc_info.value.primary_failures)
+    assert result.gate_passed is False
+    assert result.gate_result.passed is False
+    assert any("1/50" in f and "0.600" in f for f in result.trace.primary_failures)
     assembled = assemble_ocr_table(cells)
     assert assembled is not None
     assert assembled.row_count == 10
