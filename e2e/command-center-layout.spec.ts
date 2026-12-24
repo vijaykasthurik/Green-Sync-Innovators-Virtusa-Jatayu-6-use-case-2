@@ -75,7 +75,7 @@ for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080]] as const) {
     const header = await page.evaluate(() => {
       const h = document.querySelector('header')!;
       const controls = [
-        h.querySelector('a[aria-label="Green Sync Innovators"]'),
+        h.querySelector('a[aria-label="VINCARA OS"]'),
         h.querySelector('button[title="Switch run"]'),
         h.querySelector('button[aria-label="Open command palette"]'),
         Array.from(h.querySelectorAll('button')).find((b) => b.textContent?.includes('New analysis')) ?? null,
