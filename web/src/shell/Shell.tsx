@@ -44,7 +44,7 @@ function PageTitle() {
     title = params.get('tab') === 'audit' ? 'Audit' : 'Review';
   }
   return (
-    <span className="hidden truncate font-display text-[18px] font-medium text-ivory-light lg:block">
+    <span className="hidden truncate font-display text-[18px] font-medium text-ivory-light xl:block">
       {title}
     </span>
   );
@@ -330,11 +330,11 @@ export function TopBar() {
 
   return (
     <header className="on-dark sticky top-0 z-40 h-[72px] shrink-0 border-b border-ink-500 bg-ink-900 text-ivory-light">
-      <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-4 px-6 xl:px-10">
+      <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-2 px-4 xl:gap-4 xl:px-10">
         {/* Left: product wordmark + divider + page title */}
-        <div className="flex min-w-0 items-center gap-4">
+        <div className="flex min-w-0 shrink-0 items-center gap-3 xl:gap-4">
           <Wordmark size="lg" align="left" to="/" />
-          <div className="hidden h-6 w-px bg-ink-500 lg:block" aria-hidden />
+          <div className="hidden h-6 w-px bg-ink-500 xl:block" aria-hidden />
           <PageTitle />
         </div>
 

@@ -194,7 +194,7 @@ def list_updates(
 @router.post("/fetch")
 def trigger_fetch(ctx: SessionCtx = Depends(require("admin"))):
     source, store, _, _ = get_rulebook_services()
-    detected = fetch_updates(source, store, actor=ctx.user.email)
+    detected = fetch_updates(source, store, actor=ctx.user.id)
     if detected:
         _emit({"type": "rulebook.fetched", "count": len(detected)})
     return {"detected": [u.model_dump() for u in detected], "count": len(detected)}
@@ -207,7 +207,7 @@ def decide_update(
     ctx: SessionCtx = Depends(require("admin")),
 ):
     _, store, draft_creator, _ = get_rulebook_services()
-    actor = body.actor.strip() if body.actor and body.actor.strip() else ctx.user.email
+    actor = body.actor.strip() if body.actor and body.actor.strip() else ctx.user.id
     try:
         updated, draft = store.decide_update(
             update_id=update_id,
