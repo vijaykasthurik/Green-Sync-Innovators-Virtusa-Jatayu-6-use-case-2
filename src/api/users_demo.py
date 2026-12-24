@@ -35,7 +35,7 @@ def _validate_stage(stage: int) -> int:
 
 @router.get("/users", response_model=list[DemoUserSummary])
 def get_demo_users(
-    stage: int = Query(0, description="Rollout stage (0, 5, 25, 50, 100)"),
+    stage: int = Query(..., description="Rollout stage (0, 5, 25, 50, 100)"),
     ctx: SessionCtx = Depends(current_session),
 ) -> list[DemoUserSummary]:
     """List the five seeded demo borrower accounts with cohort membership at ``stage``."""

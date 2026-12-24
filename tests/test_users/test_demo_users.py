@@ -124,6 +124,13 @@ def test_invalid_stage_422_and_single_user_endpoint_removed(client):
     assert client.get("/api/demo/users/user-1").status_code == 404
 
 
+def test_missing_stage_returns_422(client):
+    """Omitting stage must return 422 — never fabricate cohort membership from stage 0."""
+    r = client.get("/api/demo/users")
+    assert r.status_code == 422
+    assert any(err.get("loc", [None])[-1] == "stage" for err in r.json().get("detail", []))
+
+
 def test_fresh_app_startup_seeds_five_demo_users_idempotently(tmp_path, monkeypatch):
     import sqlite3
 
@@ -150,9 +157,9 @@ def test_fresh_app_startup_seeds_five_demo_users_idempotently(tmp_path, monkeypa
             # Unauthenticated request is rejected with 401.
             assert tc.get("/api/demo/users").status_code == 401
 
-            # Authenticated request returns all five demo borrowers.
+            # Authenticated request with explicit stage returns all five demo borrowers.
             app.dependency_overrides[current_session] = _fake_session
-            r = tc.get("/api/demo/users")
+            r = tc.get("/api/demo/users?stage=0")
             assert r.status_code == 200
             assert len(r.json()) == 5
     finally:
