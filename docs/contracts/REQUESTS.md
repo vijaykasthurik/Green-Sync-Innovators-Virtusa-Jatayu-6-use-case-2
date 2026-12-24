@@ -67,3 +67,12 @@ the gap for now.
   `web/src/auth/AuthContext.tsx` lists only the three older roles in `can()`.
 - `web/openapi.json` and `web/src/api/schema.d.ts` were regenerated with `gen:api`; typecheck passes.
 - Show `blocked_by` and `coverage_reason` as they are. They are written for the reader.
+
+## 8. `PATCH /api/issues/{issue_id}/action` — Server-Derived `actor` (Proposed)
+
+- **Mismatch found on `main`:** `web/src/components/IssueQueue.tsx:62` sends `{ action, reason }`, while `src/issues/models.py::IssueActionIn` requires `actor: str = Field(min_length=1)` and `src/api/issues.py:145,150` reads `body.actor`. Every Acknowledge / Hold / Roll back from `IssueQueue` returns HTTP 422.
+- **Decision (Denipal agrees):** **Drop `actor` from `IssueActionIn` and derive `actor` on the server from `ctx.user.id`** (matching `src/api/lifecycle.py:4,105-107`, which never trusts a client-supplied actor on an audited action).
+  - `IssueActionIn` accepts `{ action, reason }` only (`extra="forbid"` rejects spoofed `actor` fields).
+  - `src/api/issues.py::action_issue` passes `actor = ctx.user.id` (from `Depends(require("admin"))`) to both `_rollback_caller(...)` and `store.record_action(...)`.
+  - No code changes until both sides confirm this section.
+- **Second mismatch spotted on the same line:** `sendIssueAction(issueId, action, reason = '')` at `web/src/components/IssueQueue.tsx:58` defaults `reason` to `""`, while `IssueActionIn.reason` requires `min_length=1`. To avoid a second 422 on click, the UI should collect/pass a non-empty `reason` (recommended for audited admin actions) or settle explicitly whether `reason` may be empty.
