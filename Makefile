@@ -13,7 +13,7 @@ PW := NODE_PATH=$(CURDIR)/$(WEB)/node_modules $(WEB)/node_modules/.bin/playwrigh
 .PHONY: install dev api web build types test test-api test-web test-backend e2e e2e-live perf lint docker-up docker-down
 
 install:            ## Python deps incl. the [api] extra + web deps + browsers
-	$(PY) -m pip install -e ".[dev,ocr,api]"
+	$(PY) -m pip install -e ".[dev,ocr,ocria,api]"
 	cd $(WEB) && $(NPM) ci
 	cd $(WEB) && npx playwright install chromium firefox
 
@@ -54,7 +54,8 @@ e2e-live: build     ## one real end-to-end run through the UI (calls the AI serv
 perf: build         ## frame-time profile: live screen with 200 requirements streaming (own browser)
 	E2E_PERF=1 $(PW) test -c e2e/playwright.config.ts perf.spec.ts --project=chromium
 
-docker-up:
+docker-up:          ## writes a dev API_SESSION_SECRET to .env if none is set
+	$(PY) scripts/ensure_dev_secret.py
 	docker compose up --build -d
 
 docker-down:
