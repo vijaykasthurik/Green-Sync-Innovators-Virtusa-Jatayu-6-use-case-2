@@ -1,11 +1,6 @@
 """Demo borrower accounts for rollout visibility (separate from staff logins)."""
 
-from src.users.models import (
-    DecisionView,
-    DemoUser,
-    DemoUserState,
-    SourceView,
-)
+from src.users.models import DemoUser, DemoUserSummary
 from src.users.store import (
     DEFAULT_COHORTS,
     VALID_STAGES,
@@ -19,10 +14,8 @@ from src.users.store import (
 __all__ = [
     "DEFAULT_COHORTS",
     "VALID_STAGES",
-    "DecisionView",
     "DemoUser",
-    "DemoUserState",
-    "SourceView",
+    "DemoUserSummary",
     "get_cohorts",
     "get_demo_user",
     "in_cohort",

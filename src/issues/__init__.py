@@ -13,6 +13,7 @@ from src.issues.store import (
     IssueStore,
     get_default_store,
     has_open_critical,
+    list_open_issues_summary,
     set_default_store,
 )
 
@@ -27,5 +28,6 @@ __all__ = [
     "IssueStore",
     "get_default_store",
     "has_open_critical",
+    "list_open_issues_summary",
     "set_default_store",
 ]
