@@ -48,7 +48,7 @@ export default {
         500: '#EBDBBC',
         600: '#EBDBBC',
         700: '#4A3B16',
-        gsi: '#1E3B25',
+        pine: '#1E3B25',
       },
       cyan: {
         100: '#E5E4DF',

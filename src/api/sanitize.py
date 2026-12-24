@@ -136,9 +136,13 @@ def provider_alias(name: str | None) -> str:
 
 
 def key_alias(alias: str | None) -> str:
-    """'typhoon-3' -> 'Service A · key 3'."""
+    """'service-a-3' (or, in older runs, 'typhoon-3') -> 'Service A · key 3'."""
     if not alias:
         return "Service"
+    stored = re.fullmatch(r"service-([a-z])(?:-(\d+))?", alias.strip().lower())
+    if stored:
+        name = f"Service {stored.group(1).upper()}"
+        return f"{name} · key {stored.group(2)}" if stored.group(2) else name
     m = _KEY_ALIAS_RE.fullmatch(alias.strip().lower())
     if m:
         return f"{provider_alias(m.group(1))} · key {m.group(2)}"

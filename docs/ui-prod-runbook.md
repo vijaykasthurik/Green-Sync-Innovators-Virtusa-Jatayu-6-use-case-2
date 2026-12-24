@@ -35,6 +35,29 @@ python -m src.api.users add vikram@bank.example --name "Vikram Iyer" --role appr
 python -m src.api.users add meera@bank.example  --name "Meera Nair"  --role admin
 python -m src.api.users list
 ```
+Each command above prompts for a password (at least 10 characters) and needs a real terminal.
+From a script, or any shell that cannot prompt (some IDE and agent terminals), pass it on
+standard input or in `API_NEW_PASSWORD`. Neither form puts it in your shell history.
+
+PowerShell:
+
+```powershell
+$s = Read-Host -AsSecureString "Password"
+$env:API_NEW_PASSWORD = [System.Net.NetworkCredential]::new("", $s).Password
+.venv\Scripts\python.exe -m src.api.users add you@bank.example --name "Your Name" --role admin
+Remove-Item Env:API_NEW_PASSWORD
+```
+
+bash (or Git Bash, with `.venv/Scripts/python.exe` on Windows):
+
+```bash
+read -rs PW && printf '%s\n' "$PW" | .venv/bin/python -m src.api.users add you@bank.example \
+  --name "Your Name" --role admin --password-stdin; unset PW
+```
+
+Run it from the repository root, with the same `API_DATA_DIR` (if any) as the server. Check with
+`python -m src.api.users list`.
+
 
 Roles:
 - `analyst`: upload, view and cancel checks.
@@ -48,7 +71,7 @@ Roles:
 |---|---|
 | `make dev` | API and supervisor on :8000 with insecure cookies for plain http, plus the Vite dev server on :5173 (proxying `/api`) |
 | `make build && make api` | Production SPA build, served by the API on :8000 |
-| `docker compose up --build -d` | `api` + `worker` + `web` (nginx on :8080). Needs `API_SESSION_SECRET` and a `.env` |
+| `docker compose up --build -d` | `api` + `worker` + `web` (nginx on :8080). Run it as `make docker-up`, which creates `.env` and a development `API_SESSION_SECRET` if missing |
 | `make test` | API tests (pytest) and web unit tests (Vitest) |
 | `make test-backend` | The existing backend suite, unchanged |
 | `make e2e` | Playwright, Chromium and Firefox, over real recorded runs (deterministic) |
