@@ -1,8 +1,8 @@
 """Regression tests for Track B standalone fixes:
 1. SourceKind lowercase contract values ('native', 'ocr').
 2. Active-obligation loading (Amendment 1 T3/T4 only, never fabricating maker_checker).
-3. Rule-repository ingestion into Layer 5 (rule_to_normalised, load_rule_repository, policy_cid join).
-4. Offline replay & cache consistency (replay_only, fallback preservation, deterministic dict ordering).
+3. Rule-repository ingestion into Layer 5 (rule_to_normalised, load_rule_repository, policy_cid).
+4. Offline replay & cache consistency (replay_only, fallback preservation, deterministic ordering).
 """
 
 import json
@@ -21,7 +21,7 @@ from src.agents.a6_gap_analyst import A6GapAnalyst
 from src.agents.base import ModelConfig
 from src.agents.client import LLMClient
 from src.audit.c6 import AuditLog
-from src.checks.c5_diff import load_rule_repository, rule_to_normalised
+from src.checks.c5_diff import load_rule_repository
 from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.document import DocumentRecord
 from src.contracts.enums import DocType, RelationKind, SourceKind
@@ -182,7 +182,9 @@ def test_rule_repository_ingestion_into_layer5(tmp_path: Path) -> None:
             usage=SimpleNamespace(prompt_tokens=10, completion_tokens=10, total_tokens=20),
         )
 
-    fake_openai = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=_fake_create)))
+    fake_openai = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=_fake_create))
+    )
     cfg_a1 = ModelConfig(provider="nvidia", model="minimaxai/minimax-m3.1-flash")
     cfg_a2 = ModelConfig(provider="nvidia", model="moonshotai/kimi-k3.1-pro")
     cfg_mid = ModelConfig(provider="nvidia", model="minimaxai/minimax-m3.1-flash")
@@ -194,7 +196,9 @@ def test_rule_repository_ingestion_into_layer5(tmp_path: Path) -> None:
         a2=A2BlindVerifier(LLMClient("a2", cfg_a2, client=fake_openai, use_cache=False)),
         a3=A3Advocate(LLMClient("mid", cfg_mid, client=fake_openai, use_cache=False)),
         a4=A4Challenger(LLMClient("mid", cfg_mid, client=fake_openai, use_cache=False)),
-        a5=A5Adjudicator(LLMClient("a5", cfg_a5, client=fake_openai, use_cache=False), audit_log=audit),
+        a5=A5Adjudicator(
+            LLMClient("a5", cfg_a5, client=fake_openai, use_cache=False), audit_log=audit
+        ),
         a6=A6GapAnalyst(LLMClient("mid", cfg_mid, client=fake_openai, use_cache=False)),
         audit_log=audit,
     )
@@ -255,8 +259,8 @@ def test_c3_matches_ucb_actor_subjects_and_c4_handles_standalone_profiles() -> N
     from src.contracts.obligation import ThresholdSpec
 
     q_ucb = (
-        "The limits on unsecured advances to a single borrower shall be Rs. 5 lakh for a Tier 1 UCB, "
-        "Rs. 7.5 lakh for a Tier 2 UCB, and Rs. 10 lakh for a Tier 3 or Tier 4 UCB."
+        "The limits on unsecured advances to a single borrower shall be Rs. 5 lakh for a "
+        "Tier 1 UCB, Rs. 7.5 lakh for a Tier 2 UCB, and Rs. 10 lakh for a Tier 3 or Tier 4 UCB."
     )
     a1_ucb = [
         ExtractedObligation(
@@ -329,7 +333,10 @@ def test_c3_matches_ucb_actor_subjects_and_c4_handles_standalone_profiles() -> N
         obligation_id="ob-ucb-mor",
         document_id="RBI-2026-27-40",
         clause_id="RBI-2026-27-40::para-116",
-        quote="Moratorium may be allowed only in cases of housing loans extended for under construction houses.",
+        quote=(
+            "Moratorium may be allowed only in cases of housing loans extended for "
+            "under construction houses."
+        ),
         subject="Moratorium",
         action="permit",
     )
@@ -408,7 +415,10 @@ def test_extended_rule_dsl_and_concurrent_layer3_batches(tmp_path: Path) -> None
                         "version": 4,
                         "status": "active",
                         "description": "KFS validity extension",
-                        "dsl": "WHEN facility_amount <= Rs. 50 lakh UNLESS wilful default THEN shall not levy prepayment_charge",
+                        "dsl": (
+                            "WHEN facility_amount <= Rs. 50 lakh UNLESS wilful default "
+                            "THEN shall not levy prepayment_charge"
+                        ),
                         "linked_policy_clause": "KVB::p1",
                         "effective_date": "2026-04-01",
                     }

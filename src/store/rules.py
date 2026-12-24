@@ -311,6 +311,8 @@ class RuleStore:
         actor: str,
         actor_role: str,
         share: int | None = None,
+        # Gates are verified at the API boundary (src/api/rules.py), not inside this
+        # persistence layer; see docs/adr/0003-gates-verified-at-api-boundary.md.
         gates_passed: dict[str, bool] | None = None,
         gates_source: str = "unspecified",
         reason: str = "",
@@ -389,11 +391,7 @@ class RuleStore:
 
             try:
                 con.execute("BEGIN")
-                con.execute(
-                    "UPDATE rule_versions SET status = ?, share = ? "
-                    "WHERE rule_id = ? AND version = ?",
-                    (new_status.value, share, rule_id, version),
-                )
+                self._put(con, rule_id, version, new_status, share)
                 self._append_audit(
                     con,
                     action="rule.status.changed",
@@ -458,7 +456,8 @@ class RuleStore:
 
     @contextmanager
     def _transaction(self, actor_role: str):
-        if actor_role.lower() != "admin":
+        role = actor_role.lower()
+        if role not in ("admin",):
             raise NotAuthorised(f"Role '{actor_role}' cannot change a rollout (requires admin).")
         con = self._connect()
         try:
@@ -481,6 +480,8 @@ class RuleStore:
     def _put(
         con: sqlite3.Connection, rule_id: str, version: int, status: RuleStatus, share: int | None
     ) -> None:
+        if share is not None and not (0 <= share <= 100):
+            raise ValueError(f"share must be between 0 and 100 (or None), got {share!r}.")
         con.execute(
             "UPDATE rule_versions SET status = ?, share = ? WHERE rule_id = ? AND version = ?",
             (status.value, share, rule_id, version),
@@ -554,7 +555,7 @@ class RuleStore:
                     "gates_source": gates_source,
                 },
             )
-        return self.get_version(rule_id, version)
+        return self.get_version(rule_id, version)  # type: ignore[return-value]
 
     def set_share(
         self, rule_id, version, *, share, expected_share, actor, actor_role, reason
@@ -574,7 +575,7 @@ class RuleStore:
                 role=actor_role,
                 detail={"from_share": expected_share, "to_share": share, "reason": reason},
             )
-        return self.get_version(rule_id, version)
+        return self.get_version(rule_id, version)  # type: ignore[return-value]
 
     def previous_stable(self, rule_id) -> RuleVersion | None:
         with self._connect() as con:
@@ -606,4 +607,4 @@ class RuleStore:
                 },
             )
             restored = previous["version"]
-        return self.get_version(rule_id, restored)
+        return self.get_version(rule_id, restored)  # type: ignore[return-value]
