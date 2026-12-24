@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test';
+
+/**
+ * Required E2E flow from 2_TASK.md:
+ * 1. Open the Users Page (/users)
+ * 2. Report a critical issue via press-and-hold
+ * 3. Confirm it appears in the Admin Issue Queue (/admin)
+ * 4. Try to advance rollout to 50% and verify refusal naming the blocking gate
+ *
+ * Requires a live backend serving /api/demo/users, /api/issues, /api/rollout, and /api/admin/events.
+ */
+test.describe('Users -> Critical Issue -> Admin Queue -> Rollout Gate', () => {
+  test('reports a critical issue and blocks advancing rollout to 50%', async ({ page }) => {
+    await page.goto('/users');
+    await expect(page.getByRole('heading', { name: 'Users Page' })).toBeVisible();
+
+    // Open the issue report flow for the first user
+    await page.getByRole('button', { name: /Report an issue for/i }).first().click();
+    await page.getByLabel(/what happened/i).fill('Collateral demanded below 25L');
+    await page.getByRole('radio', { name: /critical/i }).check();
+
+    // Hold Space to confirm the critical report
+    const holdSubmit = page.getByRole('button', { name: 'Hold to submit critical issue report' });
+    await holdSubmit.focus();
+    await page.keyboard.down('Space');
+    await page.waitForTimeout(800);
+    await page.keyboard.up('Space');
+
+    // Persistent issue reference must appear
+    await expect(page.locator('[data-issue-confirmed="true"]')).toBeVisible();
+
+    // Navigate to Admin and verify issue is visible and rollback is armed
+    await page.goto('/admin');
+    await expect(page.locator('[data-issue-queue="true"]')).toHaveAttribute('data-rollback-armed', 'true');
+    await expect(page.getByText('Collateral demanded below 25L')).toBeVisible();
+
+    // Attempt to advance to 50% and verify the gate refusal is shown
+    const stage50 = page.getByRole('button', { name: /Stage 50 percent/i });
+    await expect(stage50).toBeDisabled();
+    await expect(page.getByText(/open critical issue/i)).toBeVisible();
+  });
+});

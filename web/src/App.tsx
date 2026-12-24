@@ -4,7 +4,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import { useReducedMotionPref } from './lib/env';
 import { reducedScene, sceneVariants } from './lib/motion';
-import { depthOf, TopBar } from './shell/Shell';
+import { DemoRolloutStrip, depthOf, TopBar } from './shell/Shell';
 import { SignIn } from './scenes/SignIn';
 import { IntroOverlay } from './scenes/IntroOverlay';
 import { SpaceProvider } from './three/SpaceContext';
@@ -77,7 +77,12 @@ export function App() {
     <SpaceProvider depth={depth}>
       <IntroOverlay />
       <div className="relative z-10 flex min-h-screen flex-col">
-        {user && loc.pathname !== '/signin' && <TopBar />}
+        {user && loc.pathname !== '/signin' && (
+          <>
+            <TopBar />
+            <DemoRolloutStrip />
+          </>
+        )}
         <main className="relative min-w-0 flex-1">
           <AnimatePresence mode="wait" initial={false} custom={dir}>
             <motion.div
