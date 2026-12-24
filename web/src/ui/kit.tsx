@@ -558,6 +558,21 @@ export function StageTrack({
       {isUnknown && (
         <p className="mono text-xs italic text-ink-3">stage not known</p>
       )}
+      {(() => {
+        const reasons = Array.from(
+          new Set(
+            stages
+              .filter((s, i) => Boolean(s.blockedBy) && (activeIdx < 0 || i > activeIdx))
+              .map((s) => s.blockedBy as string),
+          ),
+        );
+        if (reasons.length === 0) return null;
+        return (
+          <p className="mono mt-2 text-xs text-action-fg" role="status">
+            Blocked by gate: {reasons.join(' · ')}
+          </p>
+        );
+      })()}
     </div>
   );
 }

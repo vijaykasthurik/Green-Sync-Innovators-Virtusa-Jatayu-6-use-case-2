@@ -33,6 +33,9 @@ def main(data_dir: str) -> None:
     approver = add_user("approver@e2e.test", "Arun Approver", "approver", pw)
     add_user("approver2@e2e.test", "Bina Approver", "approver", pw)
     add_user("admin@e2e.test", "Admin User", "admin", pw)
+    add_user("compliance@e2e.test", "Chitra Compliance", "compliance", pw)
+    add_user("risk@e2e.test", "Rohan Risk", "risk", pw)
+    add_user("it@e2e.test", "Isha IT", "it", pw)
     # digital: started by the analyst -> any approver may decide
     _seed_run(data / "runs", "digital", "r-00000000000000d1", analyst["id"])
     # scanned: started by approver -> that approver may not decide (maker-checker)
@@ -72,6 +75,7 @@ def main(data_dir: str) -> None:
     # user-2..user-5 in the honest "no decision available" state.
     os.environ["API_RUN_SUPERVISOR"] = "false"
     os.environ.setdefault("API_SECURE_COOKIES", "false")
+    os.environ["ROLLOUT_MIN_STAGE_SECONDS"] = "0"
     config.get_settings.cache_clear()
     from fastapi.testclient import TestClient
 
@@ -79,16 +83,64 @@ def main(data_dir: str) -> None:
     from src.mockbank import seed as mockbank_seed
     from src.store.rules import RuleStore
 
+    rule_id = "RULE-MSE-COLLATERAL-01"
+    circular_id = "RBI-MSME-AMENDMENT-2026-8bc69adf"
+    quote = (
+        "Banks are mandated not to accept collateral security "
+        "in the case of loans up to \u20b920 lakh"
+    )
+
+    def _login(tc: TestClient, email: str) -> str:
+        r = tc.post("/api/auth/login", json={"email": email, "password": pw})
+        assert r.status_code == 200, r.text
+        return r.json()["csrf"]
+
     mockbank_seed.import_baseline(RuleStore(data / "rules.sqlite3"), actor="e2e-seed")
     with TestClient(create_app()) as tc:
-        r_login = tc.post("/api/auth/login", json={"email": "analyst@e2e.test", "password": pw})
-        assert r_login.status_code == 200, r_login.text
-        csrf = r_login.json()["csrf"]
+        # 1) Create draft v8 + run backtest as analyst
+        csrf = _login(tc, "analyst@e2e.test")
+        r_draft = tc.post(
+            f"/api/rules/{rule_id}/versions",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "version": 8,
+                "dsl": (
+                    "IF borrower_class == 'MSE' AND facility_amount > 2000000 "
+                    "THEN require_collateral = TRUE"
+                ),
+                "action": "require",
+                "subject": "Collateral requirement for MSE credit facilities",
+                "parent_version": 7,
+                "source_circular": circular_id,
+                "source_quote": quote,
+            },
+        )
+        assert r_draft.status_code == 201, r_draft.text
+        r_bt = tc.post(f"/api/backtest/{rule_id}/8", headers={"X-CSRF-Token": csrf})
+        assert r_bt.status_code == 200, r_bt.text
+
+        # 2) Start shadow as admin
+        csrf = _login(tc, "admin@e2e.test")
+        r_sh = tc.post(f"/api/shadow/{rule_id}/8/start", headers={"X-CSRF-Token": csrf})
+        assert r_sh.status_code == 200, r_sh.text
+
+        # 3) Sign all three Gate 2 legs
+        for leg in ("compliance", "risk", "it"):
+            csrf = _login(tc, f"{leg}@e2e.test")
+            r_sg = tc.post(
+                f"/api/gate2/{rule_id}/8/sign",
+                headers={"X-CSRF-Token": csrf},
+                json={"leg": leg, "decision": "approve"},
+            )
+            assert r_sg.status_code == 200, r_sg.text
+
+        # 4) Seed 200 shadow-cohort decisions + user-1 decision (leave user-2..5 empty)
+        csrf = _login(tc, "analyst@e2e.test")
         r_dec = tc.post(
             "/api/mockbank/decide",
             headers={"X-CSRF-Token": csrf},
             json={
-                "rule_id": "RULE-MSE-COLLATERAL-01",
+                "rule_id": rule_id,
                 "user_id": "user-1",
                 "facility_amount": 1_000_000,
                 "borrower_class": "MSE",
@@ -97,6 +149,29 @@ def main(data_dir: str) -> None:
             },
         )
         assert r_dec.status_code == 200, r_dec.text
+        for i in range(200):
+            r_i = tc.post(
+                "/api/mockbank/decide",
+                headers={"X-CSRF-Token": csrf},
+                json={
+                    "rule_id": rule_id,
+                    "customer_id": f"CUST-{i:06d}",
+                    "facility_amount": (4 + i % 20) * 100_000,
+                    "borrower_class": "MSE",
+                    "purpose": "business",
+                    "sector": "trade",
+                },
+            )
+            assert r_i.status_code == 200, r_i.text
+
+        # 5) Promote v8 into active rollout at stage 5% as admin
+        csrf = _login(tc, "admin@e2e.test")
+        r_st = tc.patch(
+            f"/api/rollout/{rule_id}/stage",
+            headers={"X-CSRF-Token": csrf},
+            json={"stage": 5, "reason": "e2e seed active rollout"},
+        )
+        assert r_st.status_code == 200, r_st.text
     print(f"seeded {data}")
 
 

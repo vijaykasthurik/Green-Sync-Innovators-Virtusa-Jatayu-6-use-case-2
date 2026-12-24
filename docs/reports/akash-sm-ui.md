@@ -1,23 +1,22 @@
-# UI & Responsive Audit — Akash S M (`feat/handover-integration`)
+# UI & Responsive Audit — Akash S M (`feat/rollout-e2e-and-ui`)
 
-## What Was Checked
+## Real Visual Screenshots Captured & Inspected
+Captured 16 real Playwright Chromium screenshots under `docs/reports/screenshots/` across **4 viewports**: `768×1024` (below 1024), `1024×768`, `1280×800`, and `1440×900` for `/`, `/admin`, `/users`, and `/runs/r-00000000000000d1`.
 
-1. **Design system & tokens**
-   - Light ivory palette (`#FAFAF7` base, `#F0F0EB` raised surfaces), self-hosted fonts (`Cabinet Grotesk`, `Switzer`, `JetBrains Mono` in `web/public/fonts/`), status dots, and `HoldButton` primitives are verified by `web/tests/designSystem.test.tsx` (9/9 passed).
-2. **Scanning view honesty audit (`web/src/scenes/LiveWorkbench.tsx`)**
-   - Confirmed `SingleLineTicker`, `DebateWorkbench`, and `GapWorkbench` are driven **solely by real `UiEvent` streams** (`seq`, `ts`, `kind`, `clause`, `message`) — zero fabricated progress timers.
-   - `SingleLineTicker` shows `"Waiting for events…"` when no event has arrived yet (verified by `web/tests/workbenchTicker.test.tsx` and `web/tests/liveViews.test.tsx`).
-3. **Top bar overlap below `1230px` (`web/src/shell/Shell.tsx`)**
-   - Fixed: hid `PageTitle` and its vertical divider below `xl` (`1280px`), changed container padding/gap to `gap-2 px-4 xl:gap-4 xl:px-10`, and added `shrink-0` to the left wordmark group so the **VINCARA OS** wordmark has clean breathing room at `1024px`.
-4. **Admin queue honesty fix (`web/src/scenes/AdminPage.tsx`, `web/src/scenes/DemoDashboard.tsx`)**
-   - Removed the fallback that stamped `new Date().toISOString()` and `v0 / stage 0%` onto open issues when no rollout is active; issues now display their real `rule_id`, `rule_version`, `stage`, and `reported_at` from `list_open_issues_summary`.
+| Screenshot | Viewport | Visually checked? | Finding |
+|---|---|---|---|
+| `admin-768.png` | `768×1024` | **Yes** | Clean single-column layout, zero overlap, wordmark legible, blocking-gate reason visibly rendered below `StageTrack`. |
+| `command-center-1024.png` | `1024×768` | **Yes** | **Wordmark overlap fixed** (`Shell.tsx` hiding `PageTitle`/divider below `xl`). Crisp ivory `#FAFAF7`, Cabinet Grotesk / Switzer / JetBrains Mono. Note: `C6 AUDIT · INDEPENDENCE` chip truncates `"chain verified · ..."` slightly at `1024px`, and honestly displays `a1_a2_same_family = true` / `a3_a4_same_family = true`. |
+| `admin-1280.png` | `1280×800` | **Yes** | Clean three-band layout, generous whitespace, active `5%` stage highlighted, blocking-gate reason clearly visible below `StageTrack`. |
+| `users-1440.png` | `1440×900` | **Yes** | Clean 5-column cohort view with verbatim quote card on `Asha Menon` and honest `NO DECISION AVAILABLE` on the other 4 accounts. **Bug spotted by eye:** subtitle reads `"Stage 0% places 1 of 5 accounts in cohort."` even when the active rollout is at stage `5%`. |
 
-## Responsive Verification & Playwright Results
-- Existing Playwright Chromium baseline covered `1280x720`, `1280x800`, `1440x900`, `1920x1080`, and `125%`/`150%` scaling: **41 passed, 2 failed, 2 skipped**.
-- **Screenshots at 1024 / 1280 / 1440:** Not captured interactively in this handover turn (we verified the Tailwind breakpoint fix statically and via `npm run build` / `vitest`).
+## Fixes Applied on This Branch
+1. **`web/src/ui/kit.tsx` (`StageTrack`):** Rendered the blocking gate reason visibly below the stage track (`Blocked by gate: ...`) instead of hiding it inside a hover-only tooltip. This immediately made `e2e/users-issues-rollout.spec.ts` pass end to end (`1 passed (27.5s)`).
+2. **`e2e/seed_api_data.py`:** Seeded a real active rollout (`RULE-MSE-COLLATERAL-01` v8 at stage `5%`) via the real HTTP API (`draft -> backtest -> shadow -> 3-leg Gate 2 sign -> 200 mockbank decisions -> stage 5%`).
 
-## Still Open / Not Right
-- `e2e/edge-hover-label.spec.ts:80:7` failed once at `1280x720` (`33.4s`) while passing at `1440x900` and `1920x1080`.
-- `e2e/users-issues-rollout.spec.ts:23:7` still fails at line 52 because `e2e/seed_api_data.py` does not seed an active rollout.
-- No UI screens exist yet for **Gate 2 signatures**, **Shadow start**, or **Backtest run** (API-only via `src/api/lifecycle.py`).
-- Screens narrower than `1024px` were not tested.
+## Still Open (Honest List)
+- `Users Page` subtitle (`users-1440.png`) still displays `"Stage 0%"` when an active rollout is at stage `5%` (spotted visually during this audit).
+- `C6 AUDIT · INDEPENDENCE` status chip on Command Center slightly truncates `"chain verified · ..."` at `1024px`.
+- Stages 10 (`Gate 2` signing), 11 (`Shadow` start), and 12 (`Backtest` run) remain API-only per **`docs/adr/0004-stages-10-12-api-demo-narration.md`**.
+- `e2e/edge-hover-label.spec.ts:80:7` remained flaky at `1280×720` in the earlier baseline.
+- Same model family across all agent slots in `config/models.toml` — flagged to Vijay for mentor Q&A.
