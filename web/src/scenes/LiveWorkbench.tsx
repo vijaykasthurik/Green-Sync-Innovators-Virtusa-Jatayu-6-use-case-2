@@ -30,10 +30,11 @@ function eventNameColor(status: string): string {
 }
 
 /** Convert raw ids like "UPLOAD-8a7eef59::annex-summary-of-changes" into human labels. */
-export function humanLocation(rawId: string | null | undefined, page: number | null | undefined): { label: string; raw: string | null } {
+export function humanLocation(rawId: unknown, page: number | null | undefined): { label: string; raw: string | null } {
   const parts: string[] = [];
-  if (rawId) {
-    let clean = rawId;
+  const rawStr = typeof rawId === 'string' ? rawId : null;
+  if (rawStr) {
+    let clean = rawStr;
     const idx = clean.indexOf('::');
     if (idx !== -1) clean = clean.slice(idx + 2);
     clean = clean.replace(/[-_]+/g, ' ').trim();
@@ -45,7 +46,7 @@ export function humanLocation(rawId: string | null | undefined, page: number | n
   if (page != null) parts.push(`page ${page}`);
   return {
     label: parts.join(' · ') || 'Pipeline',
-    raw: rawId ?? null,
+    raw: rawStr,
   };
 }
 
@@ -530,9 +531,10 @@ function IntentsWorkbench({ runId, state, status }: { runId: string; state: Live
   );
 }
 
-function GapWorkbench({ state, events }: { state: LiveState; events: UiEvent[] }) {
+export function GapWorkbench({ state, events }: { state: LiveState; events: UiEvent[] }) {
   const cov = [...events].reverse().find((e) => e.kind === 'coverage_checked');
-  const clauses = ((cov?.detail as Record<string, unknown> | undefined)?.clauses as string[] | undefined) ?? [];
+  const rawClauses = (cov?.detail as Record<string, unknown> | undefined)?.clauses;
+  const clauses = Array.isArray(rawClauses) ? rawClauses : [];
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -540,11 +542,22 @@ function GapWorkbench({ state, events }: { state: LiveState; events: UiEvent[] }
           flagged: {state.coverage.flagged}
         </Chip>
       </div>
-      {clauses.map((c, i) => (
-        <div key={i} className="rounded-card border border-warn-border bg-warn-bg/50 px-3 py-2 text-sm text-ink">
-          <Mono className="text-xs text-warn-ink">{humanLocation(c, null).label}</Mono>
-        </div>
-      ))}
+      {clauses.map((entry, i) => {
+        const isObj = entry != null && typeof entry === 'object';
+        const clauseId = isObj ? (entry as { clause?: unknown }).clause : entry;
+        const pageNum = isObj && typeof (entry as { page?: unknown }).page === 'number'
+          ? (entry as { page: number }).page
+          : null;
+        const quote = isObj && typeof (entry as { quote?: unknown }).quote === 'string'
+          ? (entry as { quote: string }).quote
+          : null;
+        return (
+          <div key={i} className="rounded-card border border-warn-border bg-warn-bg/50 px-3 py-2 text-sm text-ink">
+            <Mono className="text-xs text-warn-ink">{humanLocation(clauseId, pageNum).label}</Mono>
+            {quote && <p className="mt-1 text-xs text-ink-2">{quote}</p>}
+          </div>
+        );
+      })}
       {clauses.length === 0 && (
         <p className="text-sm text-ink-2">Scanning clauses for unextracted requirement language…</p>
       )}
