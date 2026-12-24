@@ -64,7 +64,7 @@ describe('IssueQueue (E4)', () => {
       const holdBtn = screen.getByRole('button', { name: 'Hold to roll back rule for ISS-0002' });
       fireEvent.keyDown(holdBtn, { key: ' ' });
       await waitFor(() => {
-        expect(onAction).toHaveBeenCalledWith('ISS-0002', 'rollback');
+        expect(onAction).toHaveBeenCalledWith('ISS-0002', 'roll_back');
       });
       await waitFor(() => {
         expect(screen.getByText('Rollback blocked: missing actor role')).toBeInTheDocument();

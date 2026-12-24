@@ -133,6 +133,7 @@ def action_issue(
                 404,
                 detail={"code": "not_found", "message": f"Issue {issue_id!r} not found."},
             )
+        actor = ctx.user.email
         if body.action == "roll_back":
             if _rollback_caller is None:
                 raise HTTPException(
@@ -142,12 +143,12 @@ def action_issue(
                         "message": "Rollback endpoint is not available.",
                     },
                 )
-            _rollback_caller(existing.rule_id, body.reason, body.actor, existing.issue_id)
+            _rollback_caller(existing.rule_id, body.reason, actor, existing.issue_id)
         return store.record_action(
             issue_id,
             action=body.action,
             reason=body.reason,
-            actor=body.actor,
+            actor=actor,
         )
     finally:
         if owned:
