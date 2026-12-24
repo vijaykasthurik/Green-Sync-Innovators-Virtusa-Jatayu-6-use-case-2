@@ -39,7 +39,7 @@ export const PALETTE = {
   brand50: '#F8F3E7',
   cyan500: '#3A3A36',
   cyan100: '#E5E4DF',
-  brandGsi: '#1E3B25',
+  brandPine: '#1E3B25',
 
   gradientStops: [
     { offset: '0%', color: '#0A0A0A' },

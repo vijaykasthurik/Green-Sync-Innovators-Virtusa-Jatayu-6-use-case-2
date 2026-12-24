@@ -2,6 +2,7 @@ import * as RTooltip from '@radix-ui/react-tooltip';
 import clsx from 'clsx';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { AlertTriangle, Check, CircleDashed, Loader2, X, type LucideIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 import { rise } from '@/lib/motion';
 
@@ -232,8 +233,14 @@ export function Skel({ className }: { className?: string }) {
 
 // ------------------------------------------------------------------ Product wordmark
 
-export function Wordmark({ size = 'lg', align = 'left' }: { size?: 'lg' | '3xl'; align?: 'left' | 'center' }) {
+export function Wordmark({ size = 'lg', align = 'left', to }: { size?: 'lg' | '3xl'; align?: 'left' | 'center'; to?: string }) {
   const [open, setOpen] = useState(false);
+  const mark = clsx('wordmark inline-block select-none whitespace-nowrap rounded-md', size === '3xl' ? 'text-3xl' : 'text-lg');
+  const text = (
+    <>
+      VINCARA<span className="wordmark-os"> OS</span>
+    </>
+  );
   return (
     <span
       className="wordmark-trigger relative inline-flex items-baseline"
@@ -242,13 +249,16 @@ export function Wordmark({ size = 'lg', align = 'left' }: { size?: 'lg' | '3xl';
       onFocus={() => setOpen(true)}
       onBlur={() => setOpen(false)}
     >
-      <span
-        tabIndex={0}
-        aria-label="VINCARA OS"
-        className={clsx('wordmark inline-block select-none whitespace-nowrap rounded-md', size === '3xl' ? 'text-3xl' : 'text-lg')}
-      >
-        VINCARA<span className="wordmark-os"> OS</span>
-      </span>
+      {/* One tab stop: as a home link the link itself is the focus target. */}
+      {to ? (
+        <Link to={to} aria-label="VINCARA OS" className="flex h-10 items-center">
+          <span className={mark}>{text}</span>
+        </Link>
+      ) : (
+        <span tabIndex={0} aria-label="VINCARA OS" className={mark}>
+          {text}
+        </span>
+      )}
       <AnimatePresence>
         {open && (
           <motion.span

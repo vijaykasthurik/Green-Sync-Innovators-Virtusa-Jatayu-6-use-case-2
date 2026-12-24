@@ -35,6 +35,29 @@ python -m src.api.users add vikram@bank.example --name "Vikram Iyer" --role appr
 python -m src.api.users add meera@bank.example  --name "Meera Nair"  --role admin
 python -m src.api.users list
 ```
+Each command above prompts for a password (at least 10 characters) and needs a real terminal.
+From a script, or any shell that cannot prompt (some IDE and agent terminals), pass it on
+standard input or in `API_NEW_PASSWORD`. Neither form puts it in your shell history.
+
+PowerShell:
+
+```powershell
+$s = Read-Host -AsSecureString "Password"
+$env:API_NEW_PASSWORD = [System.Net.NetworkCredential]::new("", $s).Password
+.venv\Scripts\python.exe -m src.api.users add you@bank.example --name "Your Name" --role admin
+Remove-Item Env:API_NEW_PASSWORD
+```
+
+bash (or Git Bash, with `.venv/Scripts/python.exe` on Windows):
+
+```bash
+read -rs PW && printf '%s\n' "$PW" | .venv/bin/python -m src.api.users add you@bank.example \
+  --name "Your Name" --role admin --password-stdin; unset PW
+```
+
+Run it from the repository root, with the same `API_DATA_DIR` (if any) as the server. Check with
+`python -m src.api.users list`.
+
 
 Roles:
 - `analyst`: upload, view and cancel checks.
