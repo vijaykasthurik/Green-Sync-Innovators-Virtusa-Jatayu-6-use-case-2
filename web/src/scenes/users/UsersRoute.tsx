@@ -1,9 +1,12 @@
 import { useState } from 'react';
+import { useAdminDashboard } from '@/scenes/DemoDashboard';
 import { IssueReportForm } from '@/scenes/issues';
 import { UsersPage, type DemoUserView } from './index';
 
 export default function UsersRoute() {
   const [selectedUser, setSelectedUser] = useState<DemoUserView | null>(null);
+  const dashboard = useAdminDashboard();
+  const rolloutStage = dashboard.data?.rollout.value?.stage ?? null;
 
   return (
     <div className="min-h-screen bg-ivory-light">
@@ -14,12 +17,12 @@ export default function UsersRoute() {
             userName={selectedUser.name}
             ruleId={selectedUser.decision.rule_id}
             ruleVersion={selectedUser.decision.rule_version}
-            stage={selectedUser.currentStage}
+            stage={rolloutStage ?? selectedUser.currentStage}
             onCancel={() => setSelectedUser(null)}
           />
         </div>
       ) : (
-        <UsersPage onReportIssue={setSelectedUser} />
+        <UsersPage rolloutStage={rolloutStage} onReportIssue={setSelectedUser} />
       )}
     </div>
   );
