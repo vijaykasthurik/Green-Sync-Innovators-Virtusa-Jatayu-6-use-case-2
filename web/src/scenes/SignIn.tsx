@@ -5,7 +5,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { isApiError } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { EASE } from '@/lib/motion';
-import { Btn, Glass, GsiWordmark } from '@/ui/kit';
+import { Btn, Glass, Wordmark } from '@/ui/kit';
 
 export function SignIn() {
   const { user, login } = useAuth();
@@ -49,9 +49,9 @@ export function SignIn() {
       >
         <div className="mb-8 text-center">
           <div className="on-light relative z-20 inline-block">
-            <GsiWordmark size="3xl" align="center" />
+            <Wordmark size="3xl" align="center" />
           </div>
-          <p className="mt-2 text-sm text-ink-3">Regulatory circular → obligations → policy &amp; rule drift</p>
+          <p className="mt-2 font-sans text-sm text-ink-3">Circular in. Verified rule out.</p>
         </div>
 
         <Glass className="border-line/80 bg-white/85 p-8 shadow-lift">

@@ -14,7 +14,7 @@ This branch starts from `feat/rule-core@4329dc5`. Nothing under `src/` changed b
 | `RuleStore.list_versions` | same | `rule_id` | list, oldest first | same | present |
 | `RuleStore.list_audit` | same | `rule_id` | list of audit rows, oldest first | same | present |
 | `RuleStore.create_draft` | same | `rule, *, actor, role="analyst"` | `RuleVersion` | Raises `IllegalTransition` if not a draft | present |
-| `RuleStore.set_status` | same | `rule_id, version, new_status, *, actor, actor_role, share, gates_passed, reason, allow_supersede` | `RuleVersion` | Raises `KeyError`, `NotAuthorised`, `GateBlocked`, `IllegalTransition` | present |
+| `RuleStore.set_status` | same | `rule_id, version, new_status, *, actor, actor_role, share, gates_passed, reason, withdraw_rule` | `RuleVersion` | Raises `KeyError`, `NotAuthorised`, `GateBlocked`, `IllegalTransition` | present |
 | `validate_v1` to `validate_v4` | `src/validation/validators.py` | rule, plus registry, live rules or backtest | `ValidationResult`, `passed` may be `None` | `None` blocks, like `False` | present |
 | `RuleStore.promote_candidate` | same | see `src/rollout/lifecycle_store.py` | `RuleVersion` | Replace the live version in one transaction | present since `70d73f5` |
 | `RuleStore.set_share` | same | see `src/rollout/lifecycle_store.py` | `RuleVersion` | Change the share of a live version | present since `70d73f5` |

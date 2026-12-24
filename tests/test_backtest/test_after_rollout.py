@@ -38,7 +38,7 @@ def env(tmp_path):
         )
 
     to(8, RuleStatus.SHADOW)
-    to(7, RuleStatus.RETIRED, allow_supersede=True)
+    to(7, RuleStatus.RETIRED, withdraw_rule=True)
     to(8, RuleStatus.LIVE, share=100)
     yield store, ledger
     ledger.close()
