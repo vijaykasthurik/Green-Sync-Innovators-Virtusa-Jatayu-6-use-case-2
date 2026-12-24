@@ -43,8 +43,12 @@ def test_admin_dashboard_aggregates_and_reports_missing_sections_honestly(client
         assert body["pending_updates"]["reason"] is None
         assert len(body["pending_updates"]["value"]) == 1
 
+        # Real open_issues summary from src/issues/store.py::list_open_issues_summary
+        assert body["open_issues"]["reason"] is None
+        assert body["open_issues"]["value"] == []
+
         # Unavailable backends MUST return null WITH a reason, never empty lists/objects
-        for key in ("rollout", "open_issues", "gate2", "monitors"):
+        for key in ("rollout", "gate2", "monitors"):
             assert body[key]["value"] is None
             assert isinstance(body[key]["reason"], str) and body[key]["reason"].strip()
     finally:
