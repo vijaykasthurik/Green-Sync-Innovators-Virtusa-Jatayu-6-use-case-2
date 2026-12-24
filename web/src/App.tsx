@@ -4,7 +4,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import { useReducedMotionPref } from './lib/env';
 import { reducedScene, sceneVariants } from './lib/motion';
-import { depthOf, TopBar } from './shell/Shell';
+import { DemoRolloutStrip, depthOf, TopBar } from './shell/Shell';
 import { SignIn } from './scenes/SignIn';
 import { IntroOverlay } from './scenes/IntroOverlay';
 import { SpaceProvider } from './three/SpaceContext';
@@ -41,6 +41,7 @@ const NewAnalysis = lazyWithRetry(() => import('./scenes/NewAnalysis'));
 const LivePipeline = lazyWithRetry(() => import('./scenes/LivePipeline'));
 const RunReview = lazyWithRetry(() => import('./scenes/RunReview'));
 const PageInspector = lazyWithRetry(() => import('./scenes/PageInspector'));
+const UsersRoute = lazyWithRetry(() => import('./scenes/users/UsersRoute'));
 
 function Loading() {
   return (
@@ -76,7 +77,12 @@ export function App() {
     <SpaceProvider depth={depth}>
       <IntroOverlay />
       <div className="relative z-10 flex min-h-screen flex-col">
-        {user && loc.pathname !== '/signin' && <TopBar />}
+        {user && loc.pathname !== '/signin' && (
+          <>
+            <TopBar />
+            <DemoRolloutStrip />
+          </>
+        )}
         <main className="relative min-w-0 flex-1">
           <AnimatePresence mode="wait" initial={false} custom={dir}>
             <motion.div
@@ -94,6 +100,7 @@ export function App() {
                   <Route path="/design" element={<DesignSystem />} />
                   <Route path="/dashboard" element={<Guard><DemoDashboard /></Guard>} />
                   <Route path="/admin" element={<Guard><AdminPage /></Guard>} />
+                  <Route path="/users" element={<Guard><UsersRoute /></Guard>} />
                   <Route path="/" element={<Guard><CommandCenter /></Guard>} />
                   <Route path="/new" element={<Guard><NewAnalysis /></Guard>} />
                   <Route path="/runs/:id/live" element={<Guard><LivePipeline /></Guard>} />
