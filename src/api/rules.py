@@ -4,7 +4,10 @@
 GET    /api/rules/{rule_id}
 GET    /api/rules/{rule_id}/versions
 POST   /api/rules/{rule_id}/versions            (always creates a DRAFT; 422 otherwise)
-PATCH  /api/rules/{rule_id}/versions/{n}/status (only way status or share changes)
+PATCH  /api/rules/{rule_id}/versions/{n}/status (status changes, except promotion to live)
+
+Shadow -> live, and every later change of share, belongs to PATCH /api/rollout/{rule_id}/stage
+(docs/adr/0002-promotion-only-through-rollout.md).
 """
 
 from __future__ import annotations
@@ -20,9 +23,7 @@ from src.api.storage import data_path
 from src.backtest.service import latest_scoring
 from src.contracts.obligation import ThresholdSpec
 from src.contracts.rule import RuleStatus, RuleVersion
-from src.gate2.signatures import gate2_state
 from src.rollout.ledger import Ledger
-from src.shadow.service import shadow_result
 from src.store.rules import GateBlocked, IllegalTransition, NotAuthorised, RuleStore
 
 router = APIRouter(prefix="/api/rules", tags=["rules"])
@@ -66,7 +67,7 @@ class StatusPatchRequest(BaseModel):
     status: RuleStatus
     share: int | None = Field(default=None, ge=0, le=100)
     reason: str = ""
-    allow_supersede: bool = False
+    withdraw_rule: bool = False  # required to retire the live version: no version stays live
 
 
 def _compute_server_gates(
@@ -95,15 +96,6 @@ def _compute_server_gates(
             if live is None or live.version != scoring.compared_with:
                 gates["backtest"] = False
             return gates
-
-        if (current.status, new_status) == (RuleStatus.SHADOW, RuleStatus.LIVE):
-            g2 = gate2_state(ledger, rule_id, version)
-            sh = shadow_result(store, ledger, rule_id, version)
-            return {
-                "gate2": g2.status == "passed",
-                "shadow_coverage": sh.coverage_met,
-                "no_unexplained_disagreement": sh.unexplained == 0,
-            }
         return {}
     finally:
         ledger.close()
@@ -193,37 +185,37 @@ def patch_rule_status(
 ) -> dict[str, Any]:
     store = _store()
     current = store.get_version(rule_id, version)
+    if (
+        current is not None
+        and current.status == RuleStatus.SHADOW
+        and body.status == RuleStatus.LIVE
+    ):
+        # One way to live. The rollout route checks open critical issues, stage order and
+        # time per stage; a second route would have to copy those checks and would drift.
+        raise HTTPException(
+            409,
+            detail={
+                "code": "use_rollout",
+                "message": "A shadow version goes live only through the staged rollout: "
+                f"PATCH /api/rollout/{rule_id}/stage.",
+            },
+        )
     server_gates = _compute_server_gates(store, rule_id, version, body.status)
+    # Naming no share keeps the version's own. It never means "everyone".
+    share = body.share if body.share is not None else getattr(current, "share", None)
     try:
-        if (
-            current is not None
-            and current.status == RuleStatus.SHADOW
-            and body.status == RuleStatus.LIVE
-            and store.get_live(rule_id) is not None
-        ):
-            updated = store.promote_candidate(
-                rule_id,
-                version,
-                share=body.share if body.share is not None else 100,
-                actor=ctx.user.id,
-                actor_role=ctx.user.role,
-                gates_passed=server_gates,
-                gates_source="server",
-                reason=body.reason,
-            )
-        else:
-            updated = store.set_status(
-                rule_id,
-                version,
-                body.status,
-                actor=ctx.user.id,
-                actor_role=ctx.user.role,
-                share=body.share,
-                gates_passed=server_gates,
-                gates_source="server",
-                reason=body.reason,
-                allow_supersede=body.allow_supersede,
-            )
+        updated = store.set_status(
+            rule_id,
+            version,
+            body.status,
+            actor=ctx.user.id,
+            actor_role=ctx.user.role,
+            share=share,
+            gates_passed=server_gates,
+            gates_source="server",
+            reason=body.reason,
+            withdraw_rule=body.withdraw_rule,
+        )
     except KeyError as exc:
         raise HTTPException(
             404,
