@@ -9,7 +9,7 @@ export const DEMO_USERS_QUERY_KEY = ['demo-users'] as const;
 
 export interface UsersPageProps {
   /** Current rollout stage, used to invalidate queries when the admin acts. */
-  rolloutStage?: number;
+  rolloutStage?: number | null;
   /** Called when a user clicks "Report an issue" on their card. */
   onReportIssue?: (user: DemoUserView) => void;
   /** Optional overrides for isolated tests. */
@@ -116,7 +116,7 @@ export function UsersPage({
   }
 
   const inCohortCount = users.filter((u) => u.inCohort).length;
-  const stage = rolloutStage ?? users[0]?.currentStage ?? 0;
+  const knownStage = rolloutStage ?? null;
 
   return (
     <section aria-labelledby="users-page-heading" className="space-y-6 p-6">
@@ -127,8 +127,17 @@ export function UsersPage({
             Users Page
           </h1>
           <p className="mt-1 text-sm text-ink-2">
-            Five borrower accounts side by side. Stage <Mono>{stage}%</Mono> places{' '}
-            <Mono>{inCohortCount}</Mono> of <Mono>{users.length}</Mono> accounts in cohort.
+            {knownStage !== null ? (
+              <>
+                Five borrower accounts side by side. Stage <Mono>{knownStage}%</Mono> places{' '}
+                <Mono>{inCohortCount}</Mono> of <Mono>{users.length}</Mono> accounts in cohort.
+              </>
+            ) : (
+              <>
+                Five borrower accounts side by side. <Mono>stage not known</Mono> —{' '}
+                <Mono>{inCohortCount}</Mono> of <Mono>{users.length}</Mono> accounts in cohort.
+              </>
+            )}
           </p>
         </div>
         <div className="flex items-center gap-2">
