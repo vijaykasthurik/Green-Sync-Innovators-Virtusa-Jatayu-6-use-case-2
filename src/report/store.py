@@ -1,5 +1,6 @@
 """Persistent storage for Track B end-to-end pipeline runs."""
 
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -8,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from config.settings import settings
 from src.agents.a5_adjudicator import DebateResult
+from src.audit.alias import alias_names
 from src.checks.c3_coverage import CoverageReport
 from src.contracts.document import DocumentRecord
 from src.contracts.obligation import Obligation
@@ -16,8 +18,10 @@ from src.report.findings import Finding
 
 ExecutionMode = Literal[
     "offline_deterministic",
-    "live_nim",
-    "live_typhoon",
+    "live_service_a",
+    "live_service_b",
+    "live_nim",  # read only: runs recorded before names were aliased
+    "live_typhoon",  # read only
     "live_hybrid",
     "warm_cache_replay",
     "synthetic_demo",
@@ -45,8 +49,8 @@ def resolve_execution_mode(
     if len(providers) > 1:
         return "live_hybrid"
     if providers == {"typhoon"}:
-        return "live_typhoon"
-    return "live_nim"
+        return "live_service_a"
+    return "live_service_b"
 
 
 def resolve_model_ids(
@@ -108,7 +112,9 @@ class RunStore:
 
     def save(self, result: TrackBRunResult) -> Path:
         path = self.runs_dir / f"{result.trace_id}.json"
-        payload = result.model_dump_json(indent=2)
+        payload = json.dumps(
+            alias_names(result.model_dump(mode="json")), indent=2, ensure_ascii=False
+        )
         path.write_text(payload, encoding="utf-8")
         (self.runs_dir / "latest.json").write_text(payload, encoding="utf-8")
         return path
