@@ -2,6 +2,7 @@ import * as RTooltip from '@radix-ui/react-tooltip';
 import clsx from 'clsx';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { AlertTriangle, Check, CircleDashed, Loader2, X, type LucideIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 import { rise } from '@/lib/motion';
 
@@ -230,25 +231,34 @@ export function Skel({ className }: { className?: string }) {
   return <div aria-hidden className={clsx('animate-pulse rounded-card bg-mist', className)} />;
 }
 
-// ------------------------------------------------------------------ GSI wordmark
+// ------------------------------------------------------------------ Product wordmark
 
-export function GsiWordmark({ size = 'lg', align = 'left' }: { size?: 'lg' | '3xl'; align?: 'left' | 'center' }) {
+export function Wordmark({ size = 'lg', align = 'left', to }: { size?: 'lg' | '3xl'; align?: 'left' | 'center'; to?: string }) {
   const [open, setOpen] = useState(false);
+  const mark = clsx('wordmark inline-block select-none whitespace-nowrap rounded-md', size === '3xl' ? 'text-3xl' : 'text-lg');
+  const text = (
+    <>
+      VINCARA<span className="wordmark-os"> OS</span>
+    </>
+  );
   return (
     <span
-      className="gsi-trigger relative inline-flex items-baseline"
+      className="wordmark-trigger relative inline-flex items-baseline"
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
       onBlur={() => setOpen(false)}
     >
-      <span
-        tabIndex={0}
-        aria-label="Green Sync Innovators"
-        className={clsx('gsi-wordmark inline-block select-none rounded-md', size === '3xl' ? 'text-3xl' : 'text-lg')}
-      >
-        GSI
-      </span>
+      {/* One tab stop: as a home link the link itself is the focus target. */}
+      {to ? (
+        <Link to={to} aria-label="VINCARA OS" className="flex h-10 items-center">
+          <span className={mark}>{text}</span>
+        </Link>
+      ) : (
+        <span tabIndex={0} aria-label="VINCARA OS" className={mark}>
+          {text}
+        </span>
+      )}
       <AnimatePresence>
         {open && (
           <motion.span
@@ -258,7 +268,7 @@ export function GsiWordmark({ size = 'lg', align = 'left' }: { size?: 'lg' | '3x
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
             className={clsx(
-              'gsi-tooltip pointer-events-none absolute top-[calc(100%+6px)] z-50',
+              'wordmark-tooltip pointer-events-none absolute top-[calc(100%+6px)] z-50',
               align === 'center' ? 'left-1/2 -translate-x-1/2' : 'left-0',
             )}
           >

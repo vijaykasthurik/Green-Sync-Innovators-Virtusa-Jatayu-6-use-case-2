@@ -9,7 +9,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useRun, useRuns } from '@/api/queries';
 import { useObligations } from '@/api/studio';
 import { useAuth } from '@/auth/AuthContext';
-import { Btn, GsiWordmark, Kbd } from '@/ui/kit';
+import { Btn, Kbd, Wordmark } from '@/ui/kit';
 import { RolloutStrip } from '@/components/RolloutStrip';
 
 // ------------------------------------------------------------------ depth model
@@ -72,7 +72,7 @@ function RunSwitcher() {
         <button
           ref={triggerRef}
           type="button"
-          className="flex h-10 w-[260px] items-center gap-2.5 rounded-sm border border-ink-500 bg-ink-800 px-3.5 text-sm text-ivory-light transition-colors hover:bg-ink-700 xl:w-[360px]"
+          className="flex h-10 w-[180px] items-center gap-2.5 rounded-sm border border-ink-500 bg-ink-800 px-3.5 text-sm text-ivory-light transition-colors hover:bg-ink-700 xl:w-[260px] min-[1440px]:w-[360px]"
           title="Switch run"
           aria-expanded={open}
           aria-haspopup="menu"
@@ -272,7 +272,7 @@ function UserMenu() {
     <Dropdown.Root>
       <Dropdown.Trigger className="flex h-10 items-center gap-2.5 rounded-sm border border-ink-500 bg-ink-800 px-3 text-ivory-light transition-colors hover:bg-ink-700" aria-label="Account menu">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-yellow text-xs font-semibold text-black">{user.name.slice(0, 1)}</span>
-        <span className="hidden text-sm lg:block">{user.name}</span>
+        <span className="hidden text-sm min-[1440px]:block">{user.name}</span>
       </Dropdown.Trigger>
       <Dropdown.Portal>
         <Dropdown.Content align="end" sideOffset={8} className="glass z-[70] min-w-[240px] rounded-card p-1.5">
@@ -330,12 +330,10 @@ export function TopBar() {
 
   return (
     <header className="on-dark sticky top-0 z-40 h-[72px] shrink-0 border-b border-ink-500 bg-ink-900 text-ivory-light">
-      <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-4 px-10">
-        {/* Left: GSI wordmark + divider + page title */}
+      <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-4 px-6 xl:px-10">
+        {/* Left: product wordmark + divider + page title */}
         <div className="flex min-w-0 items-center gap-4">
-          <Link to="/" className="flex h-10 shrink-0 items-center" aria-label="Green Sync Innovators">
-            <GsiWordmark size="lg" align="left" />
-          </Link>
+          <Wordmark size="lg" align="left" to="/" />
           <div className="hidden h-6 w-px bg-ink-500 lg:block" aria-hidden />
           <PageTitle />
         </div>
@@ -359,30 +357,30 @@ export function TopBar() {
         <div className="flex shrink-0 items-center gap-3">
           <Link
             to="/dashboard"
-            className="hidden rounded-sm px-2.5 py-1.5 text-xs font-medium text-foam transition-colors hover:text-ivory-light lg:inline-flex"
+            className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light lg:inline-flex"
           >
             Dashboard
           </Link>
           <Link
             to="/users"
-            className="hidden rounded-sm px-2.5 py-1.5 text-xs font-medium text-foam transition-colors hover:text-ivory-light lg:inline-flex"
+            className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light lg:inline-flex"
           >
             Users
           </Link>
           <Link
             to="/admin"
-            className="hidden rounded-sm px-2.5 py-1.5 text-xs font-medium text-foam transition-colors hover:text-ivory-light lg:inline-flex"
+            className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light lg:inline-flex"
           >
             Admin
           </Link>
           <Link
             to="/design"
-            className="hidden rounded-sm px-2.5 py-1.5 text-xs font-medium text-foam transition-colors hover:text-ivory-light xl:inline-flex"
+            className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light xl:inline-flex"
           >
             Design
           </Link>
           <Btn kind="solid" className="!border-ink-500 !bg-ink-800 !text-ivory-light hover:!bg-ink-700" icon={Plus} onClick={() => nav('/new')}>
-            New analysis
+            <span className="max-xl:sr-only">New analysis</span>
           </Btn>
           <UserMenu />
         </div>

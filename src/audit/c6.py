@@ -8,6 +8,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from config.settings import settings
+from src.audit.alias import alias_names
 
 
 class AuditEvent(BaseModel):
@@ -98,6 +99,8 @@ class AuditLog:
 
     def append(self, event: AuditEvent) -> str:
         """Append an event chained to the previous event's hash. Returns this event's hash."""
+        # Names are replaced before hashing, so the chain covers exactly what is stored.
+        event = event.model_copy(update={"payload": alias_names(event.payload)})
         cur = self._conn.cursor()
         row = cur.execute(
             "SELECT event_hash FROM audit_events ORDER BY seq DESC LIMIT 1"
