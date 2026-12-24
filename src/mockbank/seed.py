@@ -3,7 +3,7 @@
 python -m src.mockbank.seed --actor "Name"
 
 These rules were live before this system existed, so no backtest, Gate 2 or shadow was run
-for them here. The audit reason on every step says exactly that. Rules already in the store
+for them here. The audit lists every gate as not run. Rules already in the store
 are left alone.
 """
 
@@ -27,22 +27,7 @@ def import_baseline(store: RuleStore, *, actor: str) -> list[str]:
         store.create_draft(
             rule.model_copy(update={"status": RuleStatus.DRAFT}), actor=actor, role="admin"
         )
-        # The store has no import operation, so its two steps are walked with the gates
-        # waived. REASON records the waiver in the audit.
-        for status, gates in (
-            (RuleStatus.SHADOW, ("validators", "backtest", "selftest", "impact")),
-            (RuleStatus.LIVE, ("gate2", "shadow_coverage", "no_unexplained_disagreement")),
-        ):
-            store.set_status(
-                rule_id,
-                rule.version,
-                status,
-                actor=actor,
-                actor_role="admin",
-                share=100 if status == RuleStatus.LIVE else None,
-                gates_passed=dict.fromkeys(gates, True),
-                reason=REASON,
-            )
+        store.import_live(rule_id, rule.version, actor=actor, actor_role="admin", reason=REASON)
         imported.append(f"{rule_id}@{rule.version}")
     return imported
 
