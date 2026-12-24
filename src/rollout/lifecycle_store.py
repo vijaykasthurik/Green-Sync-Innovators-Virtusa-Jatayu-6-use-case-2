@@ -1,10 +1,8 @@
-"""The three rule-store operations a rollout needs, as a published signature.
+"""The four rule-store operations a rollout needs, as a published signature.
 
-``RuleStore.set_status`` cannot express them today: it refuses retired -> live (rollback) and
-live -> live (a change of share), and it commits once per version, so replacing one live
-version with another is two transactions. The request to the owner of ``src/store`` is in
-``docs/rollout-engine/patches/README.md``. Until it lands, a rollout refuses to start: a rule that
-cannot be taken back must not be shipped.
+``RuleStore`` has them. They are still checked before every rollout action: with a store that
+lacks one, or takes other inputs, a rollout refuses to start, because a rule that cannot be
+taken back must not be shipped.
 """
 
 from __future__ import annotations
@@ -31,6 +29,7 @@ class RolloutStore(Protocol):
         actor: str,
         actor_role: str,
         gates_passed: dict[str, bool],
+        gates_source: str,
         reason: str,
     ) -> RuleVersion:
         """Shadow -> live at ``share``, retiring the current live version. One transaction."""

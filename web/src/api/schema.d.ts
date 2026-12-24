@@ -636,10 +636,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Revise Gate2 Rejected
-         * @description Turn a Gate 2 rejected version into a NEW draft without editing the rejected row.
+         * Revise Gate2
+         * @description Turn a rejected version into a new draft. The rejected version is not changed.
          */
-        post: operations["revise_gate2_rejected_api_gate2__rule_id___version__revise_post"];
+        post: operations["revise_gate2_api_gate2__rule_id___version__revise_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1018,6 +1018,26 @@ export interface components {
             /** Median Latency Ms */
             median_latency_ms: number | null;
         };
+        /**
+         * ArtifactCopy
+         * @description What happened to the copy. "Nothing to write" and "could not write" are different.
+         */
+        ArtifactCopy: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "written" | "nothing_to_write" | "failed";
+            /** Reason */
+            reason: string;
+            /**
+             * Runs Written
+             * @default 0
+             */
+            runs_written: number;
+            /** Runs Failed */
+            runs_failed?: string[];
+        };
         /** AuditEventOut */
         AuditEventOut: {
             /** Seq */
@@ -1123,6 +1143,18 @@ export interface components {
             source_circular: string | null;
             /** Source Note */
             source_note?: string | null;
+            /**
+             * Decision Record
+             * @default not_attempted
+             * @enum {string}
+             */
+            decision_record: "saved" | "failed" | "not_attempted";
+            /**
+             * Shadow Record
+             * @default not_running
+             * @enum {string}
+             */
+            shadow_record: "saved" | "failed" | "not_running";
         };
         /** Body_stage_upload_api_uploads_post */
         Body_stage_upload_api_uploads_post: {
@@ -1614,6 +1646,7 @@ export interface components {
         };
         /** Gate2Out */
         Gate2Out: {
+            artifact_copy?: components["schemas"]["ArtifactCopy"] | null;
             /** Rule Id */
             rule_id: string;
             /** Version */
@@ -2387,12 +2420,28 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /** ReviseDraftRequest */
-        ReviseDraftRequest: {
-            /** Changes */
-            changes?: {
-                [key: string]: unknown;
-            };
+        /** ReviseRequest */
+        ReviseRequest: {
+            /** Actor */
+            actor?: string | null;
+            changes?: components["schemas"]["RevisionChanges"];
+        };
+        /**
+         * RevisionChanges
+         * @description What changes in the new draft. Anything left out is carried over from the rejected one.
+         */
+        RevisionChanges: {
+            /** Dsl */
+            dsl?: string | null;
+            threshold?: components["schemas"]["ThresholdSpec"] | null;
+            /** Description */
+            description?: string | null;
+            /** Subject */
+            subject?: string | null;
+            /** Source Quote */
+            source_quote?: string | null;
+            /** Source Circular */
+            source_circular?: string | null;
         };
         /** RollbackRequest */
         RollbackRequest: {
@@ -2403,8 +2452,9 @@ export interface components {
             /** Issue Id */
             issue_id?: string | null;
         };
-        /** RolloutState */
-        RolloutState: {
+        /** RolloutOut */
+        RolloutOut: {
+            artifact_copy?: components["schemas"]["ArtifactCopy"] | null;
             /** Rule Id */
             rule_id: string;
             /** Version */
@@ -2421,6 +2471,8 @@ export interface components {
             blocked_by: string | null;
             /** Previous Version */
             previous_version: number | null;
+            /** Rollback To */
+            rollback_to: number | null;
             /** Cohort */
             cohort: string[];
             /** Monitors */
@@ -2438,6 +2490,8 @@ export interface components {
             available: boolean;
             /** Unavailable Reason */
             unavailable_reason?: string | null;
+            /** Min Stage Seconds */
+            min_stage_seconds: number;
         };
         /** RuleOut */
         RuleOut: {
@@ -2457,6 +2511,64 @@ export interface components {
          * @enum {string}
          */
         RuleStatus: "draft" | "shadow" | "live" | "retired";
+        /**
+         * RuleVersion
+         * @description Immutable versioned rule record extending ``c5_diff.RuleRecord``.
+         */
+        RuleVersion: {
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /** @default draft */
+            status: components["schemas"]["RuleStatus"];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Dsl
+             * @default
+             */
+            dsl: string;
+            /** Action */
+            action?: string | null;
+            /** Subject */
+            subject?: string | null;
+            /** Document Id */
+            document_id?: string | null;
+            /** Keywords */
+            keywords?: string[];
+            threshold?: components["schemas"]["ThresholdSpec"] | null;
+            /** Exceptions */
+            exceptions?: string[];
+            /** Linked Policy Clause */
+            linked_policy_clause?: string | null;
+            /** Effective Date */
+            effective_date?: string | null;
+            /** Last Changed */
+            last_changed?: string | null;
+            /** Parent Version */
+            parent_version?: number | null;
+            /** Share */
+            share?: number | null;
+            /** Change Intent */
+            change_intent?: string | null;
+            /** Obligation */
+            obligation?: string | null;
+            /** Source Circular */
+            source_circular?: string | null;
+            /** Source Quote */
+            source_quote?: string | null;
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+        };
         /** RunError */
         RunError: {
             /** Message */
@@ -2578,8 +2690,9 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
-        /** Scoring */
-        Scoring: {
+        /** ScoringOut */
+        ScoringOut: {
+            artifact_copy?: components["schemas"]["ArtifactCopy"] | null;
             /** Rule Id */
             rule_id: string;
             /** Version */
@@ -2641,8 +2754,9 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        /** ShadowResult */
-        ShadowResult: {
+        /** ShadowOut */
+        ShadowOut: {
+            artifact_copy?: components["schemas"]["ArtifactCopy"] | null;
             /** Rule Id */
             rule_id: string;
             /** Version */
@@ -2661,6 +2775,8 @@ export interface components {
             coverage_met: boolean;
             /** Coverage Reason */
             coverage_reason: string;
+            /** Not Recorded */
+            not_recorded?: string[];
         };
         /** SignRequest */
         SignRequest: {
@@ -4174,7 +4290,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Scoring"];
+                    "application/json": components["schemas"]["ScoringOut"];
                 };
             };
             /** @description Validation Error */
@@ -4206,7 +4322,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Scoring"];
+                    "application/json": components["schemas"]["ScoringOut"];
                 };
             };
             /** @description Validation Error */
@@ -4288,7 +4404,7 @@ export interface operations {
             };
         };
     };
-    revise_gate2_rejected_api_gate2__rule_id___version__revise_post: {
+    revise_gate2_api_gate2__rule_id___version__revise_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4300,7 +4416,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReviseDraftRequest"];
+                "application/json": components["schemas"]["ReviseRequest"];
             };
         };
         responses: {
@@ -4310,9 +4426,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RuleVersion"];
                 };
             };
             /** @description Validation Error */
@@ -4344,7 +4458,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ShadowResult"];
+                    "application/json": components["schemas"]["ShadowOut"];
                 };
             };
             /** @description Validation Error */
@@ -4376,7 +4490,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ShadowResult"];
+                    "application/json": components["schemas"]["ShadowOut"];
                 };
             };
             /** @description Validation Error */
@@ -4407,7 +4521,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RolloutState"];
+                    "application/json": components["schemas"]["RolloutOut"];
                 };
             };
             /** @description Validation Error */
@@ -4473,7 +4587,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RolloutState"];
+                    "application/json": components["schemas"]["RolloutOut"];
                 };
             };
             /** @description Validation Error */
@@ -4508,7 +4622,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RolloutState"];
+                    "application/json": components["schemas"]["RolloutOut"];
                 };
             };
             /** @description Validation Error */

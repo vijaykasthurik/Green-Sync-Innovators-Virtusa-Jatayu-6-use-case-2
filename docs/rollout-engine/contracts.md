@@ -16,10 +16,10 @@ This branch starts from `feat/rule-core@4329dc5`. Nothing under `src/` changed b
 | `RuleStore.create_draft` | same | `rule, *, actor, role="analyst"` | `RuleVersion` | Raises `IllegalTransition` if not a draft | present |
 | `RuleStore.set_status` | same | `rule_id, version, new_status, *, actor, actor_role, share, gates_passed, reason, withdraw_rule` | `RuleVersion` | Raises `KeyError`, `NotAuthorised`, `GateBlocked`, `IllegalTransition` | present |
 | `validate_v1` to `validate_v4` | `src/validation/validators.py` | rule, plus registry, live rules or backtest | `ValidationResult`, `passed` may be `None` | `None` blocks, like `False` | present |
-| `RuleStore.promote_candidate` | same | see `patches/README.md` | `RuleVersion` | Replace the live version in one transaction | **missing** |
-| `RuleStore.set_share` | same | see `patches/README.md` | `RuleVersion` | Change the share of a live version | **missing** |
-| `RuleStore.previous_stable` | same | `rule_id` | `RuleVersion` or `None` | The version the live one replaced | **missing** |
-| `RuleStore.rollback_live` | same | see `patches/README.md` | `RuleVersion` | Restore it in one transaction | **missing** |
+| `RuleStore.promote_candidate` | same | see `src/rollout/lifecycle_store.py` | `RuleVersion` | Replace the live version in one transaction | present since `70d73f5` |
+| `RuleStore.set_share` | same | see `src/rollout/lifecycle_store.py` | `RuleVersion` | Change the share of a live version | present since `70d73f5` |
+| `RuleStore.previous_stable` | same | `rule_id` | `RuleVersion` or `None` | The version the live one replaced | present since `70d73f5` |
+| `RuleStore.rollback_live` | same | see `src/rollout/lifecycle_store.py` | `RuleVersion` | Restore it in one transaction | present since `70d73f5` |
 
 ## Denipal: issue list (`feat/doc-and-users@1c62f46`)
 
@@ -31,10 +31,10 @@ This branch starts from `feat/rule-core@4329dc5`. Nothing under `src/` changed b
 | `IssueStore.iter_events` | same | none | list of recorded events | Compared with `list()` | present |
 | `IssueStore.list` | same | `status=None` | list of `Issue` | same | present |
 | A health or "is it set up" function | none | | | Would replace the checks in `issues_adapter.py` | **missing** |
-| A call to `set_default_store` when the app starts | only in `tests/test_issues` | | | Without it the list is never seen | **missing** |
+| A call to `set_default_store` when the app starts | `src/api/app.py` | | | Without it the list is never seen | present since `70d73f5` |
+| `set_rollback_caller` | `src/api/issues.py` | `(rule_id, reason, actor, issue_id)` | dict | Connected in `src/api/app.py` to `rollback_for_issue` | present |
 
-`has_open_critical` answers `(False, None)` when no store is registered. In the running app none
-ever is: `src/api/issues.py` opens its own store for each request. So the plain answer would be
-"nothing open" even with a critical issue on file. The adapter turns this into UNKNOWN, which blocks.
+`has_open_critical` answers `(False, None)` when no store is registered, the same as when nothing is open.
+The adapter turns that case into UNKNOWN, which blocks.
 
 All calls go through `src/rollout/issues_adapter.py`.

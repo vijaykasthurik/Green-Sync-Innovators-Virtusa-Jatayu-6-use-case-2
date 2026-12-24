@@ -53,6 +53,7 @@ def trace_of(rule_id: str) -> str:
 class Ledger(AuditLog):
     def __init__(self, db_path: str | Path) -> None:
         super().__init__(db_path)
+        self.db_path = str(db_path)
         self._lock = threading.RLock()
         self._conn.execute("PRAGMA busy_timeout = 5000")
         if self._conn.execute("PRAGMA user_version").fetchone()[0] < _SCHEMA_VERSION:

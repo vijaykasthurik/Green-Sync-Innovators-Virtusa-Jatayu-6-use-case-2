@@ -9,6 +9,7 @@ from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.rule import RuleStatus
 from src.mockbank import app as bank
 from src.rollout.ledger import Ledger
+from src.rollout.service import _promotion_blocks
 from src.shadow import service as shadow
 from src.store.rules import GateBlocked, NotAuthorised, RuleStore
 from tests.lifecycle_helpers import LAKH, RULE_ID, application, history, rule
@@ -97,7 +98,40 @@ def test_the_shadow_result_is_recorded_but_never_given_to_the_borrower(env):
     d = r.differences[0]
     assert (d.live_effect, d.shadow_effect) == ("require_collateral = TRUE", "no_match")
     assert d.application["facility_amount"] == 22 * LAKH and d.predicted
-    assert inspect.signature(shadow.observe).return_annotation == "None"
+    # All that comes back is whether it was kept, never what the candidate decided.
+    assert answer.shadow_record == "saved"
+    assert inspect.signature(shadow.observe).return_annotation == "ShadowRecord"
+
+
+@pytest.mark.parametrize("ledger_down", [False, True])
+def test_a_lost_evaluation_is_returned_and_blocks_until_decided_again(
+    env, monkeypatch, ledger_down
+):
+    monkeypatch.setattr(shadow, "MIN_EVALUATIONS", 1)
+    monkeypatch.setattr(shadow, "MIN_IN_BAND", 1)
+    score(env)
+    begin(env)
+    assert shadow.shadow_result(*env, RULE_ID, 2).not_recorded == []  # nothing seen, nothing lost
+    keep = env[1].record
+
+    def fail(table, row):
+        if table == "shadow_evaluations":
+            raise OSError("disk full")
+        keep(table, row)
+
+    serve(env, 1, 22 * LAKH)
+    with monkeypatch.context() as m:
+        m.setattr(env[1], "record", fail)
+        if ledger_down:  # not even the loss can be noted
+            m.setattr(env[1], "write", fail)
+        answer = serve(env, 2, 22 * LAKH)
+    assert (answer.decision_record, answer.shadow_record) == ("saved", "failed")
+    r = shadow.shadow_result(*env, RULE_ID, 2)
+    assert (r.evaluated, r.not_recorded, r.coverage_met) == (1, ["APP-000002"], False)
+    assert "could not be recorded" in r.coverage_reason
+    assert serve(env, 2, 22 * LAKH).shadow_record == "saved"
+    r = shadow.shadow_result(*env, RULE_ID, 2)
+    assert r.not_recorded == [] and r.coverage_met
 
 
 def test_a_difference_the_backtest_did_not_predict_is_unexplained(env):
@@ -113,6 +147,18 @@ def test_a_difference_the_backtest_did_not_predict_is_unexplained(env):
     serve(env, 1, 30 * LAKH, purpose=None)
     r = shadow.shadow_result(store, ledger, RULE_ID, 3)
     assert r.unexplained == 1 and r.differences[0].shadow_effect == "indeterminate"
+    blocks = _promotion_blocks(store, ledger, store.get_version(RULE_ID, 3))
+    assert blocks["no_unexplained_disagreement"] == (
+        "1 shadow differences were not predicted by the backtest"
+    )
+    with pytest.raises(GateBlocked) as err:  # and the real rule store refuses to make it live
+        store.set_status(
+            RULE_ID, 3, RuleStatus.LIVE, actor="a", actor_role="admin", share=100,
+            gates_passed={"gate2": True, "shadow_coverage": True,
+                          "no_unexplained_disagreement": blocks["no_unexplained_disagreement"]
+                          is None},
+        )  # fmt: skip
+    assert err.value.gate == "no_unexplained_disagreement"
 
 
 def test_coverage_names_what_is_missing_and_repeats_do_not_count(env, monkeypatch):
