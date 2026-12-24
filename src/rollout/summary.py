@@ -15,6 +15,7 @@ from src.contracts.rule import RuleStatus, RuleVersion
 from src.gate2.signatures import LEGS, gate2_state
 from src.rollout import service
 from src.rollout.cohorts import DEMO_COHORTS, DEMO_USERS, STAGES
+from src.rollout.issues_adapter import check_issues
 from src.rollout.ledger import Ledger
 from src.store.rules import RuleStore
 
@@ -36,19 +37,32 @@ def _data() -> Iterator[tuple[RuleStore, Ledger]]:
 
 def _in_progress(store: RuleStore) -> RuleVersion | None:
     """The version live for only some people, or else the newest one in shadow."""
-    with store._connect() as con:  # read only
-        found = con.execute(
-            "SELECT rule_id, version FROM rule_versions WHERE status = ? "
-            "OR (status = ? AND share < 100) ORDER BY status = ? DESC, rowid DESC LIMIT 1",
-            (RuleStatus.SHADOW.value, RuleStatus.LIVE.value, RuleStatus.LIVE.value),
-        ).fetchone()
-    return store.get_version(found[0], found[1]) if found else None
+    partial = [r for r in store.list_by_status(RuleStatus.LIVE) if r.share not in (None, 100)]
+    waiting = partial or store.list_by_status(RuleStatus.SHADOW)
+    return waiting[-1] if waiting else None
+
+
+def _shown(store: RuleStore) -> RuleVersion | None:
+    """The version an admin may have to act on.
+
+    One that reached everyone stays on the screen while it can still be rolled back: that is
+    when a rollback matters most. A live version with an open critical issue comes first.
+    """
+    live = store.list_by_status(RuleStatus.LIVE)
+    if service.supports_rollout(store):
+        can_go_back = [r for r in live if store.previous_stable(r.rule_id) is not None]
+    else:
+        can_go_back = []
+    urgent = [r for r in can_go_back if check_issues(r.rule_id, r.version).issue_id]
+    if urgent:
+        return urgent[-1]
+    return _in_progress(store) or (can_go_back[-1] if can_go_back else None)
 
 
 def _state(store: RuleStore, ledger: Ledger) -> service.RolloutState:
-    rule = _in_progress(store)
+    rule = _shown(store)
     if rule is None:
-        raise NothingToShow("no rollout is in progress")
+        raise NothingToShow("no rollout is in progress and no live version can be rolled back")
     return service.rollout_state(store, ledger, rule.rule_id)
 
 
@@ -75,6 +89,8 @@ def rollout_summary() -> dict[str, Any]:
         "available": s.available,
         "armed": s.armed,
         "armed_reason": s.armed_reason,
+        "can_roll_back": s.available and s.rollback_to is not None,
+        "min_stage_seconds": s.min_stage_seconds,
     }
 
 

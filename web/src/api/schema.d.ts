@@ -1018,6 +1018,26 @@ export interface components {
             /** Median Latency Ms */
             median_latency_ms: number | null;
         };
+        /**
+         * ArtifactCopy
+         * @description What happened to the copy. "Nothing to write" and "could not write" are different.
+         */
+        ArtifactCopy: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "written" | "nothing_to_write" | "failed";
+            /** Reason */
+            reason: string;
+            /**
+             * Runs Written
+             * @default 0
+             */
+            runs_written: number;
+            /** Runs Failed */
+            runs_failed?: string[];
+        };
         /** AuditEventOut */
         AuditEventOut: {
             /** Seq */
@@ -1123,6 +1143,18 @@ export interface components {
             source_circular: string | null;
             /** Source Note */
             source_note?: string | null;
+            /**
+             * Decision Record
+             * @default not_attempted
+             * @enum {string}
+             */
+            decision_record: "saved" | "failed" | "not_attempted";
+            /**
+             * Shadow Record
+             * @default not_running
+             * @enum {string}
+             */
+            shadow_record: "saved" | "failed" | "not_running";
         };
         /** Body_stage_upload_api_uploads_post */
         Body_stage_upload_api_uploads_post: {
@@ -1614,6 +1646,7 @@ export interface components {
         };
         /** Gate2Out */
         Gate2Out: {
+            artifact_copy?: components["schemas"]["ArtifactCopy"] | null;
             /** Rule Id */
             rule_id: string;
             /** Version */
@@ -2419,8 +2452,9 @@ export interface components {
             /** Issue Id */
             issue_id?: string | null;
         };
-        /** RolloutState */
-        RolloutState: {
+        /** RolloutOut */
+        RolloutOut: {
+            artifact_copy?: components["schemas"]["ArtifactCopy"] | null;
             /** Rule Id */
             rule_id: string;
             /** Version */
@@ -2437,6 +2471,8 @@ export interface components {
             blocked_by: string | null;
             /** Previous Version */
             previous_version: number | null;
+            /** Rollback To */
+            rollback_to: number | null;
             /** Cohort */
             cohort: string[];
             /** Monitors */
@@ -2454,6 +2490,8 @@ export interface components {
             available: boolean;
             /** Unavailable Reason */
             unavailable_reason?: string | null;
+            /** Min Stage Seconds */
+            min_stage_seconds: number;
         };
         /** RuleOut */
         RuleOut: {
@@ -2652,8 +2690,9 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
-        /** Scoring */
-        Scoring: {
+        /** ScoringOut */
+        ScoringOut: {
+            artifact_copy?: components["schemas"]["ArtifactCopy"] | null;
             /** Rule Id */
             rule_id: string;
             /** Version */
@@ -2715,8 +2754,9 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        /** ShadowResult */
-        ShadowResult: {
+        /** ShadowOut */
+        ShadowOut: {
+            artifact_copy?: components["schemas"]["ArtifactCopy"] | null;
             /** Rule Id */
             rule_id: string;
             /** Version */
@@ -2735,6 +2775,8 @@ export interface components {
             coverage_met: boolean;
             /** Coverage Reason */
             coverage_reason: string;
+            /** Not Recorded */
+            not_recorded?: string[];
         };
         /** SignRequest */
         SignRequest: {
@@ -4248,7 +4290,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Scoring"];
+                    "application/json": components["schemas"]["ScoringOut"];
                 };
             };
             /** @description Validation Error */
@@ -4280,7 +4322,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Scoring"];
+                    "application/json": components["schemas"]["ScoringOut"];
                 };
             };
             /** @description Validation Error */
@@ -4416,7 +4458,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ShadowResult"];
+                    "application/json": components["schemas"]["ShadowOut"];
                 };
             };
             /** @description Validation Error */
@@ -4448,7 +4490,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ShadowResult"];
+                    "application/json": components["schemas"]["ShadowOut"];
                 };
             };
             /** @description Validation Error */
@@ -4479,7 +4521,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RolloutState"];
+                    "application/json": components["schemas"]["RolloutOut"];
                 };
             };
             /** @description Validation Error */
@@ -4545,7 +4587,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RolloutState"];
+                    "application/json": components["schemas"]["RolloutOut"];
                 };
             };
             /** @description Validation Error */
@@ -4580,7 +4622,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RolloutState"];
+                    "application/json": components["schemas"]["RolloutOut"];
                 };
             };
             /** @description Validation Error */

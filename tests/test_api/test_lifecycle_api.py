@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 import pytest
 
 from src import issues
@@ -90,7 +88,6 @@ def test_the_demonstration_with_the_real_store_and_issue_list(bank_client, monke
         return r.json()["issue_id"]
 
     login(c, "admin")
-    report("low")  # an issue list that has never been used counts as not set up
     try:
         run_demonstration(c, monkeypatch, lambda: report("critical"))
     finally:
@@ -98,7 +95,7 @@ def test_the_demonstration_with_the_real_store_and_issue_list(bank_client, monke
 
 
 def run_demonstration(c, monkeypatch, raise_critical):
-    monkeypatch.setattr(service, "MIN_STAGE_WINDOW", timedelta(0))
+    monkeypatch.setenv(service.STAGE_SECONDS_VAR, "0")  # what a live demonstration sets
 
     login(c, "analyst")
     draft(c)
