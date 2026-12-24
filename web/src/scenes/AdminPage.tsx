@@ -149,9 +149,9 @@ export default function AdminPage() {
     return sortedIssues.map((iss) => ({
       issue_id: iss.issue_id,
       user_id: iss.user_id,
-      rule_id: rollout?.rule_id ?? '',
-      rule_version: rollout?.version ?? 0,
-      stage: rollout?.stage ?? 0,
+      rule_id: iss.rule_id ?? rollout?.rule_id ?? '',
+      rule_version: iss.rule_version ?? rollout?.version ?? 0,
+      stage: iss.stage ?? rollout?.stage ?? 0,
       severity:
         iss.severity === 'critical' ||
         iss.severity === 'high' ||
@@ -168,7 +168,7 @@ export default function AdminPage() {
         iss.status === 'rolled_back'
           ? (iss.status as IssueStatus)
           : 'open',
-      reported_at: new Date().toISOString(),
+      reported_at: iss.reported_at ?? '',
     }));
   }, [sortedIssues, rollout]);
 
