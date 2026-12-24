@@ -2,7 +2,8 @@
 
 Nothing here decides anything about a circular. Every value is read from the run artefact, the
 RunStore record, the C6 audit log, or recomputed with the backend's own deterministic functions
-(``docintel.signals.measure``, ``docintel.router.route``, ``docintel.inspector.render_page_png_bytes``).
+(``docintel.signals.measure``, ``docintel.router.route``,
+``docintel.inspector.render_page_png_bytes``).
 A value the backend does not report is ``None`` and the UI shows "not reported by backend".
 """
 
@@ -836,6 +837,9 @@ def page_detail(run_id: str, page: int, ctx: SessionCtx = Depends(current_sessio
     )
 
 
+_SESSION_DEP = Depends(current_session)
+
+
 @router.get(
     "/runs/{run_id}/pages/{page}/image",
     response_class=Response,
@@ -845,9 +849,9 @@ def page_image(
     run_id: str,
     page: int,
     dpi: int = Query(110, ge=24, le=200),
-    ctx: SessionCtx = Depends(current_session),
-):  # noqa: B008
-    _job(run_id)
+    ctx: SessionCtx = _SESSION_DEP,
+):
+    job = _job(run_id)
     paths = RunPaths(run_id)
     cache = paths.root / "studio_png" / f"p{page}-{dpi}.png"
     if not cache.is_file():
@@ -856,9 +860,28 @@ def page_image(
         try:
             png = render_page_png_bytes(str(paths.upload), page, dpi=dpi)
         except (IndexError, ValueError) as exc:
-            raise HTTPException(
-                404, detail={"code": "not_found", "message": "No such page."}
-            ) from exc
+            # While Track A reads the reference bank policy PDF during live ingest,
+            # page events exceed upload page count (e.g. page 20/25). Fall back to
+            # rendering the matching page of the run's reference policy PDF so the
+            # live preview never shows a broken image.
+            policy_pdf = (job.get("worker_config") or {}).get("policy_pdf")
+            if not policy_pdf or not Path(policy_pdf).is_file():
+                raise HTTPException(
+                    404, detail={"code": "not_found", "message": "No such page."}
+                ) from exc
+            cache = paths.root / "studio_png" / f"policy-p{page}-{dpi}.png"
+            if cache.is_file():
+                return Response(
+                    cache.read_bytes(),
+                    media_type="image/png",
+                    headers={"Cache-Control": "private, max-age=3600"},
+                )
+            try:
+                png = render_page_png_bytes(str(policy_pdf), page, dpi=dpi)
+            except (IndexError, ValueError) as exc2:
+                raise HTTPException(
+                    404, detail={"code": "not_found", "message": "No such page."}
+                ) from exc2
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_bytes(png)
     return Response(
