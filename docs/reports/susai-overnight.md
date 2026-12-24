@@ -74,3 +74,8 @@ Web typecheck, lint, 44 unit tests and build pass.
 - A new installation must record one issue before its first rollout. An issue list that was never used counts as not
   set up.
 - The document tests ran at `3070216`, not at the last commit. No file they test changed after that.
+
+## The watch on `main`
+
+Checked every 15 minutes until 07:02. The only new commit after pull request 7 was `e31658e`, a report by Vijay.
+It is merged into this branch. It changed no code, so the suites were not run again for it.
