@@ -30,6 +30,10 @@ This changes the shape of `RunSummary` in `src/api/schemas.py`, `src/api/readmod
 values and the two generated web files, so it should be one commit by the owner. Until then, a screen that
 needs every rule should use the lifecycle API.
 
+> **Correction, 24 December 2026. This request is withdrawn.** The five keys now keep every rule version without a change to the
+> schema. Each holds `{"versions": {"RULE-ID@version": {...}}}`, and each entry has the fields in the table
+> above. No key was added to `artifact.json`.
+
 ## Denipal (`feat/doc-and-users`)
 
 Requested additions to `artifact.json` (not added directly; owned by Akash S M):

@@ -30,3 +30,6 @@ other roles, 409 if the version was not rejected or was closed for good
   works out the gates itself and refuses results sent by the caller.
 - That endpoint compares the Gate 2 status with `approved`, but the status is called `passed`. So it refuses
   shadow to live even when all three have signed. That is safe, and the rollout route is not affected.
+
+**Update, 24 December 2026.** The last point above is out of date, and calling it safe was a mistake: see the correction in
+[gates-passed-finding.md](gates-passed-finding.md). The endpoint no longer promotes at all.
