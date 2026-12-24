@@ -39,7 +39,7 @@
   --brand-500: var(--yellow);
   --brand-100: #f5e9c8;
   --brand-50: #f8f3e7;
-  --brand-gsi: #1e3b25; /* 9.63:1 on #D7E8DA */
+  --brand-pine: #1e3b25; /* 9.63:1 on #D7E8DA */
 
   --brand-gradient: linear-gradient(120deg, #0a0a0a 0%, #2e2e2b 100%);
   --grad: var(--brand-gradient);

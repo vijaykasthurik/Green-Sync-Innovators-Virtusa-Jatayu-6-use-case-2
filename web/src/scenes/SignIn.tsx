@@ -52,7 +52,6 @@ export function SignIn() {
             <Wordmark size="3xl" align="center" />
           </div>
           <p className="mt-2 font-sans text-sm text-ink-3">Circular in. Verified rule out.</p>
-          <p className="mt-2 text-sm text-ink-3">Regulatory circular → obligations → policy &amp; rule drift</p>
         </div>
 
         <Glass className="border-line/80 bg-white/85 p-8 shadow-lift">
