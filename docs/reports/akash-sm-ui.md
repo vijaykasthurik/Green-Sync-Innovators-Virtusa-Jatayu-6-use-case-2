@@ -10,8 +10,9 @@
 | `Users Page` subtitle printed `"Stage 0% places 1 of 5 accounts in cohort."` while active rollout was at `5%` | `UsersRoute.tsx` now reads the real stage from `useAdminDashboard()` (`rollout.value?.stage ?? null`) and passes it to `UsersPage.tsx`. When unknown, `UsersPage.tsx` prints **`stage not known`** (never `0%`). | `users-1440.png` and `users-768.png` both now read **`Stage 5% places 1 of 5 accounts in cohort.`** |
 | Command Center `C6 AUDIT · INDEPENDENCE` chip truncated `"chain verified · ..."` at `1024px` | Shortened label in `CommandCenter.tsx` line 299 to **`verified · ${d.audit_events}`**. | `command-center-1024.png` cleanly shows **`verified · 118`** on a single line with zero truncation. |
 
-## Additional Fabricated Default Found (7th)
-- **`src/api/users_demo.py:38`:** `get_demo_users(stage: int = Query(0, ...))` silently defaults `stage` to `0` when callers omit `?stage=`. Noted here honestly; `UsersPage` now displays the real rollout stage from `/api/admin/dashboard` instead of relying on that default. (Kept the fetch URL as `'/api/demo/users'` so existing exact-URL mocks in `web/tests/usersPage.test.tsx` continue to pass.)
+## 7th Fabricated Default — **CLOSED**
+- **`src/api/users_demo.py:38`:** Changed `stage: int = Query(0, ...)` to required **`stage: int = Query(..., ...)`** (no default). Omitting `stage` now returns **`422`** (asserted by `tests/test_users/test_demo_users.py::test_missing_stage_returns_422`) instead of silently fabricating cohort membership from stage `0`.
+- `UsersPage.tsx` passes `?stage=${rolloutStage}` and waits until `rolloutStage != null` (or `initialUsers` is supplied) before calling `/api/demo/users`.
 
 ## Verification
 - `e2e/seed_api_data.py` confirmed: zero `import_live` shortcut for v8 (only `import_baseline` for pre-existing v7, then real HTTP `draft → backtest → shadow → 3-leg Gate 2 sign → 200 mockbank decisions → stage 5%`).

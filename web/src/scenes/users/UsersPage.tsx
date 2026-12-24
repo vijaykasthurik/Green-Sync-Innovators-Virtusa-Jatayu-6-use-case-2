@@ -30,7 +30,9 @@ export function UsersPage({
 
   const usersQuery = useQuery<DemoUserSummary[]>({
     queryKey: DEMO_USERS_QUERY_KEY,
-    queryFn: () => api<DemoUserSummary[]>('/api/demo/users'),
+    queryFn: () =>
+      api<DemoUserSummary[]>(`/api/demo/users?stage=${encodeURIComponent(String(rolloutStage))}`),
+    enabled: initialUsers !== undefined || rolloutStage != null,
     initialData: initialUsers,
   });
 
@@ -100,6 +102,19 @@ export function UsersPage({
           detail={usersQuery.error instanceof Error ? usersQuery.error.message : String(usersQuery.error)}
           onRetry={() => void usersQuery.refetch()}
         />
+      </section>
+    );
+  }
+
+  if (initialUsers === undefined && rolloutStage === null) {
+    return (
+      <section aria-labelledby="users-page-heading" className="space-y-4 p-6">
+        <h1 id="users-page-heading" className="font-display text-3xl font-medium text-black">
+          Users Page
+        </h1>
+        <p className="mono text-sm italic text-ink-3">
+          stage not known — no active rollout is reported by the backend, so cohort membership cannot be computed.
+        </p>
       </section>
     );
   }
