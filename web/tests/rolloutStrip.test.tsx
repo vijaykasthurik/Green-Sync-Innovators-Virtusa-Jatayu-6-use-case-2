@@ -1,11 +1,15 @@
 import * as RTooltip from '@radix-ui/react-tooltip';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RolloutStrip } from '@/components/RolloutStrip';
 
 function renderStrip(ui: React.ReactElement) {
   return render(<RTooltip.Provider>{ui}</RTooltip.Provider>);
 }
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('RolloutStrip (E3)', () => {
   it('renders read-only stage track and never shows unknown monitor as green', () => {
@@ -28,5 +32,46 @@ describe('RolloutStrip (E3)', () => {
     expect(screen.getByText(/Rolled back to/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss rollback notice' }));
     expect(screen.queryByText(/Rolled back to/i)).not.toBeInTheDocument();
+  });
+
+  it('updates live from SSE events on /api/admin/events', () => {
+    const listeners: Record<string, Array<(ev: MessageEvent<string>) => void>> = {};
+    const close = vi.fn();
+    class MockEventSource {
+      constructor(public url: string) {}
+      addEventListener(type: string, cb: (ev: MessageEvent<string>) => void) {
+        listeners[type] = [...(listeners[type] ?? []), cb];
+      }
+      close = close;
+    }
+    vi.stubGlobal('EventSource', MockEventSource);
+
+    const { unmount } = renderStrip(
+      <RolloutStrip
+        initialState={{
+          ruleId: 'RULE-MSE-COLLATERAL-01',
+          version: 4,
+          stage: 5,
+          userCount: 1,
+          monitorName: 'Drift monitor',
+          monitorState: 'unknown',
+        }}
+      />,
+    );
+
+    act(() => {
+      for (const cb of listeners['rollout'] ?? []) {
+        cb(
+          new MessageEvent('rollout', {
+            data: JSON.stringify({ stage: 25, userCount: 2, monitorState: 'green' }),
+          }),
+        );
+      }
+    });
+
+    expect(screen.getByText('2 users')).toBeInTheDocument();
+    expect(screen.getByLabelText('Drift monitor: green')).toHaveAttribute('data-monitor-state', 'green');
+    unmount();
+    expect(close).toHaveBeenCalledTimes(1);
   });
 });
