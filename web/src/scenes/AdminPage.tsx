@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw, ShieldAlert } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { api, isApiError } from '@/api/client';
+import { IssueQueue, sendIssueAction, type IssueAction, type IssueRecord, type IssueStatus } from '@/components/IssueQueue';
 import { Scene } from '@/shell/Shell';
 import {
   Btn,
@@ -18,7 +19,7 @@ import { useAdminDashboard, type IssueSummary, type PendingUpdateItem } from './
 export default function AdminPage() {
   const qc = useQueryClient();
   const q = useAdminDashboard();
-  const [reason, setReason] = useState('Reviewed against circular evidence');
+  const [reason, setReason] = useState('');
   const [message, setMessage] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -107,7 +108,7 @@ export default function AdminPage() {
     }
   };
 
-  const rollback = async (issueId?: string) => {
+  const rollback = async (issueId?: string, overrideReason?: string) => {
     setMessage(null);
     if (!rollout) {
       setMessage({
@@ -119,7 +120,7 @@ export default function AdminPage() {
     try {
       await api(`/api/rollout/${encodeURIComponent(rollout.rule_id)}/rollback`, {
         method: 'POST',
-        json: { reason: reason.trim() || 'admin rollback', issue_id: issueId },
+        json: { reason: (overrideReason ?? reason).trim() || 'admin rollback', issue_id: issueId },
       });
       setMessage({ tone: 'ok', text: `Rolled back ${rollout.rule_id} to previous version.` });
       void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
@@ -128,19 +129,48 @@ export default function AdminPage() {
     }
   };
 
-  const actionIssue = async (issueId: string, action: 'acknowledged' | 'held') => {
+  const actionIssue = async (issueId: string, action: IssueAction, actionReason?: string) => {
     setMessage(null);
+    if (action === 'roll_back') {
+      await rollback(issueId, actionReason);
+      return;
+    }
     try {
-      await api(`/api/issues/${encodeURIComponent(issueId)}/action`, {
-        method: 'PATCH',
-        json: { action, reason: reason.trim() || `admin ${action}` },
-      });
-      setMessage({ tone: 'ok', text: `Issue ${issueId} marked ${action}.` });
+      await sendIssueAction(issueId, action, actionReason ?? reason);
+      setMessage({ tone: 'ok', text: `Issue ${issueId} action "${action}" recorded.` });
       void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
     } catch (err) {
       setMessage({ tone: 'bad', text: isApiError(err) ? err.message : String(err) });
+      throw err;
     }
   };
+
+  const queueIssues = useMemo<IssueRecord[]>(() => {
+    return sortedIssues.map((iss) => ({
+      issue_id: iss.issue_id,
+      user_id: iss.user_id,
+      rule_id: rollout?.rule_id ?? '',
+      rule_version: rollout?.version ?? 0,
+      stage: rollout?.stage ?? 0,
+      severity:
+        iss.severity === 'critical' ||
+        iss.severity === 'high' ||
+        iss.severity === 'medium' ||
+        iss.severity === 'low'
+          ? iss.severity
+          : 'medium',
+      description: iss.description,
+      status:
+        iss.status === 'open' ||
+        iss.status === 'acknowledged' ||
+        iss.status === 'held' ||
+        iss.status === 'resolved' ||
+        iss.status === 'rolled_back'
+          ? (iss.status as IssueStatus)
+          : 'open',
+      reported_at: new Date().toISOString(),
+    }));
+  }, [sortedIssues, rollout]);
 
   const stages: RolloutStageItem[] = [
     { stage: 5, userCount: 1, blockedBy: rollout?.blocked_gates?.['5'] ?? null },
@@ -268,49 +298,16 @@ export default function AdminPage() {
         </section>
 
         {/* Band 3: Issues queue (critical pinned to top) */}
-        <section aria-label="Issues queue" className="rounded-card border border-foam bg-white p-4 shadow-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        {!data?.open_issues.value ? (
+          <section aria-label="Issues queue" className="rounded-card border border-foam bg-white p-4 shadow-1">
             <Label>Issues Queue</Label>
-            <span className="mono text-xs text-ink-3">
-              {sortedIssues.length} open{rollbackArmed ? ' · critical armed' : ''}
-            </span>
-          </div>
-
-          {!data?.open_issues.value && (
             <p className="mt-2 text-xs italic text-ink-3">
               {data?.open_issues.reason ?? NOT_REPORTED}
             </p>
-          )}
-          {data?.open_issues.value && sortedIssues.length === 0 && (
-            <p className="mt-2 text-xs text-ink-2">No open borrower issues reported.</p>
-          )}
-          {sortedIssues.map((iss) => (
-            <div
-              key={iss.issue_id}
-              className="mt-2.5 flex flex-wrap items-center justify-between gap-3 border-t border-foam/60 pt-2.5"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Mono className="text-xs font-semibold text-black">{iss.issue_id}</Mono>
-                  <Mono className="text-xs text-ink-2">{iss.user_id}</Mono>
-                  <Chip s={iss.severity === 'critical' ? 'bad' : 'warn'}>{iss.severity}</Chip>
-                </div>
-                <p className="mt-1 text-xs text-black">{iss.description}</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <Btn size="sm" kind="solid" onClick={() => void actionIssue(iss.issue_id, 'acknowledged')}>
-                  Acknowledge
-                </Btn>
-                <Btn size="sm" kind="solid" onClick={() => void actionIssue(iss.issue_id, 'held')}>
-                  Hold
-                </Btn>
-                <HoldButton armed={iss.severity === 'critical'} onConfirm={() => void rollback(iss.issue_id)}>
-                  Roll back
-                </HoldButton>
-              </div>
-            </div>
-          ))}
-        </section>
+          </section>
+        ) : (
+          <IssueQueue issues={queueIssues} onAction={actionIssue} />
+        )}
       </div>
     </Scene>
   );
