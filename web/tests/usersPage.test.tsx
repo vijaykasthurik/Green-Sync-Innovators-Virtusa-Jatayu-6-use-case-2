@@ -12,14 +12,21 @@ const SUMMARIES: DemoUserSummary[] = [
   { user_id: 'user-5', name: 'Priya Nair', customer_id: 'CUST-10005', segment: 'MSE', in_cohort: false, current_stage: 25 },
 ];
 
+// Fixtures mirror src/contracts/rule.py:61 (Decision object inside BankDecision).
 const DECISIONS: Record<string, CurrentOut> = {
   'user-1': {
     user_id: 'user-1',
     rule_id: 'RULE-MSE-COLLATERAL-01',
     note: null,
     current: {
-      decision: 'Collateral-free up to ₹25L',
-      effect: 'allow',
+      decision: {
+        outcome: 'require_collateral=false',
+        rule_id: 'RULE-MSE-COLLATERAL-01',
+        rule_version: 4,
+        matched: true,
+        reason: 'Facility amount is within the collateral-free threshold',
+      },
+      effect: 'require_collateral=false',
       application_id: 'APP-001',
       rule_id: 'RULE-MSE-COLLATERAL-01',
       rule_version: 4,
@@ -34,8 +41,14 @@ const DECISIONS: Record<string, CurrentOut> = {
     rule_id: 'RULE-MSE-COLLATERAL-01',
     note: null,
     current: {
-      decision: 'Collateral-free up to ₹25L',
-      effect: 'allow',
+      decision: {
+        outcome: 'indeterminate',
+        rule_id: 'RULE-MSE-COLLATERAL-01',
+        rule_version: 4,
+        matched: false,
+        reason: 'Borrower segment field missing from application payload',
+      },
+      effect: 'indeterminate',
       application_id: 'APP-002',
       rule_id: 'RULE-MSE-COLLATERAL-01',
       rule_version: 4,
@@ -62,8 +75,14 @@ const DECISIONS: Record<string, CurrentOut> = {
     rule_id: 'RULE-MSE-COLLATERAL-01',
     note: null,
     current: {
-      decision: 'Collateral-free up to ₹20L',
-      effect: 'allow',
+      decision: {
+        outcome: 'no_match',
+        rule_id: 'RULE-MSE-COLLATERAL-01',
+        rule_version: 3,
+        matched: false,
+        reason: 'Application amount exceeds 20 lakh ceiling',
+      },
+      effect: 'no_match',
       application_id: 'APP-005',
       rule_id: 'RULE-MSE-COLLATERAL-01',
       rule_version: 3,
@@ -85,13 +104,25 @@ afterEach(() => {
 });
 
 describe('UsersPage (E1)', () => {
-  it('renders all five users, cohort split, and keeps no-decision vs no-quote distinct', () => {
+  it('renders Decision objects, distinguishes no_match vs indeterminate, and keeps null states separate', () => {
     renderWithQuery(<UsersPage initialUsers={SUMMARIES} initialDecisions={DECISIONS} />);
 
     expect(screen.getByText('Asha Menon')).toBeInTheDocument();
     expect(screen.getByText('Priya Nair')).toBeInTheDocument();
     expect(screen.getAllByText('IN COHORT')).toHaveLength(2);
     expect(screen.getAllByText('CONTROL')).toHaveLength(3);
+
+    // Decision object fields rendered cleanly (no React #31 crash)
+    expect(screen.getByText('require_collateral=false')).toBeInTheDocument();
+    expect(screen.getByText('Facility amount is within the collateral-free threshold')).toBeInTheDocument();
+    expect(screen.getByText('Matched')).toBeInTheDocument();
+    expect(screen.getAllByText('Not matched')).toHaveLength(2);
+
+    // Reserved outcomes clearly distinguished
+    expect(screen.getByText('Indeterminate — the rule could not be evaluated')).toBeInTheDocument();
+    expect(screen.getByText('Borrower segment field missing from application payload')).toBeInTheDocument();
+    expect(screen.getByText("No match — the rule's condition did not match this application")).toBeInTheDocument();
+    expect(screen.getByText('Application amount exceeds 20 lakh ceiling')).toBeInTheDocument();
 
     // Distinct missing states
     expect(screen.getByText('No circular quote recorded for this decision')).toBeInTheDocument();
@@ -114,8 +145,14 @@ describe('UsersPage (E1)', () => {
         rule_id: 'RULE-MSE-COLLATERAL-01',
         note: null,
         current: {
-          decision: 'Collateral-free up to ₹25L',
-          effect: 'allow',
+          decision: {
+            outcome: 'require_collateral=false',
+            rule_id: 'RULE-MSE-COLLATERAL-01',
+            rule_version: 4,
+            matched: true,
+            reason: 'Facility amount is within the collateral-free threshold',
+          },
+          effect: 'require_collateral=false',
           application_id: 'APP-003',
           rule_id: 'RULE-MSE-COLLATERAL-01',
           rule_version: 4,
