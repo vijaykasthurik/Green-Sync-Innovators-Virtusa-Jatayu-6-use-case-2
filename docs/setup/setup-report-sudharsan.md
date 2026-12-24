@@ -9,7 +9,7 @@ Written 24 December 2026, on branch `feat/rollout-engine`.
 | Operating system | Windows 11 Home Single Language |
 | Python | 3.11.15 |
 | Node | 24.11.0. The pack asks for 22; the web build and typecheck passed on 24. |
-| Ollama | not running |
+| Local service | not running |
 | Optional document-reading model files | not present |
 | Docker | not installed |
 | `.env` | None in this working copy. `git check-ignore .env` prints `.env`; the git history has no `.env`. |
@@ -51,7 +51,7 @@ All packages of all four extras (`dev`, `ocr`, `ocria`, `api`) are now present. 
 
 **Others:**
 
-- `test_track_b_round3_fixes.py::test_layer5_policy_topic_guard_prevents_prepayment_mismatch`, on both sides, because Ollama was not running.
+- `test_track_b_round3_fixes.py::test_layer5_policy_topic_guard_prevents_prepayment_mismatch`, on both sides, because Local service was not running.
 - `test_held_out_reproducibility.py::test_held_out_benchmark_manifest_checksums_and_offline_reproducibility`, on `main` at `0dbdab1` only. Akash S M has since fixed it.
 
 `ruff check .` reports 13 errors, all in files this branch did not change: `src/api/studio.py`,

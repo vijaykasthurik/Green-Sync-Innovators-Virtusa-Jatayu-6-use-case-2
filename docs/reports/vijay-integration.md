@@ -4,7 +4,7 @@
 **Branch:** `feat/ui-main`  
 **Merged from `origin/main`:**
 - `7cf98b4` — PR #3 (`setup/vijay`): `docs/setup/setup-report.md`
-- `12742fe` — PR #2 (`feat/rule-core` by Akash S M): `src/contracts/rule.py`, `src/store/rules.py`, `src/api/rules.py`, `src/rules/`, `src/validation/`, 8 reserved `artifact.json` keys, regenerated `web/openapi.json` & `web/src/api/schema.d.ts`, live `bge-m3` evidence, and held-out checksum fix.
+- `12742fe` — PR #2 (`feat/rule-core` by Akash S M): `src/contracts/rule.py`, `src/store/rules.py`, `src/api/rules.py`, `src/rules/`, `src/validation/`, 8 reserved `artifact.json` keys, regenerated `web/openapi.json` & `web/src/api/schema.d.ts`, live `embedding-model-a` evidence, and held-out checksum fix.
 
 ## Conflict Resolution (No Force Push)
 

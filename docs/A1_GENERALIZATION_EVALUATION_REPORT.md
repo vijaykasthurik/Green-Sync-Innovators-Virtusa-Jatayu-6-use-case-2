@@ -4,7 +4,7 @@
 **Component:** `A1Extractor` (`src/agents/a1_extractor.py`, `src/agents/prompts/a1_extractor.md`)  
 **Report Date:** 2026-12-07  
 **Prompt Version (Frozen):** `a1_extractor.md@3558b245dea8` (`sha256: 3558b245dea867cdd51afad337f6a4c00a3a1d5a178510f5085404ef490656b9`)  
-**Model:** `minimaxai/minimax-m3.1-flash` (`temperature = 0.0`, `max_tokens = 4096`, `LIVE_NIM`)
+**Model:** `model-a` (`temperature = 0.0`, `max_tokens = 4096`, `LIVE_Service B`)
 
 ---
 
@@ -19,7 +19,7 @@
 
 ### B. New Held-Out Dataset *(Independent Out-of-Sample Evaluation)*
 **Held-out dataset:** **83.33% F1** — **12** gold obligations across **3** previously unseen RBI circulars, with the A1 prompt unchanged (`a1_extractor.md@3558b245dea8`).
-- **Run ID:** `heldout-a1-20261207T055028Z` (`LIVE_NIM`, `external_calls = 12`, `cache_hits = 0`)
+- **Run ID:** `heldout-a1-20261207T055028Z` (`LIVE_Service B`, `external_calls = 12`, `cache_hits = 0`)
 - **Gold Dataset Version / SHA-256:** `rbi_held_out_gold_v1` / `65431bab917892f190e0093b9119af3e3fdfd7b05e3f385e4f6f91365c7f24c0`
 - **Prompt SHA-256:** `3558b245dea867cdd51afad337f6a4c00a3a1d5a178510f5085404ef490656b9`
 - **Evaluator SHA-256 (`tests/eval/run.py`):** `98f4ced6c15479b9c4e5154bc42f0afe7ff232165c89963013ebf6d1d99c2090`

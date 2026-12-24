@@ -280,9 +280,9 @@ class DocType(StrEnum):
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    nvidia_api_key: str = ""
-    nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
-    ollama_base_url: str = "http://localhost:11434/v1"
+    service_b_api_key: str = ""
+    service_b_base_url: str = "https://service-b.example/v1"
+    local_service_base_url: str = "http://localhost:11434/v1"
 
     database_url: str = "sqlite:///storage/pipeline.db"
     storage_dir: Path = Path("./storage")

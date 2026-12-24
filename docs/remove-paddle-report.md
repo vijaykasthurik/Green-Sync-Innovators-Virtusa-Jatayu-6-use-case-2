@@ -54,7 +54,7 @@ git grep -n -i "paddle" -- src/ tests/ scripts/ pyproject.toml
 
 ## Proof 3 — Full Test Suite Before / After Ledger
 
-**Command (with local `ollama serve` on `127.0.0.1:11434` for offline `bge-m3` embeddings; `0` live LLM calls):**
+**Command (with local `local-service serve` on `127.0.0.1:11434` for offline `embedding-model-a` embeddings; `0` live LLM calls):**
 ```powershell
 .venv\Scripts\python.exe -m pytest tests/ -v --tb=short --basetemp=storage\.pytest_tmp_c3
 ```
@@ -70,7 +70,7 @@ git grep -n -i "paddle" -- src/ tests/ scripts/ pyproject.toml
 3. `tests/test_docintel/test_ocr.py::test_kvb_page_25_recovers_4x60_table` — `quality_gate(results).passed is False` (`confidence: 1/244 line(s) below 0.85 (min=0.685, mean=0.988)`).
 4. `tests/test_docintel/test_ocr.py::test_quality_gate_fails_on_single_low_confidence_cell_in_fifty_cell_stub` — `Failed: DID NOT RAISE OcrEscalation`.
 
-*(Note: An intermediate verification run performed before starting the local Ollama daemon produced `5 failed, 317 passed, 2 skipped` solely because `test_layer5_policy_topic_guard_prevents_prepayment_mismatch` failed to connect to `http://localhost:11434` and 2 `@pytest.mark.live_ollama` tests skipped. With `D:\Ollama\ollama.exe serve` active, all 3 Ollama-dependent tests pass.)*
+*(Note: An intermediate verification run performed before starting the local Local service daemon produced `5 failed, 317 passed, 2 skipped` solely because `test_layer5_policy_topic_guard_prevents_prepayment_mismatch` failed to connect to `http://localhost:11434` and 2 `@pytest.mark.live_local` tests skipped. With `D:\Local service\local-service.exe serve` active, all 3 Local service-dependent tests pass.)*
 
 ---
 
@@ -89,7 +89,7 @@ pymupdf                                 -> 2.2
 rapidocr-onnxruntime                    -> 1.4.4
 python-doctr                            -> 1.2.0
 torch                                   -> 2.15.0 (2.15.0+cpu)
-openai                                  -> 3.68.0
+standard chat API                                  -> 3.68.0
 pydantic                                -> 2.14.4
 ```
 Active repo `.venv` was also verified (`pip check` -> `No broken requirements found.`; `protobuf 7.36.2`, `streamlit 1.68.0`, `onnxruntime 1.32.0`).

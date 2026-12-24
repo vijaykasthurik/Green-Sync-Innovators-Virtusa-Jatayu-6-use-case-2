@@ -29,7 +29,7 @@
 
 ### Part B — Model Families, `UNKNOWN` Debate Ordering, & Disputed Obligations
 - **B1 (Distinct A3 and A4 model families):**
-  - Split `[mid]` in `config/models.toml` into `[a3]` (`minimaxai/minimax-m3.1-flash`, fallback `poolside/laguna-xs-2.1`) and `[a4]` (`poolside/laguna-xs-2.1`, fallback `nvidia/nemotron-3.5-super-vl-120b-a12b`), keeping `[mid]` for `A6GapAnalyst`.
+  - Split `[mid]` in `config/models.toml` into `[a3]` (`model-a`, fallback `model-c`) and `[a4]` (`model-c`, fallback `model-g`), keeping `[mid]` for `A6GapAnalyst`.
   - Updated `load_model_configs()` in `src/agents/base.py` to assert `model_family(a3) != model_family(a4)`.
   - Updated `A3Advocate` (`slot = "a3"`), `A4Challenger` (`slot = "a4"`), `scripts/track_b_e2e.py`, `scripts/maadu_check_models.py`, and `storage/run_standalone_probes.py`.
 - **B2 (`UNKNOWN` applicability runs A3 -> A4 -> A5 debate before escalation):**
@@ -93,7 +93,7 @@
 | `checks.c2` double-read | Not present | `7/7` D1–D4 agree + catches `heldout-gold-12` |
 | `maker_checker_deltas.before` | Hardcoded `1.0` / `0` | `null` (explicitly unmeasured single run) |
 | `agreement_rate` | `0.0` (0/3 D1 retry attempts) | `0.3182` (`7/22` final obligations D1–D4) |
-| `a3` vs `a4` model families | Shared `mid` (`minimaxai` == `minimaxai`) | `minimaxai` (`a3`) != `poolside` (`a4`) |
+| `a3` vs `a4` model families | Shared `mid` (`vendor-a` == `vendor-a`) | `vendor-a` (`a3`) != `vendor-c` (`a4`) |
 | `gold_benchmark` / `held_out_benchmark` | In-sample `1.0` + hardcoded `moved=False` | Held-out `0.8333` F1 / `0.0` thresh surfaced |
 | Offline replay (`P19`) | Passed | Passed (`0` ext calls, matches online) |
 | Real run audit DB | Discarded (`TemporaryDirectory`) | `storage/audit/standalone-r2-20261207T180158Z.db` (`242` events, verified) |
@@ -123,9 +123,9 @@
 ## 6. Operational & Model Reliability Observations (`E2`)
 
 - **Request Timeout & Model Latency (`src/agents/client.py`, `config/models.toml`):**
-  - `minimaxai/minimax-m3.1-flash` (`a1`, `a3`, `mid`) often emits lengthy reasoning traces (up to ~88–134s per call in NIM cache logs), occasionally crossing the old `90.0s` HTTP timeout during C3 retry passes; raised client timeout to `100.0s`.
-  - During the live probe session, `nvidia/nemotron-3-ultra-550b-a55b` timed out >20s even on minimal pings while `nvidia/nemotron-3.5-super-vl-120b-a12b` (`~0.5–57s`) and `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` (`~11–14s`) succeeded reliably. Standalone run `standalone-r2-20261207T180158Z` executed `[a5]` on `nvidia/nemotron-3.5-super-vl-120b-a12b` (falling back to `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` on 2 calls), and `config/models.toml` retains `[a5] = nvidia/nemotron-3-ultra-550b-a55b` -> `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` to preserve the existing adjudicator routing spec asserted by `tests/test_checks/test_c4_and_debate.py`.
-  - In `standalone-r2-20261207T180158Z`: `106` total LLM records (`61` cache hits, `45` external calls, `poolside/laguna-xs-2.1` used cleanly on `a4` with `0` fallbacks and `a1` used `poolside` fallback cleanly on retry failures).
+  - `model-a` (`a1`, `a3`, `mid`) often emits lengthy reasoning traces (up to ~88–134s per call in Service B cache logs), occasionally crossing the old `90.0s` HTTP timeout during C3 retry passes; raised client timeout to `100.0s`.
+  - During the live probe session, `model-b` timed out >20s even on minimal pings while `model-g` (`~0.5–57s`) and `model-e` (`~11–14s`) succeeded reliably. Standalone run `standalone-r2-20261207T180158Z` executed `[a5]` on `model-g` (falling back to `model-e` on 2 calls), and `config/models.toml` retains `[a5] = model-b` -> `model-e` to preserve the existing adjudicator routing spec asserted by `tests/test_checks/test_c4_and_debate.py`.
+  - In `standalone-r2-20261207T180158Z`: `106` total LLM records (`61` cache hits, `45` external calls, `model-c` used cleanly on `a4` with `0` fallbacks and `a1` used `vendor-c` fallback cleanly on retry failures).
 
 ---
 

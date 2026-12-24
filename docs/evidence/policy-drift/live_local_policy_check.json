@@ -1,6 +1,6 @@
 {
   "evidence_type": "live_local_embedder_policy_retrieval",
-  "embedder_backend_id": "ollama:bge-m3",
+  "embedder_backend_id": "local-service:embedding-model-a",
   "policy_document_id": "KVB-MSME-POLICY-f10c4a56",
   "policy_clause_count": 117,
   "query_rule_id": "RULE-MSE-COLLATERAL-01",

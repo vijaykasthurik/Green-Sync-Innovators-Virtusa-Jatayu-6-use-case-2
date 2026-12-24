@@ -8,7 +8,7 @@
 ---
 
 ## 1. What Maadu Completed (Track B Functional Scope: 182/182 PASS)
-Track B is functionally complete across **B1–B11** and verified by `77 passed` automated tests (`tests/test_knowledge`: `17 passed`), `ruff check` & `ruff format --check` (`94 files`), live NVIDIA NIM verification, local `ollama:bge-m3` retrieval, offline deterministic E2E, and physical offline warm-cache replay.
+Track B is functionally complete across **B1–B11** and verified by `77 passed` automated tests (`tests/test_knowledge`: `17 passed`), `ruff check` & `ruff format --check` (`94 files`), live Service B verification, local `local-service:embedding-model-a` retrieval, offline deterministic E2E, and physical offline warm-cache replay.
 
 ## 2. Module Ownership Boundary
 
@@ -57,7 +57,7 @@ Track B is functionally complete across **B1–B11** and verified by `77 passed`
 
 ## 6. Known Limitations
 - **B2 Prototype DB:** Uses SQLite `BEFORE UPDATE`/`DELETE` triggers; production Postgres `REVOKE UPDATE, DELETE` grants apply at deployment.
-- **B6 Local Embeddings:** Uses `ollama:bge-m3` (`1024`-dim) rather than Hugging Face `sentence-transformers` (`WinError 10054`).
-- **B11 Live Concurrency:** 48-call 6-agent concurrency verified via `MOCKED_TEST` + 4-slot `LIVE_NIM` smoke test to protect NVIDIA free-tier quota.
+- **B6 Local Embeddings:** Uses `local-service:embedding-model-a` (`1024`-dim) rather than Hugging Face `sentence-transformers` (`WinError 10054`).
+- **B11 Live Concurrency:** 48-call 6-agent concurrency verified via `MOCKED_TEST` + 4-slot `LIVE_Service B` smoke test to protect Service B free-tier quota.
 - **Phases 2–6:** Designed in `docs/Architecture_v4.pdf`, not implemented.
 - **Git State:** Uncommitted/unpushed locally per freeze instructions.

@@ -3,7 +3,7 @@
 **Project:** Virtusa Jatayu Season 6 — Use Case 2 (*Regulatory Circular to Live Rule Engine*)  
 **Owner:** Maadu — Track B  
 **Date:** 2026-12-06  
-**Overall B10 Verdict:** **PASS** *(14/14 genuine RBI gold records human-approved in `real_provenance_manifest.json` + 14 approval events in `verification_history.jsonl`; latest fresh `LIVE_NIM` `A1` evaluation `b10-real-a1-20261206T154942Z` on the 14-obligation scoped RBI benchmark: `TP=14, FP=0, FN=0`, `P=100%`, `R=100%`, `F1=100%`, `Threshold exact-match=5/5 (100%)`, `C1` `14/14` grounded; 3 mutations; scoreboard; correction-to-gold; and `111/111` full pytest PASS)*
+**Overall B10 Verdict:** **PASS** *(14/14 genuine RBI gold records human-approved in `real_provenance_manifest.json` + 14 approval events in `verification_history.jsonl`; latest fresh `LIVE_Service B` `A1` evaluation `b10-real-a1-20261206T154942Z` on the 14-obligation scoped RBI benchmark: `TP=14, FP=0, FN=0`, `P=100%`, `R=100%`, `F1=100%`, `Threshold exact-match=5/5 (100%)`, `C1` `14/14` grounded; 3 mutations; scoreboard; correction-to-gold; and `111/111` full pytest PASS)*
 
 ---
 
@@ -35,8 +35,8 @@
 
 ### Final Verified Benchmark Run (Latest)
 - **Run ID:** `b10-real-a1-20261206T154942Z`
-- **Model / Prompt:** `minimaxai/minimax-m3.1-flash` (`temperature=0.0`), `a1_extractor.md@3558b245dea8`
-- **Execution Mode:** `LIVE_NIM` (`external_calls = 12`, `cache_hits = 0`, `gold_verification_status = "human_approved"`)
+- **Model / Prompt:** `model-a` (`temperature=0.0`), `a1_extractor.md@3558b245dea8`
+- **Execution Mode:** `LIVE_Service B` (`external_calls = 12`, `cache_hits = 0`, `gold_verification_status = "human_approved"`)
 - **Matching Policy:** `one_to_one_by_clause_action_and_evidence_no_silent_dedup`
 - **Scope Caveat:** These `100%` metrics apply specifically to the **14 human-approved obligations across the three evaluated RBI circulars** (`RBI/2023-24/60`, `RBI/2024-25/18`, `RBI/2025-26/64`) in the scoped benchmark (`tests/fixtures/gold/real_benchmark_clauses.json`). They do **not** imply universal extraction accuracy across arbitrary unseen regulatory documents.
 
@@ -58,14 +58,14 @@
 4. **Over-Splitting & Subject Precision (`a1_extractor.md@3558b245dea8`):** Clarified that coordinated predicates sharing one actor, condition, and deadline/threshold (`RBI-2023-24-60::para-2`) form one combined obligation, prohibited emitting duplicate `require` + `disclose` records from the same sentence (`RBI-2024-25-18::para-7`), and instructed `subject` to name the specific regulated object/requirement.
 
 ### Historical Run Progression (Live vs Cached)
-- `b10-real-a1-20261206T131930Z` (`LIVE_NIM`, 12 external calls): initial multi-sentence run (`a1_extractor.md@861f7736e617`).
+- `b10-real-a1-20261206T131930Z` (`LIVE_Service B`, 12 external calls): initial multi-sentence run (`a1_extractor.md@861f7736e617`).
 - `b10-real-a1-20261206T132503Z` (`CACHE_HIT`, 12/12 cached): metric-audit fix removing silent deduplication (`28` raw predictions evaluated, `P=0.3571`).
-- `b10-real-a1-20261206T140950Z` (`LIVE_NIM` / multi-sentence): `TP=10, FP=18, FN=2`, `P=0.3571, R=0.8333, F1=0.5000`.
-- `b10-real-a1-20261206T143657Z` (`LIVE_NIM`, 12 external calls, `0` cache hits): scoped 12-sentence benchmark vs 12 gold records (`TP=12, FP=2, FN=0`, `P=0.8571, R=1.0000, F1=0.9231`, `Thr=3/4`). *(Not directly comparable to `140950Z` due to benchmark scoping and matcher updates.)*
+- `b10-real-a1-20261206T140950Z` (`LIVE_Service B` / multi-sentence): `TP=10, FP=18, FN=2`, `P=0.3571, R=0.8333, F1=0.5000`.
+- `b10-real-a1-20261206T143657Z` (`LIVE_Service B`, 12 external calls, `0` cache hits): scoped 12-sentence benchmark vs 12 gold records (`TP=12, FP=2, FN=0`, `P=0.8571, R=1.0000, F1=0.9231`, `Thr=3/4`). *(Not directly comparable to `140950Z` due to benchmark scoping and matcher updates.)*
 - `b10-real-a1-20261206T151232Z` (`CACHE_HIT`, 12/12 cached, `0` external calls): 14 approved gold records (`TP=14, FP=0, FN=0`, `Thr=3/5`).
-- `b10-real-a1-20261206T152235Z` (`LIVE_NIM`, 12 external calls, `0` cache hits, `5f0597193fc4`): `real-gold-11` fixed (`5,000,000 INR`), `TP=13, FP=0, FN=1` (`real-gold-14` omitted, `real-gold-03` comparator `<=`).
-- `b10-real-a1-20261206T153215Z` (`LIVE_NIM`, 12 external calls, `0` cache hits, `4e18d74bea7c`): `TP=14, FP=2, FN=0`, `P=0.8750, R=1.0000, F1=0.9333`, `Thr=5/5 (1.0000)` (`real-gold-14` and `real-gold-03` fixed; 2 over-splitting FPs remained).
-- **`b10-real-a1-20261206T154942Z` (`LIVE_NIM`, 12 external calls, `0` cache hits, `3558b245dea8` — Current Latest):** `TP=14, FP=0, FN=0`, `P=1.0000, R=1.0000, F1=1.0000`, `Thr=5/5 (1.0000)`.
+- `b10-real-a1-20261206T152235Z` (`LIVE_Service B`, 12 external calls, `0` cache hits, `5f0597193fc4`): `real-gold-11` fixed (`5,000,000 INR`), `TP=13, FP=0, FN=1` (`real-gold-14` omitted, `real-gold-03` comparator `<=`).
+- `b10-real-a1-20261206T153215Z` (`LIVE_Service B`, 12 external calls, `0` cache hits, `4e18d74bea7c`): `TP=14, FP=2, FN=0`, `P=0.8750, R=1.0000, F1=0.9333`, `Thr=5/5 (1.0000)` (`real-gold-14` and `real-gold-03` fixed; 2 over-splitting FPs remained).
+- **`b10-real-a1-20261206T154942Z` (`LIVE_Service B`, 12 external calls, `0` cache hits, `3558b245dea8` — Current Latest):** `TP=14, FP=0, FN=0`, `P=1.0000, R=1.0000, F1=1.0000`, `Thr=5/5 (1.0000)`.
 
 ---
 

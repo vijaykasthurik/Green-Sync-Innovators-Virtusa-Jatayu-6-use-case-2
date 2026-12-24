@@ -40,7 +40,7 @@
 
 ## 5. Remaining Issues & External Dependencies
 - **Track A (`src/ingestion/`, `src/docintel/`):** Real PDF registries for MSME Amendment, UCB Credit Facilities, and Rasterised OCR Amendment remain pending Track A delivery (`MISSING_TRACK_A_INPUT`).
-- **Model Diversity (`config/models.toml`):** On NVIDIA NIM, `a2` primary `moonshotai/kimi-k3.1-pro` fell back to `nvidia/nemotron-3-ultra-550b-a55b` (shared with `a5` primary, though distinct from `a1` `minimaxai/minimax-m3.1-flash`).
+- **Model Diversity (`config/models.toml`):** On Service B, `a2` primary `model-f` fell back to `model-b` (shared with `a5` primary, though distinct from `a1` `model-a`).
 
 ## 6. Overall Verdict
 The complete standalone Track B workflow (`ClauseRegistry → Layer 0 → A1/A2 → C1/C3 → VerifiedObligationRegistry → C4 → C5 → A6 → Layer 6 → Findings → Gate 1 → C6 Audit`) is **stabilized and end-to-end verified** on synthetic and mocked deterministic inputs; real-document integration remains gated on Track A delivery (`M1`–`M4`).

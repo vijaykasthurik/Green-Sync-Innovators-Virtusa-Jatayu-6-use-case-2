@@ -44,4 +44,4 @@ Written as empty lists / `None` by `scripts/run_pipeline.py` (Milestone 0a contr
 | `_load_embedder_from_config()` | `scripts/run_pipeline.py` | implemented |
 | Reproducible drift generator | `docs/evidence/policy-drift/reproduce_drift.py` | implemented |
 | Drift evidence JSON | `docs/evidence/policy-drift/policy_vs_rule_drift.json` | committed |
-| Live local embedding retrieval evidence | `docs/evidence/policy-drift/live_ollama_policy_check.json` | committed |
+| Live local embedding retrieval evidence | `docs/evidence/policy-drift/live_local_policy_check.json` | committed |

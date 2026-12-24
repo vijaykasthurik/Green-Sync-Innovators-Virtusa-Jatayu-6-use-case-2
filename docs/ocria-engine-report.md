@@ -30,7 +30,7 @@
 **Added Files:**
 - `src/docintel/ocr/ocria.py` (`OcriaEngine`, `OcriaUnavailableError`, `OcriaAvailability`, `check_ocria_weights`, `text_items_to_ocr_results`, `text_items_to_fragments`, pinned SHA-256 checksums for all `21` files of `ocria-nano@1.5.0`; weights themselves not committed)
 - `tests/test_docintel/test_ocria_engine.py` (`P180`–`P189`)
-- `tests/README.md` (documents local Ollama `bge-m3` test requirement, optional `[ocria]`/`@pytest.mark.ocria_weights` usage, and Paddle constraint retirement note)
+- `tests/README.md` (documents local Local service `embedding-model-a` test requirement, optional `[ocria]`/`@pytest.mark.ocria_weights` usage, and Paddle constraint retirement note)
 - `docs/ocria-engine-report.md` (this report)
 
 **Dependency & Lint Proof:**
@@ -42,7 +42,7 @@
 
 ## 2. Full Test Suite Ledger (`P165′` + `P180`–`P189`)
 
-**Command (with local `D:\Ollama\ollama.exe serve` active for `bge-m3` offline embeddings; default `ocr_primary="rapidocr"`):**
+**Command (with local `D:\Local service\local-service.exe serve` active for `embedding-model-a` offline embeddings; default `ocr_primary="rapidocr"`):**
 ```powershell
 .venv\Scripts\python.exe -m pytest tests/ -v --tb=short --basetemp=storage\.pytest_tmp_b_final2
 ```

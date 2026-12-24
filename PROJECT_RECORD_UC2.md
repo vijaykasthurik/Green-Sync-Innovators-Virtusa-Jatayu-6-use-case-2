@@ -6,7 +6,7 @@ This record tracks major integration decisions, milestones, and declared limitat
 
 ## 1–7. Architecture & Integration Milestones
 - **Layers 1–2 (`src/ingestion/`, `src/docintel/`):** Watch/store, PyMuPDF born-digital extractor, deterministic page router (`TEXT_ONLY`, `HYBRID`, `OCR_NEEDED`, `EMPTY`), two-engine OCR cascade, reading-order merge, deterministic segmentation, and Context Pack builder.
-- **Layers 3–6 (`src/knowledge/`, `src/agents/`, `src/checks/`, `src/orchestrator/`, `src/audit/`):** Hybrid `bge-m3` + BM25 policy index, dual-extractor maker-checker (`A1`/`A2`, `C1`, `C3`), 3-valued AST applicability (`C4`), multi-agent debate (`A3`/`A4`/`A5`), gap analysis (`A6`), and SHA-256 hash-chained SQLite audit log (`C6`).
+- **Layers 3–6 (`src/knowledge/`, `src/agents/`, `src/checks/`, `src/orchestrator/`, `src/audit/`):** Hybrid `embedding-model-a` + BM25 policy index, dual-extractor maker-checker (`A1`/`A2`, `C1`, `C3`), 3-valued AST applicability (`C4`), multi-agent debate (`A3`/`A4`/`A5`), gap analysis (`A6`), and SHA-256 hash-chained SQLite audit log (`C6`).
 - **OCR History:** PaddleOCR / `OCR_ENABLE_PADDLE` was removed (`cleanup/remove-paddle` @ `5884805`, protobuf unpinned); `ocria-nano@1.5.0` was added as an optional `OcrEngine` (`ingestion/ocria-engine` @ `204fe2e`) and set as default primary (`ocria-nano -> rapidocr`) in `ocr/primary-and-accuracy`.
 
 ---

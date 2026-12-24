@@ -1,5 +1,9 @@
 # Compliance Regulatory Obligation & Policy Drift Analyzer (Jatayu UC2)
 
+> Service and model names in the documentation are aliases (Service A, Service B, Local service,
+> model-a ...). Commands and variable names in the docs that use them must be replaced with your own
+> configured values.
+
 ## OCR Engine & Licence Position
 
 > **IMPORTANT — Default OCR Backend Licence (`ocria-nano`):**
@@ -19,7 +23,7 @@ python -m venv .venv
 pip install -e ".[dev,ocr,ocria]"
 ```
 
-- Start local Ollama (`http://127.0.0.1:11434`) with `bge-m3` before running the full suite (see [tests/README.md](tests/README.md)).
+- Start local Local service (`http://127.0.0.1:11434`) with `embedding-model-a` before running the full suite (see [tests/README.md](tests/README.md)).
 - End-to-end CLI:
   ```powershell
   python -m scripts.run_pipeline <pdf_path> --profile <profile.json>

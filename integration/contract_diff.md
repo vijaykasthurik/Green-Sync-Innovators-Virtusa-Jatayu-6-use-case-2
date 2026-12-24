@@ -151,10 +151,10 @@
 ---
 
 ## 3. Dependency Comparison (`pyproject_a.toml` vs `pyproject_b.toml`)
-- **Identical base dependencies:** `pydantic>=2.6`, `pydantic-settings>=2.2`, `sqlalchemy>=2.0`, `python-dotenv>=1.0`, `httpx>=0.27`, `tenacity>=8.2`, `pymupdf>=1.24`, `feedparser>=6.0`, `beautifulsoup4>=4.12`, `lxml>=5.0`, `numpy>=1.26`, `opencv-python-headless>=4.9`, `rapidocr-onnxruntime>=1.3`, `openai>=1.30`, `streamlit>=1.35`, `sentence-transformers>=3.0`.
+- **Identical base dependencies:** `pydantic>=2.6`, `pydantic-settings>=2.2`, `sqlalchemy>=2.0`, `python-dotenv>=1.0`, `httpx>=0.27`, `tenacity>=8.2`, `pymupdf>=1.24`, `feedparser>=6.0`, `beautifulsoup4>=4.12`, `lxml>=5.0`, `numpy>=1.26`, `opencv-python-headless>=4.9`, `rapidocr-onnxruntime>=1.3`, `chat-api>=1.30`, `streamlit>=1.35`, `sentence-transformers>=3.0`.
 - **`[project.optional-dependencies]`:**
   - Track A `ocr`: `["python-doctr>=1.0", "paddlepaddle>=2.6", "paddleocr>=2.8"]` (`python-doctr>=1.0` added).
   - Track B `ocr`: `["paddlepaddle>=2.6", "paddleocr>=2.8"]` (Paddle excluded from active runtime due to `protobuf<=3.20.2` vs `streamlit 1.68.0` / `onnxruntime 1.32.0` `protobuf==7.36.2` + `numpy==2.4.6`).
 - **Build & pytest config differences:**
-  - `pyproject_b.toml` includes `"config*"` in `[tool.setuptools.packages.find]`, adds `asyncio_default_fixture_loop_scope = "function"`, and `markers = ["live_ollama: tests requiring a local Ollama server with bge-m3"]`.
-- **Observed Track B `.venv` key installed packages:** `pymupdf==2.2` (`pymupdf_layout==2.2`, `pymupdf4llm==2.2`), `rapidocr-onnxruntime==1.4.4`, `torch==2.15.0`, `openai==3.65.0`, `streamlit==1.68.0`, `onnxruntime==1.32.0`, `numpy==2.4.6`, `protobuf==7.36.2`, `pydantic==2.14.4`. (`python-doctr` is not yet installed in Track B `.venv`; Track A `.venv` uses `uv` trampoline pointing to Susai's Python path).
+  - `pyproject_b.toml` includes `"config*"` in `[tool.setuptools.packages.find]`, adds `asyncio_default_fixture_loop_scope = "function"`, and `markers = ["live_local: tests requiring a local Local service server with embedding-model-a"]`.
+- **Observed Track B `.venv` key installed packages:** `pymupdf==2.2` (`pymupdf_layout==2.2`, `pymupdf4llm==2.2`), `rapidocr-onnxruntime==1.4.4`, `torch==2.15.0`, `chat-api==3.65.0`, `streamlit==1.68.0`, `onnxruntime==1.32.0`, `numpy==2.4.6`, `protobuf==7.36.2`, `pydantic==2.14.4`. (`python-doctr` is not yet installed in Track B `.venv`; Track A `.venv` uses `uv` trampoline pointing to Susai's Python path).

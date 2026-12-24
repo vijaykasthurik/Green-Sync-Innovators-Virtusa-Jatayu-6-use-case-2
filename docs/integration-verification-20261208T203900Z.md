@@ -6,7 +6,7 @@
 
 > [!IMPORTANT]
 > **Independence & Maker-Checker Honesty Notice (`a1_a2_same_family: true`, `a3_a4_same_family: true`)**  
-> OpenTyphoon serves one chat model (`typhoon-v2.5-30b-a3b-instruct`). `a1`/`a2` maker-checker and `a3`/`a4` debate run on the same model family. Independent verification is reduced to prompt-level separation only. Agreement between `a1` and `a2` (`agreement_implies_independent_confirmation: false`) is prompt-level consistency only and is **no longer evidence of independent confirmation**.
+> Service A serves one chat model (`model-d`). `a1`/`a2` maker-checker and `a3`/`a4` debate run on the same model family. Independent verification is reduced to prompt-level separation only. Agreement between `a1` and `a2` (`agreement_implies_independent_confirmation: false`) is prompt-level consistency only and is **no longer evidence of independent confirmation**.
 
 ---
 
@@ -76,7 +76,7 @@
 | **`R5`** | `—` (`0` findings) | Halted at `A1` schema check | `—` (`not run`) | `—` (`not run`) | `—` (`not run`) |
 
 ### Did `policy_vs_rule` Run on `R1+R4`, and `P64` Policy Clause Correctness
-- **Did `policy_vs_rule` run in this OpenTyphoon `R1+R4` run?** **No.** All 6 extracted obligations were Layer-3 disputed (`disputed_count=6`, `C3_RETRY_CEILING=0`), causing all three C5 comparisons on `F-001..F-006` to emit `skipped` (`ran=false`). By contrast, on the pre-switch `63fe8a3` baseline (`fix_r1_real_policy.json`), `policy_vs_rule` **did** execute for `F-001` and `F-002` (`compared / true / true / 3` and `4` entries respectively), confirming its first live execution on real PDFs happened on `63fe8a3`.
+- **Did `policy_vs_rule` run in this Service A `R1+R4` run?** **No.** All 6 extracted obligations were Layer-3 disputed (`disputed_count=6`, `C3_RETRY_CEILING=0`), causing all three C5 comparisons on `F-001..F-006` to emit `skipped` (`ran=false`). By contrast, on the pre-switch `63fe8a3` baseline (`fix_r1_real_policy.json`), `policy_vs_rule` **did** execute for `F-001` and `F-002` (`compared / true / true / 3` and `4` entries respectively), confirming its first live execution on real PDFs happened on `63fe8a3`.
 - **`P64` Policy clause correctness & `select_best_policy_hit()` audit:**
   - `select_best_policy_hit()` **is** in the Layer 5 retrieval path (`src/orchestrator/pipeline.py:463`), filtering raw `HybridIndex.search(..., k=5, kind=DocType.POLICY)` results.
   - Raw `HybridIndex` hits before `select_best_policy_hit()` on the R1 ₹20 lakh obligation:
@@ -112,8 +112,8 @@ Edited one word on R1's extracted heading fragment via Track A's exact `segment(
 ### `P63` · Cold Determinism (R1, Two Separate Subprocesses)
 Ran `scripts.run_pipeline` on `rbi_msme_amendment_2026.pdf` twice cold (`LLM_CACHE_DIR` isolated per subprocess):
 - **Track A output (`clause_id`s, `char_start`, `char_end`, fragment bboxes):** **100% identical** (`6` clauses).
-- **Track B live Typhoon output at `temperature=0.0`:** **Non-deterministic across cold runs:**
-  - `p63_cold_run1.json` (`run-20261208T203532Z`): `blocked=True, findings=0, escalations=5` (`typhoon-1` emitted invalid `obligations.1.action = 'advise'` twice -> halted at A1).
+- **Track B live Service A output at `temperature=0.0`:** **Non-deterministic across cold runs:**
+  - `p63_cold_run1.json` (`run-20261208T203532Z`): `blocked=True, findings=0, escalations=5` (`service-a-1` emitted invalid `obligations.1.action = 'advise'` twice -> halted at A1).
   - `p63_cold_run2.json` (`run-20261208T203610Z`): `blocked=False, findings=6, escalations=1, disputed_count=6` (matched `provider_r1_r4.json` clauses/actions/thresholds verbatim).
 
 ---
@@ -141,7 +141,7 @@ Ran `scripts.run_pipeline` on `rbi_msme_amendment_2026.pdf` twice cold (`LLM_CAC
   - `[69.39, 604.05, 577.95, 621.84]` (`conf=0.99998`, **`groundable=False`**, `warnings=("identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '₹'/'Rs.')",)`): `"collateral-free loans up to 20 lakh to all units financed under the Prime"`
   - *(Plus `preamble` fragment at `conf=0.6112 < 0.85`, `low_confidence=True, groundable=False`.)*
 - **Clause:** `RBI-MSME-AMENDMENT-2026-SCANNED-da8c8751::3-the-amendment-directions-modify-the::a`, offsets `(817, 1124)`, **`requires_review=True`**, `review_reasons=("identifier_sanity: amount 'R20 lakh'...", "identifier_sanity: amount '20 lakh'...")`.
-- **Execution termination at Layer 3:** `A1` ran once (`typhoon-1`), emitted invalid `obligations.1.action = 'advise'` twice -> `AgentError` -> `pipeline_halted (BLOCKED)` with `1` `technical` escalation and `5` `C3_coverage` escalations (`cov-...::a` cites `"are mandated"`, page `1`, bbox `[46.35, 553.01, 578.71, 571.57]`). `C1`, `C2`, `C3`, `C5`, `ChangeIntent`, and `Finding` hops could not be reached in this run.
+- **Execution termination at Layer 3:** `A1` ran once (`service-a-1`), emitted invalid `obligations.1.action = 'advise'` twice -> `AgentError` -> `pipeline_halted (BLOCKED)` with `1` `technical` escalation and `5` `C3_coverage` escalations (`cov-...::a` cites `"are mandated"`, page `1`, bbox `[46.35, 553.01, 578.71, 571.57]`). `C1`, `C2`, `C3`, `C5`, `ChangeIntent`, and `Finding` hops could not be reached in this run.
 
 ---
 
@@ -152,15 +152,15 @@ Ran `scripts.run_pipeline` on `rbi_msme_amendment_2026.pdf` twice cold (`LLM_CAC
 | Metric | Before (`heldout-pdf-v2-20261208T094526Z`) | After (`heldout-pdf-v2-20261208T203900Z`) | Driver of Change |
 |---|---|---|---|
 | **`verified_only` Precision** | `1.0000` (`1/1`) | `1.0000` (`4/4`) | Unchanged (`0` false positives) |
-| **`verified_only` Recall** | `0.0714` (`1/14`) | **`0.2857`** (`4/14`) | Typhoon same-model pass-1 consistency + R2 `A1/A2` agreement on 4/7 clauses (`C3_RETRY_CEILING=0`, not independent confirmation) |
+| **`verified_only` Recall** | `0.0714` (`1/14`) | **`0.2857`** (`4/14`) | Service A same-model pass-1 consistency + R2 `A1/A2` agreement on 4/7 clauses (`C3_RETRY_CEILING=0`, not independent confirmation) |
 | **`verified_only` F1** | `0.1333` | **`0.4444`** | Driven by `1 -> 4` verified TPs (`rbi-pdf-v2-2, 4, 7, 8`) |
 | **`verified_only` `threshold_exact_match`** | `0.0000` (`0/6`) | `0.1667` (`1/6`) | `rbi-pdf-v2-2` (`24 months <=`) agreed by A1 & A2 on pass 1 |
 | **`verified_plus_disputed` Precision** | `1.0000` (`8/8`) | `0.8000` (`12/15`) | R5 `A1` extracted 3 extra items in `::5::i--2` (`2` duplicate `require` keys, `1` `'report'` dispute action) |
-| **`verified_plus_disputed` Recall** | `0.5714` (`8/14`) | **`0.8571`** (`12/14`) | Typhoon `A1` extracted all `5` obligations from `R5::5::i--2` without timing out/failing (`12/14` covered; only `rbi-pdf-v2-5` & `-13` missed) |
+| **`verified_plus_disputed` Recall** | `0.5714` (`8/14`) | **`0.8571`** (`12/14`) | Service A `A1` extracted all `5` obligations from `R5::5::i--2` without timing out/failing (`12/14` covered; only `rbi-pdf-v2-5` & `-13` missed) |
 | **`verified_plus_disputed` F1** | `0.7273` | **`0.8276`** | Higher R5 extraction recall (`+4` TPs net) |
 | **`verified_plus_disputed` `threshold_exact_match`** | `0.3333` (`2/6`) | `0.3333` (`2/6`) | Unchanged (`24 months`, `20 years`, while `20%/10%/60%` comparator `==` vs gold/threshold mismatch or `None` didn't lift exact-match numerator) |
 | **`disputed_count` / `rejected_quotes`** | `7` / `0` | `11` (`3` R2 + `8` R5) / `0` | All `8` R5 obligations stayed disputed because A2 missed thresholds & omitted `::5::i--2` |
-| **Per-key telemetry (`http_429_count=0`)** | `—` | `typhoon-1`: `4` calls (`med 30142.59 ms`); `typhoon-2`: `3` calls (`med 14604.49 ms`) | `0` 429s, `0` fallbacks |
+| **Per-key telemetry (`http_429_count=0`)** | `—` | `service-a-1`: `4` calls (`med 30142.59 ms`); `service-a-2`: `3` calls (`med 14604.49 ms`) | `0` 429s, `0` fallbacks |
 
 ### `P66` · Side-by-Side Dispute Diagnosis (`11` Disputed Obligations, **Nothing Fixed**)
 
@@ -180,7 +180,7 @@ All `11` disputed obligations fall into **3 distinct disagreement kinds**:
 
 ## 6. Must-Hold Verification Checks (`§7`: `P67`–`P76`)
 
-- **`P67` Contract agreement & `extra="forbid"`:** `tests/test_contracts/test_interface_contract_sync.py` passes (after documenting new `Settings` Typhoon fields in `docs/INTERFACE_CONTRACT.md`); verified directly that injecting an undeclared field fails with `extra_forbidden` on `TextFragment`, `Clause`, `ClauseRegistry`, `DocumentRecord`, and `ContextPack`.
+- **`P67` Contract agreement & `extra="forbid"`:** `tests/test_contracts/test_interface_contract_sync.py` passes (after documenting new `Settings` Service A fields in `docs/INTERFACE_CONTRACT.md`); verified directly that injecting an undeclared field fails with `extra_forbidden` on `TextFragment`, `Clause`, `ClauseRegistry`, `DocumentRecord`, and `ContextPack`.
 - **`P68` Fragment invariants across `R1..R5` (`173` clauses):** `0` native violations (`confidence == 1.0`, `ocr_engine is None`), `0` OCR violations (all OCR fragments carry non-empty `ocr_engine='doctr'` or `'rapidocr'`).
 - **`P69` Confidence-as-proxy audit:** Audited every occurrence of `confidence` / `min_confidence` across `src/`. Every downstream gate reads `has_ocr`, `is_scanned_doc`, `requires_review`, `lexical_doubt`, `low_confidence`, or `groundable` instead of using `confidence < 1.0` as an OCR proxy:
   - `src/checks/c4_applicability.py:188-195` (`can_auto_pass`: checks `ob.has_ocr`, `ob.is_scanned_doc`, `requires_review`, `record.is_scanned_doc`, `clause_on_failed_page`, `clause.needs_human_review`)
@@ -193,7 +193,7 @@ All `11` disputed obligations fall into **3 distinct disagreement kinds**:
 - **`P72` & `P73` Review & failed-page gates:** Confirmed `requires_review=True` raises `low_confidence` escalations, forces `can_auto_pass() == False`, and attaches `human_review_required=True` + `review_reasons=['has_ocr', 'is_scanned_doc', 'requires_review']` onto `ChangeIntent`; confirmed a clause touching `DocumentRecord.failed_pages=[2]` produces `0` `ChangeIntent`s with `gate_blocks=['Blocked: clause touches failed_pages=[2]']` and escalation `'Clause overlaps DocumentRecord.failed_pages=[2]'`.
 - **`P74` Table row grounding (R4 page 25 cluster annexure):** Attempting `ground("1 | Brass | Haryana | Jagadhari", pol_reg)` grounds at `char_offset=99` (Track A retains `|` cell delimiters), whereas space-joined `"1 Brass Haryana Jagadhari"` fails **visibly** (`grounded=False`, `reason='quote_not_present_in_source'`), recorded in C6 SQLite audit (`actor='C1', outcome='rejected'`).
 - **`P75` Audit chain verification (fresh process):** `AuditLog.verify_chain() == True` on `R1+R4` (`60` events), `R2` (`62` events), `R3` (`4` events), `R5` (`4` events), and `rbi_pdf_v2` (`31` events). **Gap noted:** One trace ID does **not** run all the way from Track A ingest through Layer 6 — Track A `process_document()` does not write into C6 `AuditLog` (`AuditLog` starts at `Orchestrator.pipeline_started`, `policy` extraction uses `-policy` suffix trace ID, and `A3`/`A4`/`A6` do not write individual actor rows).
-- **`P76` Hardcoded value audit:** Found `scripts/run_pipeline.py:195` & `scripts/track_b_e2e.py:267` hardcode `"live_nim"` for all non-offline live runs (so Typhoon runs report `"mode": "live_nim"`), `src/orchestrator/machine.py:560` hardcodes `"A1 and A2 disagreed after 2 retries; confirm the correct obligation."` even when `retry_ceiling=0`, and `scripts/run_pipeline.py:206` populates `model_ids` from static config rather than resolved models (while `"models"` computes runtime resolved lists cleanly).
+- **`P76` Hardcoded value audit:** Found `scripts/run_pipeline.py:195` & `scripts/track_b_e2e.py:267` hardcode `"live_service-b"` for all non-offline live runs (so Service A runs report `"mode": "live_service-b"`), `src/orchestrator/machine.py:560` hardcodes `"A1 and A2 disagreed after 2 retries; confirm the correct obligation."` even when `retry_ceiling=0`, and `scripts/run_pipeline.py:206` populates `model_ids` from static config rather than resolved models (while `"models"` computes runtime resolved lists cleanly).
 
 ---
 
@@ -218,17 +218,17 @@ Exact 4 unmodified Track A baseline failures:
      (a) All `3` `R5::2::i` misses (`rbi-pdf-v2-9, 10, 11`) when isolated in `::2-micro-small-and-medium-enterprises::i`, because Track A splits the `"are advised to achieve"` lead-in verb into the parent clause leaving sub-clause `::i` with zero lexical modal cues; and  
      (b) Partial-clause misses (`rbi-pdf-v2-5` in `R2::i::4`, `rbi-pdf-v2-13` in `R5::5::i--2` when extracted in `rbi_pdf_v2`), because `C3_coverage` only triggers when a clause yields `0` obligations total — not when 1 out of 2+ obligations inside a clause is dropped.
 2. **Whether `policy_vs_rule` ran on real input, and what it found:**  
-   - **On this OpenTyphoon run (`integration/provider-chain`): No** (`skipped` on all 6 findings of `R1+R4` because all 6 were Layer-3 disputed). It **did** execute for the first time on `63fe8a3` (`fix_r1_real_policy.json`), where on `F-001`/`F-002` it found `3` and `4` policy-vs-rule drifts (live `RULE-MSE-COLLATERAL-01` at `₹5 lakh` / `2024-03-11` vs KVB policy `₹20 lakh` / `prohibit` vs `require`).
+   - **On this Service A run (`integration/provider-chain`): No** (`skipped` on all 6 findings of `R1+R4` because all 6 were Layer-3 disputed). It **did** execute for the first time on `63fe8a3` (`fix_r1_real_policy.json`), where on `F-001`/`F-002` it found `3` and `4` policy-vs-rule drifts (live `RULE-MSE-COLLATERAL-01` at `₹5 lakh` / `2024-03-11` vs KVB policy `₹20 lakh` / `prohibit` vs `require`).
 3. **Dispute diagnosis (no fixes applied):**  
    - Across `rbi_pdf_v2`'s `11` disputed obligations (`3` `R2`, `8` `R5`), every conflict reduces to 3 mechanisms: (i) A1 topic-in-subject + condition vs A2 actor-in-subject + `condition=None` (`2`), (ii) A2 copying condition text into `exceptions` (`1`), and (iii) A2 omitting numeric thresholds (`3`) or missing an entire multi-obligation clause (`5`).
 4. **What is still not demonstrated:**  
-   - End-to-end execution of `policy_vs_rule` on OpenTyphoon (`R1+R4` halted comparison because pass-1 L3 disagreed on all `6`); live Typhoon-to-NIM runtime failover under real provider exhaustion (`0` fallbacks occurred live); the 161-page `rbi_prepayment_charges.pdf` under 4-key Typhoon; and scanned `R3` OCR fragments passing all the way through Layer 5–6 under OpenTyphoon (blocked at Layer 3 by `'advise'`).
+   - End-to-end execution of `policy_vs_rule` on Service A (`R1+R4` halted comparison because pass-1 L3 disagreed on all `6`); live Service-A-to-Service-B runtime failover under real provider exhaustion (`0` fallbacks occurred live); the 161-page `rbi_prepayment_charges.pdf` under 4-key Service A; and scanned `R3` OCR fragments passing all the way through Layer 5–6 under Service A (blocked at Layer 3 by `'advise'`).
 5. **Single result we are least confident is correct, and why:**  
-   - **`R3` and `R5` halting completely (`0` findings) alongside `R1`'s `p63_cold_run1` vs `p63_cold_run2` non-determinism on `typhoon-v2.5-30b-a3b-instruct` at `temperature=0.0` (plus `RULE-MSE-TAT-01`'s false match on `R2` fixed-deposit prohibition via token `'sanction'`).** Concretely, `typhoon-v2.5-30b-a3b-instruct` alternates non-deterministically at `temperature=0.0` between invalid action `'advise'` (halting `R1` run 1 & `R3` completely) and valid extraction (`R1` run 2 & `R1+R4`), while `R5` failed on `'identify'`/`'implement'`. Whenever an extraction model invents outside-schema verbs, the pipeline correctly halts safely, leaving the bank's rule/policy comparison unexecuted — and even where extraction succeeds, single-token semantic matching (`'sanction'`) can bind an unrelated UCB deposit prohibition to an MSE turnaround-time SLA rule.
+   - **`R3` and `R5` halting completely (`0` findings) alongside `R1`'s `p63_cold_run1` vs `p63_cold_run2` non-determinism on `model-d` at `temperature=0.0` (plus `RULE-MSE-TAT-01`'s false match on `R2` fixed-deposit prohibition via token `'sanction'`).** Concretely, `model-d` alternates non-deterministically at `temperature=0.0` between invalid action `'advise'` (halting `R1` run 1 & `R3` completely) and valid extraction (`R1` run 2 & `R1+R4`), while `R5` failed on `'identify'`/`'implement'`. Whenever an extraction model invents outside-schema verbs, the pipeline correctly halts safely, leaving the bank's rule/policy comparison unexecuted — and even where extraction succeeds, single-token semantic matching (`'sanction'`) can bind an unrelated UCB deposit prohibition to an MSE turnaround-time SLA rule.
 6. **Is this system fit to put a regulatory change in front of a compliance officer, and what would you tell them it cannot do?**  
    - **Verdict: Conditional "supervised co-pilot only" — NOT ready for autonomous or single-pass compliance sign-off, usable only as a bounded human-in-the-loop triage aid with explicit safety gates.**  
    - **What it CAN safely guarantee:** It will never invent an ungrounded quote (`C1` exact raw matching + `fragment_not_groundable` blocked fabricated/garbled OCR lines), never silently auto-pass an OCR/scanned/review-flagged clause (`can_auto_pass=False` enforced in code, `human_review_required=True` propagated cleanly to `ChangeIntent`), never silently fabricate a failed page, never conceal same-model family collapse (`a1_a2_same_family: true` & caveat surfaced explicitly), and preserves tamper-evident `C6` SQLite hash-chained audit logs from Orchestrator through Layer 6.  
    - **What I would tell a compliance officer it CANNOT do today:**  
-     1. **It does not have independent double-reading verification on OpenTyphoon:** `a1`, `a2`, `a3`, and `a4` all run on one 30B model (`typhoon-v2.5-30b-a3b-instruct`), so any `a1/a2` agreement proves prompt consistency only, not independent model confirmation.  
-     2. **It can fail closed (halt entire circulars/Master Directions) or miss obligations on dense legal prose:** `typhoon-v2.5-30b-a3b-instruct` is non-deterministic at `temperature=0.0` across identical cold PDFs and fails schema validation on complex RBI verbs (`'advise'`, `'identify'`, `'implement'`), and `C3_coverage` cannot detect omitted obligations inside clauses whose modal lead-in sits in a parent clause (`R5::2::i`) or when *some* but not all obligations in a paragraph were extracted (`rbi-pdf-v2-5`, `rbi-pdf-v2-13`).  
+     1. **It does not have independent double-reading verification on Service A:** `a1`, `a2`, `a3`, and `a4` all run on one 30B model (`model-d`), so any `a1/a2` agreement proves prompt consistency only, not independent model confirmation.  
+     2. **It can fail closed (halt entire circulars/Master Directions) or miss obligations on dense legal prose:** `model-d` is non-deterministic at `temperature=0.0` across identical cold PDFs and fails schema validation on complex RBI verbs (`'advise'`, `'identify'`, `'implement'`), and `C3_coverage` cannot detect omitted obligations inside clauses whose modal lead-in sits in a parent clause (`R5::2::i`) or when *some* but not all obligations in a paragraph were extracted (`rbi-pdf-v2-5`, `rbi-pdf-v2-13`).  
      3. **It cannot authoritatively clear conflicts or map rules automatically without repository curation:** `conflicts_found: 0` today only checks one stale legacy prepayment fixture rule (`OBL-LEGACY-0042`), and keyword rule fallback (`RULE-MSE-TAT-01` via `'sanction'`) plus heuristic policy matching (`9-concessions-to-msmes::d` vs `3::b`) still produce false links that a human must verify against the quoted PDF page before acting.

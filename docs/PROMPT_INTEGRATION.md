@@ -245,7 +245,7 @@ def test_ocr_obligation_cannot_autopass(registry_with_ocr):
 
 **Symptom:** the run dies at obligation 30 with a 429.
 
-**Cause:** the limiter is per-agent instead of account-wide. The NVIDIA free tier caps the
+**Cause:** the limiter is per-agent instead of account-wide. The Service B free tier caps the
 **whole account** at about 40 RPM, so three agents at 20 RPM each is 60 and will fail.
 
 **Fix — Maadu:** one shared token bucket at ~35 RPM across every slot. Then re-run; the

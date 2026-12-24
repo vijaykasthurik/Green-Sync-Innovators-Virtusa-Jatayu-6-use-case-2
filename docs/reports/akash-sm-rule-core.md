@@ -19,7 +19,7 @@ Repository: `Green-Sync-Innovators-Virtusa-Jatayu-6-use-case-2`
 1. **`load_rule_repository` status-filter trap (`src/checks/c5_diff.py`):**
    `load_rule_repository` skips rules whose status is not in `("live", "active", "enabled")`. We **kept `RuleStatus.SHADOW`** in `RuleStore`, left `c5_diff.py` unmodified (so comparison semantics do not silently change), and added `test_load_rule_repository_status_filter_behavior` to document and assert this behavior explicitly.
 2. **`scripts/run_pipeline.py:154` vs `config/models.toml`:**
-   Previously `run_pipeline.py` hardcoded `OllamaLocalEmbedder("bge-m3")` instead of reading `[embed]` from `config/models.toml` (which declares `provider = "local"`, `model = "BAAI/bge-m3"`). We added `_load_embedder_from_config()` in `scripts/run_pipeline.py` (keeping `config/models.toml`'s shape unchanged) so it reads `[embed]` via `tomllib` and passes the local registry basename (`bge-m3`) to `OllamaLocalEmbedder`. Verified by `test_run_pipeline_embedder_matches_models_toml`.
+   Previously `run_pipeline.py` hardcoded `LocalServiceEmbedder("embedding-model-a")` instead of reading `[embed]` from `config/models.toml` (which declares `provider = "local"`, `model = "embedding-model-a"`). We added `_load_embedder_from_config()` in `scripts/run_pipeline.py` (keeping `config/models.toml`'s shape unchanged) so it reads `[embed]` via `tomllib` and passes the local registry basename (`embedding-model-a`) to `LocalServiceEmbedder`. Verified by `test_run_pipeline_embedder_matches_models_toml`.
 3. **LLM-free deterministic writer:**
    `test_writer_deterministic_roundtrips_and_no_llm` monkeypatches `src.agents.client.LLMClient.__init__` to raise, proving `draft_from_change_intent` makes zero LLM calls.
 4. **Honest absent states:**
@@ -53,7 +53,7 @@ Repository: `Green-Sync-Innovators-Virtusa-Jatayu-6-use-case-2`
 ## Not Verified Here (and Why)
 
 - The eight reserved `artifact.json` keys (`rule_versions`, `backtest`, `impact`, `gate2`, `shadow`, `rollout`, `issues`, `rulebook_update`) are declared in `docs/contracts/MILESTONE_0A.md` as reserved; wiring them through `src/api/readmodels.py`, `src/api/studio.py`, and `web/npm run gen:api` was intentionally deferred so `web/` and unrelated local changes in `src/api/studio.py` are not touched by this branch.
-- End-to-end live Ollama embedding run was not re-executed inside this commit's test pass (local Ollama daemon was stopped after a server restart); `policy_vs_rule_drift.json` was generated deterministically from the standalone rule repository fixture and `c5_diff.diff_forms`.
+- End-to-end live Local service embedding run was not re-executed inside this commit's test pass (local Local service daemon was stopped after a server restart); `policy_vs_rule_drift.json` was generated deterministically from the standalone rule repository fixture and `c5_diff.diff_forms`.
 - Four pre-existing OCR failures listed in `ref/testing.md` were not modified.
 
 ## WHEN AM I DONE Checklist
@@ -79,7 +79,7 @@ Repository: `Green-Sync-Innovators-Virtusa-Jatayu-6-use-case-2`
 - [x] Absent-input test for policy comparison (`not_compared_missing_policy`)
 - [x] `ruff check` clean on all files touched by this branch
 - [x] `src/api/schemas.py`, `src/api/readmodels.py`, `web/openapi.json`, and `web/src/api/schema.d.ts` synced for all 8 reserved `artifact.json` keys (`npm run gen:api`, `typecheck`, `build` passed)
-- [x] Live local embedding retrieval recorded in `docs/evidence/policy-drift/live_ollama_policy_check.json` (117 clauses indexed, matched `RULE-MSE-COLLATERAL-01` to page 9 in 49.87s)
+- [x] Live local embedding retrieval recorded in `docs/evidence/policy-drift/live_local_policy_check.json` (117 clauses indexed, matched `RULE-MSE-COLLATERAL-01` to page 9 in 49.87s)
 - [ ] Full `pytest tests -q` (targeted suites `tests/test_rules`, `tests/test_contracts`, and `tests/test_api` run here; 4 pre-existing OCR baseline failures remain untouched)
 - [ ] Open PR on GitHub (`gh` CLI not installed; branch pushed to `origin/feat/rule-core`)
 
@@ -124,7 +124,7 @@ Repository: `Green-Sync-Innovators-Virtusa-Jatayu-6-use-case-2`
    **Yes.** Both `disputed-1` and `disputed-2` reported `policy_vs_rule_status="compared"` with 4 diffs each: `action_differs` (`"prohibit"` vs `"require"`), `threshold_moved` (`2000000 INR <=` vs `500000 INR <=`), `condition_absent`, and `date_differs` (`null` vs `2024-03-11`). Recorded verbatim in `docs/evidence/policy-drift/real_run_drift.json` (`evidence_type="real_pipeline_run_policy_vs_rule_drift"`).
 
 5. **What was done with `policy_vs_rule_drift.json` and why:**
-   Renamed to `docs/evidence/policy-drift/diff_engine_demonstration.json` and relabelled `evidence_type="diff_engine_unit_demonstration"` (and updated `reproduce_drift.py` accordingly) so a hand-supplied unit demonstration of `diff_forms()` is never mistaken for an end-to-end pipeline run. `live_ollama_policy_check.json` was kept untouched.
+   Renamed to `docs/evidence/policy-drift/diff_engine_demonstration.json` and relabelled `evidence_type="diff_engine_unit_demonstration"` (and updated `reproduce_drift.py` accordingly) so a hand-supplied unit demonstration of `diff_forms()` is never mistaken for an end-to-end pipeline run. `live_local_policy_check.json` was kept untouched.
 
 6. **Not verified here:**
    - `real_run_artifact.json` (large raw artifact) is kept locally and not committed; only the extracted summary `real_run_drift.json` is committed.
@@ -170,7 +170,7 @@ FAILED tests/test_docintel/test_ocria_engine.py::test_p182_checksum_mismatch_fal
   4. `tests/eval/test_held_out_reproducibility.py::test_held_out_benchmark_manifest_checksums_and_offline_reproducibility` — SHA-256 mismatch on `gold_dataset` (`32096e...` vs `65431b...`). `evaluation/held_out/` was **not** opened or modified.
 
 ### 3. Services & optional weights during the full run
-- **Local embedding server (Ollama):** Running at `http://127.0.0.1:11434` (`D:\Ollama`, `OLLAMA_MODELS=D:\Ollama\models`, `bge-m3:latest` available).
+- **Local embedding server (Local service):** Running at `http://127.0.0.1:11434` (`D:\Local service`, `LOCAL_SERVICE_MODELS=D:\Local service\models`, `embedding-model-a` available).
 - **`ocria` optional extra / weights:** **Not installed** in `.venv` (`liteparse package unavailable`), which explains the 3 `test_ocr*` extra failures above and the 7 skipped tests.
 
 ### 4. `finding_id` fix in `docs/evidence/policy-drift/real_run_drift.json`
@@ -201,7 +201,7 @@ alongside `clause_id`, `page`, `char_start`, `char_end`, `rule_resolution`, and 
 - [x] `evaluate()` handles all NINE comparators, the boundary, a missing field, a unit mismatch, and an exception — `test_evaluate_all_nine_comparators_and_purity`, `test_evaluate_missing_field_unit_mismatch_and_exception`, `test_evaluate_fixture_rules_produce_distinct_then_outcomes` (`53ce587`).
 - [x] V1–V4 implemented; V4 returns `None` not `False` when the backtest is unavailable — asserted explicitly — `test_validators_v1_to_v4` (`assert v4.passed is None`).
 - [x] V2 finds the quote verbatim at the recorded offsets, and its failure reason says where it looked — `test_validators_v1_to_v4` using `ClauseRegistry.find_quote`.
-- [x] A real `policy_vs_rule` drift reproduced, with committed evidence under `docs/evidence/policy-drift/` — `docs/evidence/policy-drift/real_run_drift.json` (`trace_id=run-20261223T171158Z`, `mode=live_typhoon`, `real_drift_found=true`, `F-001` & `F-002`).
+- [x] A real `policy_vs_rule` drift reproduced, with committed evidence under `docs/evidence/policy-drift/` — `docs/evidence/policy-drift/real_run_drift.json` (`trace_id=run-20261223T171158Z`, `mode=live_service_a`, `real_drift_found=true`, `F-001` & `F-002`).
 - [x] The `run_pipeline:154` embedder contradiction resolved, with the reasoning written down — `_load_embedder_from_config()` in `scripts/run_pipeline.py`, tested by `test_run_pipeline_embedder_matches_models_toml`.
 - [x] An absent-input test for every comparison I own — `test_policy_absent_reports_not_compared_never_aligned` (`not_compared_missing_policy`, never `"aligned"` or `"no drift"`).
 - [ ] `pytest tests -q` shows no failures beyond the four baselines — **NOT MET:** 412 passed, 8 failed, 7 skipped. The 4 extra failures are: 3 from missing `ocria`/`liteparse` extra in `.venv` (`test_p190`, `test_p181`, `test_p182`) and 1 SHA-256 mismatch in `tests/eval/test_held_out_reproducibility.py` (untouched). Zero failures in `tests/test_rules`, `tests/test_api`, `tests/test_contracts`, `tests/test_orchestrator`, or `tests/test_e2e`.

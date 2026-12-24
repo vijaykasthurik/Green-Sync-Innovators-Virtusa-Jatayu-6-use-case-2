@@ -21,12 +21,12 @@ Branch `ui/production` (worktree `../ui-production`), based on `66e3302`. Commit
    - Lighthouse: Home 97, Results 90 for performance; 100 for accessibility on both.
 3. **Not done or not met:**
    - The 65-page synthetic circular does not exist in the workspace.
-   - Policy comparison could not run, because there is no Ollama/`bge-m3` on this machine.
+   - Policy comparison could not run, because there is no local-service/`embedding-model-a` on this machine.
    - Docker was not available here, so the images were not built.
    - The 200-row streaming profile is 58 fps median, but not a steady 60 (see §4.7).
 4. **Production-ready: not yet.** The UI and API are production-grade in design and tests. Before
    go-live, three things need settling:
-   - Ollama, so policy comparison runs.
+   - Local service, so policy comparison runs.
    - A real deployment test of the containers.
    - Real users (OIDC), plus a decision on the OCR licence.
 5. **Backend:** not one line changed. Both proofs are in §7. The backend issues found are in §5.
@@ -216,7 +216,7 @@ The same 9 tests fail before and after. All 9 are environment problems on this m
 | `test_ocr::test_quality_gate_fails_on_single_low_confidence_cell_in_fifty_cell_stub` | OCR engine/weights |
 | `test_ocr_default_flip::test_p190_…` | `liteparse` (`[ocria]` extra) not installed |
 | `test_ocria_engine::test_p181_…`, `test_p182_…` | `liteparse` (`[ocria]` extra) not installed |
-| `test_track_b_round3_fixes::test_layer5_policy_topic_guard_prevents_prepayment_mismatch` | No Ollama |
+| `test_track_b_round3_fixes::test_layer5_policy_topic_guard_prevents_prepayment_mismatch` | No Local service |
 
 No held-out scoring was run.
 
@@ -224,7 +224,7 @@ No held-out scoring was run.
 
 | # | File / function | What | Evidence | Suggested fix |
 |---|---|---|---|---|
-| B1 | `scripts/run_pipeline.py::run_end_to_end` | Hard-codes `OllamaLocalEmbedder("bge-m3")` when a policy is given. With no Ollama, the whole check fails with `RuntimeError: Cannot connect to local Ollama…` | Discovery §6; the existing test `test_layer5_policy_topic_guard…` fails the same way | Accept an embedder parameter, or fall back to `LocalBGEEmbedder` (already in `knowledge/embed.py`), and record which one was used |
+| B1 | `scripts/run_pipeline.py::run_end_to_end` | Hard-codes `LocalServiceEmbedder("embedding-model-a")` when a policy is given. With no Local service, the whole check fails with `RuntimeError: Cannot connect to local Local service…` | Discovery §6; the existing test `test_layer5_policy_topic_guard…` fails the same way | Accept an embedder parameter, or fall back to `LocalModelEmbedder` (already in `knowledge/embed.py`), and record which one was used |
 | B2 | `orchestrator/machine.py::run_layer3`, `_run_batch_calls_with_quarantine` | The A1 and A2 batches emit one audit event after all batches finish, so there is no per-batch or per-clause progress. 134 s silent on 2 pages; much longer on large circulars | Recorded stream, events 21→22 | Emit `extract_batch_done` (batch index, clause ids, count) per batch |
 | B3 | `agents/client.py::_call_with_fallback` | Retries, 429s and fallbacks are only in the in-memory `llm_records` and reach the artefact at the end. They are not in the audit log | Discovery §3 | Append an audit event (alias only) on each retry or fallback |
 | B4 | `docintel` OCR path (scanned pages) | OCR fragment bboxes are about 65 pt below and 60 pt left of the text on the page image. Digital bboxes are exact | `rbi_msme_amendment_2026_scanned.pdf`, F-001: bbox y=548 while the text sits at y≈483 (digital twin y=480) | Map OCR coordinates from the preprocessed (deskewed/scaled) image back to PDF page space. The UI marks scanned highlights as “may be slightly off” |
@@ -237,7 +237,7 @@ No held-out scoring was run.
 
 | # | Severity | Issue | Next step |
 |---|---|---|---|
-| 1 | High | Policy comparison cannot run without Ollama + `bge-m3` (B1). With `API_POLICY_MODE=auto` it is shown honestly as “Not checked”, but the circular↔policy and policy↔rule comparisons are missing | Install Ollama and pull `bge-m3` (or fix B1), then set `API_POLICY_MODE=required` |
+| 1 | High | Policy comparison cannot run without Local service + `embedding-model-a` (B1). With `API_POLICY_MODE=auto` it is shown honestly as “Not checked”, but the circular↔policy and policy↔rule comparisons are missing | Install Local service and pull `embedding-model-a` (or fix B1), then set `API_POLICY_MODE=required` |
 | 2 | High | The containers were not built or run: Docker is not available on this machine. Compose, Dockerfiles and nginx are written but unverified | `docker compose up --build` in CI or on a Docker host, then `make e2e` against it |
 | 3 | Medium | Users come from a file with argon2 hashes. A bank deployment needs SSO/OIDC | Implement `AuthProvider` for OIDC; routes do not change |
 | 4 | Medium | The 200-row streaming profile is not a steady 60 fps here (median ~58, range 43–60) | Profile in a headed browser on target hardware; consider virtualising the live list above ~100 rows |

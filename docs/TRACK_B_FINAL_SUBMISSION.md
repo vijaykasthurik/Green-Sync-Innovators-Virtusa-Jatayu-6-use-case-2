@@ -12,12 +12,12 @@ The *Regulatory Circular to Live Rule Engine* ingests RBI regulatory circulars, 
 
 ## 2. Track B Responsibilities (Maadu)
 Maadu owns **Layers 0, 3, 4, 5, 6, Orchestrator, C6 Audit, Evaluation, and Operations Console**:
-- **Layer 0 (`src/knowledge/`):** `BankProfile`, `OllamaLocalEmbedder` / `LocalBGEEmbedder`, `HybridIndex`, `load_policy()`.
+- **Layer 0 (`src/knowledge/`):** `BankProfile`, `LocalServiceEmbedder` / `LocalModelEmbedder`, `HybridIndex`, `load_policy()`.
 - **Layer 3 (`src/agents/a1_extractor.py`, `a2_verifier.py`, `src/checks/c1_grounding.py`, `c3_comparator.py`):** Structured extraction, exact quote grounding, isolated blind verification, and normalised comparison.
 - **Layer 4 (`src/checks/c4_applicability.py`, `src/agents/a3_advocate.py`, `a4_challenger.py`, `a5_adjudicator.py`):** Three-valued applicability AST evaluation, OCR/scanned gate enforcement, and conditional debate.
 - **Layer 5 (`src/checks/c5_diff.py`, `src/agents/a6_gap_analyst.py`):** Deterministic three-way diff, DRIFT separation, conflict detection, and non-executable `ChangeIntent`.
 - **Layer 6 (`src/report/*`, `src/ui/app.py`):** Risk scoring, `Findings` assembly, PyMuPDF `bbox` PDF highlighting, `RunStore` persistence, separate Gate 1 Decision 1 & Decision 2 controls, and gold-set correction routing.
-- **Cross-Cutting (`src/agents/base.py`, `client.py`, `src/orchestrator/*`, `src/audit/c6.py`, `tests/eval/`):** NIM client, 35 RPM limiter, disk cache, `Envelope`/`ContextBroker`/`SpanQueue`/`PipelineMachine`/`Watchdog`, `C6 AuditLog`, and B10 evaluation/mutation suite.
+- **Cross-Cutting (`src/agents/base.py`, `client.py`, `src/orchestrator/*`, `src/audit/c6.py`, `tests/eval/`):** Service B client, 35 RPM limiter, disk cache, `Envelope`/`ContextBroker`/`SpanQueue`/`PipelineMachine`/`Watchdog`, `C6 AuditLog`, and B10 evaluation/mutation suite.
 
 ## 3. Overall Architecture
 Track B implements a deterministic state-machine pipeline (`TrackBOrchestrator` + `PipelineMachine`) over frozen Pydantic v2 contracts (`src/contracts/`). All external LLM calls pass through a single account-wide `AccountRateLimiter` and SHA-256 disk cache (`LLMClient`). Track A (`src/ingestion/`, `src/docintel/`, `C2`) is isolated behind `src/docintel/api.py` (`process_document`, `build_context_pack`).
@@ -41,13 +41,13 @@ Track B implements a deterministic state-machine pipeline (`TrackBOrchestrator` 
 - **`HybridIndex` (`src/knowledge/index.py`):** Single SQLite store combining FTS5 keyword search and cosine vector similarity via Reciprocal Rank Fusion (`RRF`), with `kb_meta.embedding_backend` mismatch protection and `rebuild=True` clean rebuild.
 - **`load_policy()` (`src/knowledge/loader.py`):** Lazily calls `src.docintel.api.process_document(pdf_path, DocType.POLICY)`, validates `(DocumentRecord, ClauseRegistry)` Pydantic v2 models, enforces `DocType.POLICY`, and propagates Track A errors without synthetic fallbacks.
 
-## 7. Local BGE-M3 and NVIDIA NIM Configuration
-- **NVIDIA NIM (`config/models.toml`):**
-  - `a1`: `minimaxai/minimax-m3.1-flash` (fallback `mistralai/mistral-large-4-1t-a52b`), `temperature=0.0`
-  - `a2`: `moonshotai/kimi-k3.1-pro` (fallback `nvidia/nemotron-3-ultra-550b-a55b`), `temperature=0.0`
-  - `a5`: `nvidia/nemotron-3-ultra-550b-a55b` (fallback `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`), `temperature=0.0`
-  - `mid`: `minimaxai/minimax-m3.1-flash` (fallback `nvidia/nemotron-3.5-lightning-30b-a3b`), `temperature=0.0`
-- **Local Embeddings:** Primary `OllamaLocalEmbedder("bge-m3")` (`ollama:bge-m3`, `1024`-dim via `http://localhost:11434/api/embed`), with `ollama:qwen3-embedding:0.6b` (`1024`-dim) preserved as an explicit local alternative. Policy text never leaves the machine.
+## 7. Local embedding-model-a and Service B Configuration
+- **Service B (`config/models.toml`):**
+  - `a1`: `model-a` (fallback `model-i`), `temperature=0.0`
+  - `a2`: `model-f` (fallback `model-b`), `temperature=0.0`
+  - `a5`: `model-b` (fallback `model-e`), `temperature=0.0`
+  - `mid`: `model-a` (fallback `model-h`), `temperature=0.0`
+- **Local Embeddings:** Primary `LocalServiceEmbedder("embedding-model-a")` (`local-service:embedding-model-a`, `1024`-dim via `http://localhost:11434/api/embed`), with `local-service:embedding-model-b` (`1024`-dim) preserved as an explicit local alternative. Policy text never leaves the machine.
 
 ## 8. Orchestration, Escalation, and C6 Audit
 - **`ContextBroker` (`src/orchestrator/broker.py`):** Enforces `context_scope` in Python (`ScopeViolation` on `A2` accessing `A1` or raw clauses).
@@ -73,12 +73,12 @@ Gate 1 separates:
 
 ## 13. Three Execution Modes (`scripts/track_b_e2e.py`)
 1. **`--mode offline` (`DETERMINISTIC_TEST`):** Test-controlled offline adapters, `0` network calls, `tr-a25040793f0c`, `2` verified obligations, `2` findings (`2` DRIFT), `audit_verified=true`.
-2. **`--mode live` (`LIVE_NIM`):** Live NVIDIA NIM execution (`12` LLM calls: `3` external calls + `9` cache hits on recorded run, `2` findings, `2` DRIFT, `audit_verified=True`).
+2. **`--mode live` (`LIVE_Service B`):** Live Service B execution (`12` LLM calls: `3` external calls + `9` cache hits on recorded run, `2` findings, `2` DRIFT, `audit_verified=True`).
 3. **`--mode replay` (`USER_CONFIRMED_PHYSICAL_OFFLINE`, `CACHE_HIT`):** Replays warm SHA-256 disk cache with network disconnected (`12/12` cache hits, `0` external calls, identical findings, `audit_verified=True`).
 
 ## 14. Testing and Validation Results
 - **Full `pytest` suite (`--basetemp=storage/.pytest_tmp`):** **77 passed in 88.12s** (0 failures, 0 skips).
-- **Knowledge & B6 suite (`tests/test_knowledge`):** **17 passed in 24.03s** (including live `ollama:bge-m3`).
+- **Knowledge & B6 suite (`tests/test_knowledge`):** **17 passed in 24.03s** (including live `local-service:embedding-model-a`).
 - **Ruff lint (`ruff check src tests config scripts`):** **All checks passed!**
 - **Ruff format (`ruff format --check src tests config scripts`):** **94 files already formatted**.
 - **Diff hygiene (`git diff --check`):** exited `0`.
@@ -87,12 +87,12 @@ Gate 1 separates:
 ## 15. Security and Local Execution
 - `.env`, `.venv/`, and `storage/` are excluded by `.gitignore`.
 - Zero `eval()` calls in application code (`C4` uses `ast.parse`), zero `needs_human` references in `src/agents/prompts/`, and zero credentials in tracked docs/source.
-- Local embeddings (`ollama:bge-m3`) keep bank policy text on the local machine.
+- Local embeddings (`local-service:embedding-model-a`) keep bank policy text on the local machine.
 
 ## 16. Known Limitations
 1. Prototype uses SQLite `BEFORE UPDATE`/`BEFORE DELETE` triggers (`src/audit/c6.py`); production PostgreSQL `REVOKE UPDATE, DELETE` role grants apply at deployment.
-2. Direct Hugging Face `sentence-transformers` download of `BAAI/bge-m3` failed (`WinError 10054`); satisfied via permitted local `ollama:bge-m3`.
-3. High-volume 6-agent concurrency (48 calls under 35 RPM limiter) is verified via `MOCKED_TEST` + 4-slot `LIVE_NIM` smoke test to protect NVIDIA free-tier quota.
+2. Direct Hugging Face `sentence-transformers` download of `embedding-model-a` failed (`WinError 10054`); satisfied via permitted local `local-service:embedding-model-a`.
+3. High-volume 6-agent concurrency (48 calls under 35 RPM limiter) is verified via `MOCKED_TEST` + 4-slot `LIVE_Service B` smoke test to protect Service B free-tier quota.
 4. Track B tests use clearly labelled synthetic RBI/KVB fixtures (`*_synthetic*`).
 5. **Frozen Phase 1 OCR limitation (`docTR` + `RapidOCR`):** On a scanned RBI circular (`rbi_msme_amendment_2026_scanned.pdf`), the frozen Phase 1 OCR path fails C1 grounding on 4 of 7 canonical quotes, mainly by corrupting `₹` (`R20 lakh`, `20 lakh`, `R25 lakh`) on page 1 and dropping a middle clause line on page 2.
 6. **Degraded-scan quality (`§4.4`) & Gate B0 scope:** Gate B0 C1 re-grounding evidence (`7/7` quotes under `ocria-nano`) comes from 7 quotes on one clean synthetic scan (`rbi_msme_amendment_2026_scanned.pdf`) — directional rather than a statistical benchmark; real-world degraded camera/scanner circulars (§4.4) remain UNTESTED until supplied.

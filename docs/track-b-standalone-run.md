@@ -3,7 +3,7 @@
 - **Run ID:** `standalone-20261207T090359Z`
 - **Fixture Set:** `standalone_v1`
 - **Flow Fixes Committed:** `true`
-- **Run Mode:** `LIVE_NIM`
+- **Run Mode:** `LIVE_Service B`
 - **Wall Clock:** `3260.89s`
 - **Raw JSON Output:** `storage/track_b_standalone_run.json`
 
@@ -36,10 +36,10 @@
 
 | Slot | Configured | Fallback | Temperature | Resolved | Family |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `a1` | `minimaxai/minimax-m3.1-flash` | `mistralai/mistral-large-4-1t-a52b` | `0.0` | `null` | `null` |
-| `a2` | `moonshotai/kimi-k3.1-pro` | `nvidia/nemotron-3-ultra-550b-a55b` | `0.0` | `null` | `null` |
-| `a5` | `nvidia/nemotron-3-ultra-550b-a55b` | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | `0.0` | `null` | `null` |
-| `mid` | `minimaxai/minimax-m3.1-flash` | `nvidia/nemotron-3.5-lightning-30b-a3b` | `0.0` | `null` | `null` |
+| `a1` | `model-a` | `model-i` | `0.0` | `null` | `null` |
+| `a2` | `model-f` | `model-b` | `0.0` | `null` | `null` |
+| `a5` | `model-b` | `model-e` | `0.0` | `null` | `null` |
+| `mid` | `model-a` | `model-h` | `0.0` | `null` | `null` |
 
 - `a1_a2_same_family`: `null` (all 4 document runs blocked at Layer 3 with `escalations=['technical']` before `llm_records` recorded a completed call).
 
@@ -78,7 +78,7 @@
 
 ## 5. Index, Governance, Operations, Maker-Checker Deltas & Gold Benchmark
 
-- **Index:** `documents_indexed=2`, `chunks_indexed=6`, `backend="SQLite FTS5 + vector RRF"`, `embedding_model="ollama:bge-m3"`, `embeddings_local=true`. Top-3 for `collateral` query:
+- **Index:** `documents_indexed=2`, `chunks_indexed=6`, `backend="SQLite FTS5 + vector RRF"`, `embedding_model="local-service:embedding-model-a"`, `embeddings_local=true`. Top-3 for `collateral` query:
   1. `KVB-MSME-POLICY-2026::para-9::a` (`0.0325`)
   2. `KVB-MSME-POLICY-2026::para-9::b` (`0.0323`)
   3. `KVB-MSME-POLICY-2026::para-10::a` (`0.0161`)

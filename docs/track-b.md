@@ -39,9 +39,9 @@ Maadu owns **Track B**:
 Per `pyproject.toml` and the verified local `.venv` environment:
 - **Runtime:** Python `3.11.9` (`requires-python = ">=3.11,<3.12"`)
 - **Schemas & Config:** `pydantic>=2.6`, `pydantic-settings>=2.2`, `python-dotenv>=1.0`, `tomllib`
-- **LLM & HTTP Clients:** `openai>=1.30`, `httpx>=0.27`, `tenacity>=8.2`
+- **LLM & HTTP Clients:** `chat-api>=1.30`, `httpx>=0.27`, `tenacity>=8.2`
 - **Storage & Search:** SQLite (`sqlite3` + FTS5 + vector cosine RRF), `sqlalchemy>=2.0`
-- **Embeddings:** Local Ollama `bge-m3` (`1024`-dim via `http://localhost:11434/api/embed`); `sentence-transformers>=3.0` supported in code
+- **Embeddings:** Local Local service `embedding-model-a` (`1024`-dim via `http://localhost:11434/api/embed`); `sentence-transformers>=3.0` supported in code
 - **PDF Rendering & UI:** `pymupdf>=1.24`, `streamlit>=1.35`
 - **Quality & Testing:** `pytest>=8.0` (`9.2.0` installed), `pytest-asyncio>=0.23`, `ruff>=0.5`
 
@@ -50,13 +50,13 @@ All slots in `config/models.toml` use `temperature = 0.0` for deterministic stru
 
 | Slot | Primary Model ID | Fallback Model ID | Family | Why Selected |
 |---|---|---|---|---|
-| `a1` | `minimaxai/minimax-m3.1-flash` | `mistralai/mistral-large-4-1t-a52b` | MiniMax | Fast, accurate structured JSON obligation extraction |
-| `a2` | `moonshotai/kimi-k3.1-pro` | `nvidia/nemotron-3-ultra-550b-a55b` | Kimi | Distinct model family from `a1` so blind verification avoids correlated blind spots |
-| `a5` | `nvidia/nemotron-3-ultra-550b-a55b` | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | Nemotron | Highest-capacity reasoning model prioritized because A5 performs the system's most demanding comparative reasoning and final judgment; Nano Omni reserved for operational fallback |
-| `mid` | `minimaxai/minimax-m3.1-flash` | `nvidia/nemotron-3.5-lightning-30b-a3b` | MiniMax | Shared lightweight slot for `A3`, `A4`, and `A6` |
-| `embed` | `BAAI/bge-m3` (`ollama:bge-m3` verified; `ollama:qwen3-embedding:0.6b` alt) | — | Local | Policy text stays on-premise and avoids NVIDIA's ~40 RPM API bottleneck |
+| `a1` | `model-a` | `model-i` | model-a | Fast, accurate structured JSON obligation extraction |
+| `a2` | `model-f` | `model-b` | model-f | Distinct model family from `a1` so blind verification avoids correlated blind spots |
+| `a5` | `model-b` | `model-e` | model-b | Highest-capacity reasoning model prioritized because A5 performs the system's most demanding comparative reasoning and final judgment; Nano Omni reserved for operational fallback |
+| `mid` | `model-a` | `model-h` | model-a | Shared lightweight slot for `A3`, `A4`, and `A6` |
+| `embed` | `embedding-model-a` (`local-service:embedding-model-a` verified; `local-service:embedding-model-b` alt) | — | Local | Policy text stays on-premise and avoids Service B's ~40 RPM API bottleneck |
 
-`HybridIndex` uses `ollama:bge-m3` (`1024`-dim) identically for both document chunks and search queries, preventing vector mixing across backends.
+`HybridIndex` uses `local-service:embedding-model-a` (`1024`-dim) identically for both document chunks and search queries, preventing vector mixing across backends.
 
 ## 6. Workflow
 From `ClauseRegistry` and `ContextPack` inputs (`TrackBOrchestrator.run()` in `src/orchestrator/pipeline.py`):
@@ -79,27 +79,27 @@ From `ClauseRegistry` and `ContextPack` inputs (`TrackBOrchestrator.run()` in `s
 | `escalations` | `0` | *Pending `RUN_TrackB_test` measurement* |
 
 ## 7. Testing and Verification
-- **Full Pytest Suite (Automated + Live Ollama):** `111 passed in 98.08s` (`.\.venv\Scripts\python.exe -m pytest --basetemp=storage/.pytest_tmp`, 0 failures, 0 skips).
-- **B10 Real Gold & A1 Evaluation (`tests/eval`):** `23 passed` (`tests/test_agents/test_a1_c1.py`: `16 passed`); latest fresh `LIVE_NIM` `A1Extractor` evaluation (`b10-real-a1-20261206T154942Z`, `minimaxai/minimax-m3.1-flash`, `a1_extractor.md@3558b245dea8`, `12` external calls, `0` cache hits) against `14/14` human-approved RBI gold records across the 3 evaluated circulars: `TP=14, FP=0, FN=0`, `P=1.0000`, `R=1.0000`, `F1=1.0000`, `threshold_exact_match=5/5 (1.0000)`. *(Scoped to the 14 human-approved obligations across the 3 evaluated RBI circulars; earlier runs such as `b10-real-a1-20261206T140950Z` and `b10-real-a1-20261206T143657Z` are superseded historical baselines.)*
-- **Knowledge & B6 Suite (`tests/test_knowledge`):** `17 passed in 24.03s` (includes live `ollama:bge-m3` retrieval, `BankProfile` `as_of` replay, `HybridIndex` reload/mismatch guard, `load_policy()` Tests A–G via contract test double, and `B6 -> C5 -> ChangeIntent` integration).
+- **Full Pytest Suite (Automated + Live Local service):** `111 passed in 98.08s` (`.\.venv\Scripts\python.exe -m pytest --basetemp=storage/.pytest_tmp`, 0 failures, 0 skips).
+- **B10 Real Gold & A1 Evaluation (`tests/eval`):** `23 passed` (`tests/test_agents/test_a1_c1.py`: `16 passed`); latest fresh `LIVE_Service B` `A1Extractor` evaluation (`b10-real-a1-20261206T154942Z`, `model-a`, `a1_extractor.md@3558b245dea8`, `12` external calls, `0` cache hits) against `14/14` human-approved RBI gold records across the 3 evaluated circulars: `TP=14, FP=0, FN=0`, `P=1.0000`, `R=1.0000`, `F1=1.0000`, `threshold_exact_match=5/5 (1.0000)`. *(Scoped to the 14 human-approved obligations across the 3 evaluated RBI circulars; earlier runs such as `b10-real-a1-20261206T140950Z` and `b10-real-a1-20261206T143657Z` are superseded historical baselines.)*
+- **Knowledge & B6 Suite (`tests/test_knowledge`):** `17 passed in 24.03s` (includes live `local-service:embedding-model-a` retrieval, `BankProfile` `as_of` replay, `HybridIndex` reload/mismatch guard, `load_policy()` Tests A–G via contract test double, and `B6 -> C5 -> ChangeIntent` integration).
 - **Ruff Lint & Format:** `ruff check src tests config scripts` -> `All checks passed!`; `ruff format --check src tests config scripts` -> `98 files already formatted`.
-- **Live NVIDIA NIM (`LIVE_NIM`):** 4-slot live smoke test (`4` requests, `0` HTTP `429`s) and live E2E run (`12` LLM calls: `3` external + `9` cache hits on recorded run, `2` DRIFT findings, `audit_verified=True`).
+- **Live Service B (`LIVE_Service B`):** 4-slot live smoke test (`4` requests, `0` HTTP `429`s) and live E2E run (`12` LLM calls: `3` external + `9` cache hits on recorded run, `2` DRIFT findings, `audit_verified=True`).
 - **Physical Offline Replay (`USER_CONFIRMED_PHYSICAL_OFFLINE`, `CACHE_HIT`):** Network-disconnected `--mode replay` achieved `12/12` cache hits, `0` external calls, identical findings, and `audit_verified=True`.
 - **Dashboard & Audit (`DETERMINISTIC_TEST`, `SYNTHETIC_FIXTURE`):** Streamlit `AppTest` + `RunStore` restart persistence + separate Gate 1 Decision 1 & 2 C6 events + 100-event SQLite tamper detection all verified.
-- *(Note: Concurrency of 48 6-agent calls under the 35 RPM limiter is verified via `MOCKED_TEST` with virtual clock rather than a 48-call live NIM stress test.)*
+- *(Note: Concurrency of 48 6-agent calls under the 35 RPM limiter is verified via `MOCKED_TEST` with virtual clock rather than a 48-call live Service B stress test.)*
 
 ## 8. Known Weaknesses and Limitations
 1. **Track A PDF Processing Pending (`src/docintel/api.py` Absent):** `src/docintel/api.py` does not exist in this repo yet. Track B currently runs with two documented fallback call points:
    - `load_policy()` (`src/knowledge/loader.py`) expects `src.docintel.api.process_document(pdf_path, DocType.POLICY)` and raises `DocIntelError("layer2_unavailable")` when absent; standalone runs load pre-built `ClauseRegistry` JSON fixtures instead.
    - `PipelineMachine` (`src/orchestrator/machine.py`) falls back from Track A's `build_context_pack(registry, clause_ids)` to `_default_pack_builder(registry, clause_ids)` (empty `neighbour_clauses` and `defined_terms`). When `src.docintel.api` lands, both call points switch to Track A's real outputs without changing orchestrator logic, and `ContextPack` will populate real neighbouring clauses and defined terms while A2 stays blind to document identity (`E1`).
 2. **SQLite Prototype vs Production PostgreSQL (`B2`):** Local SQLite enforces append-only via `BEFORE UPDATE`/`BEFORE DELETE` triggers; production PostgreSQL `REVOKE UPDATE, DELETE` role grants apply at deployment.
-3. **NVIDIA Free-Tier NIM (Evaluation Only):** ~40 RPM account-wide ceiling is guarded by a 35 RPM `AccountRateLimiter`; high-volume concurrency was tested via `MOCKED_TEST`.
-4. **Hugging Face Direct Download (`B6`):** Direct `sentence-transformers` download of `BAAI/bge-m3` failed (`WinError 10054`); local `ollama:bge-m3` is the verified BGE-M3 backend.
+3. **Service B Free-Tier Service B (Evaluation Only):** ~40 RPM account-wide ceiling is guarded by a 35 RPM `AccountRateLimiter`; high-volume concurrency was tested via `MOCKED_TEST`.
+4. **Hugging Face Direct Download (`B6`):** Direct `sentence-transformers` download of `embedding-model-a` failed (`WinError 10054`); local `local-service:embedding-model-a` is the verified embedding-model-a backend.
 5. **Phases 2–6 Designed, Not Implemented:** Rule authoring DSL, 12-month backtest, Gate 2, shadow mode, 5/25/100 rollout ramp, and rollback are designed in `docs/Architecture_v4.pdf` and out of Phase 1 scope.
 
 ## 9. Security and Operational Considerations
-- **API Keys & Secrets:** `NVIDIA_API_KEY` is loaded from `.env` via `pydantic-settings`; `.env`, `.venv/`, and `storage/` are ignored by `.gitignore` and never printed or committed.
-- **Local Embeddings:** `ollama:bge-m3` runs on `http://localhost:11434`, keeping internal bank policy text local.
+- **API Keys & Secrets:** `SERVICE_B_API_KEY` is loaded from `.env` via `pydantic-settings`; `.env`, `.venv/`, and `storage/` are ignored by `.gitignore` and never printed or committed.
+- **Local Embeddings:** `local-service:embedding-model-a` runs on `http://localhost:11434`, keeping internal bank policy text local.
 - **Rate Limiting & Cache:** Single module-level `AccountRateLimiter(rpm=35.0, burst=5.0)` governs all 6 agents; `LLM_CACHE=1` stores SHA-256 cached completions in `storage/llm_cache/` for deterministic offline replay.
 - **Audit & OCR Gates:** `C6` hash-chain + SQLite triggers detect tampering; `can_auto_pass()` enforces mandatory human review in gate code for any OCR clause or scanned document (`is_scanned_doc=True`).
 

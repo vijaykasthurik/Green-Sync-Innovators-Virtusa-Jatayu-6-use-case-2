@@ -164,7 +164,7 @@ There is no reference-data store in the backend. Reference inputs are file paths
 | Input | Stored file | Loaded by |
 |---|---|---|
 | Bank profile | `tests/fixtures/standalone/bank_profile.json` | `BankProfile.model_validate_json` |
-| Bank policy | `tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf` (25 p, 117 clauses) | `knowledge.loader.load_policy` → `HybridIndex(OllamaLocalEmbedder("bge-m3"))` → `extract_policy_forms` (A1 on top candidate clauses) |
+| Bank policy | `tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf` (25 p, 117 clauses) | `knowledge.loader.load_policy` → `HybridIndex(LocalServiceEmbedder("embedding-model-a"))` → `extract_policy_forms` (A1 on top candidate clauses) |
 | System rules | `tests/fixtures/standalone/rule_repository.json` (rule id, version, status, dsl, last_changed) | `checks.c5_diff.load_rule_repository` |
 | Active obligations | `tests/fixtures/standalone/active_obligations.json` | `knowledge.loader.load_active_obligations` |
 
@@ -172,8 +172,8 @@ These are what the integration docs use (`docs/integration.md`). The API exposes
 `/api/reference` and passes them to every run. Paths are configurable (`API_REFERENCE_*`).
 
 **Policy needs a local embedding service.** `run_end_to_end` hard-codes
-`OllamaLocalEmbedder("bge-m3")` when a policy PDF is given. No Ollama is installed on this machine, so a
-run with the policy raises `RuntimeError: Cannot connect to local Ollama…`. The API has
+`LocalServiceEmbedder("embedding-model-a")` when a policy PDF is given. No Local service is installed on this machine, so a
+run with the policy raises `RuntimeError: Cannot connect to local Local service…`. The API has
 `API_POLICY_MODE=auto|required|off`; in `auto` it checks the service before starting and, if it is down,
 runs without the policy and the UI shows "Circular ↔ Policy: Not checked — the policy comparison service
 is not running". It is never shown as "no differences".
@@ -183,7 +183,7 @@ is not running". It is never shown as "no differences".
 | Where | What |
 |---|---|
 | Environment | Both copied `.venv` folders reference `C:\Users\akash s.m\…\python.exe`; unusable. Rebuilt with `uv venv --python 3.11`. |
-| Environment | No Ollama / `bge-m3` → policy comparison cannot run (above). Also blocks `test_layer5_policy_topic_guard_prevents_prepayment_mismatch` in the existing suite. |
+| Environment | No Local service / `embedding-model-a` → policy comparison cannot run (above). Also blocks `test_layer5_policy_topic_guard_prevents_prepayment_mismatch` in the existing suite. |
 | Environment | `liteparse` extra (`[ocria]`) not installed; OCR still reported `ocria-nano` because results came from the OCR cache copied from the original checkout. A cold scanned page would fall back to the Apache-2.0 path, recorded by the backend as `used_fallback`. |
 | Backend | Cold start takes ~31 s before the first event (imports + model load). The UI shows "Starting the reading engine" from the worker's own lifecycle event during this time. |
 | Backend | A1 produces one event after ~134 s on a 2-page circular — long silent stretch (see §3). |

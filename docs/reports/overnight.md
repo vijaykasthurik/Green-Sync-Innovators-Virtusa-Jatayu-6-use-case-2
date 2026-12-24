@@ -85,8 +85,8 @@ All open PRs were processed in order by merging `origin/main` into each branch (
 
 ## 4. Verification Results (Exact Observed Output)
 
-### Python — Full Suite Excluding `live_ollama` on Merged `main` (`7e69726`)
-Command: `.\.venv\Scripts\python.exe -m pytest tests -m "not live_ollama" -q --tb=short -rs`  
+### Python — Full Suite Excluding `live_local` on Merged `main` (`7e69726`)
+Command: `.\.venv\Scripts\python.exe -m pytest tests -m "not live_local" -q --tb=short -rs`  
 Duration: 20m40s  
 Result: **579 total — 565 passed, 5 failed, 9 skipped, 0 errors**
 
@@ -140,7 +140,7 @@ Result: **579 total — 565 passed, 5 failed, 9 skipped, 0 errors**
 
 ## 6. Explicitly Not Verified
 
-- **`live_ollama` pytest tests:** Not re-run on merged `main` (skipped via `-m "not live_ollama"`; previously 2 Ollama `bge-m3` 30s timeout failures on baseline `main`).
+- **`live_local` pytest tests:** Not re-run on merged `main` (skipped via `-m "not live_local"`; previously 2 Local service `embedding-model-a` 30s timeout failures on baseline `main`).
 - **`ocria_weights` tests (7 skipped):** `ocria-nano` weights are not cached locally.
 - **Playwright on merged `main` (`7e69726`):** Re-run **not verified** after merging PRs #4–#7 (last verified on PR #1 `1d8c8c9`: 42 passed, 0 failed, 2 skipped on Chromium).
 - **Firefox Playwright:** Browser binary not installed (`not verified`).

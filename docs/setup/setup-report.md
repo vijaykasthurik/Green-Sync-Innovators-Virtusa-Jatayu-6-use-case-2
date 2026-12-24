@@ -39,10 +39,10 @@ npm run build
 - `git check-ignore .env` returned `.env`.
 - `git log --all --full-history -- .env` returned empty output.
 
-## Optional Local Service (Ollama)
+## Optional Local Service (Local service)
 
-- Ollama **was found** at `http://127.0.0.1:11434` (HTTP 200).
-- `ollama pull bge-m3` succeeded (1.2 GB downloaded and verified).
+- Local service **was found** at `http://127.0.0.1:11434` (HTTP 200).
+- `local-service pull embedding-model-a` succeeded (1.2 GB downloaded and verified).
 
 ## Baseline Checks & Tests
 
@@ -59,8 +59,8 @@ npm run build
     4. `tests/test_docintel/test_ocr.py::test_quality_gate_fails_on_single_low_confidence_cell_in_fifty_cell_stub`
   - Additional failures (3):
     5. `tests/eval/test_held_out_reproducibility.py::test_held_out_benchmark_manifest_checksums_and_offline_reproducibility` (SHA-256 mismatch reported by pytest; nothing under `evaluation/held_out/` was opened).
-    6. `tests/test_e2e/test_track_b_round3_fixes.py::test_layer5_policy_topic_guard_prevents_prepayment_mismatch` (Ollama read timeout at the 30s hardcoded embedder timeout).
-    7. `tests/test_knowledge/test_embedders.py::test_live_ollama_bge_m3_hybrid_index_persistence_and_retrieval` (Ollama read timeout at the 30s hardcoded embedder timeout).
+    6. `tests/test_e2e/test_track_b_round3_fixes.py::test_layer5_policy_topic_guard_prevents_prepayment_mismatch` (Local service read timeout at the 30s hardcoded embedder timeout).
+    7. `tests/test_knowledge/test_embedders.py::test_live_local_embedding_model_a_hybrid_index_persistence_and_retrieval` (Local service read timeout at the 30s hardcoded embedder timeout).
 
 ## Known Broken References Confirmed (Not Modified)
 

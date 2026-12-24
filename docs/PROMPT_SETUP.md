@@ -77,7 +77,7 @@ dependencies = [
   "opencv-python-headless>=4.9",
   "rapidocr-onnxruntime>=1.3",
   # Track B
-  "openai>=1.30",
+  "chat-api>=1.30",
   "streamlit>=1.35",
   "sentence-transformers>=3.0",
 ]
@@ -160,9 +160,9 @@ Commit `.env.example`. Never commit `.env`.
 
 ```ini
 # .env.example
-NVIDIA_API_KEY=nvapi-replace-me
-NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
-OLLAMA_BASE_URL=http://localhost:11434/v1
+SERVICE_B_API_KEY=service-b-key
+SERVICE_B_BASE_URL=https://service-b.example/v1
+LOCAL_SERVICE_BASE_URL=http://localhost:11434/v1
 
 DATABASE_URL=sqlite:///storage/pipeline.db
 STORAGE_DIR=./storage
@@ -178,7 +178,7 @@ LOG_LEVEL=INFO
 cp .env.example .env     # then put your real key in .env
 ```
 
-**If you ever commit a real key:** say so immediately, rotate it on build.nvidia.com, and
+**If you ever commit a real key:** say so immediately, rotate it on service-b.example, and
 do not simply delete it in a later commit — it stays in the history.
 
 ## 7. `config/settings.py`
@@ -193,9 +193,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    nvidia_api_key: str = ""
-    nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
-    ollama_base_url: str = "http://localhost:11434/v1"
+    service_b_api_key: str = ""
+    service_b_base_url: str = "https://service-b.example/v1"
+    local_service_base_url: str = "http://localhost:11434/v1"
 
     database_url: str = "sqlite:///storage/pipeline.db"
     storage_dir: Path = Path("./storage")
@@ -338,24 +338,24 @@ so before you build thresholds on it.
 
 # PART 2B — Maadu only · Track B extras
 
-## NVIDIA NIM key
+## Service B key
 
-1. Create a free NVIDIA Developer Program account at build.nvidia.com. No card. Phone
+1. Create a free Service B Developer Program account at service-b.example. No card. Phone
    verification is required in supported countries.
-2. Generate an API key, put it in `.env` as `NVIDIA_API_KEY`.
+2. Generate an API key, put it in `.env` as `SERVICE_B_API_KEY`.
 3. **Make one real chat call now.** A new key can list models and still return 404 on
    chat. Finding that out later costs you a day.
 
 ```bash
 python - <<'EOF'
-from openai import OpenAI
+from chat_api import ChatClient
 from src.contracts.settings import settings
 
-c = OpenAI(api_key=settings.nvidia_api_key, base_url=settings.nvidia_base_url)
+c = ChatClient(api_key=settings.service_b_api_key, base_url=settings.service_b_base_url)
 print("models visible:", len(list(c.models.list())))     # listing is NOT proof
 
 r = c.chat.completions.create(
-    model="<paste-an-exact-id-from-build.nvidia.com>",
+    model="<paste-an-exact-id-from-service-b.example>",
     messages=[{"role": "user", "content": "Reply with exactly: ok"}],
     temperature=0, max_tokens=5,
 )
@@ -365,39 +365,39 @@ EOF
 
 ## Model IDs
 
-Open build.nvidia.com and **copy the exact id string** for each of your four slots into
+Open service-b.example and **copy the exact id string** for each of your four slots into
 `config/models.toml`. Never type one from memory — IDs get deprecated, and a wrong string
 fails only at call time.
 
 ```toml
 # config/models.toml
 [a1]        # Extractor — strongest structured extraction
-provider = "nvidia"
+provider = "service-b"
 model = "<exact-id>"
 fallback = "<different-exact-id>"
 temperature = 0.0
 
 [a2]        # Blind verifier — MUST be a different family from a1
-provider = "nvidia"
+provider = "service-b"
 model = "<different-family-exact-id>"
 fallback = "<another-id>"
 temperature = 0.0
 
 [a5]        # Adjudicator — a reasoning model
-provider = "nvidia"
+provider = "service-b"
 model = "<reasoning-model-id>"
 fallback = "<another-id>"
 temperature = 0.0
 
 [mid]       # A3, A4, A6 share this slot
-provider = "nvidia"
+provider = "service-b"
 model = "<mid-model-id>"
 fallback = "<another-id>"
 temperature = 0.0
 
 [embed]     # local, never an API
 provider = "local"
-model = "BAAI/bge-m3"
+model = "embedding-model-a"
 ```
 
 Rate limit: about **40 requests per minute, account-wide — not per model**. Set your
@@ -408,19 +408,19 @@ limiter to ~35 and leave headroom. More model slots do not buy throughput.
 ```bash
 python - <<'EOF'
 from sentence_transformers import SentenceTransformer
-m = SentenceTransformer("BAAI/bge-m3")
+m = SentenceTransformer("embedding-model-a")
 print("embedding dim:", len(m.encode("collateral free loan")))
 EOF
 ```
 
 First run downloads the model. Do it now, on a good connection, not mid-build.
 
-Ollama instead, if you prefer it or want a local chat fallback:
+Local service instead, if you prefer it or want a local chat fallback:
 
 ```bash
-curl -fsSL https://ollama.com/install.sh | sh
-ollama pull bge-m3
-ollama pull qwen3:14b          # optional local chat fallback
+curl -fsSL https://local-service.example/install.sh | sh
+local-service pull embedding-model-a
+local-service pull model-j          # optional local chat fallback
 ```
 
 ## Prove the whole client path
@@ -453,12 +453,12 @@ Susai
 - ☐ KVB sanity check: ~25 pages, ~105 chars on page 25, 1 image
 
 Maadu
-- ☐ NVIDIA key in `.env`
+- ☐ Service B key in `.env`
 - ☐ **one real chat call succeeded** — listing models is not proof
 - ☐ four exact model IDs + fallbacks in `config/models.toml`
 - ☐ A1 and A2 are different families
 - ☐ `temperature = 0.0` on every slot
-- ☐ `bge-m3` downloaded and embedding locally
+- ☐ `embedding-model-a` downloaded and embedding locally
 - ☐ `scripts/maadu_check_models.py` output pasted in the PR
 
 Setup done → go to `PROMPT_<yourname>.md`, step A1 or B1.

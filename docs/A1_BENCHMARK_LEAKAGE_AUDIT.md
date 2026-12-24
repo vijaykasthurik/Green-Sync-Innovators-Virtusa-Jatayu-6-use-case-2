@@ -19,17 +19,17 @@ The existing 14-obligation RBI benchmark (`tests/fixtures/gold/real_provenance_m
 
 | # | Run ID | Mode / Notes | Gold | Got | TP | FP | FN | Precision | Recall | F1 | Threshold Exact-Match |
 |---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | `b10-real-a1-20261206T131930Z` | Original `LIVE_NIM` (`a1_extractor.md@861f7736e617`, silent-dedup scorer) | 12 | 28 | — | — | — | 0.7143 | 0.8333 | 0.7692 | 0.4000 (2/5) |
+| 1 | `b10-real-a1-20261206T131930Z` | Original `LIVE_Service B` (`a1_extractor.md@861f7736e617`, silent-dedup scorer) | 12 | 28 | — | — | — | 0.7143 | 0.8333 | 0.7692 | 0.4000 (2/5) |
 | 2 | `b10-real-a1-20261206T132503Z` | `CACHE_HIT` (removed silent deduplication; 1-to-1 `(clause_id, action)`) | 12 | 28 | 10 | 18 | 2 | 0.3571 | 0.8333 | 0.5000 | 0.4000 (2/5) |
 | 3 | `b10-real-a1-20261206T135949Z` | Multi-sentence paragraph benchmark (`denom=4`) | 12 | 28 | 10 | 18 | 2 | 0.3571 | 0.8333 | 0.5000 | 0.5000 (2/4) |
 | 4 | `b10-real-a1-20261206T140736Z` | Multi-sentence paragraph benchmark | 12 | 28 | 10 | 18 | 2 | 0.3571 | 0.8333 | 0.5000 | 0.5000 (2/4) |
 | 5 | `b10-real-a1-20261206T140950Z` | Multi-sentence paragraph baseline (pre-scoping) | 12 | 28 | 10 | 18 | 2 | 0.3571 | 0.8333 | 0.5000 | 0.5000 (2/4) |
-| 6 | `b10-real-a1-20261206T143657Z` | `LIVE_NIM` (scoped 12-sentence benchmark + evidence-ranked matcher + prompt update) | 12 | 14 | 12 | 2 | 0 | 0.8571 | 1.0000 | 0.9231 | 0.7500 (3/4) |
+| 6 | `b10-real-a1-20261206T143657Z` | `LIVE_Service B` (scoped 12-sentence benchmark + evidence-ranked matcher + prompt update) | 12 | 14 | 12 | 2 | 0 | 0.8571 | 1.0000 | 0.9231 | 0.7500 (3/4) |
 | 7 | `b10-real-a1-20261206T151232Z` | `CACHE_HIT` (`14` approved gold records: added `real-gold-13`, `real-gold-14`) | 14 | 14 | 14 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 | 0.6000 (3/5) |
 | 8 | `b10-real-a1-20261206T151639Z` | `CACHE_HIT` (comparator alias canonicalisation `exact` ↔ `==`) | 14 | 14 | 14 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 | 0.8000 (4/5) |
-| 9 | `b10-real-a1-20261206T152235Z` | `LIVE_NIM` (`a1_extractor.md@5f0597193fc4`; lakh/crore fix for `real-gold-11`) | 14 | 13 | 13 | 0 | 1 | 1.0000 | 0.9286 | 0.9630 | 0.7500 (3/4) |
-| 10 | `b10-real-a1-20261206T153215Z` | `LIVE_NIM` (`a1_extractor.md@4e18d74bea7c`; `< 7 days` branch + `==` rate + strict denom) | 14 | 16 | 14 | 2 | 0 | 0.8750 | 1.0000 | 0.9333 | 1.0000 (5/5) |
-| 11 | `b10-real-a1-20261206T154942Z` | **Final Tuned `LIVE_NIM`** (`a1_extractor.md@3558b245dea8`; compound-duty & subject fix) | 14 | 14 | 14 | 0 | 0 | **1.0000** | **1.0000** | **1.0000** | **1.0000 (5/5)** |
+| 9 | `b10-real-a1-20261206T152235Z` | `LIVE_Service B` (`a1_extractor.md@5f0597193fc4`; lakh/crore fix for `real-gold-11`) | 14 | 13 | 13 | 0 | 1 | 1.0000 | 0.9286 | 0.9630 | 0.7500 (3/4) |
+| 10 | `b10-real-a1-20261206T153215Z` | `LIVE_Service B` (`a1_extractor.md@4e18d74bea7c`; `< 7 days` branch + `==` rate + strict denom) | 14 | 16 | 14 | 2 | 0 | 0.8750 | 1.0000 | 0.9333 | 1.0000 (5/5) |
+| 11 | `b10-real-a1-20261206T154942Z` | **Final Tuned `LIVE_Service B`** (`a1_extractor.md@3558b245dea8`; compound-duty & subject fix) | 14 | 14 | 14 | 0 | 0 | **1.0000** | **1.0000** | **1.0000** | **1.0000 (5/5)** |
 
 ---
 

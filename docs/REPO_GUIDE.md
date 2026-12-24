@@ -112,7 +112,7 @@ __pycache__/  .venv/  node_modules/
 see a file you did not mean to add, do not `git add -A`.
 
 **If you ever commit a real API key:** tell the team at once, rotate the key on
-build.nvidia.com, and do not just delete it in a later commit — it stays in history.
+service-b.example, and do not just delete it in a later commit — it stays in history.
 
 ---
 
@@ -135,7 +135,7 @@ test gates the next.
 
 | Milestone | Susai | Maadu |
 |---|---|---|
-| **M1 · Contracts** | writes `src/contracts/`, PRs it | reviews it, proves the NVIDIA key works on all four slots |
+| **M1 · Contracts** | writes `src/contracts/`, PRs it | reviews it, proves the Service B key works on all four slots |
 | **M2 · First registry** | signals → router → fixtures committed | model client, A1 + C1 against the stand-in registry |
 | **M3 · Real grounding** | OCR cascade, C2, merge, segmentation, `api.py` | A2 + C3, escalation ladder, C4 |
 | **M4 · Joint run** | Context Pack, RSS watcher, hardening | C5, A6, dashboard, gold set |
@@ -159,7 +159,7 @@ python3.11 -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 
-cp .env.example .env                 # then put your own NVIDIA key in it
+cp .env.example .env                 # then put your own Service B key in it
 pytest -q
 ```
 
@@ -170,10 +170,10 @@ Python **3.11**. Not 3.12, not 3.10. Pin it so a bug on one laptop reproduces on
 ## `.env.example`
 
 ```ini
-NVIDIA_API_KEY=nvapi-xxxxxxxxxxxxxxxxxxxxxxxx
-NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
+SERVICE_B_API_KEY=service-b-key
+SERVICE_B_BASE_URL=https://service-b.example/v1
 
-OLLAMA_BASE_URL=http://localhost:11434/v1
+LOCAL_SERVICE_BASE_URL=http://localhost:11434/v1
 
 DATABASE_URL=sqlite:///storage/pipeline.db
 STORAGE_DIR=./storage

@@ -89,16 +89,16 @@ cd web; npm run dev
 | `API_REFERENCE_RULES` | `tests/fixtures/standalone/rule_repository.json` | System rules |
 | `API_REFERENCE_ACTIVE_OBLIGATIONS` | `tests/fixtures/standalone/active_obligations.json` | Requirements already in force |
 | `API_POLICY_MODE` | `auto` | `auto`: include the policy only if the local embedding service is reachable. `required`: always include it (a check fails if the service is down). `off`: never include it |
-| `API_EMBED_HEALTH_URL` | `http://127.0.0.1:11434/api/tags` | Health URL of that embedding service (Ollama with `bge-m3`) |
+| `API_EMBED_HEALTH_URL` | `http://127.0.0.1:11434/api/tags` | Health URL of that embedding service (Local service with `embedding-model-a`) |
 | `API_WEB_DIST` | `web/dist` | Built SPA served by the API |
 | `API_LOG_JSON` | `true` | Structured JSON logs with `run_id`, `user_id` |
 | `API_PYTHON_EXECUTABLE` | the API's interpreter | Interpreter used for worker processes |
 
-The backend's own settings (`.env`: AI keys, `OLLAMA_BASE_URL`, …) are read by the worker as
+The backend's own settings (`.env`: AI keys, `LOCAL_SERVICE_BASE_URL`, …) are read by the worker as
 before. Each worker gets its own `STORAGE_DIR=<run_dir>/backend`.
 
-**Policy comparison needs Ollama with `bge-m3`.** This is the backend's requirement
-(`run_end_to_end` uses `OllamaLocalEmbedder("bge-m3")` when a policy is given). Without it, checks
+**Policy comparison needs Local service with `embedding-model-a`.** This is the backend's requirement
+(`run_end_to_end` uses `LocalServiceEmbedder("embedding-model-a")` when a policy is given). Without it, checks
 run without the policy and the UI shows "Circular ↔ Bank policy: Not checked — the policy comparison
 service was not running". It never shows "No differences".
 

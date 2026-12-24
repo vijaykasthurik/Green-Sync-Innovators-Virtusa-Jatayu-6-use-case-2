@@ -36,7 +36,7 @@ integrated backend `66e3302`.
    - Live Pipeline with 200 clauses streaming: **49–52 fps** on a real GPU (target ≥ 55).
    - The 65-page synthetic circular and `synthetic_rbi_msme_amendment_2p.pdf` are not in the
      workspace.
-   - Policy comparisons stay `not_compared_missing_policy` (no Ollama `bge-m3`).
+   - Policy comparisons stay `not_compared_missing_policy` (no Local service `embedding-model-a`).
 5. **Backend:** not one line changed. The proof is in §6.
 
 ## 2. Inventory findings and backend gaps
@@ -59,7 +59,7 @@ Backend gaps. The UI shows "not reported by backend" or labels these honestly; n
 | `threshold_differs` / `scope_differs` | Do not exist. The real C5 kinds are `threshold_moved, condition_absent, exception_missing, action_differs, date_differs` |
 | "Gap flags (`mid`)" | `mid` (A6) drafts change intents. Coverage flags come from `C3_coverage` and are labelled that way |
 | Page "reviewed" ticks | No backend concept. Stored by `src/api` in a hash-chained `reviews.jsonl`, logged as a user action |
-| Policy comparisons | Need Ollama `bge-m3` (not installed), so `not_compared_missing_policy`. Shown as a dashed grey `not_compared`, never as `[]` |
+| Policy comparisons | Need Local service `embedding-model-a` (not installed), so `not_compared_missing_policy`. Shown as a dashed grey `not_compared`, never as `[]` |
 
 ## 3. Screens and recordings
 
@@ -117,7 +117,7 @@ Before/after from the quality gate, fixed scene by scene:
 | API `pytest tests/test_api` | **49 passed**. Includes 9 Studio tests: metrics real-or-null on a real run, trend, page diagnostics equal to the backend's own `measure()`/`route()`, page PNG, technical obligations, calls by slot, persisted review ticks, no model/provider/library/key names in any Studio response, and `SHOW_MODEL_IDS=true` reveals model IDs but never keys |
 | Unit (Vitest) | **19 passed**: reducer on both real recorded streams; pipeline node state at run end, mid-run and on failure; particles only from real event kinds; depth navigation; "not reported by backend"; empty and real charts; status never colour alone; WebGL and reduced-motion fallbacks |
 | E2E (Playwright, Chromium + Firefox) | **16 passed** ([e2e-run.txt](ui-studio-evidence/e2e-run.txt)): Command Center KPIs and run switch; palette jump, ←/→ and Esc zoom-out; New Analysis sha256; Live Pipeline replay and refresh; Page Inspector bbox hover and persisted tick; accept a change as a second approver, then Audit shows `CH-00x: approved`; reduced motion (no canvas); WebGL disabled (mesh fallback); axe and no page scroll on every scene |
-| Backend suite (unchanged code) | 354 tests: 336 passed, 9 skipped, 9 failed. **The 9 failures are identical by name to the baseline** (environment: no Ollama, no `ocria` extra or OCR weights, a cache-dependent eval). 1,490.7 s |
+| Backend suite (unchanged code) | 354 tests: 336 passed, 9 skipped, 9 failed. **The 9 failures are identical by name to the baseline** (environment: no Local service, no `ocria` extra or OCR weights, a cache-dependent eval). 1,490.7 s |
 
 ### 4.2 Live runs (real, through the Studio)
 
@@ -174,7 +174,7 @@ Evidence: [lighthouse/](ui-studio-evidence/lighthouse/),
 
 | # | Severity | Issue | Next step |
 |---|---|---|---|
-| 1 | High | Policy comparisons cannot run (no Ollama `bge-m3`), so two of the three comparisons are always `not_compared` | Install Ollama and pull `bge-m3`, or have the backend accept another embedder (backend change, outside this order) |
+| 1 | High | Policy comparisons cannot run (no Local service `embedding-model-a`), so two of the three comparisons are always `not_compared` | Install Local service and pull `embedding-model-a`, or have the backend accept another embedder (backend change, outside this order) |
 | 2 | Medium | Live Pipeline 49–52 fps (target 55) with 200 clauses streaming on this laptop's GPU | Move particles to a single canvas layer or CSS `offset-path` (compositor). Virtualise the console. Drop framer springs on counters during streams. Profile in DevTools on target hardware |
 | 3 | Medium | Command Center Lighthouse median 87 (target 90) | Split framer-motion out of the first paint (CSS for the stagger), prefetch `/metrics` in parallel with the JS, reduce Radix tooltip instances on tiles |
 | 4 | Medium | The 65-page synthetic circular and the named 2-page synthetic are missing, so the large-document live run was not done | Provide the files; the Page Inspector and carousel are tested with the 161-page PDF only via upload classification |

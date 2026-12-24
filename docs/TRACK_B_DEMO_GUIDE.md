@@ -3,7 +3,7 @@
 **Project:** Virtusa Jatayu Season 6 — Use Case 2 (*Regulatory Circular to Live Rule Engine*)  
 **Directory:** `D:\Virtusa\Green-Sync-Innovators-Virtusa-Jatayu-6-use-case-2`
 
-> **Prerequisites:** Virtual environment `.venv` active/available; for Demonstration 2 (`--mode live`), `.env` must contain a valid `NVIDIA_API_KEY`; for local BGE-M3 tests, Ollama must be running on `http://localhost:11434` with `bge-m3`.
+> **Prerequisites:** Virtual environment `.venv` active/available; for Demonstration 2 (`--mode live`), `.env` must contain a valid `SERVICE_B_API_KEY`; for local embedding-model-a tests, Local service must be running on `http://localhost:11434` with `embedding-model-a`.
 
 ---
 
@@ -40,16 +40,16 @@
 
 ---
 
-## Demonstration 2 — Live NVIDIA NIM Mode
+## Demonstration 2 — Live Service B Mode
 
-> **Quota Warning:** This command makes live API calls against `build.nvidia.com` using the configured NVIDIA NIM API key and consumes account-wide rate-limiter quota (~35 RPM cap).
+> **Quota Warning:** This command makes live API calls against `service-b.example` using the configured Service B API key and consumes account-wide rate-limiter quota (~35 RPM cap).
 
 ```powershell
 & ".\.venv\Scripts\python.exe" -m scripts.track_b_e2e --mode live
 ```
 
 ### What to Highlight
-- **Model Selection (`config/models.toml`):** `a1` uses `minimaxai/minimax-m3.1-flash`, `a2` uses `moonshotai/kimi-k3.1-pro` (distinct family), `a5` uses `nvidia/nemotron-3-ultra-550b-a55b` (fallback `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`), and `mid` (`A3`/`A4`/`A6`) uses `minimaxai/minimax-m3.1-flash`, all at `temperature=0.0`.
+- **Model Selection (`config/models.toml`):** `a1` uses `model-a`, `a2` uses `model-f` (distinct family), `a5` uses `model-b` (fallback `model-e`), and `mid` (`A3`/`A4`/`A6`) uses `model-a`, all at `temperature=0.0`.
 - **Cache & External Call Accounting:** Every non-cached call is stored in `storage/llm_cache/` keyed by SHA-256 of `(slot, model, schema, system, user)`. On the recorded live run, `12` total LLM calls (`3` external calls + `9` cache hits) produced `2` verified obligations, `2` findings (`2` DRIFT), and `audit_verified: true`.
 
 ---

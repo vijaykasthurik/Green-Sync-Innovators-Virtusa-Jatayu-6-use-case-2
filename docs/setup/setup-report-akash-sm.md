@@ -7,7 +7,7 @@
 - **Install command used:** `pip install -e ".[dev,ocr,api]"` (with `setuptools<80` + `wheel` and `langdetect` installed `--no-build-isolation`; caches kept on `D:` drive)
 - **`pip check`:** `No broken requirements found.`
 - **`.env`:** Present locally and gitignored (`API_SECURE_COOKIES=false`). Never committed.
-- **Ollama:** Installed on `D:\Ollama` (`OLLAMA_MODELS=D:\Ollama\models`) with `bge-m3:latest` downloaded. (Daemon not running during the latest offline commit pass.)
+- **local-service:** Installed on `D:\Local service` (`LOCAL_SERVICE_MODELS=D:\Local service\models`) with `embedding-model-a` downloaded. (Daemon not running during the latest offline commit pass.)
 
 ## Verification Numbers
 - **`ruff check` (all files touched on `feat/rule-core`):** `All checks passed!`

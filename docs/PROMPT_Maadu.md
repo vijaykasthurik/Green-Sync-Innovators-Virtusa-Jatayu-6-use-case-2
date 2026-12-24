@@ -45,8 +45,8 @@ twice, then a human sees both.
 The whole thing is worthless if the two models make **the same** mistake. That happens
 when:
 
-- **they are the same model.** A1 and A2 must be **different families**. DeepSeek for one,
-  Kimi or GLM for the other. This is a design requirement, not a tuning choice.
+- **they are the same model.** A1 and A2 must be **different families**. model-k for one,
+  model-f or GLM for the other. This is a design requirement, not a tuning choice.
 - **A2 can see A1's output.** This is why there is no blackboard and no shared scratchpad.
   A2 receives a `ContextPack` and nothing else.
 - **they share a prompt.** Write A2's prompt independently. Do not copy A1's and change a
@@ -126,8 +126,8 @@ acknowledge a regulatory fact. Keep them separate in the UI and in the data mode
 |---|---|---|---|
 | Python | — | **3.11** | pin it |
 | Models | `pydantic` | ≥ 2.6 | v2 syntax |
-| LLM client | `openai` | ≥ 1.30 | NVIDIA NIM is OpenAI-compatible |
-| Embeddings | `sentence-transformers` or Ollama | | **local**, see 2.3 |
+| LLM client | `standard chat API` | ≥ 1.30 | Service B is standard chat-API-compatible |
+| Embeddings | `sentence-transformers` or Local service | | **local**, see 2.3 |
 | Vector + keyword | `sqlite-vec` (hackathon) → `pgvector` + `tsvector` | | one store, not two |
 | DB | `sqlalchemy` | ≥ 2.0 | |
 | Retry | `tenacity` | | backoff on 429 and 5xx |
@@ -137,39 +137,39 @@ acknowledge a regulatory fact. Keep them separate in the UI and in the data mode
 | Lint | `ruff` | | |
 
 ```bash
-pip install "pydantic>=2.6" pydantic-settings "openai>=1.30" tenacity \
+pip install "pydantic>=2.6" pydantic-settings "chat-api>=1.30" tenacity \
             "sqlalchemy>=2.0" streamlit pymupdf sentence-transformers \
             pytest pytest-asyncio ruff
 ```
 
-## 2.2 NVIDIA NIM — what is actually true
+## 2.2 Service B — what is actually true
 
-- OpenAI-compatible endpoint: `https://integrate.api.nvidia.com/v1`
-- Free, no card. An NVIDIA Developer Program account and phone verification.
+- standard chat-API-compatible endpoint: `https://service-b.example/v1`
+- Free, no card. An Service B Developer Program account and phone verification.
 - Credits were replaced by **rate limits: about 40 requests per minute,
   account-wide — not per model.** Using six models does not give you six times the
   throughput.
-- NVIDIA does not publish a stable per-model table; staff say limits vary by model and
+- Service B does not publish a stable per-model table; staff say limits vary by model and
   traffic. **Measure your own key.**
 - The free tier is **evaluation-only** in its terms. Fine for the hackathon, cannot ship
   to a bank. Say this yourself in the pitch — it reads as rigour, and the honest answer is
-  that the same NIM containers run on-prem in production.
+  that the same Service B containers run on-prem in production.
 
 Two things to do **during setup**, not when you first need them:
 
 1. Get a key and make one real chat call. A new key can list models and still 404 on chat.
-2. Copy the exact model IDs from build.nvidia.com. IDs get deprecated; never type one
+2. Copy the exact model IDs from service-b.example. IDs get deprecated; never type one
    from memory.
 
 ## 2.3 The model roster — four, not forty
 
 | Slot | Family | Why |
 |---|---|---|
-| **A1 Extractor** | DeepSeek V3.2 | strongest structured extraction |
-| **A2 Blind Verifier** | Kimi K2.5 or GLM-5.1 | **different family from A1** — the whole point |
-| **A5 Adjudicator** | DeepSeek R1 | a reasoning model, for judging a debate |
-| **A3 / A4 / A6** | one mid model, e.g. Gemma 4 | three forgiving roles share one slot |
-| Embeddings | `bge-m3` **local** | thousands of calls, and bank policy text must not leave |
+| **A1 Extractor** | model-k V3.2 | strongest structured extraction |
+| **A2 Blind Verifier** | model-f K2.5 or model-m | **different family from A1** — the whole point |
+| **A5 Adjudicator** | model-k R1 | a reasoning model, for judging a debate |
+| **A3 / A4 / A6** | one mid model, e.g. model-l 4 | three forgiving roles share one slot |
+| Embeddings | `embedding-model-a` **local** | thousands of calls, and bank policy text must not leave |
 
 Four slots. More models means more prompt tuning, more gold-set scoring, more deprecation
 surface, and — because the limit is account-wide — no extra throughput.
@@ -180,13 +180,13 @@ the gold set, pick a winner per slot, freeze it.
 ```toml
 # config/models.toml
 [a1]
-provider = "nvidia"
+provider = "service-b"
 model = "<exact-id-from-catalog>"
 fallback = "<different-exact-id>"
 temperature = 0.0
 
 [a2]
-provider = "nvidia"
+provider = "service-b"
 model = "<different-family-exact-id>"
 fallback = "<another-id>"
 temperature = 0.0
@@ -208,7 +208,7 @@ src/
 │
 ├── agents/                       A1–A6
 │   ├── base.py                   Agent protocol, LLM client, retries, cache
-│   ├── client.py                 OpenAI-compatible client, NIM + Ollama
+│   ├── client.py                 standard chat-API-compatible client, Service B + Local service
 │   ├── prompts/                  one .md per agent — prompts live in files, not code
 │   │   ├── a1_extractor.md
 │   │   ├── a2_blind_verifier.md
@@ -270,7 +270,7 @@ class LLMClient:
 
 Build in this order, and do **not** skip the cache:
 
-- ☐ `.env` with `NVIDIA_API_KEY`, `NVIDIA_BASE_URL`
+- ☐ `.env` with `SERVICE_B_API_KEY`, `SERVICE_B_BASE_URL`
 - ☐ one real chat call to each of the four slots — **prove the key works today**
 - ☐ tenacity retry: 3 attempts, exponential, on 429 / 5xx / timeout
 - ☐ fallback model on final failure
@@ -551,7 +551,7 @@ terms like *collateral*; vector catches paraphrase. You need both and you need t
 store, not two services.
 
 **Embeddings run locally.** Thousands of chunks at 40 RPM is impossible, and bank policy
-text must not leave the machine. `bge-m3` via sentence-transformers or Ollama.
+text must not leave the machine. `embedding-model-a` via sentence-transformers or Local service.
 
 **Acceptance:** index the KVB registry, search `"collateral free loan limit"`, assert
 paragraph 9(c) is in the top 3.
@@ -764,7 +764,7 @@ a different class of answer.
 
 | | |
 |---|---|
-| NVIDIA free tier | ~40 RPM **account-wide** |
+| Service B free tier | ~40 RPM **account-wide** |
 | Your rate limiter | ~35 RPM, below the ceiling |
 | Model slots | 4 |
 | C3 retry ceiling | 2, then human |

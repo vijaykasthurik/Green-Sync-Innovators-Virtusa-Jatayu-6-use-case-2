@@ -40,7 +40,7 @@ Result: succeeded, created `web/dist`.
 - `.env` is in place at `d:\maadu virutusa\repo\.env` with `API_SECURE_COOKIES=false`.
 - `git check-ignore .env` → `.env`
 - `git log --all --full-history -- .env` → empty (no commits contain `.env`).
-- **Ollama:** Not running at `http://127.0.0.1:11434`. Policy comparison is expected to report as skipped.
+- **local-service:** Not running at `http://127.0.0.1:11434`. Policy comparison is expected to report as skipped.
 - **OCR weights (`ocria-nano`):** Local availability not yet confirmed until the full `pytest tests -q` run finishes.
 
 ## Baseline Checks & Tests
@@ -63,6 +63,6 @@ Result: succeeded, created `web/dist`.
 Not modified during setup:
 - `make e2e-live` refers to missing `e2e/live.spec.ts`.
 - `tests/perf/test_golden.py` refers to missing `tests/perf/golden/`.
-- `docker-compose.yml` references an undefined `ollama` service.
+- `docker-compose.yml` references an undefined `local-service` service.
 - `src/api/config.py` points live reference data at `tests/fixtures/` (left untouched).
 - Running `pytest.exe` directly fails to import `tests.test_api.conftest`; running `python -m pytest` puts the repo root on `sys.path` and passes.

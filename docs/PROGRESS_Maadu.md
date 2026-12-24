@@ -26,7 +26,7 @@ Commit this file with your changes:
 
 **Milestones** (from `INTERFACE_CONTRACT.md`) — these gate the project, in this order:
 
-- ☐ **M1 · Contracts** — contracts PR reviewed, and your NVIDIA key proven on all four slots.
+- ☐ **M1 · Contracts** — contracts PR reviewed, and your Service B key proven on all four slots.
 - ☐ **M2 · First registry** — A1 + C1 running against Susai's first real registry.
 - ☐ **M3 · Real grounding** — C1 grounds a real quote from the real KVB registry.
 - ☐ **M4 · Joint run** — PDF in, Change Intent out. See `PROMPT_INTEGRATION.md`.
@@ -40,14 +40,14 @@ Commit this file with your changes:
 **Branch** `track-b/client`
 
 Setup — **before any other step** (see `PROMPT_SETUP.md`)
-- ☑ NVIDIA Developer Program account, phone verified
-- ☑ `NVIDIA_API_KEY` in `.env` (never committed)
+- ☑ Service B Developer Program account, phone verified
+- ☑ `SERVICE_B_API_KEY` in `.env` (never committed)
 - ☑ **one real chat call succeeds** — a key that lists models can still 404 on chat
-- ☑ exact model IDs copied from build.nvidia.com into `config/models.toml`
+- ☑ exact model IDs copied from service-b.example into `config/models.toml`
 - ☑ a fallback ID set for every slot
 
 Files
-- ☑ `src/agents/client.py` — `LLMClient`, OpenAI-compatible, NIM + Ollama
+- ☑ `src/agents/client.py` — `LLMClient`, standard chat-API-compatible, Service B + Local service
 - ☑ `src/agents/base.py` — `Agent` protocol, `Usage`
 - ☑ `config/models.toml` — 4 slots, each with model + fallback + `temperature = 0.0`
 
@@ -214,7 +214,7 @@ Notes
 
 Files
 - ☑ `src/knowledge/profile.py` — `ProfileField`, `BankProfile`, versioned
-- ☑ `src/knowledge/embed.py` — **local** embeddings (`bge-m3`)
+- ☑ `src/knowledge/embed.py` — **local** embeddings (`embedding-model-a`)
 - ☑ `src/knowledge/index.py` — `HybridIndex`, `SearchHit`
 - ☑ `src/knowledge/loader.py` — calls Susai's `process_document()`
 
@@ -229,9 +229,9 @@ Acceptance
 - ☑ a policy PDF loads through Susai's `api.py`, not a second PDF reader
 
 Notes
-- `OllamaLocalEmbedder("bge-m3")` (`ollama:bge-m3`, 1024-dim, local loopback `http://localhost:11434/api/embed`) is verified end-to-end with `HybridIndex` persistence/reload (`9(c)` ranked #1, `score=0.032787`).
-- `OllamaLocalEmbedder("qwen3-embedding:0.6b")` (`ollama:qwen3-embedding:0.6b`, 1024-dim) is preserved as an explicit local alternative; `HybridIndex` enforces `kb_meta.embedding_backend` so vectors are never mixed across models.
-- `sentence-transformers:BAAI/bge-m3` direct download from Hugging Face remains blocked on this network (`WinError 10054`).
+- `LocalServiceEmbedder("embedding-model-a")` (`local-service:embedding-model-a`, 1024-dim, local loopback `http://localhost:11434/api/embed`) is verified end-to-end with `HybridIndex` persistence/reload (`9(c)` ranked #1, `score=0.032787`).
+- `LocalServiceEmbedder("embedding-model-b")` (`local-service:embedding-model-b`, 1024-dim) is preserved as an explicit local alternative; `HybridIndex` enforces `kb_meta.embedding_backend` so vectors are never mixed across models.
+- `sentence-transformers:embedding-model-a` direct download from Hugging Face remains blocked on this network (`WinError 10054`).
 
 ---
 
@@ -364,7 +364,7 @@ Notes
 
 Notes
 - Physical offline browser demo verified on laptop (Wi-Fi & Ethernet disconnected): 48/48 pytest, CLI offline demo, Streamlit Run Sample Circular, 2 findings with DRIFT, PDF highlight, C6 chain valid, Gate 1 controls.
-- BAAI/bge-m3 download remains pending (WinError 10054 on huggingface.co/hf-mirror.com); OllamaLocalEmbedder (qwen3-embedding:0.6b, 1024-dim) is preserved as the verified local alternative.
+- embedding-model-a download remains pending (WinError 10054 on huggingface.co/hf-mirror.com); LocalServiceEmbedder (embedding-model-b, 1024-dim) is preserved as the verified local alternative.
 
 ---
 
@@ -372,8 +372,8 @@ Notes
 
 | When | Done | Blocked on | Next |
 |---|---|---|---|
-| 2026-12-06 | B1–B11 Track B complete (historical baseline: 48/48 pytest, ruff clean, physical offline browser demo verified) | BAAI/bge-m3 HF download (WinError 10054), Track A (src/docintel/api.py, real registries), M1–M4 PRs | Resolve B6 & E2E acceptance |
-| 2026-12-06 | B1–B11 final completion & reclassification: **182/182 Track B functional criteria PASS** (`77 passed` full pytest, `17 passed` knowledge/B6 incl. `ollama:bge-m3` & `load_policy()` Tests A–G, `94 files` ruff clean, `docs/track-b.md`, submission/demo/handoff docs) | Track A (`src/ingestion/`, `src/docintel/api.py`), M1–M4 joint integration, Git branch/PR delivery (held uncommitted per freeze) | Joint M1–M4 integration with Susai |
+| 2026-12-06 | B1–B11 Track B complete (historical baseline: 48/48 pytest, ruff clean, physical offline browser demo verified) | embedding-model-a HF download (WinError 10054), Track A (src/docintel/api.py, real registries), M1–M4 PRs | Resolve B6 & E2E acceptance |
+| 2026-12-06 | B1–B11 final completion & reclassification: **182/182 Track B functional criteria PASS** (`77 passed` full pytest, `17 passed` knowledge/B6 incl. `local-service:embedding-model-a` & `load_policy()` Tests A–G, `94 files` ruff clean, `docs/track-b.md`, submission/demo/handoff docs) | Track A (`src/ingestion/`, `src/docintel/api.py`), M1–M4 joint integration, Git branch/PR delivery (held uncommitted per freeze) | Joint M1–M4 integration with Susai |
 
 ---
 
@@ -383,18 +383,18 @@ Notes
 
 | Step | Classification | Evidence & Distinctions |
 |---|---|---|
-| **B1 · Model client & key** | **PASS** | Live NIM calls on `a1`, `a2`, `a5`, `mid`; `a1` (`mistral`) != `a2` (`kimi`) enforced; cache/retry/fallback/35 RPM limiter (`test_client.py` 6/6) |
+| **B1 · Model client & key** | **PASS** | Live Service B calls on `a1`, `a2`, `a5`, `mid`; `a1` (`model-i`) != `a2` (`model-f`) enforced; cache/retry/fallback/35 RPM limiter (`test_client.py` 6/6) |
 | **B2 · Envelope, broker, C6** | **PASS** | `ScopeViolation` on A2+A1 span; `SpanQueue` idempotency replay; 100-event SQLite chain + triggers + tamper detection (`test_broker_queue_audit.py` 4/4) |
 | **B3 · A1 & C1 grounding** | **PASS** | `A1Extractor` + `ClauseRegistry.find_quote()` exact match; paraphrased quote rejected with 0 retries & logged (`test_a1_c1.py` 1/1; synthetic fixture + stubbed LLM) |
 | **B4 · A2 & C3 comparator** | **PASS** | `A2BlindVerifier.run(pack)` only; `₹20 lakh` == `₹20,00,000`; `₹20 lakh` vs `₹25 lakh` -> `field_conflict`; one-sided diffs (`test_a2_c3.py` 4/4) |
 | **B5 · Machine, escalation, watchdog** | **PASS** | Always-500 stub -> `BLOCKED`; C3 disagreement escalates after exact 2 retries with `quote`, `page`, `bbox`, both answers; `Watchdog` + SLA (`test_machine_escalation.py` 4/4) |
-| **B6 · Layer 0 profile & index (Track B-owned)** | **PASS** | `BankProfile` (`as_of` replay), `HybridIndex` (`9(c)` ranked #1 with `ollama:bge-m3` 1024-dim, SQLite persistence/reload & backend mismatch guard), hardened `load_policy()` Pydantic v2 contract consumer (`test_knowledge.py` 4/4, `test_embedders.py` 4/4, `test_loader_b6.py` 9/9 incl. Tests A–G & B6->C5->ChangeIntent). `ollama:qwen3-embedding:0.6b` preserved as explicit alternative. |
+| **B6 · Layer 0 profile & index (Track B-owned)** | **PASS** | `BankProfile` (`as_of` replay), `HybridIndex` (`9(c)` ranked #1 with `local-service:embedding-model-a` 1024-dim, SQLite persistence/reload & backend mismatch guard), hardened `load_policy()` Pydantic v2 contract consumer (`test_knowledge.py` 4/4, `test_embedders.py` 4/4, `test_loader_b6.py` 9/9 incl. Tests A–G & B6->C5->ChangeIntent). `local-service:embedding-model-b` preserved as explicit alternative. |
 | **B6 · Real Track A PDF integration** | **BLOCKED / PENDING** | Awaits Susai's `src.docintel.api.process_document` implementation and real policy PDF/registry output. |
 | **B7 · C4 & A3–A5 debate** | **PASS** | Restricted AST (`TRUE`/`FALSE`/`UNKNOWN`, never `eval()`, never defaults missing to `FALSE`, OCR `can_auto_pass() is False`); `A3->A4->A5` via `ContextBroker` (`test_c4_and_debate.py` 5/5) |
 | **B8 · C5 diff & A6 analyst** | **PASS** | `policy_vs_rule` DRIFT separate everywhere; conflict routes to Compliance; `ChangeIntent.executable is False` (`test_c5_a6.py` 2/2) |
 | **B9 · Risk, dashboard, PDF, Gate 1** | **PASS** | Risk sort, PyMuPDF `bbox` PNG highlight, separate Gate 1 Decision 1 & 2 events, correction -> new version + gold JSONL, Streamlit `Run Sample Circular` + `AppTest` (`test_report_b9.py` 2/2, `test_demo_workflow_ui.py` 2/2) |
 | **B10 · Gold set & mutations** | **PASS** | 12/12 genuine RBI gold records human-approved (`real_provenance_manifest.json` + 12 events in `verification_history.jsonl`, `0` pending/`0` rejected), final `A1` eval against human-approved gold set (`b10-real-a1-20261206T140950Z`: `TP=10, FP=18, FN=2` over 28 raw preds, P=0.3571, R=0.8333, F1=0.5000, Thr=2/4=0.5000), 3 mutations, scoreboard, correction-to-gold, offline reproducibility (`tests/eval` 10/10; full suite 83/83). |
-| **B11 · Hardening & offline demo** | **PASS** | Physical laptop offline demo (Wi-Fi/Ethernet off) + real-LLM warm-cache workflow (`scripts/maadu_warm_cache_demo.py`: online `--mode warmup` -> 5 external calls, 1 cache hit; offline `--mode replay` -> 6/6 cache hits, 0 external calls, `has_drift=True`, `audit_verified=True`) + unified E2E (`12/12` physical offline replay cache hits, `0` external calls); 4 slot fallbacks (`test_offline_and_fallback_b11.py` 2/2); sliding-window 35 RPM `_ACCOUNT_LIMITER` (`test_rate_limiter_b11.py` 5/5 incl. 48-call mocked 6-agent concurrency + 4-slot live NIM smoke test with 0 429s); full `docs/track-b.md`. Free-tier quota protects against 48-call live NIM stress testing. |
+| **B11 · Hardening & offline demo** | **PASS** | Physical laptop offline demo (Wi-Fi/Ethernet off) + real-LLM warm-cache workflow (`scripts/maadu_warm_cache_demo.py`: online `--mode warmup` -> 5 external calls, 1 cache hit; offline `--mode replay` -> 6/6 cache hits, 0 external calls, `has_drift=True`, `audit_verified=True`) + unified E2E (`12/12` physical offline replay cache hits, `0` external calls); 4 slot fallbacks (`test_offline_and_fallback_b11.py` 2/2); sliding-window 35 RPM `_ACCOUNT_LIMITER` (`test_rate_limiter_b11.py` 5/5 incl. 48-call mocked 6-agent concurrency + 4-slot live Service B smoke test with 0 429s); full `docs/track-b.md`. Free-tier quota protects against 48-call live Service B stress testing. |
 | **M1–M4 · Joint Track A Integration** | **PENDING** | Awaits Susai's `src/ingestion/`, `src/docintel/api.py`, and real circular/policy PDFs (`TRACK_A_PENDING`). |
 | **GitHub Branches / PRs (Process)** | **NOT COMMITTED** | Intentionally preserved uncommitted/unpushed locally (`main` unborn, 0 PRs) per freeze instructions. |
 | **M1–M4 · Integration** | **NOT APPLICABLE YET** | Pending Track A (`src/ingestion/`, `src/docintel/api.py`, real registries) and joint PRs. |

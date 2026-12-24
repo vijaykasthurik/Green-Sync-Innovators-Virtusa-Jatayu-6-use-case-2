@@ -11,12 +11,12 @@
 
 | Slot | Configured | Resolved at Call Time | Family | Temp | Fallback |
 |---|---|---|---|---:|---|
-| `a1` | `minimaxai/minimax-m3.1-flash` | `minimaxai/minimax-m3.1-flash` | `minimaxai` | `0.0` | `mistralai/mistral-large-4-1t-a52b` |
-| `a2` | `moonshotai/kimi-k3.1-pro` | `nvidia/nemotron-3-ultra-550b-a55b` *(fallback)* | `nvidia` | `0.0` | `nvidia/nemotron-3-ultra-550b-a55b` |
-| `a5` | `nvidia/nemotron-3-ultra-550b-a55b` | `nvidia/nemotron-3-ultra-550b-a55b` | `nvidia` | `0.0` | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` |
-| `mid` | `minimaxai/minimax-m3.1-flash` | `minimaxai/minimax-m3.1-flash` | `minimaxai` | `0.0` | `nvidia/nemotron-3.5-lightning-30b-a3b` |
+| `a1` | `model-a` | `model-a` | `vendor-a` | `0.0` | `model-i` |
+| `a2` | `model-f` | `model-b` *(fallback)* | `service-b` | `0.0` | `model-b` |
+| `a5` | `model-b` | `model-b` | `service-b` | `0.0` | `model-e` |
+| `mid` | `model-a` | `model-a` | `vendor-a` | `0.0` | `model-h` |
 
-- **`a1_a2_same_family`:** `false` (`minimaxai` vs `nvidia`, though `a2` fell back to the same model ID as `a5`).
+- **`a1_a2_same_family`:** `false` (`vendor-a` vs `service-b`, though `a2` fell back to the same model ID as `a5`).
 - **`pack_byte_identical`:** `true` (`diff`: `null`).
 - **Pack coverage:** `2` / `2` clauses (`pack_covers_full_set: true`).
 - **Banned tokens in pack JSON:** `[]` (none).
@@ -41,13 +41,13 @@
 - **Documents available:** Only `rbi_prepayment_charges_synthetic.registry.json` (`synthetic`); no Track A real registries, UCB circular registry, or rasterised MSME amendment registry exist in `tests/fixtures/registries/`.
 - **Live E2E Outcome (`rbi_prepayment_charges_synthetic`):** Halted at Layer 3 (`pipeline_halted`) after `2` C3 retries due to real A1/A2 disagreement (`only_in_a1 = 3`, `only_in_a2 = 2`, `agreement_rate = 0.0`). Consequently:
   - `obligations_extracted = 0`, `conflicts_found = 0`, `change_intent_count = 0`, `findings_count = 0`, `debate.ran = false`.
-  - P14 conflict probe under live NIM also halted at Layer 3 before reaching Layer 5 (`conflict_blocked_change_intent = false`).
+  - P14 conflict probe under live Service B also halted at Layer 3 before reaching Layer 5 (`conflict_blocked_change_intent = false`).
 
 ---
 
 ## Group 4 — Governance, Index, Operations & Deltas
 
-- **HybridIndex:** `SQLite FTS5 + vector RRF`, `ollama:bge-m3` (`local`), `load_policy()` raised `DocIntelError` (`layer2_unavailable`), top-3 for `"collateral free loan limit"`: `SYNTHETIC-KVB-MSME-2026::para-9::c` (`0.0328`), `para-9::h` (`0.0161`), `page-25::table` (`0.0159`).
+- **HybridIndex:** `SQLite FTS5 + vector RRF`, `local-service:embedding-model-a` (`local`), `load_policy()` raised `DocIntelError` (`layer2_unavailable`), top-3 for `"collateral free loan limit"`: `SYNTHETIC-KVB-MSME-2026::para-9::c` (`0.0328`), `para-9::h` (`0.0161`), `page-25::table` (`0.0159`).
 - **Governance:** Decision 1 (`1` event) and Decision 2 (`1` event) separate; correction created `version=2` and appended gold entry; `verify_chain()` `True` before tamper, `False` after tamper; `UPDATE`/`DELETE` blocked by SQLite triggers `trg_audit_no_update` / `trg_audit_no_delete`.
 - **Operations & Offline:** `0` HTTP `429`s, `account_wide` limiter, `--mode replay` completed with `0` external calls and output matching online (`true`).
 - **Maker-Checker Deltas:**

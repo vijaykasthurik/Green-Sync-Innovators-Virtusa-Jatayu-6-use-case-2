@@ -39,7 +39,7 @@ Sources:
 | `audit_verified`, `audit_event_count` | artifact | `true`, `118` |
 | `maker_checker_deltas.{verified_count, disputed_count, total_obligations_compared, obligation_agreement_rate, a1_a2_same_family, agreement_implies_independent_confirmation, caveat}` | artifact | `0, 6, 6, 0.0, true, false, "…"` |
 | `a1_a2_same_family`, `a3_a4_same_family`, `independence_note` | artifact | `true`, `true`, `"… prompt-level separation only."` |
-| `per_key_telemetry.<alias>.{calls, live_calls, cache_hits, http_429_retries, fallbacks, fallback_reasons, median_latency_ms, max_latency_ms}` | artifact | `typhoon-1: 8, 8, 0, 0, 0, [], 7484.57, 17495.52` (alias shown to users as "Service A · key 1") |
+| `per_key_telemetry.<alias>.{calls, live_calls, cache_hits, http_429_retries, fallbacks, fallback_reasons, median_latency_ms, max_latency_ms}` | artifact | `service-a-1: 8, 8, 0, 0, 0, [], 7484.57, 17495.52` (alias shown to users as "Service A · key 1") |
 | `http_429_count`, `http_429_by_key` | artifact | `0`, `{}` |
 | `models.<slot>.{provider, configured, all_resolved, all_keys, used_fallback}` | artifact | hidden by default (`SHOW_MODEL_IDS`) |
 | `coverage_report.{total_clauses, clauses_with_obligations, clauses_with_language_no_obligation, clauses_partial_coverage, flagged_clauses[]}` | artifact | `8, 4, 1, 0, [{clause_id, page, bbox, trigger_quote, matched_cues}]` |
@@ -109,7 +109,7 @@ From store `llm_records[]`:
 - `model`, `provider` — hidden by default
 
 Recorded corpus: 889 calls (a1 316, a2 97, a3/a4/a5 146 each, mid 38). `tokens` is non-zero on
-324; it is 0 for cache hits and when the provider returned no usage. Example: a1, typhoon-1,
+324; it is 0 for cache hits and when the provider returned no usage. Example: a1, service-a-1,
 200, 1333.55 ms.
 
 ### 1.7 Per check
@@ -255,7 +255,7 @@ everything after `pipeline_started` is Layers 3–6.
 6. **Debate transcript.** Only `advocate_argument`, `challenger_argument`, `reasoning`,
    `ruling`, `confidence` (no multi-turn transcript).
 7. **`threshold_differs` / `scope_differs`** do not exist (see §1.8).
-8. **Policy comparisons** need Ollama `bge-m3`, which is not installed here, so
+8. **Policy comparisons** need Local service `embedding-model-a`, which is not installed here, so
    `circular_vs_policy` and `policy_vs_rule` show `not_compared_missing_policy`.
 9. **Page "reviewed" ticks.** There is no backend concept. They are stored by `src/api/`
    (append-only, per user) and labelled as a reviewer annotation.

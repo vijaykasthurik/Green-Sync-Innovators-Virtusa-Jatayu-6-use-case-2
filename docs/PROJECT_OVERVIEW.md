@@ -134,9 +134,9 @@ The seam between them is `INTERFACE_CONTRACT.md`. **Read it before you write any
 |---|---|
 | The image table in the KVB policy is on **page 25**, not page 24 | Page 24's ZED table extracts as native text fine |
 | A bare `%%` line breaks the mermaid parser | Keep at least one character after `%%` |
-| NVIDIA free tier is **~40 RPM account-wide**, not per model | More models does not buy more throughput |
-| A new NVIDIA key can list models but 404 on chat calls | Prove your key with a real chat call at setup, not when you need it |
-| NVIDIA model IDs get deprecated | Copy the exact id from build.nvidia.com, never from memory |
+| Service B free tier is **~40 RPM account-wide**, not per model | More models does not buy more throughput |
+| A new Service B key can list models but 404 on chat calls | Prove your key with a real chat call at setup, not when you need it |
+| Service B model IDs get deprecated | Copy the exact id from service-b.example, never from memory |
 | The RBI site has shown a CAPTCHA | Pre-download the demo PDFs; manual upload is a first-class path |
 | `pip install` on some Linux setups needs `--break-system-packages` | Use a venv instead and the problem disappears |
 

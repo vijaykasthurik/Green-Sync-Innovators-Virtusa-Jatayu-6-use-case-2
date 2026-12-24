@@ -4,24 +4,24 @@
 **Work Order:** `FIX_provider_chain_round2.md`  
 **Prompts Modified:** **`0`** (`git diff --name-only src/agents/prompts/` is empty)  
 **Action Enum:** Unchanged — strictly `require`, `prohibit`, `permit`, `report`, `disclose` (zero automatic verb mapping)  
-**Held-Out Evaluation (`rbi_pdf_v2`):** Scored **once** on final frozen configuration (`heldout-pdf-v2-20261209T054651Z`, `use_cache=False`, `mode="live_typhoon"`)  
+**Held-Out Evaluation (`rbi_pdf_v2`):** Scored **once** on final frozen configuration (`heldout-pdf-v2-20261209T054651Z`, `use_cache=False`, `mode="live_service_a"`)  
 
 > [!IMPORTANT]
 > **Independence & Maker-Checker Honesty Notice (`a1_a2_same_family: true`, `a3_a4_same_family: true`)**  
-> OpenTyphoon serves one chat model (`typhoon-v2.5-30b-a3b-instruct`). `a1`/`a2` maker-checker and `a3`/`a4` debate run on the same model family. Independent verification is reduced to prompt-level separation only.
+> Service A serves one chat model (`model-d`). `a1`/`a2` maker-checker and `a3`/`a4` debate run on the same model family. Independent verification is reduced to prompt-level separation only.
 >
 > **Maker-Checker Delta Caveat (`agreement_implies_independent_confirmation: false`)**  
-> Because `a1` and `a2` share `typhoon-v2.5-30b-a3b-instruct`, agreement between them reflects prompt-level consistency on one model family, not independent verification. The rise in `rbi_pdf_v2` `verified_only` recall (`0.0714` on NIM -> `0.2857` on Typhoon) is attributed to same-model consistency rather than a verification quality improvement.
+> Because `a1` and `a2` share `model-d`, agreement between them reflects prompt-level consistency on one model family, not independent verification. The rise in `rbi_pdf_v2` `verified_only` recall (`0.0714` on Service B -> `0.2857` on Service A) is attributed to same-model consistency rather than a verification quality improvement.
 
 ---
 
-## 1. Fix A — Out-of-Enum Verbs Produced by Typhoon Across All Five Documents
+## 1. Fix A — Out-of-Enum Verbs Produced by Service A Across All Five Documents
 
 Under Fix A (`src/agents/a1_extractor.py`, `src/agents/a2_verifier.py`, `src/orchestrator/machine.py`, `src/knowledge/loader.py`), `A1Extractor`, `A2BlindVerifier`, and `extract_policy_forms` parse an untyped `_RawExtractionEnvelope(obligations: list[Any])`, validate items one by one via `validate_extraction_items()`, retain valid sibling obligations, and quarantine invalid items into `QuarantinedObligation` (emitting `Escalation(kind="schema")` + `AuditEvent(action="quarantine_obligation")`). `AllObligationsInvalidError` raises only when `parsed.obligations` is non-empty and **zero** items validate.
 
 ### 1.1 Round 2 Live Quarantine Captures (`storage/runs/quarantined_verbs_summary.json`)
 
-Across Round 2 live Typhoon runs (`fix_r2_c0_r1_r4.json`, `fix_r2_c1_r1_r4.json`, `fix_r2_c2_r1_r4.json`, `fix_r2_r5_msme_md.json`, and `seed_probe_run1.json`), Fix A captured **`52` quarantined extractions** (`a1`: `31`, `a2`: `18`, `policy`: `3`) spanning **`40` unique out-of-enum verbs/phrases**. (`fix_r2_c0_r2_ucb.json`, `fix_r2_r3_scanned.json`, and `held_out_eval_run.json` recorded `0` quarantined items in their final runs.)
+Across Round 2 live Service A runs (`fix_r2_c0_r1_r4.json`, `fix_r2_c1_r1_r4.json`, `fix_r2_c2_r1_r4.json`, `fix_r2_r5_msme_md.json`, and `seed_probe_run1.json`), Fix A captured **`52` quarantined extractions** (`a1`: `31`, `a2`: `18`, `policy`: `3`) spanning **`40` unique out-of-enum verbs/phrases**. (`fix_r2_c0_r2_ucb.json`, `fix_r2_r3_scanned.json`, and `held_out_eval_run.json` recorded `0` quarantined items in their final runs.)
 
 | # | `raw_action` | Agent(s) | Run File(s) | Exact Clause ID(s) |
 |---|---|---|---|---|
@@ -114,7 +114,7 @@ Across the four final `c0` runs, **`38` disputed `applies` obligations** passed 
 
 ## 4. Fix C — Empirical `C3_RETRY_CEILING` Measurement (`0` vs `1` vs `2`)
 
-Measured on identical Round 2 code and prompts (`typhoon-v2.5-30b-a3b-instruct`, `--no-cache`, zero cached hits) using `--retry-ceiling`:
+Measured on identical Round 2 code and prompts (`model-d`, `--no-cache`, zero cached hits) using `--retry-ceiling`:
 
 | Document | Ceiling | Trace ID | Calls | Elapsed (`s`) | Verified | Disputed | Findings | `C3` Outcomes Across Attempts (`agreed / a1 / a2`) | Quarantined |
 |---|---|---|---|---|---|---|---|---|---|
@@ -125,7 +125,7 @@ Measured on identical Round 2 code and prompts (`typhoon-v2.5-30b-a3b-instruct`,
 | **`R2`** | **`1`** | `run-20261209T053320Z` | `46` | `125.61` | `2` | `10` | `12` | `attempt 0: disagree (0 / 11 / 10)`; `attempt 1: disagree (2 / 11 / 10)` | `—` |
 | **`R2`** | **`2`** | `run-20261209T053532Z` | `63` | `167.07` | `0` | `13` | `13` | `attempt 0: (0 / 10 / 11)`; `attempt 1: (0 / 11 / 11)`; `attempt 2: (0 / 11 / 11)` | `—` |
 
-**Conclusion:** Document-level C3 agreement on Typhoon retry attempts was **`0/6` (`0%`)** across `c=1` and `c=2`. Raising ceiling from `0` to `2` failed to increase verified obligations (`R1+R4`: `0 -> 0 -> 0`; `R2`: `3 -> 2 -> 0`) while increasing LLM calls by **`+33%`** (`33 -> 44`) on `R1+R4` and **`+117%`** (`29 -> 63`) on `R2`, and wall-clock time by **`+53%`** and **`+114%`**. Keeping **`C3_RETRY_CEILING = 0`** in `src/orchestrator/machine.py` is empirically justified.
+**Conclusion:** Document-level C3 agreement on Service A retry attempts was **`0/6` (`0%`)** across `c=1` and `c=2`. Raising ceiling from `0` to `2` failed to increase verified obligations (`R1+R4`: `0 -> 0 -> 0`; `R2`: `3 -> 2 -> 0`) while increasing LLM calls by **`+33%`** (`33 -> 44`) on `R1+R4` and **`+117%`** (`29 -> 63`) on `R2`, and wall-clock time by **`+53%`** and **`+114%`**. Keeping **`C3_RETRY_CEILING = 0`** in `src/orchestrator/machine.py` is empirically justified.
 
 ---
 
@@ -163,30 +163,30 @@ Measured on identical Round 2 code and prompts (`typhoon-v2.5-30b-a3b-instruct`,
 
 ### 7.1 Forced Failover Results Per Slot (§4.6 — `storage/runs/failover_probe.json`, `12/12` Passed)
 
-Injected HTTP `401` (`PROBE_INVALID_KEY`) via `LLMClient.complete` on live OpenTyphoon & NVIDIA NIM endpoints, one slot at a time:
+Injected HTTP `401` (`PROBE_INVALID_KEY`) via `LLMClient.complete` on live Service A & Service B endpoints, one slot at a time:
 
-| Slot | Configured Primary | Scenario 1: Primary Blocked -> Backup Typhoon (`attempt_count=2`) | Scenario 2: All 4 Typhoon Keys Blocked -> NIM Last Fallback (`attempt_count=5`) |
+| Slot | Configured Primary | Scenario 1: Primary Blocked -> Backup Service A (`attempt_count=2`) | Scenario 2: All 4 Service A Keys Blocked -> Service B Last Fallback (`attempt_count=5`) |
 |---|---|---|---|
-| `a1` | `typhoon/typhoon-1/...` | `typhoon/typhoon-3/typhoon-v2.5-30b-a3b-instruct` (`585.74 ms`) | `nim/nim/minimaxai/minimax-m3.1-flash` (`6958.78 ms`) |
-| `a2` | `typhoon/typhoon-2/...` | `typhoon/typhoon-4/typhoon-v2.5-30b-a3b-instruct` (`605.67 ms`) | `nim/nim/nvidia/nemotron-3.5-super-vl-120b-a12b` (`1465.48 ms`) |
-| `a3` | `typhoon/typhoon-3/...` | `typhoon/typhoon-1/typhoon-v2.5-30b-a3b-instruct` (`651.31 ms`) | `nim/nim/minimaxai/minimax-m3.1-flash` (`2818.82 ms`) |
-| `a4` | `typhoon/typhoon-4/...` | `typhoon/typhoon-2/typhoon-v2.5-30b-a3b-instruct` (`605.23 ms`) | `nim/nim/poolside/laguna-xs-2.1` (`392.68 ms`) |
-| `a5` | `typhoon/typhoon-1/...` | `typhoon/typhoon-2/typhoon-v2.5-30b-a3b-instruct` (`549.28 ms`) | `nim/nim/nvidia/nemotron-3-ultra-550b-a55b` (`4483.91 ms`) |
-| `mid` | `typhoon/typhoon-2/...` | `typhoon/typhoon-1/typhoon-v2.5-30b-a3b-instruct` (`600.03 ms`) | `nim/nim/minimaxai/minimax-m3.1-flash` (`951.23 ms`) |
+| `a1` | `service-a/service-a-1/...` | `service-a/service-a-3/model-d` (`585.74 ms`) | `service-b/service-b/model-a` (`6958.78 ms`) |
+| `a2` | `service-a/service-a-2/...` | `service-a/service-a-4/model-d` (`605.67 ms`) | `service-b/service-b/model-g` (`1465.48 ms`) |
+| `a3` | `service-a/service-a-3/...` | `service-a/service-a-1/model-d` (`651.31 ms`) | `service-b/service-b/model-a` (`2818.82 ms`) |
+| `a4` | `service-a/service-a-4/...` | `service-a/service-a-2/model-d` (`605.23 ms`) | `service-b/service-b/model-c` (`392.68 ms`) |
+| `a5` | `service-a/service-a-1/...` | `service-a/service-a-2/model-d` (`549.28 ms`) | `service-b/service-b/model-b` (`4483.91 ms`) |
+| `mid` | `service-a/service-a-2/...` | `service-a/service-a-1/model-d` (`600.03 ms`) | `service-b/service-b/model-a` (`951.23 ms`) |
 
-Every call recorded `used_fallback=True` and non-empty `fallback_reason` (`"typhoon-<k>/typhoon-v2.5-30b-a3b-instruct failed (HTTP 401): Error code: 401"`).
+Every call recorded `used_fallback=True` and non-empty `fallback_reason` (`"service-a-<k>/model-d failed (HTTP 401): Error code: 401"`).
 
 ### 7.2 Live `seed=42` Determinism Check (§4.7)
 
 Added optional `seed: int | None = None` on `LLMClient.__init__` and `--seed` / `--no-cache` / `--retry-ceiling` on `scripts/run_pipeline.py`, then ran `rbi_msme_amendment_2026.pdf` twice cold (`--seed 42 --no-cache`, `temperature=0.0`):
-- **OpenTyphoon API acceptance:** `seed=42` is accepted HTTP `200` (no HTTP `400`).
+- **Service A API acceptance:** `seed=42` is accepted HTTP `200` (no HTTP `400`).
 - **Does `seed` change anything / enforce determinism?** **No.**
   - **`seed_probe_run1.json` (`run-20261209T051553Z`, `49.33 s`, `19` calls):** `findings = 5`, `escalations = 3`, **`quarantined = [('a1', '...::3-...::a', 'advise')]`**.
   - **`seed_probe_run2.json` (`run-20261209T051733Z`, `57.02 s`, `22` calls):** `findings = 6`, `escalations = 5`, **`quarantined = []`** (emitted `'require'` on PMEGP instead of `'advise'`).
 
 ### 7.3 Metadata, Unified SQLite Audit Trail & Provenance (§4.3–§4.5)
 
-- **Dynamic metadata (§4.3):** All Round 2 artifacts report `"mode": "live_typhoon"`, runtime-resolved `model_ids`, and dynamic retry text (`"on initial pass (retry ceiling 0)"` vs hardcoded `"after 2 retries"`).
+- **Dynamic metadata (§4.3):** All Round 2 artifacts report `"mode": "live_service_a"`, runtime-resolved `model_ids`, and dynamic retry text (`"on initial pass (retry ceiling 0)"` vs hardcoded `"after 2 retries"`).
 - **Unified `trace_id` audit trail (§4.4):** Added `track_a_audit_context(audit_log, trace_id)` (`src/docintel/api.py`, preserving exact 2-arg `process_document(pdf_path, doc_type)` signature), unified policy extraction under the same `trace_id` (`src/knowledge/loader.py`), and wired `audit_log` into `A3Advocate`, `A4Challenger`, and `A6GapAnalyst`. Per-run SQLite counts match JSON `audit_event_count` identically with `audit_verified = True`:
   - `R1+R4` (`run-20261209T052243Z.db`): **`242`** events (`TrackA: 136`, `POLICY_EXTRACT: 1`, `A1: 1`, `A2: 1`, `A3: 6`, `A4: 6`, `A5: 12`, `A6: 8`, `C1: 28`, `C2: 4`, `C3: 1`, `C3_coverage: 1`, `C4: 6`, `C5: 12`, `Gate: 6`, `Layer4: 11`, `Layer6: 1`, `Orchestrator: 1`). Distinct `TrackA` actions: `load`, `measure`, `merge`, `ocr`, `ocr_region_check`, `ocr_routing`, `preprocess`, `process_document`, `review_flag`, `route`, `segment`, `strip_headers`.
   - `R2`: **`120`** events (`TrackA: 24`, `A3: 7`, `A4: 7`, `A5: 14`, ...).
@@ -196,7 +196,7 @@ Added optional `seed: int | None = None` on `LLMClient.__init__` and `--seed` / 
 
 ### 7.4 Frozen `rbi_pdf_v2` One-Shot Score (`heldout-pdf-v2-20261209T054651Z`)
 
-Run once after all code changes were frozen (`use_cache=False`, `mode="live_typhoon"`, `typhoon-1`: `3` calls `med 10,216.08 ms`, `typhoon-2`: `3` calls `med 2,895.61 ms`, `0` 429s, `0` fallbacks, `quarantined=[]`, `rejected_quotes=[]`, `coverage: 0 missing / 0 partial`, `audit_verified=True`):
+Run once after all code changes were frozen (`use_cache=False`, `mode="live_service_a"`, `service-a-1`: `3` calls `med 10,216.08 ms`, `service-a-2`: `3` calls `med 2,895.61 ms`, `0` 429s, `0` fallbacks, `quarantined=[]`, `rejected_quotes=[]`, `coverage: 0 missing / 0 partial`, `audit_verified=True`):
 
 | Subset | Precision | Recall | F1 | `threshold_exact_match` | Counts (`TP / FP / FN`) |
 |---|---|---|---|---|---|
@@ -216,17 +216,17 @@ Run once after all code changes were frozen (`use_cache=False`, `mode="live_typh
 
 ## 8. What Is Still Not Demonstrated
 
-1. **Unforced mid-pipeline provider failover under natural exhaustion:** Forced HTTP `401` failover was verified per slot via `failover_probe.json`, and `FamilyGuard` fallback-collision blocking was verified in `tests/test_agents/test_provider_chain.py`; an organic mid-run Typhoon exhaustion forcing live NIM fallback (and exercising `FamilyGuard` live during a `PipelineMachine` document run) did not occur naturally.
-2. **161-page Master Direction (`rbi_prepayment_charges.pdf`) under 4-key Typhoon + Fix A/B:** The Round 2 sweep covered `R1..R5` and `rbi_pdf_v2`; `Prepay161p` was outside the Round 2 run budget.
-3. **True independent maker-checker / advocate-challenger verification:** Every agent slot (`a1..a6`, `mid`) runs on `typhoon-v2.5-30b-a3b-instruct` by default unless configured with a second genuinely distinct frontier model family.
-4. **Reproducible compliance runs under `temperature=0.0` + `seed=42`:** Demonstrated explicitly that OpenTyphoon ignores `seed=42` for determinism (`seed_probe_run1.json` vs `run2.json`).
+1. **Unforced mid-pipeline provider failover under natural exhaustion:** Forced HTTP `401` failover was verified per slot via `failover_probe.json`, and `FamilyGuard` fallback-collision blocking was verified in `tests/test_agents/test_provider_chain.py`; an organic mid-run Service A exhaustion forcing live Service B fallback (and exercising `FamilyGuard` live during a `PipelineMachine` document run) did not occur naturally.
+2. **161-page Master Direction (`rbi_prepayment_charges.pdf`) under 4-key Service A + Fix A/B:** The Round 2 sweep covered `R1..R5` and `rbi_pdf_v2`; `Prepay161p` was outside the Round 2 run budget.
+3. **True independent maker-checker / advocate-challenger verification:** Every agent slot (`a1..a6`, `mid`) runs on `model-d` by default unless configured with a second genuinely distinct frontier model family.
+4. **Reproducible compliance runs under `temperature=0.0` + `seed=42`:** Demonstrated explicitly that Service A ignores `seed=42` for determinism (`seed_probe_run1.json` vs `run2.json`).
 5. **Rule-repository breadth beyond the 3 seeded MSE rules:** Fix B opened Layer 5 to `29` `R5` disputed obligations and Fix 4.1 stopped false links, yet `R5`'s `"14 working days"` TAT clause (`4::i`) and `"sanction time norms"` monitoring (`4::i--4`) remained `unmatched` against `RULE-MSE-TAT-01` because the rule keywords/repository lack explicit wording alignment.
 
 ---
 
 ## 9. Single Result Least Confident Is Correct
 
-Our lowest confidence sits with **relying on OpenTyphoon's server-side non-deterministic single-model output (`seed=42, temp=0.0`) after Fix A quarantines items and Fix B promotes `A5=applies` disputes into `policy_redraft` intents** — illustrated across three connected Round 2 observations:
+Our lowest confidence sits with **relying on Service A's server-side non-deterministic single-model output (`seed=42, temp=0.0`) after Fix A quarantines items and Fix B promotes `A5=applies` disputes into `policy_redraft` intents** — illustrated across three connected Round 2 observations:
 1. Even with `seed=42, temperature=0.0`, identical cold runs of `R1` diverged (`seed_probe_run1.json`: `5` findings + `'advise'` quarantined on PMEGP vs `seed_probe_run2.json`: `6` findings + `'require'`), while `R5` had `47` quarantined out-of-enum extractions (`29` A1 + `18` A2) that survive as `Escalation(kind="schema")` gaps requiring human read-through rather than clean obligations;
-2. With `C3_RETRY_CEILING=0` and all agents on `typhoon-v2.5-30b-a3b-instruct`, disagreements like `F-004` (`3::a` PMEGP, `subject='Banks'`, `action='permit'`) and `F-006` (`3::d` deletion, `subject='Banks'`, `action='permit'`) in `fix_r2_c0_r1_r4.json` received high-confidence `A5` `applies` (`0.95`) rulings and emitted `policy_redraft` change intents (saying policy prohibits lending to PMEGP or gold/silver) despite `subject='Banks'` losing clause specificity — mitigated only because `requires_review=True`, `can_auto_pass=False`, and `human_review_required=True` block autonomous action;
+2. With `C3_RETRY_CEILING=0` and all agents on `model-d`, disagreements like `F-004` (`3::a` PMEGP, `subject='Banks'`, `action='permit'`) and `F-006` (`3::d` deletion, `subject='Banks'`, `action='permit'`) in `fix_r2_c0_r1_r4.json` received high-confidence `A5` `applies` (`0.95`) rulings and emitted `policy_redraft` change intents (saying policy prohibits lending to PMEGP or gold/silver) despite `subject='Banks'` losing clause specificity — mitigated only because `requires_review=True`, `can_auto_pass=False`, and `human_review_required=True` block autonomous action;
 3. Conversely, the prior `['sanction']` (`RULE-MSE-TAT-01` on `R2` FD) and `['collateral', 'free']` (`RULE-MSE-COLLATERAL-01` on Gold/Silver) false positives are now cleanly `unmatched`, though genuine TAT sub-clauses like `R5::4::i` (`14 working days`) still wait on explicit rule-keyword curation rather than risky single-token matching.
