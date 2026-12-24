@@ -442,8 +442,8 @@ def post_rollback(
 def rollback_for_issue(rule_id: str, reason: str, actor: str, issue_id: str) -> dict[str, Any]:
     """What the issue list calls when an admin chooses "roll back" on an issue.
 
-    The issue route has already required an admin session, but it passes on the name typed in
-    the request, not the session. So the name must at least be an active admin.
+    The issue route requires an admin session and passes the session user id as
+    ``actor``. Re-check here that the named user is still an active admin.
     """
     user = PROVIDER.get(actor)
     if user is None or user.role != "admin":

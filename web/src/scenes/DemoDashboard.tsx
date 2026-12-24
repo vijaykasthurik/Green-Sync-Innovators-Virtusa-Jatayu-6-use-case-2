@@ -43,9 +43,13 @@ export interface RolloutSummary {
 export interface IssueSummary {
   issue_id: string;
   user_id: string;
+  rule_id?: string;
+  rule_version?: number;
+  stage?: number;
   severity: 'low' | 'medium' | 'high' | 'critical';
   description: string;
   status: string;
+  reported_at?: string;
 }
 
 export interface MonitorsSummary {
