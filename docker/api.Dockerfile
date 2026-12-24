@@ -21,7 +21,7 @@ COPY scripts ./scripts
 COPY data ./data
 COPY tests/fixtures ./tests/fixtures
 COPY tests/__init__.py ./tests/__init__.py
-RUN pip install -e ".[ocr,api]"
+RUN pip install -e ".[ocr,ocria,api]"
 COPY --from=web /app/web/dist ./web/dist
 RUN mkdir -p /app/storage && chown -R app:app /app/storage
 USER app
