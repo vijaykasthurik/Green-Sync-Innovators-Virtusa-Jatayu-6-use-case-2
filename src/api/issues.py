@@ -133,7 +133,7 @@ def action_issue(
                 404,
                 detail={"code": "not_found", "message": f"Issue {issue_id!r} not found."},
             )
-        actor = ctx.user.email
+        actor = ctx.user.id  # an email can change; the audit must not
         if body.action == "roll_back":
             if _rollback_caller is None:
                 raise HTTPException(
