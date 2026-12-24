@@ -1,7 +1,7 @@
 {
   "evidence_type": "real_pipeline_run_policy_vs_rule_drift",
   "command": "python -m scripts.run_pipeline tests/fixtures/track_a/pdfs/rbi_msme_amendment_2026.pdf --profile tests/fixtures/standalone/bank_profile.json --policy-pdf tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf --rules tests/fixtures/standalone/rule_repository.json --out docs/evidence/policy-drift/real_run_artifact.json",
-  "mode": "live_typhoon",
+  "mode": "live_service_a",
   "trace_id": "run-20261223T171158Z",
   "document_id": "RBI-MSME-AMENDMENT-2026-8bc69adf",
   "policy_document_id": "KVB-MSME-POLICY-f10c4a56",
