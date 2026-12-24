@@ -2,40 +2,37 @@
 
 - **Branch:** `feat/doc-and-users`
 - **Repository:** `https://github.com/vijaykasthurik/Green-Sync-Innovators-Virtusa-Jatayu-6-use-case-2.git`
-- **Integrated From:** `origin/main` @ `12742fe` (PR #2 `feat/rule-core`, PR #3 `setup/vijay`)
+- **Integrated From:** `origin/main` @ `7e69726` (PRs #1–#7 all merged!)
 - **Date:** 2026-12-24
 
 ## What Landed on `origin/main`
 
-- **PR #2 (`feat/rule-core` — Akash S M):**
-  - Milestone 0a contract types (`src/contracts/rule.py`), `RuleStore` (`src/store/rules.py`), `/api/rules` (`src/api/rules.py`), `evaluate()`, `validators.py`, and reserved `artifact.json` keys.
-  - `.gitattributes` preserving LF bytes on `evaluation/held_out/**`, `src/agents/prompts/a1_extractor.md`, and `tests/eval/run.py`.
-  - Held-out source checksum investigation (`docs/reports/heldout-source-checksum-investigation.md`) and manifest correction for the three `circular_sources` HTML files.
-- **PR #3 (`setup/vijay` — Vijay):**
-  - Setup report (`docs/setup/setup-report.md`).
+All five team branches have now merged to `origin/main`:
+- **PR #1 (`feat/ui-main` — Vijay):** Rulebook, Admin dashboard, UI design system re-skin, auth required on `/api/issues`.
+- **PR #2 (`feat/rule-core` — Akash S M):** Milestone 0a contracts, `RuleStore`, `/api/rules`, `evaluate()`, validators, `.gitattributes`, held-out checksum investigation & fix.
+- **PR #3 (`setup/vijay` — Vijay):** Setup report.
+- **PR #4 (`feat/doc-and-users` — Denipal):** Our D1–D5 work (`db65b17`).
+- **PR #5 (`setup/denipal` — Denipal):** Our setup report (`ce98a0a`).
+- **PR #6 (`feat/ui-reviewer` — Akash S):** `UsersPage`, `IssueReportForm`, `RolloutStrip`, `IssueQueue`.
+- **PR #7 (`feat/rollout-engine` — Sudharsan):** `src/rollout/`, `src/mockbank/`, `src/backtest/`, `src/impact/`, `src/gate2/`, `src/shadow/`, `src/api/lifecycle.py` (`7e69726`).
 
-## Conflict Resolved
+## Integration Status
 
-- **`src/api/app.py`:** Kept `studio.router`, `rules.router` (`origin/main`), `users_demo.router` (D1), and `issues.router` (D2) mounted together.
-- **`src/docintel/ocr/cascade.py`:** Matches `origin/main` byte-for-byte.
+- `src/users/store.py` already imports `src.rollout.cohorts.DEMO_COHORTS` dynamically — now resolves to the **real** `src/rollout/cohorts.py` on `main`.
+- `src/rollout/issues_adapter.py` calls our **real** `src.issues` (`get_default_store()`, `has_open_critical(rule_id, version, store=store)`, `verify_chain()`, `iter_events()`, `list()`).
+- `src/api/issues.py` now enforces auth (`analyst` on POST, authenticated session on GET, `admin` on PATCH action) from `origin/feat/doc-and-users` (`1e081ee`).
+- `src/docintel/ocr/cascade.py` matches `origin/main` byte-for-byte.
+- Merge of `origin/main` (`7e69726`) into `feat/doc-and-users` succeeded with **zero conflicts**.
 
-## Stand-Ins Replaced / Still Pending
+## Verification
 
-- **Still using stand-in hooks:**
-  - `src/api/users_demo.py`: `set_decision_fetcher` still awaits Sudharsan's `/api/mockbank/user/{id}/current` (`origin/feat/rollout-engine` is pushed as a branch but not yet merged into `origin/main`).
-  - `src/api/issues.py`: `set_rollback_caller` still awaits Sudharsan's `POST /api/rollout/{rule_id}/rollback`.
-  - `src/users/store.py`: `get_cohorts()` reads `src.rollout.cohorts.DEMO_COHORTS` dynamically once merged; currently uses the spec ladder fallback.
-- **Note on `git push`:** Used a merge commit (`git merge origin/main`) instead of pushing a rebase, keeping `origin/feat/doc-and-users` strictly fast-forward with **no** `git push --force`.
+```powershell
+.venv\Scripts\python.exe -m pytest tests/test_users tests/test_issues tests/test_knowledge/test_closure.py tests/test_knowledge/test_confirm.py tests/test_docintel/test_ocr_grid.py tests/test_rollout tests/test_mockbank tests/test_api/test_issues_api.py -q
+```
+Output: **100 passed, 1 skipped, 0 failed** (`21s`).
 
-## Verification After Integration
+## Remaining Open Items (Honest Status)
 
-Tests run right after merging `origin/main`:
-- `tests/test_users`
-- `tests/test_issues`
-- `tests/test_knowledge/test_closure.py`
-- `tests/test_knowledge/test_confirm.py`
-- `tests/test_docintel/test_ocr_grid.py`
-- `tests/eval/test_held_out_reproducibility.py`
-- `tests/test_api`
-
-(Exact results recorded in the commit / final message.)
+- Stand-in hooks `set_decision_fetcher` (`src/api/users_demo.py`) and `set_rollback_caller` (`src/api/issues.py`) are ready for live runtime wiring when the demo app mounts `mockbank` and `lifecycle` together.
+- The 4 pre-existing OCR baseline tests and `cascade.py` contract decision remain documented in `docs/reports/denipal-d5.md`.
+- Two real damaged scans are still needed to close the degraded-scan question.
