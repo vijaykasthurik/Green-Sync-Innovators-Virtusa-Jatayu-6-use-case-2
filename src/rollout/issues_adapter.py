@@ -17,9 +17,7 @@ from typing import Any
 
 log = logging.getLogger("rollout")
 
-# An issue list that has never recorded anything looks exactly like one opened at the wrong
-# path, so it is treated as not set up. Set to False to accept an empty list as "none open".
-EMPTY_MEANS_UNKNOWN = True
+NEVER_USED = "no open critical issue: the issue list is set up and nothing was ever reported"
 
 
 class IssueStatus(StrEnum):
@@ -44,17 +42,15 @@ def _unknown(why: str) -> IssueCheck:
     return IssueCheck(IssueStatus.UNKNOWN, f"issue list unavailable: {why}")
 
 
-def _why_not_ready(store: Any) -> str | None:
-    """The issue list has no health check, so its own evidence is used to judge it."""
+def _judge(store: Any) -> tuple[str | None, int]:
+    """(why it cannot be trusted or None, issues ever reported), from its own evidence."""
     intact, _ = store.verify_chain()
     if not intact:
-        return "its record has been altered"
+        return "its record has been altered", 0
     reported = sum(e.get("event") == "issue.reported" for e in store.iter_events())
     if reported != len(store.list()):
-        return "its list and its record do not match"
-    if reported == 0 and EMPTY_MEANS_UNKNOWN:
-        return "it is empty, which cannot be told apart from not being set up"
-    return None
+        return "its list and its record do not match", reported
+    return None, reported
 
 
 def check_issues(rule_id: str, version: int) -> IssueCheck:
@@ -63,7 +59,7 @@ def check_issues(rule_id: str, version: int) -> IssueCheck:
         store = desk.get_default_store()
         if store is None:
             return _unknown("it is not set up")
-        problem = _why_not_ready(store)
+        problem, reported = _judge(store)
         if problem:
             return _unknown(problem)
         # The store just checked is passed in, so the answer cannot come from another one.
@@ -78,5 +74,8 @@ def check_issues(rule_id: str, version: int) -> IssueCheck:
         name = issue_id or "(number not given)"
         return IssueCheck(IssueStatus.CRITICAL_OPEN, f"open critical issue {name}", issue_id)
     if is_open is False and issue_id is None:
-        return IssueCheck(IssueStatus.NO_CRITICAL, "no open critical issue")
+        # Empty is accepted only from a list the app registered at startup and could read. The
+        # reason is kept with the stage change, so "never used" is not mistaken for "all clear".
+        why = "no open critical issue" if reported else NEVER_USED
+        return IssueCheck(IssueStatus.NO_CRITICAL, why)
     return _unknown("its answer was not clear")

@@ -17,8 +17,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.api import jobs
+from src.api.admin import publish_admin_event
 from src.api.auth import PROVIDER, SessionCtx, current_session, require
-from src.api.lifecycle_artifact import publish
+from src.api.lifecycle_artifact import ArtifactCopy, publish
 from src.api.storage import RunPaths, data_path, read_json
 from src.backtest.service import (
     NotScorable,
@@ -28,7 +29,7 @@ from src.backtest.service import (
 )
 from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.obligation import ThresholdSpec
-from src.contracts.rule import RuleVersion
+from src.contracts.rule import RuleStatus, RuleVersion
 from src.gate2.signatures import (
     Destination,
     Gate2State,
@@ -49,6 +50,7 @@ from src.rollout.service import (
     StageRefused,
     change_stage,
     rollback,
+    rollout_event,
     rollout_state,
 )
 from src.shadow.service import ShadowResult, shadow_result, start_shadow
@@ -115,6 +117,23 @@ class _Acted(_Body):
             raise _problem(403, "actor_mismatch", "You can only act in your own name.")
 
 
+class _Copied(BaseModel):
+    # Whether the result also reached artifact.json. None on a read: nothing was attempted.
+    artifact_copy: ArtifactCopy | None = None
+
+
+class ScoringOut(Scoring, _Copied):
+    pass
+
+
+class ShadowOut(ShadowResult, _Copied):
+    pass
+
+
+class RolloutOut(RolloutState, _Copied):
+    pass
+
+
 # ------------------------------------------------------------------ backtest and impact
 
 _CLAUSE_KEYS = set(Clause.model_fields) - {"document_id"}
@@ -140,13 +159,7 @@ def _registry_for(document_id: str | None) -> ClauseRegistry | None:
     return None
 
 
-def _live_rules(store: RuleStore) -> list[RuleVersion]:
-    with store._connect() as con:  # read only
-        ids = [r[0] for r in con.execute("SELECT rule_id FROM rule_versions WHERE status='live'")]
-    return [r for r in map(store.get_live, ids) if r]
-
-
-@router.post("/api/backtest/{rule_id}/{version}", response_model=Scoring)
+@router.post("/api/backtest/{rule_id}/{version}", response_model=ScoringOut)
 def run_scoring(
     rule_id: str,
     version: int,
@@ -165,13 +178,13 @@ def run_scoring(
             version,
             actor=ctx.user.id,
             registry=_registry_for(draft.source_circular),
-            live_rules=_live_rules(store),
+            live_rules=store.list_by_status(RuleStatus.LIVE),
         )
-    publish(store, ledger, rule_id, version)
-    return scoring
+    copied = publish(store, ledger, rule_id, version)
+    return ScoringOut(**dict(scoring), artifact_copy=copied)
 
 
-@router.get("/api/backtest/{rule_id}/{version}", response_model=Scoring)
+@router.get("/api/backtest/{rule_id}/{version}", response_model=ScoringOut)
 def get_scoring(
     rule_id: str,
     version: int,
@@ -194,7 +207,7 @@ class SignRequest(_Acted):
     destination: Destination | None = None
 
 
-class Gate2Out(Gate2State):
+class Gate2Out(Gate2State, _Copied):
     blocked_by_text: str | None = None
 
 
@@ -240,8 +253,8 @@ def sign_gate2(
             actor_name=ctx.user.name,
             actor_role=ctx.user.role,
         )
-    publish(store, ledger, rule_id, version)
-    return _gate2_out(state)
+    copied = publish(store, ledger, rule_id, version)
+    return _gate2_out(state).model_copy(update={"artifact_copy": copied})
 
 
 class RevisionChanges(_Body):
@@ -305,7 +318,7 @@ def revise_gate2(
 # ------------------------------------------------------------------ shadow
 
 
-@router.post("/api/shadow/{rule_id}/{version}/start", response_model=ShadowResult)
+@router.post("/api/shadow/{rule_id}/{version}/start", response_model=ShadowOut)
 def begin_shadow(
     rule_id: str,
     version: int,
@@ -316,11 +329,13 @@ def begin_shadow(
     with _errors():
         start_shadow(store, ledger, rule_id, version, actor=ctx.user.id, actor_role=ctx.user.role)
         result = shadow_result(store, ledger, rule_id, version)
-    publish(store, ledger, rule_id, version)
-    return result
+        state = rollout_state(store, ledger, rule_id)
+    publish_admin_event(rollout_event(state, "shadow_started"))
+    copied = publish(store, ledger, rule_id, version)
+    return ShadowOut(**dict(result), artifact_copy=copied)
 
 
-@router.get("/api/shadow/{rule_id}/{version}", response_model=ShadowResult)
+@router.get("/api/shadow/{rule_id}/{version}", response_model=ShadowOut)
 def get_shadow(
     rule_id: str,
     version: int,
@@ -351,7 +366,7 @@ class CohortOut(BaseModel):
     users: list[str]
 
 
-@router.get("/api/rollout/{rule_id}", response_model=RolloutState)
+@router.get("/api/rollout/{rule_id}", response_model=RolloutOut)
 def get_rollout(
     rule_id: str,
     ctx: SessionCtx = Depends(current_session),
@@ -374,7 +389,7 @@ def get_cohort(
     return CohortOut(rule_id=rule_id, stage=state.stage, users=state.cohort)
 
 
-@router.patch("/api/rollout/{rule_id}/stage", response_model=RolloutState)
+@router.patch("/api/rollout/{rule_id}/stage", response_model=RolloutOut)
 def patch_stage(
     rule_id: str,
     body: StageRequest,
@@ -394,11 +409,12 @@ def patch_stage(
             reason=body.reason,
         )
         state = rollout_state(store, ledger, rule_id)
-    publish(store, ledger, rule_id, changed.version)
-    return state
+    publish_admin_event(rollout_event(state, "stage_changed"))
+    copied = publish(store, ledger, rule_id, changed.version)
+    return RolloutOut(**dict(state), artifact_copy=copied)
 
 
-@router.post("/api/rollout/{rule_id}/rollback", response_model=RolloutState)
+@router.post("/api/rollout/{rule_id}/rollback", response_model=RolloutOut)
 def post_rollback(
     rule_id: str,
     body: RollbackRequest,
@@ -409,7 +425,7 @@ def post_rollback(
     body.check_actor(ctx)
     with _errors():
         before = store.get_live(rule_id)
-        rollback(
+        restored = rollback(
             store,
             rule_id,
             reason=body.reason,
@@ -418,9 +434,9 @@ def post_rollback(
             issue_id=body.issue_id,
         )
         state = rollout_state(store, ledger, rule_id)
-    if before is not None:
-        publish(store, ledger, rule_id, before.version)
-    return state
+    publish_admin_event(rollout_event(state, "rolled_back", restored=restored))
+    copied = publish(store, ledger, rule_id, before.version) if before is not None else None
+    return RolloutOut(**dict(state), artifact_copy=copied)
 
 
 def rollback_for_issue(rule_id: str, reason: str, actor: str, issue_id: str) -> dict[str, Any]:

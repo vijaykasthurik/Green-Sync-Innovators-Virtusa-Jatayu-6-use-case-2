@@ -169,6 +169,61 @@ def test_the_minimum_window_refuses_but_never_advances(env):
 
 
 @pytest.mark.stub_dependency
+@pytest.mark.parametrize(
+    ("value", "seconds"),
+    [("0", 0), ("45", 45), ("", 120), ("-1", 120), ("soon", 120), ("1.5", 120)],
+)
+def test_a_demonstration_can_shorten_the_window_and_it_shows(env, monkeypatch, value, seconds):
+    monkeypatch.setenv(service.STAGE_SECONDS_VAR, value)
+    shadow_traffic(env)
+    move(env, 5)
+    assert service.rollout_state(*env[:2], RULE_ID).min_stage_seconds == seconds
+    if seconds == 0:  # only the wait is shortened: there is still nothing to judge
+        with pytest.raises(service.StageRefused, match="monitor 'decisions' is unknown"):
+            move(env, 25, later=timedelta(0))
+        traffic(env)
+        assert move(env, 25, later=timedelta(0)).share == 25
+    else:
+        traffic(env)
+        with pytest.raises(service.StageRefused, match="must run for"):
+            move(env, 25, later=timedelta(0))
+
+
+@pytest.mark.stub_dependency
+def test_what_was_checked_is_recorded_before_anyone_moves_up(env, monkeypatch):
+    monkeypatch.setenv(service.STAGE_SECONDS_VAR, "7")
+    shadow_traffic(env)
+    move(env, 5)
+    checked = [e for e in env[1].list_events() if e["action"] == "rollout.checked"]
+    assert len(checked) == 1 and "no open critical issue" in str(checked[0])
+    assert "min_stage_seconds" in str(checked[0])
+    traffic(env)
+
+    def fail(*_a, **_k):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(env[1], "write", fail)
+    with pytest.raises(OSError):
+        move(env, 25)
+    assert env[0].get_live(RULE_ID).share == 5
+    assert back(env).version == 1  # a rollback needs no such record
+
+
+@pytest.mark.stub_dependency
+def test_a_critical_issue_on_the_live_version_arms_while_a_candidate_waits(env):
+    move(env, 5)
+    env[0].set_share(RULE_ID, 2, share=100, expected_share=5, actor="a", actor_role="admin",
+                     reason="")  # fmt: skip
+    env[0].create_draft(rule(3, 30 * LAKH), actor="a")
+    env[0].set_status(RULE_ID, 3, RuleStatus.SHADOW, actor="a", actor_role="admin",
+                      gates_passed=GATES)  # fmt: skip
+    assert not service.rollout_state(*env[:2], RULE_ID).armed
+    env[2]["open"] = "ISS-0007"
+    s = service.rollout_state(*env[:2], RULE_ID)
+    assert (s.version, s.stage, s.rollback_to, s.armed) == (3, 0, 1, True)
+
+
+@pytest.mark.stub_dependency
 def test_an_open_critical_issue_blocks_going_up_and_only_arms_rollback(env):
     shadow_traffic(env)
     move(env, 5)

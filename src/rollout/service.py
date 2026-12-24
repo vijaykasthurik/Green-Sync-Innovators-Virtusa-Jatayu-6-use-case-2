@@ -8,6 +8,8 @@ Going up is gated. Coming down, and rolling back, are not.
 
 from __future__ import annotations
 
+import logging
+import os
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -17,16 +19,30 @@ from src.contracts.rule import RuleStatus, RuleVersion
 from src.gate2.signatures import gate2_state
 from src.rollout.cohorts import DEMO_COHORTS, STAGES, next_stage
 from src.rollout.issues_adapter import IssueCheck, IssueStatus, check_issues
-from src.rollout.ledger import Ledger
+from src.rollout.ledger import Ledger, event
 from src.rollout.lifecycle_store import UNAVAILABLE, require_rollout_store, supports_rollout
 from src.rollout.monitors import Monitor, Status, overall, read_monitors
 from src.shadow.service import shadow_result
 from src.store.rules import NotAuthorised, RuleStore
 
+log = logging.getLogger("rollout")
+
 # The least time a stage must have been running before the next one. It only ever refuses;
-# reaching it changes nothing by itself. Two minutes suits a demonstration; a bank would
-# use days.
-MIN_STAGE_WINDOW = timedelta(minutes=2)
+# reaching it changes nothing by itself. A demonstration may shorten it, and a bank would
+# lengthen it to days, with this variable. Every other check still applies.
+STAGE_SECONDS_VAR = "ROLLOUT_MIN_STAGE_SECONDS"
+DEFAULT_STAGE_SECONDS = 120
+
+
+def min_stage_seconds() -> int:
+    """Read on every use. A value that is not a whole number of 0 or more is not obeyed."""
+    raw = os.environ.get(STAGE_SECONDS_VAR, "").strip()
+    if not raw:
+        return DEFAULT_STAGE_SECONDS
+    if raw.isascii() and raw.isdigit() and len(raw) <= 7:
+        return int(raw)
+    log.warning("%s is not a whole number; using %s", STAGE_SECONDS_VAR, DEFAULT_STAGE_SECONDS)
+    return DEFAULT_STAGE_SECONDS
 
 
 class StageRefused(Exception):
@@ -52,6 +68,7 @@ class RolloutState(BaseModel):
     next_stage: int | None
     blocked_by: str | None  # why the next stage is refused right now
     previous_version: int | None
+    rollback_to: int | None  # what a rollback would restore, also while a candidate waits
     cohort: list[str]
     monitors: list[Monitor]
     monitors_overall: Status
@@ -59,6 +76,7 @@ class RolloutState(BaseModel):
     armed_reason: str | None
     available: bool  # false when the rule store cannot carry a rollout yet
     unavailable_reason: str | None = None
+    min_stage_seconds: int  # shown, so a shortened demonstration cannot pass for the real thing
 
 
 def _target(store: RuleStore, rule_id: str) -> tuple[RuleVersion, int]:
@@ -82,6 +100,7 @@ def _stage_since(store: RuleStore, rule: RuleVersion) -> str:
             "rollout.halt",
             "rollout.rollback",
             "rule.status.changed",
+            "rule.imported",
         ):
             return e["ts"]
     return rule.created_at
@@ -122,7 +141,7 @@ def _why_not_up(
         # Stopped at zero: nobody receives the version, so there is no traffic to judge.
         return None
     since = _stage_since(store, rule)
-    left = datetime.fromisoformat(since) + MIN_STAGE_WINDOW - now
+    left = datetime.fromisoformat(since) + timedelta(seconds=min_stage_seconds()) - now
     if left > timedelta(0):
         return f"stage {stage}% must run for {int(left.total_seconds()) + 1} more seconds"
     for m in read_monitors(ledger, rule.rule_id, rule.version, since, issue):
@@ -136,15 +155,23 @@ def rollout_state(
 ) -> RolloutState:
     rule, stage = _target(store, rule_id)
     issue = check_issues(rule_id, rule.version)
-    armed = issue.status is IssueStatus.CRITICAL_OPEN
+    worst = issue
+    live = store.get_live(rule_id)
+    if live is not None and live.version != rule.version:
+        # A new candidate is waiting, but a rollback acts on the live version.
+        on_live = check_issues(rule_id, live.version)
+        worst = on_live if on_live.status is IssueStatus.CRITICAL_OPEN else issue
+    armed = worst.status is IssueStatus.CRITICAL_OPEN
     available = supports_rollout(store)
     upcoming = next_stage(stage)
     monitors: list[Monitor] = []
     previous: RuleVersion | None = None
+    can_restore = live is not None and available
+    restorable = require_rollout_store(store).previous_stable(rule_id) if can_restore else None
     if rule.status == RuleStatus.LIVE:
         since = _stage_since(store, rule)
         monitors = read_monitors(ledger, rule_id, rule.version, since, issue)
-        previous = require_rollout_store(store).previous_stable(rule_id) if available else None
+        previous = restorable
     blocked = None
     if upcoming is not None:
         blocked = _why_not_up(store, ledger, rule, stage, issue, now or datetime.now(UTC))
@@ -156,13 +183,15 @@ def rollout_state(
         next_stage=upcoming,
         blocked_by=blocked,
         previous_version=previous.version if previous else None,
+        rollback_to=restorable.version if restorable else None,
         cohort=DEMO_COHORTS[max(s for s in STAGES if s <= stage)],
         monitors=monitors,
         monitors_overall=overall(monitors),
         armed=armed,
-        armed_reason=issue.reason if armed else None,
+        armed_reason=worst.reason if armed else None,
         available=available,
         unavailable_reason=None if available else UNAVAILABLE,
+        min_stage_seconds=min_stage_seconds(),
     )
 
 
@@ -193,6 +222,20 @@ def change_stage(
         blocked = _why_not_up(store, ledger, rule, current, issue, now or datetime.now(UTC))
         if blocked:
             raise StageRefused(blocked)
+        # Written first: if what was checked cannot be recorded, nobody moves up.
+        ledger.write(
+            event(
+                rule_id,
+                rule.version,
+                "rollout.checked",
+                "ok",
+                actor,
+                from_stage=current,
+                to_stage=stage,
+                issues=issue.reason,
+                min_stage_seconds=min_stage_seconds(),
+            )
+        )
         if rule.status == RuleStatus.SHADOW:
             gates = _promotion_blocks(store, ledger, rule)
             return rollout.promote_candidate(
@@ -241,6 +284,27 @@ def rollback(
     return rollout.rollback_live(
         rule_id, actor=actor, actor_role=actor_role, reason=reason, issue_id=issue_id
     )
+
+
+def rollout_event(
+    state: RolloutState, change: str, *, restored: RuleVersion | None = None
+) -> dict[str, Any]:
+    """What the screens are told after a change. Names match ``RolloutStripState`` in the web app.
+
+    After a rollback the version shown is the restored one, not a candidate still in shadow.
+    """
+    stage = state.stage if restored is None else (100 if restored.share is None else restored.share)
+    shown = [] if restored else [m for m in state.monitors if m.status == state.monitors_overall]
+    return {
+        "type": f"rollout.{change}",
+        "ruleId": state.rule_id,
+        "version": restored.version if restored else state.version,
+        "stage": stage,
+        "userCount": len(DEMO_COHORTS[max(s for s in STAGES if s <= stage)]),
+        "monitorName": shown[0].name if shown else "Rollout monitor",
+        "monitorState": state.monitors_overall if shown else "unknown",
+        "rolledBackToVersion": restored.version if restored else None,
+    }
 
 
 def get_active_rollout_summary() -> dict[str, Any]:
