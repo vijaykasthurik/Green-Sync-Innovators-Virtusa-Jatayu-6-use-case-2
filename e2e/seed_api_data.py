@@ -86,7 +86,8 @@ def main(data_dir: str) -> None:
     rule_id = "RULE-MSE-COLLATERAL-01"
     circular_id = "RBI-MSME-AMENDMENT-2026-8bc69adf"
     quote = (
-        "Banks are mandated not to accept collateral security in the case of loans up to \u20b920 lakh"
+        "Banks are mandated not to accept collateral security "
+        "in the case of loans up to \u20b920 lakh"
     )
 
     def _login(tc: TestClient, email: str) -> str:
