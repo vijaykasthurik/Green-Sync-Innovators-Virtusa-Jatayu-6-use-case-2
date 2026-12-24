@@ -88,5 +88,5 @@ No code edits made yet pending joint agreement.
 
 **Settled decision (same principle as `gates_passed`):**
 - `actor` is **removed from `IssueActionIn`** (`extra="forbid"` returns **422** if a client tries to send it).
-- `src/api/issues.py::action_issue` reads `actor = ctx.user.email` from the authenticated `SessionCtx` returned by `Depends(require("admin"))`.
+- `src/api/issues.py::action_issue` reads `actor = ctx.user.id` from the authenticated `SessionCtx` returned by `Depends(require("admin"))`.
 - Action literal stays `acknowledge | hold | roll_back` (snake_case). `web/src/components/IssueQueue.tsx` updated from `'rollback'` to `'roll_back'`.
