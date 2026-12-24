@@ -304,7 +304,7 @@ class RuleStore:
         gates_passed: dict[str, bool] | None = None,
         gates_source: str = "unspecified",
         reason: str = "",
-        allow_supersede: bool = False,
+        withdraw_rule: bool = False,
     ) -> RuleVersion:
         gates = gates_passed or {}
         role = actor_role.lower()
@@ -364,9 +364,13 @@ class RuleStore:
                     raise NotAuthorised(
                         f"Role '{actor_role}' cannot retire a live rule (requires admin)."
                     )
-                if not allow_supersede:
+                # A rule has at most one live version, so this always leaves it with none.
+                # Replacing it (rollout) or restoring the last one (rollback) does not.
+                if not withdraw_rule:
                     raise IllegalTransition(
-                        "Live rule can only be retired inside a supersede or rollback operation."
+                        "Retiring the live version would leave this rule with no live version. "
+                        "Replace it through the rollout or roll it back; to withdraw the rule "
+                        "entirely, send withdraw_rule=true."
                     )
             else:
                 raise IllegalTransition(
@@ -388,6 +392,7 @@ class RuleStore:
                         "to": new_status.value,
                         "share": share,
                         "reason": reason,
+                        "withdraw_rule": withdraw_rule and cur == RuleStatus.LIVE,
                         "gates_checked": checked_gates,
                         "gates_source": gates_source if checked_gates else None,
                     },

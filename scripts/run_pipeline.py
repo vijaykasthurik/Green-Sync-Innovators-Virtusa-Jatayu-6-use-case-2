@@ -40,6 +40,7 @@ from src.knowledge.profile import BankProfile
 from src.orchestrator.escalation import Escalation, EvidenceBundle, compute_sla_status
 from src.orchestrator.machine import C3_RETRY_CEILING
 from src.orchestrator.pipeline import TrackBOrchestrator
+from src.audit.alias import alias_names
 from src.report.store import RunStore, resolve_execution_mode, resolve_model_ids
 
 
@@ -409,6 +410,7 @@ def run_end_to_end(
         if out_path
         else (settings.storage_dir / "runs" / f"{trace_id}_artifact.json")
     )
+    artifact = alias_names(artifact)
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(artifact, indent=2), encoding="utf-8")
     artifact["artifact_path"] = str(dest)
