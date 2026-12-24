@@ -11,9 +11,9 @@ import { EASE } from '@/lib/motion';
 import { Empty, Label, Mono, Skel, Tip } from '@/ui/kit';
 
 const PAIRS = [
-  { key: 'circular_vs_policy', statusKey: 'circular_vs_policy_status', label: 'Circular ↔ Policy', rightLabel: 'Policy' },
-  { key: 'circular_vs_rule', statusKey: 'circular_vs_rule_status', label: 'Circular ↔ Rule', rightLabel: 'Rule' },
-  { key: 'policy_vs_rule', statusKey: 'policy_vs_rule_status', label: 'Policy ↔ Rule', rightLabel: 'Rule' },
+  { key: 'circular_vs_policy', statusKey: 'circular_vs_policy_status', label: 'Circular ↔ Policy', leftLabel: 'Circular', rightLabel: 'Policy' },
+  { key: 'circular_vs_rule', statusKey: 'circular_vs_rule_status', label: 'Circular ↔ Rule', leftLabel: 'Circular', rightLabel: 'Live rule' },
+  { key: 'policy_vs_rule', statusKey: 'policy_vs_rule_status', label: 'Policy ↔ Rule', leftLabel: 'Policy', rightLabel: 'Live rule' },
 ] as const;
 
 interface DiffRow {
@@ -26,6 +26,7 @@ interface DiffRow {
 interface DrawerState {
   obligation: Obligation;
   pairLabel: string;
+  leftLabel: string;
   rightLabel: string;
   status: string;
   diffs: DiffRow[];
@@ -209,6 +210,7 @@ export function ComparisonsTab({ runId }: { runId: string }) {
                             setDrawer({
                               obligation: o,
                               pairLabel: p.label,
+                              leftLabel: p.leftLabel,
                               rightLabel: p.rightLabel,
                               status,
                               diffs,
@@ -300,7 +302,7 @@ export function ComparisonsTab({ runId }: { runId: string }) {
                         <thead>
                           <tr className="border-b border-line text-left text-ink-2">
                             <th className="w-24 py-2 font-medium">Field</th>
-                            <th className="py-2 pr-2 font-medium">Circular</th>
+                            <th className="py-2 pr-2 font-medium">{drawer.leftLabel}</th>
                             <th className="py-2 font-medium">{drawer.rightLabel}</th>
                           </tr>
                         </thead>
