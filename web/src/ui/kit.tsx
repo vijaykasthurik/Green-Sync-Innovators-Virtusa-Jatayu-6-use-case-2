@@ -230,13 +230,13 @@ export function Skel({ className }: { className?: string }) {
   return <div aria-hidden className={clsx('animate-pulse rounded-card bg-mist', className)} />;
 }
 
-// ------------------------------------------------------------------ GSI wordmark
+// ------------------------------------------------------------------ Product wordmark
 
-export function GsiWordmark({ size = 'lg', align = 'left' }: { size?: 'lg' | '3xl'; align?: 'left' | 'center' }) {
+export function Wordmark({ size = 'lg', align = 'left' }: { size?: 'lg' | '3xl'; align?: 'left' | 'center' }) {
   const [open, setOpen] = useState(false);
   return (
     <span
-      className="gsi-trigger relative inline-flex items-baseline"
+      className="wordmark-trigger relative inline-flex items-baseline"
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
@@ -244,10 +244,10 @@ export function GsiWordmark({ size = 'lg', align = 'left' }: { size?: 'lg' | '3x
     >
       <span
         tabIndex={0}
-        aria-label="Green Sync Innovators"
-        className={clsx('gsi-wordmark inline-block select-none rounded-md', size === '3xl' ? 'text-3xl' : 'text-lg')}
+        aria-label="VINCARA OS"
+        className={clsx('wordmark inline-block select-none whitespace-nowrap rounded-md', size === '3xl' ? 'text-3xl' : 'text-lg')}
       >
-        GSI
+        VINCARA<span className="wordmark-os"> OS</span>
       </span>
       <AnimatePresence>
         {open && (
@@ -258,7 +258,7 @@ export function GsiWordmark({ size = 'lg', align = 'left' }: { size?: 'lg' | '3x
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
             className={clsx(
-              'gsi-tooltip pointer-events-none absolute top-[calc(100%+6px)] z-50',
+              'wordmark-tooltip pointer-events-none absolute top-[calc(100%+6px)] z-50',
               align === 'center' ? 'left-1/2 -translate-x-1/2' : 'left-0',
             )}
           >

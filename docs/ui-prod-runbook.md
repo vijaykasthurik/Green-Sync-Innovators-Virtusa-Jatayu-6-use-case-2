@@ -48,7 +48,7 @@ Roles:
 |---|---|
 | `make dev` | API and supervisor on :8000 with insecure cookies for plain http, plus the Vite dev server on :5173 (proxying `/api`) |
 | `make build && make api` | Production SPA build, served by the API on :8000 |
-| `docker compose up --build -d` | `api` + `worker` + `web` (nginx on :8080). Needs `API_SESSION_SECRET` and a `.env` |
+| `docker compose up --build -d` | `api` + `worker` + `web` (nginx on :8080). Run it as `make docker-up`, which creates `.env` and a development `API_SESSION_SECRET` if missing |
 | `make test` | API tests (pytest) and web unit tests (Vitest) |
 | `make test-backend` | The existing backend suite, unchanged |
 | `make e2e` | Playwright, Chromium and Firefox, over real recorded runs (deterministic) |

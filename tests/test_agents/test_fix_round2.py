@@ -534,7 +534,7 @@ def test_dynamic_mode_model_ids_unified_audit_and_provenance(tmp_path: Path) -> 
         "a5": ModelConfig(provider="typhoon", model="typhoon-v2.5-30b-a3b-instruct"),
         "mid": ModelConfig(provider="typhoon", model="typhoon-v2.5-30b-a3b-instruct"),
     }
-    assert resolve_execution_mode([{"provider": "typhoon", "model": "m1"}], cfgs) == "live_typhoon"
+    assert resolve_execution_mode([{"provider": "typhoon", "model": "m1"}], cfgs) == "live_service_a"
     assert (
         resolve_execution_mode(
             [{"provider": "typhoon", "model": "m1"}, {"provider": "nvidia", "model": "m2"}], cfgs
