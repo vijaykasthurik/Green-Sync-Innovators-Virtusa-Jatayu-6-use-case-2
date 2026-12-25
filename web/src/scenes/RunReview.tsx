@@ -62,7 +62,7 @@ export default function RunReview() {
         <div className="mx-auto max-w-lg py-16">
           <Empty
             title="Run not found"
-            action={<Btn kind="primary" onClick={() => nav(commandCenterUrl())}>Back to Command Center</Btn>}
+            action={<Btn kind="primary" onClick={() => nav(commandCenterUrl())}>Back to home</Btn>}
           />
         </div>
       </Scene>

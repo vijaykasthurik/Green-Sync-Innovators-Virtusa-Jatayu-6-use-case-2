@@ -12,7 +12,7 @@ export interface UsersPageProps {
   rolloutStage?: number | null;
   /** The rule whose decisions are shown. The API never assumes one. */
   ruleId?: string | null;
-  /** Called when a user clicks "Report an issue" on their card. */
+  /** Opens the report form. Left out for a role that may not report, and then no button is shown. */
   onReportIssue?: (user: DemoUserView) => void;
   /** Optional overrides for isolated tests. */
   initialUsers?: DemoUserSummary[];
@@ -316,16 +316,16 @@ export function UsersPage({
                 )}
               </div>
 
-              <Btn
+              {onReportIssue && <Btn
                 kind={user.inCohort ? 'primary' : 'solid'}
                 size="sm"
                 className="w-full"
                 disabled={!bankDecision}
                 aria-label={`Report an issue for ${user.name}`}
-                onClick={() => onReportIssue?.(user)}
+                onClick={() => onReportIssue(user)}
               >
                 Report an issue
-              </Btn>
+              </Btn>}
             </motion.article>
           );
         })}

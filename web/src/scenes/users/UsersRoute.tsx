@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useAuth } from '@/auth/AuthContext';
 import { useAdminDashboard } from '@/scenes/DemoDashboard';
 import { IssueReportForm } from '@/scenes/issues';
 import { UsersPage, type DemoUserView } from './index';
 
 export default function UsersRoute() {
   const [selectedUser, setSelectedUser] = useState<DemoUserView | null>(null);
+  const { can } = useAuth();
   const dashboard = useAdminDashboard();
   const ruleId = dashboard.data?.rollout.value?.rule_id ?? null;
   const rolloutStage = dashboard.data?.rollout.value?.stage ?? null;
@@ -23,7 +25,7 @@ export default function UsersRoute() {
           />
         </div>
       ) : (
-        <UsersPage ruleId={ruleId} rolloutStage={rolloutStage} onReportIssue={setSelectedUser} />
+        <UsersPage ruleId={ruleId} rolloutStage={rolloutStage} onReportIssue={can('report_issue') ? setSelectedUser : undefined} />
       )}
     </div>
   );

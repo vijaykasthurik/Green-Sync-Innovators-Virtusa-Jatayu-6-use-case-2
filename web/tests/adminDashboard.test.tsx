@@ -3,8 +3,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MotionConfig } from 'framer-motion';
 import { MemoryRouter } from 'react-router-dom';
+import { roleCan, type Action, type Role } from '@/auth/access';
 import AdminPage from '@/scenes/AdminPage';
 import DemoDashboard from '@/scenes/DemoDashboard';
+
+const who = vi.hoisted(() => ({ role: 'admin' }));
+vi.mock('@/auth/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 'u-1', role: who.role }, can: (a: Action) => roleCan(who.role as Role, a) }),
+}));
 
 function wrap(ui: React.ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -309,6 +315,16 @@ describe('DemoDashboard & AdminPage (C6)', () => {
     expect(await screen.findByText('limit: 20 lakh')).toBeInTheDocument();
     expect(document.querySelector('[data-gutter="policy-rule"]')).toHaveAttribute('data-drift', 'true');
     expect(document.querySelector('[data-gutter="circular-policy"]')).toHaveTextContent('aligned');
+  });
+
+  it.each(['viewer', 'compliance', 'risk', 'it', 'analyst', 'approver'])('shows %s the stages without offering to move them', async (role) => {
+    who.role = role;
+    answer({ rollout: { value: { rule_id: 'R', version: 8, stage: 5 }, reason: null } });
+    wrap(<DemoDashboard />);
+    expect(await screen.findByText('25%')).toBeInTheDocument();
+    expect(screen.queryAllByRole('button').map((b) => b.textContent)).toEqual(['Refresh']);
+    expect(screen.queryByRole('link', { name: 'Open Admin' })).toBeNull();
+    who.role = 'admin';
   });
 
   it('names no rule when none is in rollout', async () => {

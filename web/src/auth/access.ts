@@ -41,6 +41,17 @@ export const AREAS = {
 
 export type AreaName = keyof typeof AREAS;
 
+/** What each role's own start page is called. */
+export const HOME_NAME: Record<Role, string> = {
+  viewer: 'Overview',
+  compliance: 'Compliance sign-off',
+  risk: 'Risk sign-off',
+  it: 'IT sign-off',
+  analyst: 'Command Center',
+  approver: 'Approvals',
+  admin: 'Admin',
+};
+
 const PLURAL: Record<Role, string> = {
   viewer: 'viewers',
   compliance: 'compliance signers',

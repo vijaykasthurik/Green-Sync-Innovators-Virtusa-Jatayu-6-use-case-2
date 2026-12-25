@@ -41,6 +41,10 @@ def _probes(role: str) -> dict[str, list[tuple[str, str, dict | None]]]:
                 {"dsl": "x", "parent_version": 1},
             ),
         ],
+        # Page 0 does not exist, so nothing is recorded.
+        "mark_page_reviewed": [
+            ("POST", f"/api/studio/runs/{ANALYST_RUN}/reviews", {"page": 0, "reviewed": True})
+        ],
         "decide_change": [
             ("POST", f"/api/runs/{ANALYST_RUN}/changes/none/decision", {"decision": "approve"})
         ],

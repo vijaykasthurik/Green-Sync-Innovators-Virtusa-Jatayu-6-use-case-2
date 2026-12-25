@@ -3,6 +3,8 @@ import { RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, isApiError } from '@/api/client';
+import { whoCan } from '@/auth/access';
+import { useAuth } from '@/auth/AuthContext';
 import type { IssueStatus } from '@/components/IssueQueue';
 import { MonitorList, MonitorsChip, type MonitorsSummary } from '@/components/MonitorList';
 import { reviewUrl } from '@/lib/routes';
@@ -155,6 +157,8 @@ function ComparisonSection({ section }: { section: Section<DashboardComparison> 
 export default function DemoDashboard() {
   const qc = useQueryClient();
   const q = useAdminDashboard();
+  const { can } = useAuth();
+  const mayMove = can('move_rollout');
   const [refusal, setRefusal] = useState<string | null>(null);
 
   useEffect(() => {
@@ -212,12 +216,12 @@ export default function DemoDashboard() {
             <Btn kind="solid" icon={RefreshCw} onClick={() => void q.refetch()}>
               Refresh
             </Btn>
-            <Link
+            {mayMove && <Link
               to="/admin"
               className="btn-primary-key inline-flex h-10 items-center rounded-sm px-4 text-sm font-medium"
             >
               Open Admin
-            </Link>
+            </Link>}
           </div>
         </header>
 
@@ -231,15 +235,17 @@ export default function DemoDashboard() {
         <section className="rounded-card border border-foam bg-white p-6 shadow-1">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <Label>Rollout Stage Control</Label>
+              <Label>{mayMove ? 'Rollout Stage Control' : 'Rollout Stage'}</Label>
               <p className="mt-1 text-xs text-ink-3">
-                Advancing a rollout moves along one connected track (520ms transition). Blocked stages name their gate in the tooltip.
+                {mayMove
+                  ? 'Choose the next stage to widen the rollout. A blocked stage names what blocks it.'
+                  : `How far the new version has reached. Stages are moved by ${whoCan('move_rollout')}.`}
               </p>
             </div>
             <MonitorsChip monitors={monitors} />
           </div>
 
-          <StageTrack stages={stages} currentStage={rollout?.stage ?? null} onSelectStage={(s) => void handleStageSelect(s)} />
+          <StageTrack stages={stages} currentStage={rollout?.stage ?? null} onSelectStage={mayMove ? (s) => void handleStageSelect(s) : undefined} />
 
           {stages.length === 0 && <p className="text-xs italic text-ink-3">{data?.stages.reason ?? NOT_REPORTED}</p>}
           <MonitorList monitors={monitors} reason={data?.monitors.reason} />

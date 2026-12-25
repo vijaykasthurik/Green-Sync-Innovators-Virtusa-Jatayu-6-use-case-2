@@ -4,6 +4,7 @@ import { Check, ChevronDown, ChevronUp, Minus, Plus, RotateCcw, X } from 'lucide
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useRun } from '@/api/queries';
+import { useAuth } from '@/auth/AuthContext';
 import { pageImage, useAuditS, usePageDetail, usePagesTable, useReviews } from '@/api/studio';
 import type { Fragment, PageDetail, PageRow } from '@/api/types';
 import { humanClause, humanLabel } from '@/lib/labels';
@@ -69,7 +70,7 @@ function MetricRow({ name, value, note }: { name: string; value: number | string
   );
 }
 
-function MetricsPanel({ d, onReview, reviewing }: { d: PageDetail; onReview: (v: boolean) => void; reviewing: boolean }) {
+function MetricsPanel({ d, onReview, reviewing }: { d: PageDetail; onReview?: (v: boolean) => void; reviewing: boolean }) {
   const t = Object.fromEntries(d.thresholds.map((x) => [x.name, x.value]));
   const s = d.signals;
   const bucket = BUCKET[d.bucket] ?? { dot: 'bg-ink-300', ring: 'ring-idle', label: humanLabel(d.bucket).label };
@@ -88,7 +89,7 @@ function MetricsPanel({ d, onReview, reviewing }: { d: PageDetail; onReview: (v:
           </div>
           <p className="mt-1.5 text-xs text-ink-2" title={d.reason}>{reasonText}</p>
         </div>
-        <Btn
+        {onReview && <Btn
           size="sm"
           className="shrink-0 whitespace-nowrap"
           kind="solid"
@@ -98,7 +99,7 @@ function MetricsPanel({ d, onReview, reviewing }: { d: PageDetail; onReview: (v:
           aria-pressed={d.reviewed}
         >
           {d.reviewed ? 'Reviewed' : 'Mark reviewed'}
-        </Btn>
+        </Btn>}
       </div>
 
       {/* Text */}
@@ -604,6 +605,7 @@ export default function PageInspector() {
   const ready = !!table.data?.rows.some((r) => r.page === n);
   const detail = usePageDetail(id, n, ready);
   const reviews = useReviews(id);
+  const { can } = useAuth();
   const [drawer, setDrawer] = useState(false);
   const total = run.data?.pages ?? table.data?.total ?? 0;
 
@@ -624,7 +626,7 @@ export default function PageInspector() {
         <div className="mx-auto max-w-lg py-16">
           <Empty
             title="Run not found"
-            action={<Btn kind="primary" onClick={() => nav(commandCenterUrl())}>Back to Command Center</Btn>}
+            action={<Btn kind="primary" onClick={() => nav(commandCenterUrl())}>Back to home</Btn>}
           />
         </div>
       </Scene>
@@ -657,7 +659,7 @@ export default function PageInspector() {
             <MetricsPanel
               d={detail.data}
               reviewing={reviews.set.isPending}
-              onReview={(v) => reviews.set.mutate({ page: n, reviewed: v }, { onSuccess: () => void detail.refetch() })}
+              onReview={!can('mark_page_reviewed') ? undefined : (v) => reviews.set.mutate({ page: n, reviewed: v }, { onSuccess: () => void detail.refetch() })}
             />
           ) : detail.isError ? (
             <Failure message={detail.error.message} onRetry={() => void detail.refetch()} />
