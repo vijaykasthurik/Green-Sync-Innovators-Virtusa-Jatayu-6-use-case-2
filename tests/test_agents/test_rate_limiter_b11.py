@@ -61,7 +61,7 @@ def test_all_six_agents_share_single_account_limiter() -> None:
     assert A1Extractor().client._limiter is not A2BlindVerifier().client._limiter
     assert A3Advocate().client._limiter is not A4Challenger().client._limiter
     assert A5Adjudicator().client._limiter is get_key_limiter("bedrock-5")
-    assert A6GapAnalyst().client._limiter is get_key_limiter("bedrock-2")
+    assert A6GapAnalyst().client._limiter is get_key_limiter("bedrock-5")
 
 
 def test_concurrent_requests_across_all_four_slots_respect_rolling_35rpm(
