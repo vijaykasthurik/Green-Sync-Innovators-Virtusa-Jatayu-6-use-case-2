@@ -21,6 +21,7 @@ export type ComparisonsOut = S['ComparisonsOut'];
 export type Change = S['ChangeOut'];
 export type ChangesOut = S['ChangesOut'];
 export type DecisionRecord = S['DecisionRecord'];
+export type RuleDraft = S['RuleDraftOut'];
 export type AuditOut = S['AuditOut'];
 export type ReferenceOut = S['ReferenceOut'];
 export type ReferenceItem = S['ReferenceItem'];

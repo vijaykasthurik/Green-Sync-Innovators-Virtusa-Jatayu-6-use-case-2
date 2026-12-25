@@ -273,6 +273,11 @@ export default function LivePipeline() {
                   <Chip s="idle" dashed mono tip={r.reference.policy_reason ?? undefined}>policy excluded</Chip>
                 </span>
               )}
+              {r?.reference?.rules_reason && (
+                <span className="inline-flex h-7 items-center">
+                  <Chip s="warn" dashed mono tip={r.reference.rules_reason}>no live rules</Chip>
+                </span>
+              )}
               <span className="inline-flex h-7 items-center gap-1.5 rounded-chip border border-ok-border bg-ok-bg px-2.5 text-xs font-medium text-ok-ink">
                 <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
                 <span className="mono">C6 · {s.sealed} events · chain ok</span>

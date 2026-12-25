@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 RunStatus = Literal["queued", "starting", "running", "succeeded", "failed", "cancelled"]
 ReqStatus = Literal["confirmed", "needs_review", "set_aside"]
@@ -101,10 +101,19 @@ class RunError(BaseModel):
     technical: str | None = None
 
 
+class RuleUsed(BaseModel):
+    rule_id: str
+    version: int
+    share: int | None = None  # percent of customers it was live for; None means everyone
+
+
 class ReferenceUse(BaseModel):
     policy_included: bool
     policy_reason: str | None = None
     rules_included: bool
+    rules_reason: str | None = None
+    # The live versions this check compared with. None: the check did not record them.
+    rules_used: list[RuleUsed] | None = None
     profile_name: str | None = None
 
 
@@ -309,6 +318,39 @@ class ChangesOut(BaseModel):
 class DecisionIn(BaseModel):
     decision: Literal["approve", "reject"]
     note: str = Field(default="", max_length=2000)
+
+
+class RuleDraftOut(BaseModel):
+    """Whether an accepted change can become a draft rule version, and which one."""
+
+    change_id: str
+    finding_id: str
+    # refused: the writer looked and cannot do it safely. unavailable: it could not look.
+    state: Literal["not_accepted", "offered", "refused", "unavailable", "created"]
+    reason_code: str | None = None
+    reason: str | None = None
+    note: str | None = None
+    rule_id: str | None = None
+    version: int | None = None
+    dsl: str | None = None
+    parent_version: int | None = None
+    parent_dsl: str | None = None
+    source_circular: str | None = None
+    source_quote: str | None = None
+    rule_status: str | None = None
+    created_at: str | None = None
+    created_by: str | None = None
+    can_create: bool = False
+    cannot_create_reason: str | None = None
+
+
+class RuleDraftConfirmIn(BaseModel):
+    """The rule the person read and confirms. The server refuses if it has changed since."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    dsl: str = Field(max_length=4000)
+    parent_version: int
 
 
 class AuditEventOut(BaseModel):

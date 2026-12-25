@@ -18,6 +18,8 @@ export interface Gate2WaitingItem {
   source_circular: string | null;
   source_quote: string | null;
   change_intent: string | null;
+  finding_id?: string | null;
+  source_run?: string | null;
   created_at: string;
   created_by: string;
   has_backtest: boolean;
@@ -192,6 +194,9 @@ export default function SignGate2Page() {
               <p className="mt-2 text-sm text-ink">{selected.source_quote ?? 'No source quote recorded.'}</p>
               <Mono className="mt-1 block text-xs text-ink-3">
                 Source: {selected.source_circular ?? 'not reported'}
+              </Mono>
+              <Mono className="mt-1 block text-xs text-ink-3">
+                Finding: {selected.finding_id ? `${selected.finding_id} in run ${selected.source_run ?? 'not recorded'}` : 'not recorded — this version was not drafted from a finding'}
               </Mono>
             </section>
 

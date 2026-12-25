@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS rule_versions (
   obligation           TEXT,
   source_circular      TEXT,
   source_quote         TEXT,
+  finding_id           TEXT,
+  source_run           TEXT,
   created_at           TEXT    NOT NULL,
   created_by           TEXT    NOT NULL,
   PRIMARY KEY (rule_id, version)
@@ -44,8 +46,8 @@ DROP TRIGGER IF EXISTS rule_versions_no_update ON rule_versions;
 CREATE TRIGGER rule_versions_no_update
 BEFORE UPDATE OF rule_id, version, parent_version, dsl, threshold_json,
                  subject, action, exceptions, effective_date, change_intent,
-                 obligation, source_circular, source_quote, created_at,
-                 created_by
+                 obligation, source_circular, source_quote, finding_id,
+                 source_run, created_at, created_by
 ON rule_versions
 FOR EACH ROW EXECUTE FUNCTION forbid_rule_versions_update();
 

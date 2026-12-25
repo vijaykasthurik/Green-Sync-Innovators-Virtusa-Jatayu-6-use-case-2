@@ -9,6 +9,7 @@ import type {
   ReferenceOut,
   RequirementDetail,
   RequirementList,
+  RuleDraft,
   RunList,
   RunSummary,
   Upload,
@@ -116,6 +117,27 @@ export function useDecision(runId: string) {
       void qc.invalidateQueries({ queryKey: ['audit', runId] });
       void qc.invalidateQueries({ queryKey: keys.run(runId) });
       void qc.invalidateQueries({ queryKey: ['runs'] });
+    },
+  });
+}
+
+export function useRuleDraft(runId: string, changeId: string) {
+  return useQuery({
+    queryKey: ['rule-draft', runId, changeId],
+    queryFn: () => api<RuleDraft>(`/api/runs/${enc(runId)}/changes/${enc(changeId)}/draft`),
+  });
+}
+
+/** Confirms the exact rule the person was shown; the API refuses if it has changed since. */
+export function useCreateRuleDraft(runId: string, changeId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (shown: { dsl: string; parent_version: number }) =>
+      api<RuleDraft>(`/api/runs/${enc(runId)}/changes/${enc(changeId)}/draft`, { method: 'POST', json: shown }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['rule-draft', runId] });
+      void qc.invalidateQueries({ queryKey: ['audit', runId] });
+      void qc.invalidateQueries({ queryKey: ['gate2-waiting'] });
     },
   });
 }

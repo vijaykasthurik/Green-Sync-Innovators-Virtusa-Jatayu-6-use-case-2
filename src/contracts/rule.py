@@ -54,6 +54,9 @@ class RuleVersion(BaseModel):
     obligation: str | None = None
     source_circular: str | None = None
     source_quote: str | None = None
+    # The finding a draft came from. Finding ids repeat between runs, so the run is kept too.
+    finding_id: str | None = None
+    source_run: str | None = None
     created_at: str
     created_by: str
 

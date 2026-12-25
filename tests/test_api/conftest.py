@@ -109,6 +109,17 @@ def client(api_env):
         yield c
 
 
+@pytest.fixture()
+def live_rules(api_env):
+    """The bank's rules in the rule store. Without this the store is empty, and says so."""
+    from src.mockbank.seed import import_baseline
+    from src.store.rules import RuleStore
+
+    store = RuleStore(api_env["data"] / "rules.sqlite3")
+    import_baseline(store, actor="test-seed")
+    return store
+
+
 def login(c, who: str = "analyst") -> str:
     r = c.post("/api/auth/login", json={"email": f"{who}@bank.test", "password": PASSWORD})
     assert r.status_code == 200, r.text

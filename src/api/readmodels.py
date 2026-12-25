@@ -573,7 +573,8 @@ def comparisons(run_id: str, job: dict[str, Any]) -> schemas.ComparisonsOut | No
     art = load_artifact(run_id)
     if art is None:
         return None
-    policy_reason = (job.get("reference") or {}).get("policy_reason")
+    ref = job.get("reference") or {}
+    policy_reason, rules_reason = ref.get("policy_reason"), ref.get("rules_reason")
     items = []
     for key, (cnt_field, st_field) in {
         "circular_policy": ("circular_vs_policy", "circular_vs_policy_status"),
@@ -596,6 +597,12 @@ def comparisons(run_id: str, job: dict[str, Any]) -> schemas.ComparisonsOut | No
                     and policy_reason
                 ):
                     r = f"Not checked — {policy_reason}"
+                if (
+                    st in ("not_compared_missing_rule", "not_compared_missing_both")
+                    and rules_reason
+                ):
+                    both = st == "not_compared_missing_both" and policy_reason
+                    r = f"{r}; {rules_reason}" if both else f"Not checked — {rules_reason}"
                 if r not in reasons:
                     reasons.append(r)
         if compared == 0:
@@ -785,6 +792,13 @@ def health_flags(job: dict[str, Any], art: dict[str, Any] | None) -> list[schema
                 + (ref.get("policy_reason") or "not configured"),
             )
         )
+    if ref.get("rules_reason"):
+        flags.append(
+            schemas.HealthFlag(
+                code="no_rules",
+                message=f"Compared with no system rule — {ref['rules_reason']}",
+            )
+        )
     if not art:
         return flags
     if art.get("a1_a2_same_family"):
@@ -912,6 +926,8 @@ def run_summary(
             policy_included=bool(ref.get("policy_included")),
             policy_reason=ref.get("policy_reason"),
             rules_included=bool(ref.get("rules_included")),
+            rules_reason=ref.get("rules_reason"),
+            rules_used=ref.get("rules_used"),
             profile_name=ref.get("profile_name"),
         ),
         events_seq=int(job.get("events_seq") or 0),

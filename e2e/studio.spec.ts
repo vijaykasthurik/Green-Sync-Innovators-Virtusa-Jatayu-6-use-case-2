@@ -141,6 +141,26 @@ test('Run review → accept a change as a second user → audit shows the decisi
   await axe(page);
 });
 
+test('an accepted change that cannot become a rule draft says so, and why', async ({ page }, info) => {
+  // In the seeded rule store v8 already lets loans up to 20 lakh go without collateral, so the
+  // mandate has nothing left to change. CH-005 is only a permission. Neither may invent a draft.
+  const [cid, why] = info.project.name === 'firefox'
+    ? ['CH-005', /bank's own decision/]
+    : ['CH-002', /already does what the circular says/];
+  await signIn(page, 'approver');
+  await page.goto('/runs/r-00000000000000d2?tab=changes');
+  const card = page.locator('article', { hasText: cid });
+  await card.getByRole('button', { name: 'Accept' }).click();
+  await expect(card.getByText(/Decision recorded — approved/)).toBeVisible();
+  const draft = card.getByRole('region', { name: 'Rule draft' });
+  await expect(draft.getByText('The change was accepted. No rule draft could be generated.')).toBeVisible();
+  await expect(draft.getByText(why)).toBeVisible();
+  await expect(draft.getByRole('button')).toHaveCount(0);
+  await axe(page);
+  await page.getByRole('tab', { name: /Audit/ }).click();
+  await expect(page.getByText(why).first()).toBeVisible();
+});
+
 test('reduced motion: no 3D canvas, every scene still works', async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await ctx.newPage();

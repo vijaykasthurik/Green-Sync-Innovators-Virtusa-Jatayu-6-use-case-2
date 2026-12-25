@@ -172,7 +172,7 @@ def test_document_requires_auth_and_is_pdf(client):
     assert r.headers["content-type"] == "application/pdf"
 
 
-def test_reference(client):
+def test_reference(client, live_rules):
     login(client)
     r = client.get("/api/reference").json()
     kinds = {i["kind"] for i in r["items"]}
@@ -180,6 +180,7 @@ def test_reference(client):
     pol = next(i for i in r["items"] if i["kind"] == "policy")
     assert pol["available"] is False and "switched off" in pol["unavailable_reason"]
     assert any(rule["rule_id"] == "RULE-MSE-COLLATERAL-01" for rule in r["rules"])
+    assert next(i for i in r["items"] if i["kind"] == "rules")["available"] is True
 
 
 def test_unknown_run_404(client):
@@ -218,7 +219,13 @@ def test_approve_records_in_backend_audit_chain(client):
     assert "updated through the bank's change process" in rec["message"]
     assert "rule changed" not in rec["message"].lower()
     after = client.get(f"/api/runs/{DIGITAL}/audit").json()
-    assert after["event_count"] == before["event_count"] + 1
+    # Exactly two: the decision, then whether a rule draft can be made from it. Nothing else.
+    assert after["event_count"] == before["event_count"] + 2
+    new = [e for e in after["events"] if e["seq"] > max(b["seq"] for b in before["events"])]
+    assert [(e["action"], e["outcome"]) for e in sorted(new, key=lambda e: e["seq"])] == [
+        ("gate1_decision_2_authorise_phase2", "authorised"),
+        ("rule_draft_proposed", "refused"),
+    ]
     assert after["verified"] is True and after["verified_label"] == "Record complete and untampered"
     assert any(a["action"] == "decision" for a in after["user_actions"])
     again = client.post(f"/api/runs/{DIGITAL}/changes/CH-001/decision", json={"decision": "reject"})

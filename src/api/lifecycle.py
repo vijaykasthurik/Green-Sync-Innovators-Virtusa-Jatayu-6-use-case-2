@@ -227,6 +227,8 @@ class Gate2WaitingItem(BaseModel):
     source_circular: str | None = None
     source_quote: str | None = None
     change_intent: str | None = None
+    finding_id: str | None = None
+    source_run: str | None = None
     created_at: str
     created_by: str
     has_backtest: bool
@@ -279,6 +281,8 @@ def get_gate2_waiting(
                     source_circular=rv.source_circular,
                     source_quote=rv.source_quote,
                     change_intent=rv.change_intent,
+                    finding_id=rv.finding_id,
+                    source_run=rv.source_run,
                     created_at=str(rv.created_at),
                     created_by=rv.created_by,
                     has_backtest=bt_dict is not None,
