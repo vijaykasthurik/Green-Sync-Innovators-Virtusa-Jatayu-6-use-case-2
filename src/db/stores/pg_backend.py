@@ -45,14 +45,22 @@ class PgRunStore:
         return connect_postgres_with_retry(_pg_url(self._url))
 
     def get_job(self, run_id: str) -> dict[str, Any] | None:
+        now = time.monotonic()
+        cached = self._job_cache.get(run_id)
+        if cached and now - cached[0] < 30.0:
+            return dict(cached[1]) if cached[1] is not None else None
         with self._connect() as con:
             row = con.execute("SELECT job_meta FROM runs WHERE run_id = %s", (run_id,)).fetchone()
         if not row or row[0] is None:
             return None
-        return dict(row[0]) if isinstance(row[0], dict) else json.loads(row[0])
+        job = dict(row[0]) if isinstance(row[0], dict) else json.loads(row[0])
+        if job.get("status") in ("succeeded", "failed", "cancelled"):
+            self._job_cache[run_id] = (now, job)
+        return dict(job)
 
     def save_job(self, job: dict[str, Any]) -> None:
         run_id = job["run_id"]
+        self._job_cache.pop(run_id, None)
         with self._connect() as con:
             con.execute(
                 """
@@ -330,11 +338,13 @@ class PgAuditStore:
 
     def __init__(self, url: str | None = None) -> None:
         self._url = url
+        self._events_cache: dict[tuple[str | None, int, int], tuple[float, list[dict[str, Any]]]] = {}
 
     def _connect(self) -> Any:
         return connect_postgres_with_retry(_pg_url(self._url))
 
     def append(self, event: AuditEvent) -> str:
+        self._events_cache.clear()
         event = event.model_copy(update={"payload": alias_names(event.payload)})
         with self._connect() as con:
             con.execute(
@@ -375,6 +385,12 @@ class PgAuditStore:
     def list_events(
         self, trace_id: str | None = None, after_seq: int = 0, limit: int = 1_000_000
     ) -> list[dict[str, Any]]:
+        ck = (trace_id, after_seq, limit)
+        now = time.monotonic()
+        if trace_id is not None:
+            cached = self._events_cache.get(ck)
+            if cached and now - cached[0] < 30.0:
+                return list(cached[1])
         with self._connect() as con:
             if trace_id:
                 rows = con.execute(
@@ -411,6 +427,8 @@ class PgAuditStore:
                     "event_hash": r[9],
                 }
             )
+        if trace_id is not None and len(out) > 0:
+            self._events_cache[ck] = (now, out)
         return out
 
     @staticmethod
