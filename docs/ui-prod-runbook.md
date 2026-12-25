@@ -58,6 +58,12 @@ read -rs PW && printf '%s\n' "$PW" | .venv/bin/python -m src.api.users add you@b
 Run it from the repository root, with the same `API_DATA_DIR` (if any) as the server. Check with
 `python -m src.api.users list`.
 
+For a demonstration, `python -m scripts.seed_demo_accounts` creates seven demonstration accounts,
+one per role (`analyst@vincara.os`, `approver@…`, `admin@…`, `compliance@…`, `risk@…`, `it@…`,
+`viewer@…`). Their default passwords are public, so one person could sign all three Gate 2 legs:
+set the `VINCARA_PW_*` variables first anywhere that is shared. Accounts that already exist are
+left as they are; change a password with `python -m src.api.users add` and the same e-mail.
+
 
 Roles:
 - `analyst`: upload, view and cancel checks.
