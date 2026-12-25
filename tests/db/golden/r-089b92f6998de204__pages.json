@@ -1,0 +1,27 @@
+{
+  "url": "/api/runs/r-089b92f6998de204/pages",
+  "status": 200,
+  "body": {
+    "total": 2,
+    "pages": [
+      {
+        "page": 1,
+        "kind": "digital",
+        "label": "Digital text",
+        "ocr_confidence": 0.9558,
+        "confidence_band": "high",
+        "needs_check": true,
+        "backup_reader_used": true
+      },
+      {
+        "page": 2,
+        "kind": "digital",
+        "label": "Digital text",
+        "ocr_confidence": 0.976,
+        "confidence_band": "high",
+        "needs_check": true,
+        "backup_reader_used": true
+      }
+    ]
+  }
+}

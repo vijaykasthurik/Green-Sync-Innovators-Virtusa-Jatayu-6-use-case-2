@@ -1,0 +1,52 @@
+{
+  "url": "/api/runs/r-2a1cb20a9d9ee989/comparisons",
+  "status": 200,
+  "body": {
+    "items": [
+      {
+        "key": "circular_policy",
+        "label": "Circular \u2194 Bank policy",
+        "state": "differences",
+        "state_label": "Policy does not yet reflect the circular \u2014 1 difference(s)",
+        "tooltip": "Differences were found; see the suggested changes.",
+        "differences": 1,
+        "compared": 1,
+        "not_compared": 3,
+        "reasons": [
+          "Not checked \u2014 no bank policy was included",
+          "Not checked \u2014 it conflicts with a requirement already in force"
+        ]
+      },
+      {
+        "key": "circular_rule",
+        "label": "Circular \u2194 System rule",
+        "state": "differences",
+        "state_label": "System rule does not yet reflect the circular \u2014 4 difference(s)",
+        "tooltip": "Differences were found; see the suggested changes.",
+        "differences": 4,
+        "compared": 1,
+        "not_compared": 3,
+        "reasons": [
+          "Not checked \u2014 no system rule found",
+          "Not checked \u2014 it conflicts with a requirement already in force"
+        ]
+      },
+      {
+        "key": "policy_rule",
+        "label": "Bank policy \u2194 System rule (mismatch check)",
+        "state": "not_checked",
+        "state_label": "Not checked \u2014 no bank policy was included",
+        "tooltip": "This comparison was not made, so it says nothing about differences.",
+        "differences": 0,
+        "compared": 0,
+        "not_compared": 4,
+        "reasons": [
+          "Not checked \u2014 no bank policy was included",
+          "Not checked \u2014 no system rule found",
+          "Not checked \u2014 it conflicts with a requirement already in force",
+          "Not checked \u2014 no bank policy or system rule found"
+        ]
+      }
+    ]
+  }
+}
