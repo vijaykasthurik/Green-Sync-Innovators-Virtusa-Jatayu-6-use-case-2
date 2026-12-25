@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PALETTE } from '@/theme/palette';
 import {
   Btn,
   Chip,
@@ -12,30 +13,40 @@ import {
   type ComparisonStatus,
 } from '@/ui/kit';
 
+/** Contrast between two colours, as WCAG defines it. Worked out here so it cannot go out of date. */
+function ratio(a: string, b: string): string {
+  const light = (hex: string) => {
+    const [r = 0, g = 0, bl = 0] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [x, y] = [light(a), light(b)];
+  return `${((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)).toFixed(2)}:1`;
+}
+
+const { ivoryLight, ivoryMedium, ivoryDark, yellow, foam, white, black, pine, ink700, ink500, inkScale } = PALETTE;
+
 const CORE_SWATCHES = [
-  { name: '--ivory-light', hex: '#FAFAF7', role: 'App background', contrast: '#000000 = 20.08:1' },
-  { name: '--ivory-medium', hex: '#F0F0EB', role: 'Cards, panels', contrast: '#000000 = 18.37:1' },
-  { name: '--ivory-dark', hex: '#E5E4DF', role: 'Raised panels, headers', contrast: '#000000 = 16.49:1' },
-  { name: '--yellow', hex: '#EBDBBC', role: 'Single action colour', contrast: '#000000 = 15.39:1' },
-  { name: '--foam', hex: '#BFBFBA', role: 'Hairlines, muted on dark', contrast: 'on #0A0A0A = 10.73:1' },
-  { name: '--white', hex: '#FFFFFF', role: 'Evidence quote paper', contrast: '#000000 = 21.00:1' },
-  { name: '--black', hex: '#000000', role: 'Text, navigation', contrast: '#FFFFFF = 21.00:1' },
+  { name: 'ivory-light', hex: ivoryLight, role: 'App background', contrast: `text on it ${ratio(black, ivoryLight)}` },
+  { name: 'ivory-medium', hex: ivoryMedium, role: 'Quiet panels', contrast: `text on it ${ratio(black, ivoryMedium)}` },
+  { name: 'ivory-dark', hex: ivoryDark, role: 'Raised panels', contrast: `text on it ${ratio(black, ivoryDark)}` },
+  { name: 'white', hex: white, role: 'Cards', contrast: `text on it ${ratio(black, white)}` },
+  { name: 'sand', hex: yellow, role: 'Accent, never a button', contrast: `text on it ${ratio(black, yellow)}` },
+  { name: 'pine', hex: pine, role: 'The action, and focus', contrast: `on the background ${ratio(pine, ivoryLight)}` },
+  { name: 'ink', hex: black, role: 'Text', contrast: `on the background ${ratio(black, ivoryLight)}` },
+  { name: 'ink-2', hex: ink700, role: 'Second text', contrast: `on the background ${ratio(ink700, ivoryLight)}` },
+  { name: 'ink-3', hex: ink500, role: 'Quiet text', contrast: `on the background ${ratio(ink500, ivoryLight)}` },
+  { name: 'hairline', hex: foam, role: 'Lines, control edges', contrast: `on the background ${ratio(foam, ivoryLight)}` },
 ];
 
-const INK_SWATCHES = [
-  { name: '--ink-900', hex: '#0A0A0A', contrast: '#FAFAF7 = 18.93:1' },
-  { name: '--ink-800', hex: '#141413', contrast: '#FAFAF7 = 17.63:1' },
-  { name: '--ink-700', hex: '#1F1F1D', contrast: '#FAFAF7 = 15.79:1' },
-  { name: '--ink-600', hex: '#2E2E2B', contrast: 'border / hover' },
-  { name: '--ink-500', hex: '#4A4A45', contrast: 'non-text divider (2.22:1)' },
-];
+const INK_SWATCHES = Object.entries(inkScale).map(([step, hex]) => ({ name: `ink-${step}`, hex, contrast: `ivory on it ${ratio(ivoryLight, hex)}` }));
 
-const STATUS_SWATCHES = [
-  { name: 'compliant', bg: '#D7E8DA', fg: '#1E3B25', ratio: '9.63:1' },
-  { name: 'pending', bg: '#F5E9C8', fg: '#4A3B16', ratio: '9.01:1' },
-  { name: 'assessing', bg: '#E5E4DF', fg: '#3A3A36', ratio: '8.97:1' },
-  { name: 'action', bg: '#F8D7D7', fg: '#4A1C1C', ratio: '10.65:1' },
-];
+const STATUS_SWATCHES = (['compliant', 'pending', 'assessing', 'action'] as const).map((name) => {
+  const { bg, fg } = PALETTE[name];
+  return { name, bg, fg, ratio: ratio(fg, bg) };
+});
 
 const ALL_STATUSES: ComparisonStatus[] = [
   'compared',
@@ -56,15 +67,15 @@ export default function DesignSystem() {
         <Label>VINCARA OS · Design System</Label>
         <h1 className="mt-2 font-display text-display font-medium text-black">Instrument specification</h1>
         <p className="mt-2 max-w-[68ch] text-base text-ink-2">
-          90% neutral ivory surfaces, 1px foam hairlines, one action colour (<Mono>#EBDBBC</Mono>),
-          neutral status pills with 8px dots, and self-hosted Cabinet Grotesk, Switzer, and JetBrains Mono.
+          Ivory surfaces and hairlines, one action colour (<Mono>{pine}</Mono>), sand (<Mono>{yellow}</Mono>) for accents only,
+          status pills with a dot and a word, and self-hosted Cabinet Grotesk, Switzer, and JetBrains Mono.
         </p>
       </header>
 
       {/* Core palette */}
       <section className="space-y-4">
         <Label>Core Palette</Label>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
           {CORE_SWATCHES.map((sw) => (
             <div key={sw.name} className="overflow-hidden rounded-card border border-foam bg-white">
               <div className="h-20 border-b border-foam" style={{ background: sw.hex }} />
@@ -80,7 +91,7 @@ export default function DesignSystem() {
       </section>
 
       {/* Dark ink scale */}
-      <section className="on-dark dark-grain overflow-hidden rounded-panel bg-ink-900 p-6 text-ivory-light">
+      <section className="on-dark overflow-hidden rounded-panel bg-ink-900 p-6 text-ivory-light">
         <div className="label !text-foam">Dark Ink Scale (Live View · Intro · Top Bar)</div>
         <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-5">
           {INK_SWATCHES.map((sw) => (

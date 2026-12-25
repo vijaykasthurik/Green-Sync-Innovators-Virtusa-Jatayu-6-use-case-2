@@ -41,7 +41,7 @@ function RatioBar({ name, value, threshold, kind }: { name: string; value: numbe
         </span>
       </div>
       <div className="relative h-1.5 rounded-full bg-mist">
-        <div className={clsx('absolute h-full rounded-full', breach ? 'bg-warn' : 'grad-fill')} style={{ width: `${v * 100}%` }} />
+        <div className={clsx('absolute h-full rounded-full', breach ? 'bg-warn' : 'bg-pine')} style={{ width: `${v * 100}%` }} />
         {threshold !== undefined && (
           <Tip content={<span className="mono">{kind === 'max' ? 'max' : 'min'} threshold {threshold}</span>}>
             <span
@@ -297,7 +297,7 @@ function PageViewer({ d, runId }: { d: PageDetail; runId: string }) {
               onClick={() => toggle(k)}
               className={clsx(
                 'flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1 text-xs font-medium transition-colors',
-                layers[k] ? 'border-brand-600 bg-[#F8FAFF] text-ink' : 'border-transparent text-ink-2 hover:bg-white hover:text-ink',
+                layers[k] ? 'border-pine bg-ivory-light text-ink' : 'border-transparent text-ink-2 hover:bg-white hover:text-ink',
               )}
             >
               <span
@@ -471,7 +471,7 @@ function ThumbnailStrip({ rows, runId, current, total }: { rows: PageRow[]; runI
             className={clsx(
               'relative h-[128px] w-[96px] shrink-0 overflow-hidden rounded-[10px] bg-white ring-2 transition-transform duration-200',
               row ? BUCKET[row.bucket]?.ring : 'ring-hair',
-              p === current ? 'ring-brand-600 ring-offset-2 ring-offset-white' : 'opacity-85 hover:opacity-100',
+              p === current ? 'ring-pine ring-offset-2 ring-offset-white' : 'opacity-85 hover:opacity-100',
             )}
           >
             <img src={pageImage(runId, p, 36)} alt="" className="h-full w-full object-cover" loading="lazy" />
@@ -529,7 +529,7 @@ function AllPagesDrawer({ rows, runId, onClose }: { rows: PageRow[]; runId: stri
               type="button"
               aria-pressed={filter === b}
               onClick={() => setFilter(b)}
-              className={clsx('rounded-md border px-2 py-0.5 text-[11px]', filter === b ? 'border-brand-600 bg-[#F8FAFF] text-ink' : 'border-transparent text-ink-2 hover:bg-white/70')}
+              className={clsx('rounded-md border px-2 py-0.5 text-[11px]', filter === b ? 'border-pine bg-ivory-light text-ink' : 'border-transparent text-ink-2 hover:bg-white/70')}
             >
               {b === 'all' ? 'All' : humanLabel(b).label}
             </button>
@@ -565,7 +565,7 @@ function AllPagesDrawer({ rows, runId, onClose }: { rows: PageRow[]; runId: stri
                   onClose();
                 }}
                 onKeyDown={(e) => e.key === 'Enter' && nav(inspectorUrl(runId, r.page), { replace: true })}
-                className="cursor-pointer border-t border-hair hover:bg-brand-50"
+                className="cursor-pointer border-t border-hair hover:bg-ivory-medium"
               >
                 <td className="px-3 py-2">{r.page}</td>
                 <td className="px-3 py-2">

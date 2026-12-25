@@ -21,7 +21,7 @@ function levelTag(status: string): { label: string; cls: string } {
   if (status === 'failed' || status === 'error') return { label: 'ERR ', cls: 'text-bad-ink' };
   if (status === 'warning' || status === 'warn') return { label: 'WARN', cls: 'text-warn-ink' };
   if (status === 'done' || status === 'ok' || status === 'succeeded') return { label: 'OK  ', cls: 'text-ok-ink' };
-  return { label: 'INFO', cls: 'text-brand-700' };
+  return { label: 'INFO', cls: 'text-pine' };
 }
 
 function formatLine(e: UiEvent): string {
@@ -131,7 +131,7 @@ export function LiveLogsDrawer({
             exit={{ opacity: 0 }}
             transition={{ duration: reduce ? 0.001 : 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 bg-ink/20 backdrop-blur-[4px]"
+            className="fixed inset-0 bg-ink/20"
             aria-hidden
           />
           <motion.aside
@@ -235,7 +235,7 @@ export function LiveLogsDrawer({
                       >
                         <span className={clsx('shrink-0 font-medium', tag.cls)}>{tag.label}</span>
                         <span className="shrink-0 text-ink-3">{fmtMs(e.ts)}</span>
-                        <span className="shrink-0 text-brand-700">[{slot}]</span>
+                        <span className="shrink-0 text-pine">[{slot}]</span>
                         <span className="min-w-0 flex-1 break-words text-ink">
                           {e.clause && <span className="text-ink-2">clause={e.clause} </span>}
                           <span className="font-medium">{e.kind}</span>{' '}
@@ -259,7 +259,7 @@ export function LiveLogsDrawer({
                     setAutoScroll(true);
                     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
                   }}
-                  className="glass absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-brand-700 shadow-lift"
+                  className="glass absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-pine shadow-lift"
                 >
                   <ArrowDown className="h-3.5 w-3.5" />
                   Jump to live

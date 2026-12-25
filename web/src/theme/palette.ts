@@ -3,13 +3,14 @@
 
 export const PALETTE = {
   // Core approved palette
-  ivoryLight: '#FAFAF7', // #000000 on #FAFAF7 = 20.08:1 (brief: 20.98:1)
-  ivoryMedium: '#F0F0EB', // #000000 on #F0F0EB = 18.37:1 (brief: 18.38:1)
-  ivoryDark: '#E5E4DF', // #000000 on #E5E4DF = 16.49:1 (brief: 15.32:1)
-  yellow: '#EBDBBC', // single action colour | #000000 on #EBDBBC = 15.39:1
-  foam: '#BFBFBA', // hairlines, muted on dark (#BFBFBA on #0A0A0A = 10.73:1)
+  ivoryLight: '#FAFAF7', // #14140F on #FAFAF7 = 17.67:1
+  ivoryMedium: '#F0F0EB', // #14140F on #F0F0EB = 16.16:1
+  ivoryDark: '#E5E4DF', // #14140F on #E5E4DF = 14.51:1
+  yellow: '#EBDBBC', // accent, never a button | #14140F on #EBDBBC = 13.54:1
+  foam: '#90908A', // hairlines and control borders, 3.07:1 on #FAFAF7 and 3.21:1 on #FFFFFF; only 2.81:1 on #F0F0EB, so no control sits there | muted text on #0A0A0A 6.17:1
   white: '#FFFFFF',
-  black: '#000000', // #FFFFFF on #000000 = 21.00:1
+  black: '#14140F', // text | 17.67:1 on #FAFAF7, 13.81:1 on #F8D7D7, 14.47:1 on #D7E8DA
+  pine: '#1E3B25', // the action colour and the focus ring | #FAFAF7 on it 11.76:1, it on #F0F0EB 10.76:1, on #E5E4DF 9.66:1
 
   // Dark ink scale (live pipeline, top bar)
   inkScale: {
@@ -47,26 +48,14 @@ export const PALETTE = {
   surface: '#FFFFFF',
   surfaceSubtle: '#F0F0EB',
   ink900: '#0A0A0A',
-  ink700: '#3A3A36',
-  ink500: '#575752',
-  ink300: '#BFBFBA',
-  line: '#BFBFBA',
-  lineStrong: '#9F9F99',
+  ink700: '#3A3A36', // 10.92:1 on #FAFAF7, 9.99:1 on #F0F0EB, 8.97:1 on #E5E4DF
+  ink500: '#5F5F57', // 6.16:1 on #FAFAF7, 5.63:1 on #F0F0EB, 5.06:1 on #E5E4DF, 4.72:1 on #EBDBBC
+  ink300: '#90908A',
+  line: '#90908A',
+  lineStrong: '#90908A',
 
-  // Action aliases (mapped to approved yellow / ink)
-  brand700: '#4A3B16',
-  brand600: '#EBDBBC',
-  brand500: '#EBDBBC',
-  brand100: '#F5E9C8',
-  brand50: '#F8F3E7',
   cyan500: '#3A3A36',
   cyan100: '#E5E4DF',
-  brandPine: '#1E3B25',
-
-  gradientStops: [
-    { offset: '0%', color: '#0A0A0A' },
-    { offset: '100%', color: '#4A4A45' },
-  ],
 
   // Status (chip bg/fg pairs unchanged; dedicated dot tokens for 8px markers)
   compliant: { bg: '#D7E8DA', fg: '#1E3B25', dot: '#1E7A47' }, // fg 9.63:1, dot 5.11:1 hue 147
@@ -110,25 +99,10 @@ export const PALETTE = {
 
   // Charts
   charts: {
-    categorical: ['#0A0A0A', '#4A3B16', '#1E3B25', '#4A1C1C', '#575752', '#BFBFBA'],
+    categorical: ['#0A0A0A', '#4A3B16', '#1E3B25', '#4A1C1C', '#5F5F57', '#90908A'],
     gridline: '#E5E4DF',
     pointStroke: '#0A0A0A',
     hoverLine: '#0A0A0A',
     verifiedLine: '#1E3B25',
-  },
-
-  // 3D scene
-  scene3d: {
-    lattice: ['#BFBFBA', '#EBDBBC'] as const,
-    pipelineStart: '#0A0A0A',
-    pipelineEnd: '#EBDBBC',
-    disputed: '#4A3B16',
-    failed: '#4A1C1C',
-    reading: '#EBDBBC',
-    native: '#1E3B25',
-    ocr: '#4A1C1C',
-    keyLight: '#FFFFFF',
-    fillLight: '#E5E4DF',
-    fog: '#FAFAF7',
   },
 } as const;

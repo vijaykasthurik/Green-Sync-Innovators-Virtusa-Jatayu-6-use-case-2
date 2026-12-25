@@ -1,27 +1,14 @@
-// One visual language: gradient strokes on white, thin gridlines, hover readouts, tabular mono values.
+// One visual language: one stroke colour on white, thin gridlines, hover readouts, tabular mono values.
 import { Pie } from '@visx/shape';
 import { scaleLinear } from '@visx/scale';
 import clsx from 'clsx';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { PALETTE } from '@/theme/palette';
 import { Tip } from './kit';
-
-function Grad({ id, vertical, w = 300, h = 120 }: { id: string; vertical?: boolean; w?: number; h?: number }) {
-  return (
-    <defs>
-      <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={vertical ? 0 : w} y2={vertical ? h : 0}>
-        {PALETTE.gradientStops.map((s) => (
-          <stop key={s.offset} offset={s.offset} stopColor={s.color} />
-        ))}
-      </linearGradient>
-    </defs>
-  );
-}
 
 // ------------------------------------------------------------------ sparkline
 
 export function Sparkline({ values, labels, w = 220, h = 56 }: { values: (number | null)[]; labels?: string[]; w?: number; h?: number }) {
-  const id = useId().replace(/:/g, '');
   const [hover, setHover] = useState<number | null>(null);
   const pts = values.map((v, i) => ({ v, i })).filter((p): p is { v: number; i: number } => p.v !== null);
   if (pts.length < 2) return <div className="text-xs italic text-ink-3" style={{ width: w }}>{pts.length ? 'one run so far — no trend yet' : 'no completed runs yet'}</div>;
@@ -33,9 +20,8 @@ export function Sparkline({ values, labels, w = 220, h = 56 }: { values: (number
   return (
     <div className="relative" style={{ width: w, height: h }}>
       <svg width={w} height={h} role="img" aria-label={`Trend over ${pts.length} runs`} onMouseLeave={() => setHover(null)}>
-        <Grad id={id} w={w} h={h} />
-        <path d={`${d} L${x(pts[pts.length - 1]?.i ?? 0)},${h} L${x(pts[0]?.i ?? 0)},${h} Z`} fill={`url(#${id})`} opacity={0.08} />
-        <path d={d} fill="none" stroke={`url(#${id})`} strokeWidth={2} strokeLinecap="round" />
+        <path d={`${d} L${x(pts[pts.length - 1]?.i ?? 0)},${h} L${x(pts[0]?.i ?? 0)},${h} Z`} fill={PALETTE.pine} opacity={0.08} />
+        <path d={d} fill="none" stroke={PALETTE.pine} strokeWidth={2} strokeLinecap="round" />
         {pts.map((p) => (
           <circle key={p.i} cx={x(p.i)} cy={y(p.v)} r={hover === p.i ? 4 : 2.5} fill={PALETTE.surface} stroke={PALETTE.charts.pointStroke} strokeWidth={1.5} onMouseEnter={() => setHover(p.i)} />
         ))}
@@ -55,13 +41,11 @@ export function Sparkline({ values, labels, w = 220, h = 56 }: { values: (number
 // ------------------------------------------------------------------ waterfall
 
 export function Waterfall({ spans, total }: { spans: { stage: string; start_s: number; end_s: number | null; status: string }[]; total: number | null }) {
-  const id = useId().replace(/:/g, '');
   if (!spans.length) return <Missing />;
   const end = total ?? Math.max(...spans.map((s) => s.end_s ?? s.start_s));
   const x = scaleLinear({ domain: [0, end || 1], range: [0, 100] });
   return (
     <div className="flex h-full flex-col justify-center gap-2">
-      <svg width="0" height="0" aria-hidden><Grad id={id} /></svg>
       {spans.map((s) => {
         const e = s.end_s ?? end;
         return (
@@ -69,7 +53,7 @@ export function Waterfall({ spans, total }: { spans: { stage: string; start_s: n
             <div tabIndex={0} className="grid grid-cols-[76px_1fr_52px] items-center gap-2 text-xs">
               <span className="mono truncate text-ink-2">{s.stage}</span>
               <div className="relative h-2.5 rounded-full bg-mist">
-                <div className={clsx('absolute h-full rounded-full', s.status === 'failed' ? 'bg-bad' : s.status === 'skipped' ? 'border border-dashed border-idle bg-transparent' : 'grad-fill')} style={{ left: `${x(s.start_s)}%`, width: `${Math.max(0.8, x(e) - x(s.start_s))}%` }} />
+                <div className={clsx('absolute h-full rounded-full', s.status === 'failed' ? 'bg-bad' : s.status === 'skipped' ? 'border border-dashed border-idle bg-transparent' : 'bg-pine')} style={{ left: `${x(s.start_s)}%`, width: `${Math.max(0.8, x(e) - x(s.start_s))}%` }} />
               </div>
               <span className="mono text-right text-ink">{(e - s.start_s).toFixed(1)}s</span>
             </div>
@@ -117,7 +101,6 @@ export function Donut({ parts, size = 132, center }: { parts: { label: string; v
 // ------------------------------------------------------------------ histogram
 
 export function Histogram({ values, bins = 12, lo, hi = 1 }: { values: number[]; bins?: number; lo?: number; hi?: number }) {
-  const id = useId().replace(/:/g, '');
   const [hover, setHover] = useState<number | null>(null);
   if (!values.length) return <Missing note="no OCR fragments in this run" />;
   const min = lo ?? Math.min(0.8, Math.floor(Math.min(...values) * 20) / 20);
@@ -127,10 +110,9 @@ export function Histogram({ values, bins = 12, lo, hi = 1 }: { values: number[];
   return (
     <div className="flex h-full flex-col">
       <svg viewBox={`0 0 ${bins * 10} 60`} preserveAspectRatio="none" className="h-full min-h-0 w-full flex-1" role="img" aria-label={`OCR confidence histogram of ${values.length} fragments`}>
-        <Grad id={id} vertical w={bins * 10} h={60} />
         {[0.25, 0.5, 0.75].map((g) => <line key={g} x1={0} x2={bins * 10} y1={60 * g} y2={60 * g} stroke={PALETTE.charts.gridline} strokeWidth={0.3} />)}
         {counts.map((c, i) => (
-          <rect key={i} x={i * 10 + 1} width={8} y={60 - (c / max) * 58} height={(c / max) * 58} rx={1.2} fill={`url(#${id})`} opacity={hover === null || hover === i ? 1 : 0.4} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
+          <rect key={i} x={i * 10 + 1} width={8} y={60 - (c / max) * 58} height={(c / max) * 58} rx={1.2} fill={PALETTE.pine} opacity={hover === null || hover === i ? 1 : 0.4} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
         ))}
       </svg>
       <div className="mono mt-1.5 flex justify-between text-[12px] text-ink-2">
@@ -179,7 +161,6 @@ export function RouteStrip({ routes, onPick, interactive = true }: { routes: str
 // ------------------------------------------------------------------ trend (two series)
 
 export function Trend({ points }: { points: { label: string; obligations: number | null; verified: number | null }[] }) {
-  const id = useId().replace(/:/g, '');
   const [hover, setHover] = useState<number | null>(null);
   const ok = points.filter((p) => p.obligations !== null);
   if (ok.length < 2) return <Missing note={ok.length ? 'one completed run — trend needs two' : 'no completed runs'} />;
@@ -191,15 +172,14 @@ export function Trend({ points }: { points: { label: string; obligations: number
   return (
     <div className="flex h-full flex-col">
       <svg viewBox={`0 0 ${W} ${H}`} className="min-h-0 w-full flex-1" role="img" aria-label="Obligations and verified across runs" onMouseLeave={() => setHover(null)}>
-        <Grad id={id} w={W} h={H} />
         {[0.25, 0.5, 0.75].map((g) => <line key={g} x1={0} x2={W} y1={H * g} y2={H * g} stroke={PALETTE.charts.gridline} strokeWidth={0.6} />)}
-        <path d={line('obligations')} fill="none" stroke={`url(#${id})`} strokeWidth={2} />
+        <path d={line('obligations')} fill="none" stroke={PALETTE.pine} strokeWidth={2} />
         <path d={line('verified')} fill="none" stroke={PALETTE.charts.verifiedLine} strokeWidth={1.5} strokeDasharray="4 3" />
         {ok.map((_, i) => <rect key={i} x={x(i) - 8} y={0} width={16} height={H} fill="transparent" onMouseEnter={() => setHover(i)} />)}
         {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={0} y2={H} stroke={PALETTE.charts.hoverLine} strokeOpacity={0.2} />}
       </svg>
       <div className="mono mt-1.5 flex items-center gap-4 text-[12px] text-ink-2">
-        <span className="flex items-center gap-1.5"><span className="grad-fill h-0.5 w-4" />obligations</span>
+        <span className="flex items-center gap-1.5"><span className="bg-pine h-0.5 w-4" />obligations</span>
         <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 border-t-2 border-dashed border-ok" />verified</span>
         {hover !== null && <span className="ml-auto truncate text-ink">{ok[hover]?.label}: {ok[hover]?.obligations} / {ok[hover]?.verified}</span>}
       </div>

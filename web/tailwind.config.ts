@@ -9,47 +9,39 @@ export default {
       transparent: 'transparent',
       current: 'currentColor',
       white: '#FFFFFF',
-      black: '#000000',
+      black: '#14140F', // 17.67:1 on #FAFAF7
+      pine: '#1E3B25', // action and focus | #FAFAF7 on it 11.76:1
 
       // Approved core palette
       ivory: {
-        light: '#FAFAF7', // #000000 on #FAFAF7 = 20.08:1
-        medium: '#F0F0EB', // #000000 on #F0F0EB = 18.37:1
-        dark: '#E5E4DF', // #000000 on #E5E4DF = 16.49:1
+        light: '#FAFAF7', // #14140F on #FAFAF7 = 17.67:1
+        medium: '#F0F0EB', // #14140F on #F0F0EB = 16.16:1
+        dark: '#E5E4DF', // #14140F on #E5E4DF = 14.51:1
       },
-      yellow: '#EBDBBC', // single action colour | #000000 on #EBDBBC = 15.39:1
-      foam: '#BFBFBA', // hairlines & secondary text on dark
+      yellow: '#EBDBBC', // accent, never a button | #14140F on #EBDBBC = 13.54:1
+      foam: '#90908A', // hairlines and control borders 3.07:1 on #FAFAF7 | muted text on dark 6.17:1
 
       // Ink scale (dark surfaces + light text aliases)
       ink: {
-        DEFAULT: '#000000',
+        DEFAULT: '#14140F',
         2: '#3A3A36', // 10.92:1 on #FAFAF7
-        3: '#575752', // 6.95:1 on #FAFAF7, 6.36:1 on #F0F0EB
+        3: '#5F5F57', // 6.16:1 on #FAFAF7, 5.63:1 on #F0F0EB, 5.06:1 on #E5E4DF
         900: '#0A0A0A',
         800: '#141413',
         700: '#1F1F1D',
         600: '#2E2E2B',
         500: '#4A4A45',
-        300: '#BFBFBA',
+        300: '#90908A',
       },
 
       // Structural aliases used across existing 13 scenes
-      hair: '#BFBFBA',
-      line: { DEFAULT: '#BFBFBA', strong: '#9F9F99' },
+      hair: '#90908A',
+      line: { DEFAULT: '#90908A', strong: '#90908A' },
       paper: '#FFFFFF',
       bg: '#FAFAF7',
       surface: { DEFAULT: '#FFFFFF', subtle: '#F0F0EB' },
       mist: '#F0F0EB',
 
-      // Action aliases mapped to approved yellow / ink
-      brand: {
-        50: '#F8F3E7',
-        100: '#F5E9C8',
-        500: '#EBDBBC',
-        600: '#EBDBBC',
-        700: '#4A3B16',
-        pine: '#1E3B25',
-      },
       cyan: {
         100: '#E5E4DF',
         500: '#3A3A36',
@@ -83,8 +75,8 @@ export default {
       'ok-border': '#9CC2A3',
       'bad-border': '#DFAAAA',
       'warn-border': '#D9C48E',
-      'idle-border': '#BFBFBA',
-      'info-border': '#BFBFBA',
+      'idle-border': '#90908A',
+      'info-border': '#90908A',
     },
     fontFamily: {
       display: ['"Cabinet Grotesk"', 'Switzer', 'ui-sans-serif', 'system-ui', 'sans-serif'],
@@ -121,10 +113,7 @@ export default {
       glass: '0 2px 8px rgba(10,10,10,.05), 0 1px 2px rgba(10,10,10,.04)',
       card: '0 1px 2px rgba(10,10,10,.04), 0 1px 1px rgba(10,10,10,.03)',
       lift: '0 8px 28px rgba(10,10,10,.07), 0 2px 6px rgba(10,10,10,.04)',
-      'glow-accent':
-        '0 0 0 1px rgba(235,219,188,.22), 0 0 16px rgba(235,219,188,.18), 0 0 48px rgba(235,219,188,.07)',
-      'glow-action': '0 0 0 1px rgba(248,215,215,.30), 0 0 18px rgba(248,215,215,.22)',
-      focus: '0 0 0 2px #000000',
+      focus: '0 0 0 2px #1E3B25',
     },
     extend: {
       transitionTimingFunction: {

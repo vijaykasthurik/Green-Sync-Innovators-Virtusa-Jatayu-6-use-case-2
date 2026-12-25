@@ -126,7 +126,7 @@ export function IssueQueue({ issues, onAction }: IssueQueueProps) {
         data-queue-header="true"
         className={
           rollbackArmed
-            ? 'flex flex-wrap items-center justify-between gap-3 border-b border-action-fg bg-ink-900 px-5 py-3 text-ivory-light shadow-glow-action'
+            ? 'flex flex-wrap items-center justify-between gap-3 border-b border-action-fg bg-ink-900 px-5 py-3 text-ivory-light'
             : 'flex flex-wrap items-center justify-between gap-3 border-b border-foam bg-ivory-light px-5 py-3 text-black'
         }
       >

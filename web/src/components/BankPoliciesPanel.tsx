@@ -210,7 +210,7 @@ export function BankPoliciesPanel() {
       {events.length > 0 && (
         <div
           aria-label="Policy parsing stream"
-          className="mb-3 max-h-40 overflow-y-auto rounded-card border border-line bg-[#F8FAFC] p-3"
+          className="mb-3 max-h-40 overflow-y-auto rounded-card border border-line bg-ivory-light p-3"
         >
           <div className="mb-1.5 flex items-center justify-between">
             <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-ink-2">

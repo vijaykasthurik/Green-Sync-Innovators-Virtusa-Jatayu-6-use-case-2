@@ -87,7 +87,7 @@ function RunSwitcher() {
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[85] bg-ink/10 backdrop-blur-[1px]" />
+        <Dialog.Overlay className="fixed inset-0 z-[85] bg-ink/10" />
         <Dialog.Content
           onCloseAutoFocus={(e) => {
             e.preventDefault();
@@ -170,7 +170,7 @@ function Palette({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[90] bg-ink/10 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="fixed inset-0 z-[90] bg-ink/10" />
         <Dialog.Content
           onCloseAutoFocus={(e) => {
             e.preventDefault();
@@ -258,7 +258,7 @@ function Shortcuts({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[90] bg-ink/10 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="fixed inset-0 z-[90] bg-ink/10" />
         <Dialog.Content className="glass fixed left-1/2 top-1/2 z-[91] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-panel p-6">
           <Dialog.Title className="text-xl">Keyboard</Dialog.Title>
           <Dialog.Description className="sr-only">Keyboard shortcuts</Dialog.Description>
