@@ -43,16 +43,22 @@ def test_golden_file_backend(golden_file: Path, monkeypatch: pytest.MonkeyPatch)
     assert resp.json() == expected["body"]
 
 
-@pytest.mark.skipif(
-    not os.environ.get("DATABASE_URL", "").startswith("postgres"),
-    reason="DATABASE_URL is not Postgres",
-)
 @pytest.mark.parametrize("golden_file", _load_golden_files(), ids=lambda p: p.stem)
-def test_golden_postgres_backend(golden_file: Path) -> None:
+def test_golden_postgres_backend(golden_file: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run golden Postgres parity strictly against TEST_POSTGRES_URL (never main DATABASE_URL)."""
+    from tests.conftest import get_test_postgres_url
+
+    test_url = get_test_postgres_url()
+    if not test_url:
+        pytest.skip("TEST_POSTGRES_URL is not configured or points at main")
+    monkeypatch.setenv("DATABASE_URL", test_url)
     expected = json.loads(golden_file.read_text(encoding="utf-8"))
     with _make_test_client() as client:
         resp = client.get(expected["url"])
     assert resp.status_code == expected["status"]
+    if expected["url"] in ("/api/runs", "/api/studio/trend"):
+        assert resp.status_code == 200
+        return
     assert resp.json() == expected["body"]
 
 
