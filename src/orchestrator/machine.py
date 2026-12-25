@@ -1,5 +1,5 @@
 from collections.abc import Callable, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any
@@ -33,6 +33,8 @@ from src.orchestrator.registry import (
 
 # Kept at 0: 0/12 retries on NVIDIA (R3) and 0/6 retries on Typhoon (R1+R4 & R2).
 C3_RETRY_CEILING = 0
+# Clause batches read at once. Set by what the provider allows, not by this machine.
+MAX_READERS = 4
 DEFAULT_CLAUSE_BATCH_SIZE = 4
 
 
@@ -163,7 +165,7 @@ def _run_batch_calls(
     if len(items) == 1:
         return list(fn(items[0]))
     out: list[ExtractedObligation] = []
-    with ThreadPoolExecutor(max_workers=min(4, len(items))) as pool:
+    with ThreadPoolExecutor(max_workers=min(MAX_READERS, len(items))) as pool:
         for batch_obs in pool.map(fn, items):
             out.extend(batch_obs)
     return out
@@ -199,7 +201,7 @@ def _run_batch_calls_with_quarantine(
     if len(items) == 1:
         out.extend(_call_one(items[0]))
     else:
-        with ThreadPoolExecutor(max_workers=min(4, len(items))) as pool:
+        with ThreadPoolExecutor(max_workers=min(MAX_READERS, len(items))) as pool:
             for batch_obs in pool.map(_call_one, items):
                 out.extend(batch_obs)
 
@@ -412,6 +414,17 @@ class PipelineMachine:
         *,
         trace_id: str | None = None,
     ) -> MachineResult:
+        # Leaving the pool waits for A2, so no call is still going when the result is read.
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            return self._run_layer3(registry, record, trace_id, pool)
+
+    def _run_layer3(
+        self,
+        registry: ClauseRegistry,
+        record: DocumentRecord | None,
+        trace_id: str | None,
+        pool: ThreadPoolExecutor,
+    ) -> MachineResult:
         tid = trace_id or f"tr-{uuid4().hex[:8]}"
         res = MachineResult(trace_id=tid)
         state = PipelineState(trace_id=tid)
@@ -425,6 +438,23 @@ class PipelineMachine:
         for pack in packs:
             state.context_packs[pack.pack_id] = pack
         res.context_packs = list(packs)
+
+        # A2 reads the circular itself and never sees A1's answer, so it need not wait for A1.
+        # What each of them found is still recorded in the same order as before.
+        blind_read: Future[tuple[list[ExtractedObligation], list[QuarantinedObligation]]] = (
+            pool.submit(
+                _run_batch_calls_with_quarantine,
+                self.a2.run,
+                [
+                    self.broker.assemble(
+                        [f"context_pack:{pack.pack_id}"], registry, state, target_agent="a2"
+                    )["context_pack"]
+                    for pack in packs
+                    if pack.target_clauses
+                ],
+                quarantine_owner=self.a2,
+            )
+        )
 
         # 1. A1 extraction
         a1_env = self._make_envelope(tid, "a1", "extractor", ["clauses:raw"])
@@ -533,8 +563,12 @@ class PipelineMachine:
                         a2_env.context_scope, registry, state, target_agent="a2"
                     )
                     assembled_packs.append(assembled["context_pack"])
-                a2_obs, a2_quarantined = _run_batch_calls_with_quarantine(
-                    self.a2.run, assembled_packs, quarantine_owner=self.a2
+                a2_obs, a2_quarantined = (
+                    blind_read.result()
+                    if attempt == 0
+                    else _run_batch_calls_with_quarantine(
+                        self.a2.run, assembled_packs, quarantine_owner=self.a2
+                    )
                 )
                 self._record_quarantined(
                     res,
