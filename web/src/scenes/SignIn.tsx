@@ -65,21 +65,21 @@ export function SignIn() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: EASE }}
           data-signin-card="true"
-          className="w-full max-w-[380px] rounded-[18px] border px-6 py-12 shadow-lift min-[360px]:px-[34px]"
+          className="w-full max-w-[380px] rounded-[18px] border px-6 py-10 shadow-lift min-[360px]:px-[34px]"
           style={{ backgroundColor: C.card, borderColor: C.cardEdge }}
         >
-          <div className="mb-10 text-center">
+          <div className="mb-8 text-center">
             <p className="font-display font-bold text-[color:var(--pine)]">
               <span className="block pl-[0.14em] text-lg leading-none tracking-[0.14em]">VINCARA</span>{' '}
               <span className="mt-2 block pl-[0.4em] text-[11px] font-medium leading-none tracking-[0.4em]">OS</span>
             </p>
-            <h1 className="mt-12 font-display text-[36px] font-medium leading-none tracking-[-0.02em] text-[color:var(--heading)]">
+            <h1 className="mt-9 font-display text-[36px] font-medium leading-none tracking-[-0.02em] text-[color:var(--heading)]">
               Welcome
             </h1>
-            <p className="mt-4 text-sm text-[color:var(--muted)]">Circular in. Verified rule out.</p>
+            <p className="mt-3 text-sm text-[color:var(--muted)]">Circular in. Verified rule out.</p>
           </div>
 
-          <form onSubmit={submit} noValidate className="space-y-6">
+          <form onSubmit={submit} noValidate className="space-y-5">
             <div>
               <label htmlFor="email" className={fieldLabel}>
                 Email
@@ -134,14 +134,14 @@ export function SignIn() {
               type="submit"
               disabled={busy}
               aria-busy={busy || undefined}
-              className="flex !mt-9 h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-[color:var(--pine)] text-[15px] font-medium text-[color:var(--on-pine)] transition-colors duration-150 hover:bg-[color:var(--heading)] focus-visible:outline-[color:var(--pine)] disabled:cursor-not-allowed disabled:bg-[color:var(--label)]"
+              className="flex !mt-7 h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-[color:var(--pine)] text-[15px] font-medium text-[color:var(--on-pine)] transition-colors duration-150 hover:bg-[color:var(--heading)] focus-visible:outline-[color:var(--pine)] disabled:cursor-not-allowed disabled:bg-[color:var(--label)]"
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden />}
               <span>Sign in</span>
             </button>
           </form>
 
-          <p className="mt-10 text-center text-[13px] text-[color:var(--muted)]">Need an account? Ask your administrator.</p>
+          <p className="mt-8 text-center text-[13px] text-[color:var(--muted)]">Need an account? Ask your administrator.</p>
         </motion.div>
       )}
     </div>
