@@ -49,7 +49,7 @@ export function RuleDraftPanel({ runId, changeId }: { runId: string; changeId: s
 
   const created = d.state === 'created';
   return (
-    <section aria-label="Rule draft" className="mt-3 space-y-3 rounded-[10px] border border-line bg-[#F8FAFC] p-3.5">
+    <section aria-label="Rule draft" className="mt-3 space-y-3 rounded-[10px] border border-line bg-ivory-light p-3.5">
       <div>
         <Label>
           {created ? 'Rule draft created' : 'Proposed rule draft — not created yet'}
