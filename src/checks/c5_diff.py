@@ -31,6 +31,7 @@ class NormalisedForm(BaseModel):
     action: str
     exceptions: list[str] = Field(default_factory=list)
     effective_date: date | None = None
+    quote: str = ""  # the sentence it was read from; empty for a rule
 
 
 class Difference(BaseModel):
@@ -136,6 +137,7 @@ def obligation_to_normalised(ob: Obligation) -> NormalisedForm:
         action=ob.action,
         exceptions=ob.exceptions,
         effective_date=ob.effective_date,
+        quote=ob.quote,
     )
 
 
@@ -273,13 +275,29 @@ def _infer_rule_action(
     return "require"
 
 
+def _rule_threshold(rec: RuleRecord) -> ThresholdSpec | None:
+    """The rule's limit, on the side its own text applies it.
+
+    A drafted rule records the circular's threshold ("up to 20 lakh"). Its text may meet that by
+    demanding something above 20 lakh, and next to the rule's action only the text is true.
+    """
+    in_text = _extract_dsl_threshold(rec.dsl)
+    if rec.threshold is None or in_text is None:
+        return rec.threshold or in_text
+    if normalise_amount(rec.threshold.value, rec.threshold.unit) != normalise_amount(
+        in_text.value, in_text.unit
+    ):
+        return rec.threshold
+    return rec.threshold.model_copy(update={"comparator": in_text.comparator})
+
+
 def rule_to_normalised(rule: RuleRecord | dict[str, Any]) -> NormalisedForm:
     """Convert a live rule repository entry into a C5 NormalisedForm."""
     rec = rule if isinstance(rule, RuleRecord) else RuleRecord.model_validate(rule)
     return NormalisedForm(
         subject=rec.description or rec.rule_id,
         condition=_extract_dsl_condition(rec.dsl),
-        threshold=rec.threshold or _extract_dsl_threshold(rec.dsl),
+        threshold=_rule_threshold(rec),
         action=_infer_rule_action(rec.dsl, rec.action),
         exceptions=rec.exceptions or _extract_dsl_exceptions(rec.dsl),
         effective_date=rec.effective_date or rec.last_changed,

@@ -10,12 +10,18 @@ import pytest
 from src.api import jobs, reference
 from src.api.config import ApiSettings
 from src.api.storage import RunPaths
-from src.checks.c5_diff import diff_forms, load_rule_repository, obligation_to_normalised
+from src.checks.c5_diff import (
+    diff_forms,
+    load_rule_repository,
+    obligation_to_normalised,
+    rule_to_normalised,
+)
 from src.contracts.obligation import Obligation, ThresholdSpec
 from src.contracts.rule import RuleStatus
 from src.knowledge.policy_store import PolicyStore
+from src.rules.adapt import to_rule_record
 from src.rules.live import read_live_rules
-from src.rules.writer import DraftRefused, draft_from_change_intent
+from src.rules.writer import DraftRefused, draft_from_change_intent, drop_met_differences
 from src.store.rules import RuleStore
 from tests.test_api.conftest import PDFS, login
 
@@ -67,7 +73,9 @@ def test_the_next_analysis_sees_a_rule_that_changed(live_rules, launched):
     def compared() -> tuple[dict, list[str]]:
         job = launched()
         forms, records = load_rule_repository(job["worker_config"]["rules"])
-        report = diff_forms(obligation_to_normalised(MANDATE), None, forms[RULE])
+        circular = obligation_to_normalised(MANDATE)
+        report = diff_forms(circular, None, forms[RULE])
+        report = drop_met_differences(report, circular, None, records[RULE])
         assert records[RULE].version == job["reference"]["rules_used"][0]["version"]
         return job["reference"]["rules_used"][0], [d.field for d in report.circular_vs_rule]
 
@@ -77,14 +85,52 @@ def test_the_next_analysis_sees_a_rule_that_changed(live_rules, launched):
     make_live(live_rules)
     used, differences = compared()
     assert used == {"rule_id": RULE, "version": 8, "share": 5}
-    assert "threshold" not in differences, "the new limit is the circular's limit"
-    # The comparison sees "prohibit up to 20 lakh" and "require above 20 lakh" as different
-    # actions although they agree. No second rule may come of that: the writer sees through it.
-    assert "action" in differences
+    # "Prohibit up to 20 lakh" and "require above 20 lakh" are different words for one thing. The
+    # comparison and the writer must say the same about it: nothing is left to change.
+    assert differences == []
     with pytest.raises(DraftRefused, match="already does what the circular says"):
         draft_from_change_intent(
             None, MANDATE, live_rules.get_live(RULE), created_at="t", created_by="t"
         )
+
+
+def _policy(amount: int, words: str):
+    return obligation_to_normalised(
+        MANDATE.model_copy(
+            update={
+                "quote": f"The bank shall not accept collateral security for loans up to {words} "
+                "extended to units in the MSE sector.",
+                "threshold": ThresholdSpec(value=amount, unit="INR", comparator="<="),
+            }
+        )
+    )
+
+
+def test_policy_drift_is_kept_when_the_amounts_differ_and_gone_when_they_agree(live_rules):
+    make_live(live_rules)
+    record = to_rule_record(live_rules.get_live(RULE))
+    rule = rule_to_normalised(record)
+    assert (rule.action, rule.threshold.comparator) == ("require", ">"), "as the rule's text says"
+    for amount, words, left in (
+        (1_000_000, "₹10 lakh", ["threshold"]),  # met by the rule, and still not the same policy
+        (2_000_000, "₹20 lakh", []),
+        (3_000_000, "₹30 lakh", None),  # the rule asks where the policy forbids it
+    ):
+        policy = _policy(amount, words)
+        raw = diff_forms(None, policy, rule)
+        got = drop_met_differences(raw, None, policy, record).policy_vs_rule
+        assert got == raw.policy_vs_rule and got if left is None else [d.field for d in got] == left
+
+
+def test_a_difference_that_cannot_be_proven_harmless_stays(live_rules):
+    make_live(live_rules)
+    record = to_rule_record(live_rules.get_live(RULE))
+    unclear = _policy(2_000_000, "₹20 lakh under a guarantee scheme")
+    no_quote = unclear.model_copy(update={"quote": ""})
+    for policy in (unclear, no_quote):
+        raw = diff_forms(policy, policy, rule_to_normalised(record))
+        kept = drop_met_differences(raw, policy, policy, record)
+        assert kept == raw and kept.policy_vs_rule and kept.circular_vs_rule
 
 
 def test_a_run_uses_the_rules_live_when_it_starts_and_keeps_its_own_copy(live_rules, launched):

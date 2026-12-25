@@ -17,12 +17,18 @@ it. If it cannot, or if it cannot tell for certain what the circular says, it ra
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
 from src.checks.c3_comparator import normalise_amount
-from src.checks.c5_diff import _extract_dsl_parts, _extract_dsl_threshold, _normalise_domain_text
+from src.checks.c5_diff import (
+    DiffReport,
+    NormalisedForm,
+    RuleRecord,
+    _extract_dsl_parts,
+    _extract_dsl_threshold,
+    _normalise_domain_text,
+)
 from src.contracts.obligation import Obligation, ThresholdSpec
 from src.contracts.rule import RuleStatus, RuleVersion
 from src.rules.evaluate import _compare, _parse_literal, evaluate
@@ -242,7 +248,7 @@ def _check_quote_amount(quote: str, op: str, value: float) -> None:
         )
 
 
-def _read_outcome(ob: Obligation, rule: _LiveRule) -> bool:
+def _read_outcome(ob: Obligation | NormalisedForm, rule: _LiveRule) -> bool:
     """True when the circular imposes the rule's topic, False when it forbids it."""
     if ob.action not in ("require", "prohibit"):
         raise DraftRefused(
@@ -302,6 +308,84 @@ def _read_outcome(ob: Obligation, rule: _LiveRule) -> bool:
     return typed
 
 
+# ------------------------------------------------------------------ comparing the two
+
+
+@dataclass(frozen=True)
+class _Reading:
+    """What the requirement and the live rule each say, once both are certain."""
+
+    rule: _LiveRule
+    op: str
+    value: float
+    imposes: bool
+
+    def expected(self, amount: float) -> bool:
+        """Should the rule take effect at this amount?"""
+        if _compare(amount, self.op, self.value):
+            return self.imposes == self.rule.demands
+        return _compare(amount, self.rule.op, self.rule.value)
+
+    @property
+    def probes(self) -> list[float]:
+        limits = (self.value, self.rule.value)
+        return sorted({x + d for x in limits for d in (-1.0, -0.01, 0.0, 0.01, 1.0)})
+
+    @property
+    def already_met(self) -> bool:
+        return all(
+            _compare(a, self.rule.op, self.rule.value) == self.expected(a) for a in self.probes
+        )
+
+
+def _read_both(ob: Obligation | NormalisedForm, dsl: str) -> _Reading:
+    op, value = _read_threshold(ob.threshold)
+    if not (ob.quote or "").strip():
+        raise DraftRefused("no_quote", "The requirement has no quote from the circular.")
+    if not (dsl or "").strip():
+        raise DraftRefused("rule_not_simple", "The live rule has no text.")
+    rule = _read_live_rule(dsl)
+    imposes = _read_outcome(ob, rule)
+    _check_quote_amount(ob.quote, op, value)
+    return _Reading(rule, op, value, imposes)
+
+
+def _met(form: NormalisedForm | None, dsl: str) -> _Reading | None:
+    if form is None:
+        return None
+    try:
+        reading = _read_both(form, dsl)
+    except DraftRefused:
+        return None  # not certain, so the difference stays for a person to look at
+    return reading if reading.already_met else None
+
+
+def drop_met_differences(
+    diff: DiffReport,
+    circular: NormalisedForm | None,
+    policy: NormalisedForm | None,
+    rule: RuleRecord | None,
+) -> DiffReport:
+    """Remove differences in wording where the live rule is proven to do what the text says.
+
+    "Prohibit up to 20 lakh" and "require above 20 lakh" agree, but not word for word. This uses
+    the proof the writer refuses a draft with, so the comparison cannot report a gap that the
+    writer then calls already met. A policy that names another amount than the rule is still
+    drift, even when the rule happens to satisfy it.
+    """
+    if rule is None:
+        return diff
+    update: dict[str, Any] = {}
+    if _met(circular, rule.dsl):
+        update["circular_vs_rule"] = []
+    if reading := _met(policy, rule.dsl):
+        same_amount = reading.value == reading.rule.value
+        update["policy_vs_rule"] = [
+            d for d in diff.policy_vs_rule if d.field == "threshold" and not same_amount
+        ]
+    return diff.model_copy(update=update)
+
+
 # ------------------------------------------------------------------ writing the draft
 
 
@@ -321,17 +405,10 @@ def draft_from_change_intent(
     ``version`` defaults to the one after ``parent``; pass the next free number when later
     versions already exist.
     """
-    op, value = _read_threshold(obligation.threshold)
-    if not (obligation.quote or "").strip():
-        raise DraftRefused("no_quote", "The requirement has no quote from the circular.")
-    if not (parent.dsl or "").strip():
-        raise DraftRefused("rule_not_simple", "The live rule has no text.")
+    reading = _read_both(obligation, parent.dsl)
+    rule, op, value = reading.rule, reading.op, reading.value
 
-    rule = _read_live_rule(parent.dsl)
-    imposes = _read_outcome(obligation, rule)
-    _check_quote_amount(obligation.quote, op, value)
-
-    if imposes == rule.demands:
+    if reading.imposes == rule.demands:
         new_op = op  # the rule already does the right thing: move it to the circular's amounts
     elif rule.demands:
         new_op = _COMPLEMENT[op]  # the rule must stop demanding it for the circular's amounts
@@ -342,14 +419,7 @@ def draft_from_change_intent(
             "that; the rule has to be rewritten by a person.",
         )
 
-    def expected(amount: float) -> bool:
-        """Should the new rule take effect at this amount?"""
-        if _compare(amount, op, value):
-            return imposes == rule.demands
-        return _compare(amount, rule.op, rule.value)
-
-    probes = sorted({x + d for x in (value, rule.value) for d in (-1.0, -0.01, 0.0, 0.01, 1.0)})
-    if all(_compare(a, rule.op, rule.value) == expected(a) for a in probes):
+    if reading.already_met:
         raise DraftRefused(
             "already_met", "The live rule already does what the circular says. Nothing to change."
         )
@@ -384,18 +454,13 @@ def draft_from_change_intent(
         created_at=created_at,
         created_by=created_by,
     )
-    _prove(draft, rule, value, probes, expected)
+    _prove(draft, reading)
     return draft
 
 
-def _prove(
-    draft: RuleVersion,
-    rule: _LiveRule,
-    value: float,
-    probes: list[float],
-    expected: Callable[[float], bool],
-) -> None:
+def _prove(draft: RuleVersion, reading: _Reading) -> None:
     """Run the finished rule around both limits. It must do exactly what was asked."""
+    rule, value = reading.rule, reading.value
     parsed = _extract_dsl_threshold(draft.dsl)
     if parsed is None or normalise_amount(parsed.value, parsed.unit) != value:
         raise DraftRefused("not_provable", f"The new rule text could not be read back: {draft.dsl}")
@@ -404,9 +469,9 @@ def _prove(
         m = _CLAUSE_RE.match(clause)
         if i != rule.amount_at and m:
             base[m["field"]] = _parse_literal(m["raw"])
-    for amount in probes:
+    for amount in reading.probes:
         decision = evaluate(draft, {**base, rule.field: amount})
-        if decision.outcome == "indeterminate" or decision.matched != expected(amount):
+        if decision.outcome == "indeterminate" or decision.matched != reading.expected(amount):
             raise DraftRefused(
                 "not_one_limit",
                 "What the circular says and what the live rule does elsewhere cannot both be kept "

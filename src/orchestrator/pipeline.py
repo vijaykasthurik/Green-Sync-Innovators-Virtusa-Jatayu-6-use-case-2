@@ -58,6 +58,7 @@ from src.report.store import (
     resolve_execution_mode,
     resolve_model_ids,
 )
+from src.rules.writer import drop_met_differences
 
 
 def compute_input_fingerprint(
@@ -209,6 +210,7 @@ class TrackBOrchestrator:
             )
         )
         diff = diff_forms(circ_form, pol_form, rule_form)
+        diff = drop_met_differences(diff, circ_form, pol_form, matched_rule)
         self.audit_log.append(
             AuditEvent(
                 trace_id=tid,
