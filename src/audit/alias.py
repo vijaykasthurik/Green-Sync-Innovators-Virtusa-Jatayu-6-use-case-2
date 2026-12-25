@@ -48,11 +48,10 @@ _VENDOR_ID = re.compile(
 _WORD = re.compile(
     _B
     + r"(opentyphoon|typhoon|bedrock|amazon|aws|nvidia|nim|ollama|kimi|moonshot|moonshotai"
-    + r"|gpt-oss|titan|nova|qwen|openai|mistral|minimax|nemotron|deepseek|glm|ocria-nano|ocria_nano|ocria)"
+    + r"|gpt-oss|titan|nova|qwen|openai|mistral|minimax|nemotron|deepseek|glm)"
     + _E,
     re.IGNORECASE,
 )
-_OCR_ENGINE_RE = re.compile(_B + r"(ocria-nano|ocria_nano|ocria)" + _E, re.IGNORECASE)
 _FAMILY_KEYS = {"all_families", "primary_family"}
 
 
@@ -90,7 +89,6 @@ def _model_alias(model: str) -> str:
 def _text(value: str, *, note: bool) -> str:
     if value in PROVIDERS:
         return PROVIDERS[value]
-    value = _OCR_ENGINE_RE.sub("ocr_engine", value)
     pattern, names = _models()
     if pattern is not None:
         value = pattern.sub(lambda m: names[m.group(0)], value)
