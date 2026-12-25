@@ -174,6 +174,7 @@ export default function DraftsPage() {
           )}
           {items.map((it) => {
             const key = `${it.rule_id}:${it.version}`;
+            const rejection = it.gate2.signatures?.find((s) => s.decision === 'reject');
             return (
               <div
                 key={key}
@@ -185,12 +186,18 @@ export default function DraftsPage() {
                       {it.rule_id} v{it.version}
                     </Mono>
                     <Chip s="idle">{it.status}</Chip>
+                    {it.gate2.status === 'rejected' && <Chip s="bad">rejected</Chip>}
                     <Chip s={it.has_backtest ? 'ok' : 'warn'}>
                       {it.has_backtest ? 'backtest done' : it.backtest_refused ? 'backtest gave no result' : 'backtest not run'}
                     </Chip>
                     {it.change_intent && <Mono className="text-[11px] text-ink-3">intent: {it.change_intent}</Mono>}
                   </div>
                   <Mono className="block truncate text-xs text-ink-2">{it.dsl}</Mono>
+                  {rejection && (
+                    <p className="text-xs text-bad-ink">
+                      Rejected by {rejection.actor_name} ({rejection.leg}): “{rejection.reason || 'no reason recorded'}”
+                    </p>
+                  )}
                   {it.backtest_refused && <p className="text-xs text-bad-ink">{it.backtest_refused}</p>}
                 </div>
                 <Btn
