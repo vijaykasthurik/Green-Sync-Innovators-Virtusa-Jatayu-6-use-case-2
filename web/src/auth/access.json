@@ -1,0 +1,11 @@
+{
+  "start_run": ["analyst", "approver", "admin"],
+  "report_issue": ["analyst", "approver", "admin"],
+  "draft_rule": ["analyst", "approver", "admin"],
+  "decide_change": ["approver", "admin"],
+  "sign_gate2": ["compliance", "risk", "it"],
+  "move_rollout": ["admin"],
+  "roll_back": ["admin"],
+  "act_on_issue": ["admin"],
+  "decide_rulebook": ["admin"]
+}
