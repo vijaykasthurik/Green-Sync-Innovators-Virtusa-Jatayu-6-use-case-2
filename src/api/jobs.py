@@ -48,14 +48,27 @@ def load_job(run_id: str) -> dict[str, Any] | None:
         paths = RunPaths(run_id)
     except ValueError:
         return None
+    from src.db.connection import is_postgres
+    if is_postgres():
+        from src.db.stores import get_stores
+        return get_stores().runs.get_job(run_id)
     return read_json(paths.job)
 
 
 def save_job(job: dict[str, Any]) -> None:
+    from src.db.connection import is_postgres
+    if is_postgres():
+        from src.db.stores import get_stores
+        get_stores().runs.save_job(job)
+        return
     write_json_atomic(RunPaths(job["run_id"]).job, job)
 
 
 def list_jobs() -> list[dict[str, Any]]:
+    from src.db.connection import is_postgres
+    if is_postgres():
+        from src.db.stores import get_stores
+        return get_stores().runs.list_jobs()
     root = get_settings().runs_dir
     if not root.is_dir():
         return []
@@ -84,6 +97,10 @@ def queue_position(run_id: str) -> int | None:
 
 
 def read_events(run_id: str, after: int = 0) -> list[dict[str, Any]]:
+    from src.db.connection import is_postgres
+    if is_postgres():
+        from src.db.stores import get_stores
+        return get_stores().runs.read_events(run_id, after=after)
     path = RunPaths(run_id).events
     if not path.exists():
         return []
@@ -106,6 +123,11 @@ def append_events(
     job: dict[str, Any], events: list[dict[str, Any]], ts: list[str] | None = None
 ) -> None:
     if not events:
+        return
+    from src.db.connection import is_postgres
+    if is_postgres():
+        from src.db.stores import get_stores
+        get_stores().runs.append_events(job, events, ts=ts)
         return
     paths = RunPaths(job["run_id"])
     with lock_for(f"events:{job['run_id']}"):

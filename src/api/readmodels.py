@@ -29,6 +29,10 @@ def _load_artifact_cached(path: str, mtime: float) -> dict[str, Any]:
 
 
 def load_artifact(run_id: str) -> dict[str, Any] | None:
+    from src.db.connection import is_postgres
+    if is_postgres():
+        from src.db.stores import get_stores
+        return get_stores().runs.get_artifact(run_id)
     p = RunPaths(run_id).artifact
     try:
         return _load_artifact_cached(str(p), p.stat().st_mtime)
@@ -42,6 +46,16 @@ def _audit_cached(path: str, mtime: float) -> list[dict[str, Any]]:
 
 
 def load_audit(run_id: str) -> list[dict[str, Any]]:
+    from src.db.connection import is_postgres
+    if is_postgres():
+        from src.db.stores import get_stores
+        stores = get_stores()
+        job = stores.runs.get_job(run_id) or {}
+        art = stores.runs.get_artifact(run_id) or {}
+        trace_id = job.get("trace_id") or art.get("trace_id")
+        if not trace_id:
+            return []
+        return stores.audit.list_events(trace_id=trace_id, after_seq=0, limit=1_000_000)
     db = RunPaths(run_id).audit_db()
     if db is None:
         return []
@@ -930,30 +944,73 @@ def run_summary(
 
 
 def audit(run_id: str) -> schemas.AuditOut:
-    db = RunPaths(run_id).audit_db()
-    acts = [
-        schemas.UserAction(
-            ts=r.get("ts", ""),
-            user=r.get("user_name") or r.get("user_id", ""),
-            action=r.get("action", ""),
-            detail=clean_text(r.get("detail", "")),
-        )
-        for r in actions_log().iter_raw()
-        if r.get("run_id") == run_id
-    ]
-    acts_ok, _ = actions_log().verify()
-    if db is None:
-        return schemas.AuditOut(
-            available=False,
-            verified=None,
-            verified_label="No record yet — the check has not started reading.",
-            event_count=0,
-            events=[],
-            user_actions=acts,
-            user_actions_verified=acts_ok,
-        )
-    v = audit_reader.verify(db)
-    raw = audit_reader.read_events(db, 0, limit=1_000_000)
+    from src.db.connection import is_postgres
+    if is_postgres():
+        from src.db.stores import get_stores
+        stores = get_stores()
+        raw_acts = stores.auth.list_user_actions(run_id=run_id)
+        acts = [
+            schemas.UserAction(
+                ts=r.get("ts", ""),
+                user=r.get("user_name") or r.get("user_id", ""),
+                action=r.get("action", ""),
+                detail=clean_text(r.get("detail", "")),
+            )
+            for r in raw_acts
+        ]
+        # Verify user_actions chain across all entries
+        import hashlib
+        prev = "GENESIS"
+        acts_ok = True
+        for rec in stores.auth.list_user_actions():
+            h = rec.get("hash")
+            body = {k: v for k, v in rec.items() if k != "hash"}
+            if rec.get("prev_hash") != prev or hashlib.sha256(
+                json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
+            ).hexdigest() != h:
+                acts_ok = False
+                break
+            prev = h
+        job = stores.runs.get_job(run_id) or {}
+        art = stores.runs.get_artifact(run_id) or {}
+        trace_id = job.get("trace_id") or art.get("trace_id")
+        if not trace_id:
+            return schemas.AuditOut(
+                available=False,
+                verified=None,
+                verified_label="No record yet — the check has not started reading.",
+                event_count=0,
+                events=[],
+                user_actions=acts,
+                user_actions_verified=acts_ok,
+            )
+        v = stores.audit.verify_chain(trace_id=trace_id)
+        raw = stores.audit.list_events(trace_id=trace_id, after_seq=0, limit=1_000_000)
+    else:
+        db = RunPaths(run_id).audit_db()
+        acts = [
+            schemas.UserAction(
+                ts=r.get("ts", ""),
+                user=r.get("user_name") or r.get("user_id", ""),
+                action=r.get("action", ""),
+                detail=clean_text(r.get("detail", "")),
+            )
+            for r in actions_log().iter_raw()
+            if r.get("run_id") == run_id
+        ]
+        acts_ok, _ = actions_log().verify()
+        if db is None:
+            return schemas.AuditOut(
+                available=False,
+                verified=None,
+                verified_label="No record yet — the check has not started reading.",
+                event_count=0,
+                events=[],
+                user_actions=acts,
+                user_actions_verified=acts_ok,
+            )
+        v = audit_reader.verify(db)
+        raw = audit_reader.read_events(db, 0, limit=1_000_000)
     from src.api.normalise import normalise
 
     events = []
