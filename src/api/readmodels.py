@@ -1010,6 +1010,8 @@ def list_run_summaries(
     from src.db.connection import is_postgres
 
     if not is_postgres():
+        from src.api import jobs
+
         all_jobs = jobs.list_jobs()
         if status:
             all_jobs = [j for j in all_jobs if j["status"] == status]
