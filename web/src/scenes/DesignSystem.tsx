@@ -29,12 +29,12 @@ function ratio(a: string, b: string): string {
 const { ivoryLight, ivoryMedium, ivoryDark, yellow, foam, white, black, pine, ink700, ink500, inkScale } = PALETTE;
 
 const CORE_SWATCHES = [
-  { name: 'ivory-light', hex: ivoryLight, role: 'App background', contrast: `text on it ${ratio(black, ivoryLight)}` },
-  { name: 'ivory-medium', hex: ivoryMedium, role: 'Quiet panels', contrast: `text on it ${ratio(black, ivoryMedium)}` },
-  { name: 'ivory-dark', hex: ivoryDark, role: 'Raised panels', contrast: `text on it ${ratio(black, ivoryDark)}` },
+  { name: 'page', hex: ivoryLight, role: 'App background', contrast: `text on it ${ratio(black, ivoryLight)}` },
+  { name: 'panel', hex: ivoryMedium, role: 'Quiet panels', contrast: `text on it ${ratio(black, ivoryMedium)}` },
+  { name: 'raised', hex: ivoryDark, role: 'Raised panels', contrast: `text on it ${ratio(black, ivoryDark)}` },
   { name: 'white', hex: white, role: 'Cards', contrast: `text on it ${ratio(black, white)}` },
-  { name: 'sand', hex: yellow, role: 'Accent, never a button', contrast: `text on it ${ratio(black, yellow)}` },
-  { name: 'pine', hex: pine, role: 'The action, and focus', contrast: `on the background ${ratio(pine, ivoryLight)}` },
+  { name: 'accent', hex: yellow, role: 'Accent, never a button', contrast: `text on it ${ratio(black, yellow)}` },
+  { name: 'navy', hex: pine, role: 'The action, and focus', contrast: `on the background ${ratio(pine, ivoryLight)}` },
   { name: 'ink', hex: black, role: 'Text', contrast: `on the background ${ratio(black, ivoryLight)}` },
   { name: 'ink-2', hex: ink700, role: 'Second text', contrast: `on the background ${ratio(ink700, ivoryLight)}` },
   { name: 'ink-3', hex: ink500, role: 'Quiet text', contrast: `on the background ${ratio(ink500, ivoryLight)}` },
@@ -67,7 +67,7 @@ export default function DesignSystem() {
         <Label>VINCARA OS · Design System</Label>
         <h1 className="mt-2 font-display text-display font-medium text-black">Instrument specification</h1>
         <p className="mt-2 max-w-[68ch] text-base text-ink-2">
-          Ivory surfaces and hairlines, one action colour (<Mono>{pine}</Mono>), sand (<Mono>{yellow}</Mono>) for accents only,
+          Near-white surfaces and hairlines, one action colour (<Mono>{pine}</Mono>), pale blue-grey (<Mono>{yellow}</Mono>) for accents only,
           status pills with a dot and a word, and self-hosted Cabinet Grotesk, Switzer, and JetBrains Mono.
         </p>
       </header>

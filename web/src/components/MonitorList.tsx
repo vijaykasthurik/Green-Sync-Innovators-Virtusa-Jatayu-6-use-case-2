@@ -14,12 +14,12 @@ export interface MonitorsSummary {
   monitors: Monitor[];
 }
 
-const TONE = { green: 'ok', red: 'bad', unknown: 'idle' } as const;
+const TONE = { green: 'ok', red: 'bad', unknown: 'unknown' } as const;
 
-/** The overall state, exactly as the API reports it. "Unknown" is never given a colour. */
+/** The overall state, exactly as the API reports it. "Unknown" has its own mark; "not running" is dashed. */
 export function MonitorsChip({ monitors }: { monitors: MonitorsSummary | null }) {
   return (
-    <Chip s={monitors ? TONE[monitors.status] : 'idle'} dashed={monitors?.status !== 'green' && monitors?.status !== 'red'}>
+    <Chip s={monitors ? TONE[monitors.status] : 'idle'} dashed={!monitors}>
       Monitors: {monitors ? monitors.status : 'not running'}
     </Chip>
   );
@@ -32,7 +32,7 @@ export function MonitorList({ monitors, reason }: { monitors: MonitorsSummary | 
     <ul aria-label="Rollout monitors" className="mt-3 grid gap-2 sm:grid-cols-2">
       {monitors.monitors.map((m) => (
         <li key={m.name} data-monitor={m.name} data-monitor-status={m.status} className="flex items-start gap-2 text-xs text-ink-2">
-          <Chip s={TONE[m.status]} dashed={m.status === 'unknown'}>{m.status}</Chip>
+          <Chip s={TONE[m.status]}>{m.status}</Chip>
           <span className="min-w-0 pt-0.5">
             <span className="font-medium text-black">{m.name}</span>: {m.reason}
           </span>

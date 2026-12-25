@@ -6,77 +6,70 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     colors: {
+      // Values and their measured ratios are in src/theme/palette.ts. Names date from the ivory and pine theme.
       transparent: 'transparent',
       current: 'currentColor',
       white: '#FFFFFF',
-      black: '#14140F', // 17.67:1 on #FAFAF7
-      pine: '#1E3B25', // action and focus | #FAFAF7 on it 11.76:1
+      black: '#343A40', // charcoal: text
+      pine: '#1F2E4A', // deep navy: headings, action, focus
 
-      // Approved core palette
-      ivory: {
-        light: '#FAFAF7', // #14140F on #FAFAF7 = 17.67:1
-        medium: '#F0F0EB', // #14140F on #F0F0EB = 16.16:1
-        dark: '#E5E4DF', // #14140F on #E5E4DF = 14.51:1
-      },
-      yellow: '#EBDBBC', // accent, never a button | #14140F on #EBDBBC = 13.54:1
-      foam: '#90908A', // hairlines and control borders 3.07:1 on #FAFAF7 | muted text on dark 6.17:1
+      ivory: { light: '#F8F9FA', medium: '#F8F9FA', dark: '#CED4DA' },
+      yellow: '#CED4DA', // accent, never a button
+      foam: '#889098', // lines and control edges; as text it is pale, see textColor below
 
-      // Ink scale (dark surfaces + light text aliases)
+      // Ink scale (text, and dark surfaces)
       ink: {
-        DEFAULT: '#14140F',
-        2: '#3A3A36', // 10.92:1 on #FAFAF7
-        3: '#5F5F57', // 6.16:1 on #FAFAF7, 5.63:1 on #F0F0EB, 5.06:1 on #E5E4DF
-        900: '#0A0A0A',
-        800: '#141413',
-        700: '#1F1F1D',
-        600: '#2E2E2B',
-        500: '#4A4A45',
-        300: '#90908A',
+        DEFAULT: '#1F2E4A',
+        2: '#343A40',
+        3: '#6C747C', // quiet text on #F8F9FA and white only
+        900: '#1F2E4A',
+        800: '#1F2E4A',
+        700: '#343A40',
+        600: '#889098',
+        500: '#889098',
+        300: '#889098',
       },
 
-      // Structural aliases used across existing 13 scenes
-      hair: '#90908A',
-      line: { DEFAULT: '#90908A', strong: '#90908A' },
+      // Structural aliases used across scenes
+      hair: '#889098',
+      line: { DEFAULT: '#889098', strong: '#889098' },
       paper: '#FFFFFF',
-      bg: '#FAFAF7',
-      surface: { DEFAULT: '#FFFFFF', subtle: '#F0F0EB' },
-      mist: '#F0F0EB',
+      bg: '#F8F9FA',
+      surface: { DEFAULT: '#FFFFFF', subtle: '#F8F9FA' },
+      mist: '#F8F9FA',
 
-      cyan: {
-        100: '#E5E4DF',
-        500: '#3A3A36',
-      },
+      cyan: { 100: '#CED4DA', 500: '#343A40' },
 
-      // Status tokens (chip bg/fg pairs unchanged; dedicated saturated dot tokens for 8px markers)
-      compliant: { bg: '#D7E8DA', fg: '#1E3B25', dot: '#1E7A47' }, // fg 9.63:1, dot 5.11:1 hue 147
-      pending: { bg: '#F5E9C8', fg: '#4A3B16', dot: '#9A6B00' }, // fg 9.01:1, dot 4.49:1 hue 42
-      assessing: { bg: '#E5E4DF', fg: '#3A3A36', dot: '#5F5F57' }, // fg 8.97:1, dot 6.16:1 grey
-      action: { bg: '#F8D7D7', fg: '#4A1C1C', dot: '#B3261E' }, // fg 10.65:1, dot 6.25:1 hue 3
+      // Status chips and banners: always on their own light background.
+      compliant: { bg: '#EDF3F0', fg: '#1B6B45', dot: '#1B6B45' },
+      pending: { bg: '#F6F2EB', fg: '#8A5A05', dot: '#8A5A05' },
+      assessing: { bg: '#EFEFF0', fg: '#343A40', dot: '#343A40' },
+      action: { bg: '#F8EEEE', fg: '#A32D2D', dot: '#A32D2D' },
 
-      // Existing scene status dot aliases mapped to the 4 dedicated dot tokens
-      ok: '#1E7A47',
-      bad: '#B3261E',
-      warn: '#9A6B00',
-      idle: '#5F5F57',
-      info: '#3A3A36',
+      // Bare marks: these switch to the lighter shades under .on-dark (src/styles.css).
+      ok: 'rgb(var(--mark-ok) / <alpha-value>)',
+      bad: 'rgb(var(--mark-bad) / <alpha-value>)',
+      warn: 'rgb(var(--mark-warn) / <alpha-value>)',
+      idle: 'rgb(var(--mark-idle) / <alpha-value>)',
+      info: 'rgb(var(--mark-idle) / <alpha-value>)',
 
-      'ok-ink': '#1E3B25',
-      'bad-ink': '#4A1C1C',
-      'warn-ink': '#4A3B16',
-      'idle-ink': '#3A3A36',
-      'info-ink': '#3A3A36',
+      'ok-ink': '#1B6B45',
+      'bad-ink': '#A32D2D',
+      'warn-ink': '#8A5A05',
+      'idle-ink': '#343A40',
+      'info-ink': '#343A40',
 
-      'ok-bg': '#D7E8DA',
-      'bad-bg': '#F8D7D7',
-      'warn-bg': '#F5E9C8',
-      'idle-bg': '#E5E4DF',
-      'info-bg': '#E5E4DF',
+      'ok-bg': '#EDF3F0',
+      'bad-bg': '#F8EEEE',
+      'warn-bg': '#F6F2EB',
+      'idle-bg': '#EFEFF0',
+      'info-bg': '#EFEFF0',
 
-      'ok-border': '#9CC2A3',
-      'bad-border': '#DFAAAA',
-      'warn-border': '#D9C48E',
-      'idle-border': '#90908A',
-      'info-border': '#90908A',
+      'ok-border': '#1B6B45',
+      'bad-border': '#A32D2D',
+      'warn-border': '#8A5A05',
+      'idle-border': '#889098',
+      'info-border': '#889098',
     },
     fontFamily: {
       display: ['"Cabinet Grotesk"', 'Switzer', 'ui-sans-serif', 'system-ui', 'sans-serif'],
@@ -113,9 +106,11 @@ export default {
       glass: '0 2px 8px rgba(10,10,10,.05), 0 1px 2px rgba(10,10,10,.04)',
       card: '0 1px 2px rgba(10,10,10,.04), 0 1px 1px rgba(10,10,10,.03)',
       lift: '0 8px 28px rgba(10,10,10,.07), 0 2px 6px rgba(10,10,10,.04)',
-      focus: '0 0 0 2px #1E3B25',
+      focus: '0 0 0 2px #1F2E4A',
     },
     extend: {
+      // #889098 reaches only 4.19:1 on navy, so text named foam (dark surfaces only) is the pale grey, 9.08:1.
+      textColor: { foam: '#CED4DA' },
       transitionTimingFunction: {
         studio: 'cubic-bezier(.16,1,.3,1)',
         'e-out': 'cubic-bezier(.16,1,.3,1)',
