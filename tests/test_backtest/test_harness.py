@@ -8,7 +8,7 @@ from src.backtest.harness import SelfTestFailed, run_backtest, self_test
 from src.contracts.obligation import Obligation, ThresholdSpec
 from src.impact.analysis import analyse_impact
 from src.mockbank.history import known_versions, load_history, rule_timeline
-from src.rules.writer import draft_from_change_intent
+from src.rules.writer import DraftRefused, draft_from_change_intent
 from tests.lifecycle_helpers import LAKH, application, history, recorded, rule
 
 AMOUNTS = [k * LAKH for k in range(1, 51)]  # 1 to 50 lakh
@@ -103,10 +103,11 @@ def test_the_sample_shows_a_rare_movement_the_wrong_way():
 
 
 def test_a_draft_that_reverses_the_regulator_is_blocked():
-    """The draft writer keeps THEN but takes the obligation's comparator.
+    """A rule that DEMANDS collateral up to 20 lakh, when the circular forbids it, is stopped.
 
-    For "no collateral up to 20 lakh" it writes a rule that DEMANDS collateral up to 20 lakh.
-    See docs/contracts/REQUESTS.md. The backtest must show it and the impact gate must stop it.
+    The draft writer used to produce exactly this rule (docs/contracts/REQUESTS.md). It now
+    refuses the obligation below, whose recorded action contradicts its own quote. People can
+    still write such a rule by hand, so the backtest and the impact gate must keep catching it.
     """
     rule_id = "RULE-MSE-COLLATERAL-01"
     live = known_versions(rule_id)[-1]
@@ -119,12 +120,33 @@ def test_a_draft_that_reverses_the_regulator_is_blocked():
         action="require",
         threshold=ThresholdSpec(value=20 * LAKH, unit="INR", comparator="<="),
     )
-    draft = draft_from_change_intent(
-        SimpleNamespace(intent_id="I-1"), obligation, live, created_at="t", created_by="t"
-    )
-    if "facility_amount >" in draft.dsl:
-        pytest.skip("the draft writer has been corrected; this guard is no longer needed")
+    with pytest.raises(DraftRefused, match="reads the other way"):
+        draft_from_change_intent(
+            SimpleNamespace(intent_id="I-1"), obligation, live, created_at="t", created_by="t"
+        )
+    reversed_dsl = live.dsl.replace("facility_amount > 500000", "facility_amount <= 2000000")
+    assert reversed_dsl != live.dsl
+    draft = live.model_copy(update={"version": live.version + 1, "dsl": reversed_dsl})
     b = score(draft, live, load_history(rule_id=rule_id))
     assert b.direction.stricter and b.direction.looser
     impact = analyse_impact(b)
     assert impact.gate == "blocked" and "moved both ways" in impact.blocked_by
+
+
+def test_the_corrected_draft_only_moves_decisions_the_way_the_circular_says():
+    rule_id = "RULE-MSE-COLLATERAL-01"
+    live = known_versions(rule_id)[-1]
+    obligation = Obligation(
+        obligation_id="O-1",
+        document_id="CIRC-1",
+        clause_id="C-1",
+        quote="Banks shall not accept collateral security for loans up to Rs 20 lakh.",
+        subject="Collateral",
+        action="prohibit",
+        threshold=ThresholdSpec(value=20 * LAKH, unit="INR", comparator="<="),
+    )
+    draft = draft_from_change_intent(
+        SimpleNamespace(intent_id="I-1"), obligation, live, created_at="t", created_by="t"
+    )
+    b = score(draft, live, load_history(rule_id=rule_id))
+    assert b.direction.looser and not b.direction.stricter

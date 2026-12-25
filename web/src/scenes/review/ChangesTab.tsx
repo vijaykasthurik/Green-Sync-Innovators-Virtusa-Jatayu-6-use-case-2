@@ -10,6 +10,8 @@ import { fmtDateTime } from '@/lib/format';
 import { humanLabel } from '@/lib/labels';
 import { reviewUrl } from '@/lib/routes';
 import { Btn, Empty, Failure, Label, Mono, Skel } from '@/ui/kit';
+import { RuleDraftPanel } from './RuleDraftPanel';
+import { RulesUsed } from './RulesUsed';
 
 function parseStructuredDiff(curRaw: string | null | undefined, reqRaw: string | null | undefined) {
   const tryParse = (s: string | null | undefined): Record<string, unknown> | null => {
@@ -147,12 +149,13 @@ function IntentCard({ runId, c }: { runId: string; c: Change }) {
           <div className="rounded-[10px] border border-line bg-[#F8FAFC] p-3.5 text-sm">
             <p className="flex items-center gap-2 font-medium text-ink">
               <span className={clsx('h-2 w-2 rounded-full', last.decision === 'approved' ? 'bg-ok' : 'bg-ink-300')} aria-hidden />
-              <span>Decision recorded — {last.decision}. The live rule is not changed by this system.</span>
+              <span>Decision recorded — {last.decision}. The live rule has not changed.</span>
             </p>
             <Mono className="mt-1 block text-xs text-ink-2">
               by {last.by} · {fmtDateTime(last.at)} · C6 seal {last.audit_hash?.slice(0, 16)}
             </Mono>
             {last.note && <p className="mt-1 text-sm text-ink-2">Note: {last.note}</p>}
+            {last.decision === 'approved' && <RuleDraftPanel runId={runId} changeId={c.id} />}
           </div>
         ) : c.can_decide ? (
           <div className="flex flex-wrap items-end gap-3">
@@ -216,6 +219,7 @@ export function ChangesTab({ runId }: { runId: string }) {
   const items = ch.data?.items ?? [];
   return (
     <div className="space-y-4">
+      {run.data && <RulesUsed reference={run.data.reference} />}
       {items.length ? items.map((c) => <IntentCard key={c.id} runId={runId} c={c} />) : <Empty title="No change intents were drafted in this run." />}
     </div>
   );

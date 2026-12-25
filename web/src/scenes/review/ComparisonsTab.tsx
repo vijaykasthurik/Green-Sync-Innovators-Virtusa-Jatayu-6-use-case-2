@@ -9,6 +9,7 @@ import type { Obligation } from '@/api/types';
 import { humanLabel } from '@/lib/labels';
 import { EASE } from '@/lib/motion';
 import { Empty, Label, Mono, Skel, Tip } from '@/ui/kit';
+import { RulesUsed } from './RulesUsed';
 
 const PAIRS = [
   { key: 'circular_vs_policy', statusKey: 'circular_vs_policy_status', label: 'Circular ↔ Policy', leftLabel: 'Circular', rightLabel: 'Policy' },
@@ -109,6 +110,7 @@ export function ComparisonsTab({ runId }: { runId: string }) {
 
   return (
     <div className="relative flex flex-col gap-4">
+      {run.data && <RulesUsed reference={run.data.reference} />}
       {/* 3 Summary Cards */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {PAIRS.map(({ key, label }) => {

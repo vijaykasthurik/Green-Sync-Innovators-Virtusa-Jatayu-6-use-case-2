@@ -29,6 +29,7 @@ from src.api import (
     policies,
     readmodels,
     reference,
+    rule_drafts,
     rulebook,
     rules,
     schemas,
@@ -460,6 +461,8 @@ def create_app() -> FastAPI:
             {
                 "policy_included": snap["policy_included"],
                 "policy_reason": snap["policy_reason"],
+                "rules_included": snap["rules_included"],
+                "rules_reason": snap["rules_reason"],
                 "pages": meta["pages"],
             },
         )
@@ -640,6 +643,35 @@ def create_app() -> FastAPI:
             run_id=run_id,
         )
         return rec
+
+    @app.get(
+        "/api/runs/{run_id}/changes/{change_id}/draft", response_model=schemas.RuleDraftOut
+    )
+    def get_rule_draft(
+        run_id: str, change_id: str, ctx: SessionCtx = Depends(current_session)
+    ):
+        return rule_drafts.propose(_job_or_404(run_id), change_id, user=ctx.user)
+
+    @app.post(
+        "/api/runs/{run_id}/changes/{change_id}/draft",
+        status_code=201,
+        response_model=schemas.RuleDraftOut,
+        responses={403: {"model": schemas.Problem}, 409: {"model": schemas.Problem}},
+    )
+    def create_rule_draft(
+        run_id: str,
+        change_id: str,
+        body: schemas.RuleDraftConfirmIn,
+        ctx: SessionCtx = Depends(require("analyst")),
+    ):
+        out = rule_drafts.confirm(_job_or_404(run_id), change_id, body, ctx.user)
+        _action(
+            ctx.user,
+            "create_rule_draft",
+            f"{change_id}: {out.rule_id} v{out.version} from {out.finding_id}",
+            run_id=run_id,
+        )
+        return out
 
     @app.get("/api/runs/{run_id}/audit", response_model=schemas.AuditOut)
     def run_audit(run_id: str, ctx: SessionCtx = Depends(current_session)):

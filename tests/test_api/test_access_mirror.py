@@ -35,6 +35,11 @@ def _probes(role: str) -> dict[str, list[tuple[str, str, dict | None]]]:
             ("POST", f"/api/rules/{RULE}/versions", {}),
             ("POST", "/api/backtest/NONE/1", None),
             ("POST", "/api/gate2/NONE/1/revise", {}),
+            (
+                "POST",
+                f"/api/runs/{ANALYST_RUN}/changes/none/draft",
+                {"dsl": "x", "parent_version": 1},
+            ),
         ],
         "decide_change": [
             ("POST", f"/api/runs/{ANALYST_RUN}/changes/none/decision", {"decision": "approve"})

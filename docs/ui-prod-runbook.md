@@ -108,14 +108,23 @@ cd web; npm run dev
 | `API_LLM_CACHE_DIR` / `API_OCR_CACHE_DIR` | `storage/llm_cache` / `storage/ocr_cache` | Shared backend caches passed to each worker |
 | `API_INGESTION_DB` | `storage/pipeline.db` | Backend ingestion store (shared) |
 | `API_REFERENCE_PROFILE` | `tests/fixtures/standalone/bank_profile.json` | Bank profile |
-| `API_REFERENCE_POLICY_PDF` | `tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf` | Bank policy |
-| `API_REFERENCE_RULES` | `tests/fixtures/standalone/rule_repository.json` | System rules |
 | `API_REFERENCE_ACTIVE_OBLIGATIONS` | `tests/fixtures/standalone/active_obligations.json` | Requirements already in force |
 | `API_POLICY_MODE` | `auto` | `auto`: include the policy only if the local embedding service is reachable. `required`: always include it (a check fails if the service is down). `off`: never include it |
 | `API_EMBED_HEALTH_URL` | `http://127.0.0.1:11434/api/tags` | Health URL of that embedding service (Ollama with `bge-m3`) |
 | `API_WEB_DIST` | `web/dist` | Built SPA served by the API |
 | `API_LOG_JSON` | `true` | Structured JSON logs with `run_id`, `user_id` |
 | `API_PYTHON_EXECUTABLE` | the API's interpreter | Interpreter used for worker processes |
+
+**Live rules and the bank policy are not settings.** Every check reads the live rules from the rule
+store (`<API_DATA_DIR>/rules.sqlite3`) and the active policy from the policy store
+(`<API_DATA_DIR>/policy_store`, filled under Admin → Bank Policies). They are read when the check
+starts, and the rules used are copied to the run's `live_rules.json`. `API_REFERENCE_RULES` and
+`API_REFERENCE_POLICY_PDF` were removed and are now ignored. A new installation has no rules and no
+policy, and every check then says so: import the starting rules once with
+`python -m src.mockbank.seed --actor "<name>"`, then upload the policy.
+
+The bank profile and the requirements in force have no store yet, so the two settings above still
+default to test data. Point them at the bank's own files.
 
 The backend's own settings (`.env`: AI keys, `OLLAMA_BASE_URL`, …) are read by the worker as
 before. Each worker gets its own `STORAGE_DIR=<run_dir>/backend`.

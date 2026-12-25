@@ -231,6 +231,11 @@ function apply(s: LiveState, e: UiEvent) {
       s.phase.status = 'starting';
       s.phase.startedAt = ts;
       s.phase.message = 'Check started';
+      // What is compared is fixed when the run starts, not when it was queued.
+      if (typeof d.policy_included === 'boolean') {
+        s.phase.policyIncluded = d.policy_included;
+        s.phase.policyReason = str(d.policy_reason);
+      }
       break;
     case 'engine_loading':
       s.phase.message = 'Starting the reading engine';

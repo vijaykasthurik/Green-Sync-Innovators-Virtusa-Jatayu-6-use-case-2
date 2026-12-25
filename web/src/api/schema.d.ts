@@ -300,6 +300,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{run_id}/changes/{change_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rule Draft */
+        get: operations["get_rule_draft_api_runs__run_id__changes__change_id__draft_get"];
+        put?: never;
+        /** Create Rule Draft */
+        post: operations["create_rule_draft_api_runs__run_id__changes__change_id__draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/audit": {
         parameters: {
             query?: never;
@@ -522,6 +540,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Policies */
+        get: operations["list_policies_api_admin_policies_get"];
+        put?: never;
+        /** Upload Policy */
+        post: operations["upload_policy_api_admin_policies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/policies/{sha256}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Policy Events */
+        get: operations["policy_events_api_admin_policies__sha256__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/policies/{sha256}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Policy */
+        post: operations["withdraw_policy_api_admin_policies__sha256__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/policies/{sha256}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Policy */
+        delete: operations["delete_policy_api_admin_policies__sha256__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rules/{rule_id}": {
         parameters: {
             query?: never;
@@ -586,6 +673,26 @@ export interface paths {
         put?: never;
         /** Run Scoring */
         post: operations["run_scoring_api_backtest__rule_id___version__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/gate2/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Gate2 Waiting
+         * @description Read-only list of draft and shadow rule versions whose Gate 2 is still open.
+         */
+        get: operations["get_gate2_waiting_api_gate2_waiting_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1156,6 +1263,19 @@ export interface components {
              */
             allow_duplicate: boolean;
         };
+        /** Body_upload_policy_api_admin_policies_post */
+        Body_upload_policy_api_admin_policies_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
         /** CallRecord */
         CallRecord: {
             /** Slot */
@@ -1614,6 +1734,51 @@ export interface components {
             destination?: ("authoring" | "extraction" | "closed") | null;
             /** Blocked By Text */
             blocked_by_text?: string | null;
+        };
+        /** Gate2WaitingItem */
+        Gate2WaitingItem: {
+            /** Rule Id */
+            rule_id: string;
+            /** Version */
+            version: number;
+            /** Status */
+            status: string;
+            /** Dsl */
+            dsl: string;
+            /** Live Dsl */
+            live_dsl?: string | null;
+            /** Live Version */
+            live_version?: number | null;
+            /** Action */
+            action?: string | null;
+            /** Subject */
+            subject?: string | null;
+            /** Source Circular */
+            source_circular?: string | null;
+            /** Source Quote */
+            source_quote?: string | null;
+            /** Change Intent */
+            change_intent?: string | null;
+            /** Finding Id */
+            finding_id?: string | null;
+            /** Source Run */
+            source_run?: string | null;
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Has Backtest */
+            has_backtest: boolean;
+            /** Backtest Summary */
+            backtest_summary?: {
+                [key: string]: unknown;
+            } | null;
+            gate2: components["schemas"]["Gate2Out"];
+        };
+        /** Gate2WaitingOut */
+        Gate2WaitingOut: {
+            /** Items */
+            items: components["schemas"]["Gate2WaitingItem"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2199,6 +2364,10 @@ export interface components {
             policy_reason?: string | null;
             /** Rules Included */
             rules_included: boolean;
+            /** Rules Reason */
+            rules_reason?: string | null;
+            /** Rules Used */
+            rules_used?: components["schemas"]["RuleUsed"][] | null;
             /** Profile Name */
             profile_name?: string | null;
         };
@@ -2441,6 +2610,64 @@ export interface components {
             /** Min Stage Seconds */
             min_stage_seconds: number;
         };
+        /**
+         * RuleDraftConfirmIn
+         * @description The rule the person read and confirms. The server refuses if it has changed since.
+         */
+        RuleDraftConfirmIn: {
+            /** Dsl */
+            dsl: string;
+            /** Parent Version */
+            parent_version: number;
+        };
+        /**
+         * RuleDraftOut
+         * @description Whether an accepted change can become a draft rule version, and which one.
+         */
+        RuleDraftOut: {
+            /** Change Id */
+            change_id: string;
+            /** Finding Id */
+            finding_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_accepted" | "offered" | "refused" | "unavailable" | "created";
+            /** Reason Code */
+            reason_code?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Version */
+            version?: number | null;
+            /** Dsl */
+            dsl?: string | null;
+            /** Parent Version */
+            parent_version?: number | null;
+            /** Parent Dsl */
+            parent_dsl?: string | null;
+            /** Source Circular */
+            source_circular?: string | null;
+            /** Source Quote */
+            source_quote?: string | null;
+            /** Rule Status */
+            rule_status?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Created By */
+            created_by?: string | null;
+            /**
+             * Can Create
+             * @default false
+             */
+            can_create: boolean;
+            /** Cannot Create Reason */
+            cannot_create_reason?: string | null;
+        };
         /** RuleOut */
         RuleOut: {
             /** Rule Id */
@@ -2459,6 +2686,15 @@ export interface components {
          * @enum {string}
          */
         RuleStatus: "draft" | "shadow" | "live" | "retired";
+        /** RuleUsed */
+        RuleUsed: {
+            /** Rule Id */
+            rule_id: string;
+            /** Version */
+            version: number;
+            /** Share */
+            share?: number | null;
+        };
         /**
          * RuleVersion
          * @description Immutable versioned rule record extending ``c5_diff.RuleRecord``.
@@ -2512,6 +2748,10 @@ export interface components {
             source_circular?: string | null;
             /** Source Quote */
             source_quote?: string | null;
+            /** Finding Id */
+            finding_id?: string | null;
+            /** Source Run */
+            source_run?: string | null;
             /** Created At */
             created_at: string;
             /** Created By */
@@ -3659,6 +3899,92 @@ export interface operations {
             };
         };
     };
+    get_rule_draft_api_runs__run_id__changes__change_id__draft_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_rule_draft_api_runs__run_id__changes__change_id__draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleDraftConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDraftOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     run_audit_api_runs__run_id__audit_get: {
         parameters: {
             query?: never;
@@ -4068,6 +4394,160 @@ export interface operations {
             };
         };
     };
+    list_policies_api_admin_policies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    upload_policy_api_admin_policies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_policy_api_admin_policies_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    policy_events_api_admin_policies__sha256__events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_policy_api_admin_policies__sha256__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_policy_api_admin_policies__sha256__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_live_rule_api_rules__rule_id__get: {
         parameters: {
             query?: never;
@@ -4269,6 +4749,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_gate2_waiting_api_gate2_waiting_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gate2WaitingOut"];
                 };
             };
         };

@@ -29,7 +29,7 @@ from src.agents.client import (
     summarize_key_telemetry,
 )
 from src.audit.alias import alias_names
-from src.audit.c6 import AuditLog
+from src.audit.c6 import AuditEvent, AuditLog
 from src.checks.c5_diff import NormalisedForm, RuleRecord, load_rule_repository
 from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.enums import DocType
@@ -263,8 +263,6 @@ def run_end_to_end(
         policy_model_calls = len(llm_records) - llm_before
         policy_elapsed_ms = round((_time.perf_counter() - t_pol0) * 1000, 2)
 
-        from src.audit.c6 import AuditEvent
-
         audit.append(
             AuditEvent(
                 trace_id=trace_id,
@@ -289,6 +287,20 @@ def run_end_to_end(
     rule_records: dict[str, RuleRecord] = {}
     if rules_path is not None:
         rule_forms, rule_records = load_rule_repository(Path(rules_path))
+    rules_used = [
+        {"rule_id": rule_id, "version": version}
+        for rule_id, version in sorted({(r.rule_id, r.version) for r in rule_records.values()})
+    ]
+    audit.append(
+        AuditEvent(
+            trace_id=trace_id,
+            span_id="live_rules",
+            actor="RuleStore",
+            action="live_rules_read",
+            outcome="read" if rules_used else "none",
+            payload={"rules": rules_used},
+        )
+    )
 
     active_obs = (
         load_active_obligations(Path(active_obligations_path))
@@ -433,6 +445,7 @@ def run_end_to_end(
         "policy_model_calls": policy_model_calls,
         "policy_elapsed_ms": policy_elapsed_ms,
         "rules_path": str(rules_path) if rules_path else None,
+        "rules_used": rules_used,
         "document_record": record.model_dump(mode="json"),
         "ocr_backend": layer2.ocr_backend,
         "ocr_backend_licence": layer2.ocr_backend_licence,

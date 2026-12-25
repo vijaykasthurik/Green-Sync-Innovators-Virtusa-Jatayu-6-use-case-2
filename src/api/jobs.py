@@ -21,7 +21,7 @@ from typing import Any
 
 import psutil
 
-from src.api import audit_reader
+from src.api import audit_reader, reference
 from src.api.config import REPO_ROOT, get_settings
 from src.api.normalise import lifecycle, normalise
 from src.api.storage import RunPaths, lock_for, read_json, write_json_atomic
@@ -241,6 +241,19 @@ class Supervisor:
     def _launch(self, job: dict[str, Any]) -> None:
         s = get_settings()
         paths = RunPaths(job["run_id"])
+        # What to compare with is fixed now, not when the run was queued: rules may have changed.
+        try:
+            reference.use_current_reference(job, paths.root)
+        except Exception as exc:  # noqa: BLE001 — raising would block every queued run for good
+            log.exception("reference data unreadable", extra={"run_id": job["run_id"]})
+            self._fail(
+                job,
+                "The check did not start: what it compares with could not be read.",
+                technical=f"{type(exc).__name__}: {exc}",
+            )
+            return
+        save_job(job)  # the worker reads job.json
+        snap = job["reference"]
         py = s.python_executable or sys.executable
         log_fh = paths.worker_log.open("ab")
         kwargs: dict[str, Any] = {"cwd": str(REPO_ROOT), "stdout": log_fh, "stderr": log_fh}
@@ -254,7 +267,16 @@ class Supervisor:
         proc = subprocess.Popen([py, "-m", "src.api.worker", str(paths.root)], env=env, **kwargs)
         self._procs[job["run_id"]] = proc
         job.update(status="starting", pid=proc.pid, started_at=now_iso(), last_phase="starting")
-        add_lifecycle(job, "run_started", "Check started", "started")
+        add_lifecycle(
+            job,
+            "run_started",
+            "Check started",
+            "started",
+            {
+                k: snap[k]
+                for k in ("policy_included", "policy_reason", "rules_included", "rules_reason")
+            },
+        )
         save_job(job)
         log.info("worker launched", extra={"run_id": job["run_id"], "pid": proc.pid})
 

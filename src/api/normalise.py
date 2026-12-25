@@ -699,6 +699,25 @@ def normalise(raw: dict[str, Any]) -> dict[str, Any]:
             "A person recorded a decision",
             detail={"outcome": outcome},
         )
+    elif action.startswith("rule_draft_"):
+        name = f"{p.get('rule_id')} v{p.get('version')}"
+        text = {
+            ("rule_draft_proposed", "offered"): f"A draft of {name} can be made from this change",
+            ("rule_draft_proposed", "created"): f"Draft {name} already exists",
+            ("rule_draft_confirmed", "confirmed"): f"A person confirmed the draft {name}",
+            ("rule_draft_created", "created"): f"Draft {name} created",
+        }.get((action, outcome), f"No rule draft was made: {p.get('reason')}")
+        ev = _ev("changes", action, "info", text, detail={"outcome": outcome})
+    elif action == "live_rules_read":
+        used = p.get("rules") or []
+        names = ", ".join(f"{r.get('rule_id')} v{r.get('version')}" for r in used)
+        ev = _ev(
+            "compare",
+            "rules_read",
+            "done" if used else "warning",
+            f"Live rules read: {names}" if used else "No live rules to compare with",
+            detail={"count": len(used)},
+        )
     else:
         ev = _ev("run", "other", "info", "Technical event")
 

@@ -4,6 +4,8 @@ Calls the backend's own ``src.report.findings.record_decision_2`` (Gate 1, Decis
 work begin on changing live rules"), which seals the decision into the run's C6 audit chain.
 The backend function has no note field and no maker-checker, so the API keeps the note and who
 decided in its own append-only, hash-chained ``decisions.jsonl``. Nothing here changes a rule.
+After an acceptance the run's audit also records whether a rule can be drafted from it, or why not.
+A person then confirms that draft separately (``src/api/rule_drafts.py``).
 """
 
 from __future__ import annotations
@@ -12,7 +14,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from src.api import readmodels, schemas
+from src.api import readmodels, rule_drafts, schemas
 from src.api.jobs import now_iso
 from src.api.storage import RunPaths, lock_for
 
@@ -74,19 +76,8 @@ def decide(
 
         from src.audit.c6 import AuditLog
         from src.report.findings import record_decision_2
-        from src.report.store import RunStore
 
-        result = RunStore(runs_dir=store_file.parent).load(trace_id)
-        finding = None
-        if result is not None:
-            finding = next(
-                (
-                    f
-                    for f in result.findings
-                    if f.obligation.obligation_id == finding_json.get("obligation_id")
-                ),
-                None,
-            )
+        finding = rule_drafts.load_finding(job, finding_json.get("obligation_id"))
         if finding is None:
             raise HTTPException(
                 409,
@@ -95,6 +86,12 @@ def decide(
                     "message": "The requirement behind this change could not be loaded.",
                 },
             )
+        # Worked out before anything is sealed: if this fails, no decision is half recorded.
+        proposal = (
+            rule_drafts.propose(job, change_id, user=user, accepted=True)
+            if body.decision == "approve"
+            else None
+        )
         log = AuditLog(db_path=db)
         try:
             audit_hash = record_decision_2(
@@ -104,6 +101,8 @@ def decide(
                 audit_log=log,
                 trace_id=trace_id,
             )
+            if proposal is not None:
+                rule_drafts.seal_proposal(log, job, proposal)
         finally:
             log.close()
 
