@@ -46,9 +46,14 @@ _VENDOR_ID = re.compile(
     r"|typhoon-v[A-Za-z0-9._-]*[A-Za-z0-9])"
 )
 _WORD = re.compile(
-    _B + r"(opentyphoon|typhoon|bedrock|amazon|aws|nvidia|nim|ollama|kimi|moonshot|moonshotai|gpt-oss|titan|nova|qwen)" + _E,
+    _B
+    + r"(opentyphoon|typhoon|bedrock|amazon|aws|nvidia|nim|ollama|kimi|moonshot|moonshotai"
+    + r"|gpt-oss|titan|nova|qwen|openai|mistral|minimax|nemotron|deepseek|glm|ocria-nano|ocria_nano|ocria)"
+    + _E,
     re.IGNORECASE,
 )
+_OCR_ENGINE_RE = re.compile(_B + r"(ocria-nano|ocria_nano|ocria)" + _E, re.IGNORECASE)
+_FAMILY_KEYS = {"all_families", "primary_family"}
 
 
 @lru_cache(maxsize=1)
@@ -85,6 +90,7 @@ def _model_alias(model: str) -> str:
 def _text(value: str, *, note: bool) -> str:
     if value in PROVIDERS:
         return PROVIDERS[value]
+    value = _OCR_ENGINE_RE.sub("ocr_engine", value)
     pattern, names = _models()
     if pattern is not None:
         value = pattern.sub(lambda m: names[m.group(0)], value)
@@ -102,17 +108,19 @@ def _text(value: str, *, note: bool) -> str:
     return value
 
 
-def alias_names(obj: Any, *, _note: bool = False) -> Any:
+def alias_names(obj: Any, *, _note: bool = False, _family: bool = False) -> Any:
     """A copy of ``obj`` (JSON-like) with provider and model names replaced by aliases."""
     if isinstance(obj, dict):
         return {
             (_text(k, note=False) if isinstance(k, str) else k): alias_names(
-                v, _note=_note or k in _NOTE_KEYS
+                v, _note=_note or k in _NOTE_KEYS, _family=_family or k in _FAMILY_KEYS
             )
             for k, v in obj.items()
         }
     if isinstance(obj, list | tuple):
-        return [alias_names(v, _note=_note) for v in obj]
+        return [alias_names(v, _note=_note, _family=_family) for v in obj]
     if isinstance(obj, str):
+        if _family:
+            return "family-" + hashlib.sha256(obj.lower().encode()).hexdigest()[:6]
         return _text(obj, note=_note)
     return obj
