@@ -3,7 +3,10 @@ import clsx from 'clsx';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { AlertTriangle, Check, CircleDashed, Loader2, X, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
+import { createContext, forwardRef, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
+import loadingGif from '@/assets/loading.gif';
+import loadingStill from '@/assets/loading-still.png';
+import { useReducedMotionPref } from '@/lib/env';
 import { rise } from '@/lib/motion';
 
 export const NOT_REPORTED = 'not reported by backend';
@@ -229,6 +232,80 @@ export function Failure({ message, onRetry, detail }: { message: string; onRetry
 
 export function Skel({ className }: { className?: string }) {
   return <div aria-hidden className={clsx('animate-pulse rounded-card bg-mist', className)} />;
+}
+
+// ------------------------------------------------------------------ waiting
+
+const WAIT_DELAY_MS = 300;
+const WAIT_MIN_MS = 500;
+
+/** 'quiet': waiting, too soon to say so. 'shown': the animation is up. null: show the content. */
+export type Wait = 'quiet' | 'shown' | null;
+
+/**
+ * When to show a wait: nothing for the first 300ms, then for at least 500ms even if the data has
+ * arrived. The caller renders <Loading> while this is not null. It lives here, not in <Loading>,
+ * because a component cannot keep itself on screen once its parent stops rendering it.
+ */
+export function useWait(waiting: boolean): Wait {
+  const [shown, setShown] = useState(false);
+  const since = useRef(0);
+  useEffect(() => {
+    if (shown === waiting) return;
+    const ms = waiting ? WAIT_DELAY_MS : Math.max(0, WAIT_MIN_MS - (Date.now() - since.current));
+    const t = window.setTimeout(() => {
+      since.current = Date.now();
+      setShown(waiting);
+    }, ms);
+    return () => window.clearTimeout(t);
+  }, [waiting, shown]);
+  return shown ? 'shown' : waiting ? 'quiet' : null;
+}
+
+const LOADING_SIZE = {
+  page: { box: 'absolute inset-x-0 top-0 h-[70vh]', px: 128 },
+  panel: { box: 'h-96', px: 96 },
+  small: { box: 'h-16', px: 64 },
+};
+
+/** The one loading animation. `wait` comes from useWait; `label` says what is loading. */
+export function Loading({ wait, label, size = 'panel' }: { wait: NonNullable<Wait>; label: string; size?: keyof typeof LOADING_SIZE }) {
+  const still = useReducedMotionPref(); // a GIF in an <img> cannot be paused
+  const { box, px } = LOADING_SIZE[size];
+  // The box is held from the start, so nothing below jumps when the animation appears.
+  if (wait === 'quiet') return <div aria-hidden className={box} />;
+  return (
+    <div role="status" aria-label={label} className={clsx('grid place-items-center', box)}>
+      <img src={still ? loadingStill : loadingGif} alt="" aria-hidden width={px} height={px} />
+    </div>
+  );
+}
+
+const PageWaitCtx = createContext<(by: 1 | -1) => void>(() => {});
+
+/** Put this where a page would be while it waits. It draws nothing: the PageWait above it does. */
+export function PageWaiting() {
+  const add = useContext(PageWaitCtx);
+  useLayoutEffect(() => {
+    add(1);
+    return () => add(-1);
+  }, [add]);
+  return null;
+}
+
+/** One wait for a whole page, whether it is for the session or for the page's own code. */
+export function PageWait({ children }: { children: ReactNode }) {
+  const [waits, setWaits] = useState(0);
+  const [add] = useState(() => (by: 1 | -1) => setWaits((n) => n + by));
+  const wait = useWait(waits > 0);
+  return (
+    <PageWaitCtx.Provider value={add}>
+      {wait && <Loading wait={wait} label="Loading page" size="page" />}
+      <div className="contents" style={{ visibility: wait === 'shown' ? 'hidden' : undefined }}>
+        <Suspense fallback={<PageWaiting />}>{children}</Suspense>
+      </div>
+    </PageWaitCtx.Provider>
+  );
 }
 
 // ------------------------------------------------------------------ Product wordmark

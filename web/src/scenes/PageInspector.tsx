@@ -12,7 +12,7 @@ import { EASE } from '@/lib/motion';
 import { commandCenterUrl, inspectorUrl } from '@/lib/routes';
 import { Scene } from '@/shell/Shell';
 import { PALETTE } from '@/theme/palette';
-import { Btn, Chip, Empty, Failure, Label, Mono, Skel, Tip } from '@/ui/kit';
+import { Btn, Chip, Empty, Failure, Label, Loading, Mono, Skel, Tip, useWait } from '@/ui/kit';
 import { RunHeader } from './RunHeader';
 
 const BUCKET: Record<string, { dot: string; ring: string; label: string }> = {
@@ -604,6 +604,7 @@ export default function PageInspector() {
   const audit = useAuditS(id);
   const ready = !!table.data?.rows.some((r) => r.page === n);
   const detail = usePageDetail(id, n, ready);
+  const pageWait = useWait(table.isLoading || detail.isLoading);
   const reviews = useReviews(id);
   const { can } = useAuth();
   const [drawer, setDrawer] = useState(false);
@@ -666,7 +667,7 @@ export default function PageInspector() {
           ) : (
             <Skel className="h-full" />
           )}
-          {detail.data ? <PageViewer d={detail.data} runId={id} /> : <Skel className="h-full" />}
+          {pageWait ? <Loading wait={pageWait} label={`Loading page ${n}`} /> : detail.data && <PageViewer d={detail.data} runId={id} />}
         </div>
 
         <AnimatePresence>{drawer && <AllPagesDrawer rows={rows} runId={id} onClose={() => setDrawer(false)} />}</AnimatePresence>

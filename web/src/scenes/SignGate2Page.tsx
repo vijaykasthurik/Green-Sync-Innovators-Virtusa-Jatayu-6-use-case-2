@@ -8,7 +8,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { fmtDateTime } from '@/lib/format';
 import { reviewUrl } from '@/lib/routes';
 import { Scene } from '@/shell/Shell';
-import { Btn, Chip, Label, Mono } from '@/ui/kit';
+import { Btn, Chip, Label, Loading, Mono, useWait } from '@/ui/kit';
 
 export type { Gate2WaitingItem };
 
@@ -97,13 +97,14 @@ export default function SignGate2Page() {
   const qc = useQueryClient();
   const params = useParams<{ rule?: string; version?: string }>();
   const q = useGate2Waiting();
+  const wait = useWait(q.isLoading);
   const [reason, setReason] = useState('');
   const [destination, setDestination] = useState<Destination>('authoring');
   const [notice, setNotice] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const leg = legOf(user?.role);
-  const items = q.data?.items ?? [];
+  const items = (!wait && q.data?.items) || [];
   const selected =
     params.rule && params.version
       ? items.find((it) => it.rule_id === params.rule && String(it.version) === params.version) ?? null
@@ -170,16 +171,16 @@ export default function SignGate2Page() {
           </div>
         )}
 
-        {q.isLoading && <p className="text-sm text-ink-3">Loading drafts waiting for Gate 2…</p>}
-        {q.isError && <p className="text-sm text-bad-ink">Could not load Gate 2 queue.</p>}
+        {wait && <Loading wait={wait} label="Loading drafts waiting for Gate 2" size="small" />}
+        {!wait && q.isError && <p className="text-sm text-bad-ink">Could not load Gate 2 queue.</p>}
 
-        {!q.isLoading && !q.isError && items.length === 0 && (
+        {!wait && !q.isError && items.length === 0 && (
           <div className="rounded-card border border-line bg-white p-6 text-sm text-ink-2">
             No rule is waiting for signatures right now.
           </div>
         )}
 
-        {q.data && params.rule && !selected && (
+        {!wait && q.data && params.rule && !selected && (
           <p className="text-sm text-ink-2">
             {params.rule} v{params.version} is not waiting for signatures any more. The open ones are listed here.
           </p>

@@ -13,7 +13,7 @@ import { Scene } from '@/shell/Shell';
 import { useSpace } from '@/three/SpaceContext';
 import { PALETTE } from '@/theme/palette';
 import { Donut, Histogram, RouteStrip, Sparkline, Trend, Waterfall } from '@/ui/charts';
-import { Btn, Chip, Empty, Failure, Glass, NOT_REPORTED, pct, Roll, Skel, Tip } from '@/ui/kit';
+import { Btn, Chip, Empty, Failure, Glass, Loading, NOT_REPORTED, pct, Roll, Skel, Tip, useWait } from '@/ui/kit';
 import { ExpandedTileDialog, type TileId } from './CommandCenterDetail';
 
 const RUN_STATE: Record<string, 'ok' | 'bad' | 'live' | 'idle'> = {
@@ -182,7 +182,8 @@ export default function CommandCenter() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live]);
 
-  if (runs.isLoading && !sp.get('run')) return <Scene><Skel className="h-full" /></Scene>;
+  const wait = useWait(runs.isLoading && !sp.get('run'));
+  if (wait) return <Scene><Loading wait={wait} label="Loading runs" size="page" /></Scene>;
   if (runs.isError) return <Scene><Failure message={runs.error.message} onRetry={() => void runs.refetch()} /></Scene>;
   if (!runs.isLoading && !items.length) {
     return (
