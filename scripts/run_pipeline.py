@@ -13,6 +13,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+
 from config.settings import settings
 from scripts.track_b_e2e import _StrictTrackingClient
 from src.agents.a1_extractor import A1Extractor, QuarantinedObligation
