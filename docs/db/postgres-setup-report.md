@@ -132,7 +132,7 @@ Set only `DATABASE_URL=sqlite:///storage/pipeline.db` in `.env` (the commented b
 | `verify_chain` (`audit_verified` / Postgres linkage) | `True` | `True` (`ok=True`, `err=None`) | YES |
 | `change_intents` key present | `False` (key absent in this run's artifact) | `False` | YES |
 
-- **GAP — Runtime read/write NOT wired to Postgres yet:** This PR adds the Neon DB, schema, migration script, `src/db/connection.py`, and `scripts/db_health.py`, but the API runtime stores (`src/api/studio.py`, `src/api/jobs.py`, `src/api/auth.py`, `src/store/rules.py`, etc.) still read and write local files/SQLite in `storage/api/`.
+- **GAP — Runtime read/write NOT wired to Postgres yet:** This PR adds the Neon DB, schema, migration script, `src/db/connection.py`, and `scripts/db_health.py`, but the API runtime stores (`src/api/studio.py`, `src/api/jobs.py`, `src/api/auth.py`, `src/store/rules.py`, etc.) still read and write local files/SQLite in `storage/api/`. See [runtime-wiring-plan.md](runtime-wiring-plan.md) for the follow-up PR sequence.
 - **New analysis run & restart persistence check:** **NOT RUN / BLOCKED** because (1) a new run today would write to local `storage/api/runs/<id>/`, NOT Postgres, and (2) `test-data/synthetic_rbi_msme_amendment_3p.pdf` (SHA-256 `8a7eef59...`) is not present on this machine (only `synthetic_rbi_msme_amendment_2p_scanned.pdf`, SHA-256 `c78dbf60...`, exists in `D:\virtusa-local-scratch\`).
 - **UI walkthrough across Command Center / Review / Audit:** **NOT RUN** for the same reason — the UI reads from `storage/api/`, so opening it would not prove Postgres readback.
 
