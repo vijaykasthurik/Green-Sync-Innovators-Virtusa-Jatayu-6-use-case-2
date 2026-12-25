@@ -1,6 +1,7 @@
 // The product's one way of drawing work: nodes joined by branches. The live run, a dispute, the three
 // comparisons and a rule's life are all drawn with it. It shows only what it is given: a step that
 // has not run, one that ran and found nothing, and one that failed never look the same.
+import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { Check, Circle, CircleSlash, HelpCircle, Loader2, Minus, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -53,6 +54,46 @@ export function branchPath(x0: number, y0: number, x1: number, y1: number, down 
   return `M${x0},${y0} C${mx},${y0} ${mx},${y1} ${x1},${y1}`;
 }
 
+/** What a step was given, what came out, and how long it took. */
+export interface StepFacts {
+  received?: string | null;
+  produced?: string | null;
+  took?: string | null;
+}
+
+/** The screen that already shows a step in full. */
+export interface StepLink {
+  to: string;
+  label: string;
+}
+
+export function Facts({ facts, link }: { facts?: StepFacts; link?: StepLink }) {
+  const rows = facts
+    ? ([['Received', facts.received], ['Produced', facts.produced], ['Time', facts.took]] as const).filter(([, v]) => v)
+    : [];
+  return (
+    <>
+      {rows.length > 0 && (
+        <dl data-step-facts="true" className="mb-3 grid grid-cols-[88px_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+          {rows.map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="text-ink-2">{k}</dt>
+              <dd className="break-words text-ink">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {link && (
+        <p className="mb-3 text-sm">
+          <Link to={link.to} className="font-medium text-ink underline underline-offset-4 hover:text-pine">
+            {link.label}
+          </Link>
+        </p>
+      )}
+    </>
+  );
+}
+
 export interface BranchNode {
   id: string;
   label: string;
@@ -65,6 +106,8 @@ export interface BranchNode {
   row: number;
   /** Shown when a person opens the node. A node without it cannot be opened. */
   detail?: ReactNode;
+  facts?: StepFacts;
+  link?: StepLink;
   /** The work stands here now. */
   here?: boolean;
   /** Replaces the name read out, where a longer one is clearer. */
@@ -190,7 +233,7 @@ export function Branches({
         {nodes.map((n) => {
           const p = at.get(n.id) ?? { x: 0, y: 0 };
           const look = BRANCH_STATE[n.state];
-          const pickable = outside ? (canPick?.(n.id) ?? true) : n.detail !== undefined;
+          const pickable = outside ? (canPick?.(n.id) ?? true) : n.detail !== undefined || n.facts !== undefined;
           const sub = n.sub ?? look.word;
           const body = (
             <>
@@ -234,7 +277,7 @@ export function Branches({
           );
         })}
       </div>
-      {!outside && shown?.detail !== undefined && (
+      {!outside && shown && (shown.detail !== undefined || shown.facts !== undefined) && (
         <section id={detailId} aria-label={shown.label} className="mt-4 rounded-card border border-foam bg-white p-5">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h3 className="flex items-center gap-2 font-sans text-sm font-medium">
@@ -246,6 +289,7 @@ export function Branches({
               Close
             </button>
           </div>
+          <Facts facts={shown.facts} link={shown.link} />
           <div className="text-sm leading-relaxed text-ink">{shown.detail}</div>
         </section>
       )}

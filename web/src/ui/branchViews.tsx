@@ -1,10 +1,15 @@
 // The branch drawing applied to the three things people have to decide on: a dispute between the
 // readers, the three comparisons, and where a rule version stands in its life.
+import { useRunHistory } from '@/api/queries';
 import type { components } from '@/api/schema';
 import type { Obligation } from '@/api/types';
+import { AREAS, type AreaName } from '@/auth/access';
+import { useAuthIfAny } from '@/auth/AuthContext';
 import { fmtDateTime, formatThreshold } from '@/lib/format';
 import { humanLabel, replaceRawIdsInText } from '@/lib/labels';
-import { Branches, type BranchEdge, type BranchNode, type BranchState } from './Branches';
+import { inspectorUrl, reviewUrl } from '@/lib/routes';
+import { between, disputeOf, eventAt } from '@/lib/stepTimes';
+import { Branches, BRANCH_STATE, type BranchEdge, type BranchNode, type BranchState } from './Branches';
 
 const text = (v: unknown): string | null => {
   if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return null;
@@ -38,7 +43,16 @@ function Reading({ reading, other }: { reading: Record<string, unknown> | null; 
   );
 }
 
-export function DisputeBranches({ o }: { o: Obligation }) {
+export function DisputeBranches({ o, runId }: { o: Obligation; runId: string }) {
+  const events = useRunHistory(runId).data;
+  const dispute = disputeOf(o.obligation_id);
+  const at = (kind: string, clause?: string | null) => eventAt(events, kind, clause);
+  const inDispute = (kind: string) => (dispute ? at(kind, dispute) : null);
+  const [asked, argued, answered, ruled] = ['debate_requested', 'advocate_done', 'challenger_done', 'ruling'].map(inDispute);
+  const took = (span: string | null, after: string) => (span ? `${span} ${after}` : 'Not recorded');
+  const read = (kind: string) => took(between(at('find_started'), at(kind)), 'from the start of reading, for the whole circular');
+  const where = [o.clause ?? o.clause_id, o.page ? `page ${o.page}` : null].filter(Boolean).join(', ') || 'clause not recorded';
+  const page = o.page ? { to: inspectorUrl(runId, o.page), label: 'See it on the page' } : undefined;
   const d = (o.debate ?? {}) as Record<string, unknown>;
   const said = (key: string) => (typeof d[key] === 'string' && d[key] ? replaceRawIdsInText(d[key]) : null);
   const forIt = said('advocate_argument');
@@ -48,10 +62,28 @@ export function DisputeBranches({ o }: { o: Obligation }) {
   const reader = (r: Obligation['a1']): BranchState => (r ? 'done' : 'empty');
   const words = (t: string | null) => <p className="max-w-prose whitespace-pre-line">{t ?? 'No words were recorded.'}</p>;
   const nodes: BranchNode[] = [
-    { id: 'a1', col: 0, row: 0, label: 'First reader', state: reader(o.a1), sub: o.a1 ? 'Reported it' : 'Did not report it', detail: <Reading reading={o.a1} other={o.a2} /> },
-    { id: 'a2', col: 0, row: 1, label: 'Second reader', state: reader(o.a2), sub: o.a2 ? 'Reported it' : 'Did not report it', detail: <Reading reading={o.a2} other={o.a1} /> },
-    { id: 'a3', col: 1, row: 0, label: 'Argues for', state: forIt ? 'done' : 'not-recorded', sub: forIt && 'Argued', detail: words(forIt) },
-    { id: 'a4', col: 1, row: 1, label: 'Argues against', state: against ? 'done' : 'not-recorded', sub: against && 'Argued', detail: words(against) },
+    {
+      id: 'a1', col: 0, row: 0, label: 'First reader', state: reader(o.a1), sub: o.a1 ? 'Reported it' : 'Did not report it',
+      facts: { received: `The clauses of the circular (this one: ${where})`, produced: o.a1 ? 'This requirement, with its quote' : 'Nothing for this requirement', took: read('first_reader_done') },
+      link: page,
+      detail: <Reading reading={o.a1} other={o.a2} />,
+    },
+    {
+      id: 'a2', col: 0, row: 1, label: 'Second reader', state: reader(o.a2), sub: o.a2 ? 'Reported it' : 'Did not report it',
+      facts: { received: 'The same clauses, without the first reader\u2019s answer', produced: o.a2 ? 'This requirement, with its quote' : 'Nothing for this requirement', took: read('second_reader_done') },
+      link: page,
+      detail: <Reading reading={o.a2} other={o.a1} />,
+    },
+    {
+      id: 'a3', col: 1, row: 0, label: 'Argues for', state: forIt ? 'done' : 'not-recorded', sub: forIt && 'Argued',
+      facts: forIt ? { received: 'The requirement and the bank\u2019s profile', produced: 'The case that it applies', took: took(between(asked, argued), 'after it was asked') } : undefined,
+      detail: words(forIt),
+    },
+    {
+      id: 'a4', col: 1, row: 1, label: 'Argues against', state: against ? 'done' : 'not-recorded', sub: against && 'Argued',
+      facts: against ? { received: 'The requirement, the case for, and the bank\u2019s profile', produced: 'The case that it may not apply', took: took(between(argued, answered), 'after the case for') } : undefined,
+      detail: words(against),
+    },
     {
       id: 'a5',
       col: 2,
@@ -59,6 +91,9 @@ export function DisputeBranches({ o }: { o: Obligation }) {
       label: 'Decision',
       state: !ruling ? 'not-recorded' : ruling.toUpperCase() === 'UNCERTAIN' ? 'differs' : 'done',
       sub: ruling && (RULING[ruling.toUpperCase()] ?? humanLabel(ruling).label),
+      facts: ruling
+        ? { received: 'The requirement and both cases', produced: RULING[ruling.toUpperCase()] ?? humanLabel(ruling).label, took: took(between(answered, ruled), 'after the case against') }
+        : undefined,
       detail: (
         <>
           {words(why)}
@@ -99,7 +134,8 @@ const PAIRS: { key: string; left: Strand; right: Strand }[] = [
 const NAME = { circular: 'the circular', policy: 'the bank policy', rule: 'the live rule' };
 
 /** The three strands of one obligation, one step per field on which any two of them part. */
-export function ComparisonBranches({ o }: { o: Obligation }) {
+export function ComparisonBranches({ o, runId }: { o: Obligation; runId: string }) {
+  const auth = useAuthIfAny();
   const diff = o.diff;
   if (!diff) return <p className="text-sm text-ink-2">Nothing was compared for this obligation.</p>;
   const pairs = PAIRS.map((p) => ({
@@ -123,11 +159,28 @@ export function ComparisonBranches({ o }: { o: Obligation }) {
     return { known: false, text: null };
   };
 
-  const nodes: BranchNode[] = [{ id: 'start', col: 0, row: 1, label: 'Requirement', state: 'done', sub: o.id, detail: <p>“{o.quote}”</p> }];
+  const source = {
+    circular: o.page ? { to: inspectorUrl(runId, o.page), label: `See it on page ${o.page}` } : undefined,
+    policy: undefined,
+    rule: auth?.can(AREAS.drafts.needs) ? { to: AREAS.drafts.path, label: 'Open rule drafts' } : undefined,
+  };
+  const nodes: BranchNode[] = [
+    {
+      id: 'start', col: 0, row: 1, label: 'Requirement', state: 'done', sub: o.id,
+      facts: { received: 'The readers\u2019 agreed or ruled answer', produced: `Requirement ${o.id}` },
+      link: { to: reviewUrl(runId, 'obligations', o.id), label: 'Open the requirement' },
+      detail: <p>“{o.quote}”</p>,
+    },
+  ];
   const edges: BranchEdge[] = [];
   STRANDS.forEach(({ id, label }, row) => {
     const { on, why } = strand(id);
-    nodes.push({ id, col: 1, row, label, state: on ? 'done' : 'skipped', sub: on ? 'Compared' : why });
+    const met = compared.filter((p) => p.left === id || p.right === id).map((p) => NAME[p.left === id ? p.right : p.left]);
+    nodes.push({
+      id, col: 1, row, label, state: on ? 'done' : 'skipped', sub: on ? 'Compared' : why,
+      facts: on ? { received: `What ${NAME[id]} says about this requirement`, produced: `Compared with ${met.join(' and ')}`, took: 'Not timed on its own' } : undefined,
+      link: on ? source[id] : undefined,
+    });
     edges.push({ from: 'start', to: id });
     let before: string = id;
     if (!on) return;
@@ -164,7 +217,7 @@ export function ComparisonBranches({ o }: { o: Obligation }) {
   const missed = pairs.filter((p) => p.status !== 'compared');
   return (
     <div className="space-y-4">
-      <Branches label={`Circular, policy and rule for ${o.id}`} size="compact" nodes={nodes} edges={edges} />
+      <Branches key={o.id} label={`Circular, policy and rule for ${o.id}`} size="compact" nodes={nodes} edges={edges} />
       {missed.length > 0 && (
         <ul className="space-y-1 text-xs text-ink-2">
           {missed.map((p) => (
@@ -209,12 +262,48 @@ function stepWord(s: Step): string | null {
   return null;
 }
 
+/** What each step of a rule's life is handed by the one before. */
+function handed(key: string, path: RulePath): string {
+  const tested = path.steps.find((s) => s.key === 'backtest')?.state === 'done';
+  if (key === 'draft') return 'The rule as written by its author';
+  if (key === 'backtest') return 'This version, and past decisions to replay';
+  if (key === 'shadow') return 'The signed version, and live decisions';
+  if (key === 'rollback') return 'The version in rollout';
+  if (key.startsWith('stage-')) return `The version, for ${key.slice(6)}% of decisions`;
+  return tested ? 'This version and its backtest' : 'This version, with no backtest result';
+}
+
+/** The screen where a step is done, for someone who may open it and is not already on it. */
+function screenFor(key: string, path: RulePath): { area: AreaName; to: string; label: string } {
+  if (key === 'draft' || key === 'backtest') return { area: 'drafts', to: AREAS.drafts.path, label: 'Open rule drafts' };
+  if (['compliance', 'risk', 'it'].includes(key))
+    return { area: 'sign', to: `${AREAS.sign.path}/${encodeURIComponent(path.rule_id)}/${path.version}`, label: 'Open the sign-off' };
+  return { area: 'admin', to: AREAS.admin.path, label: 'Open rollouts' };
+}
+
 export function RulePathBranches({ path }: { path: RulePath }) {
+  const auth = useAuthIfAny();
+  const here = typeof window === 'undefined' ? '' : window.location.pathname;
+  const began: Record<string, string> = { compliance: 'backtest', risk: 'backtest', it: 'backtest', backtest: 'draft' };
   const stages = path.steps.filter((s) => s.key.startsWith('stage-'));
+  const linkFor = (key: string) => {
+    const screen = screenFor(key, path);
+    if (!auth?.can(AREAS[screen.area].needs) || here === screen.to) return undefined;
+    return { to: screen.to, label: screen.label };
+  };
+  /** Time since the step before it was recorded. Waiting is part of it, so it says "after". */
+  const since = (s: Step) => {
+    const before = path.steps.find((x) => x.key === began[s.key]);
+    const span = between(before?.at, s.at);
+    return span && before ? `${span} after the ${before.key === 'draft' ? 'draft was written' : 'backtest'}` : 'Not recorded';
+  };
   const place = (key: string): [string, number, number] =>
     STEP[key] ?? (key === 'rollback' ? ['Rollback', 4 + stages.length, 1] : [`${key.slice(6)}%`, 4 + stages.findIndex((s) => s.key === key), 1]);
   const nodes = path.steps.map((s): BranchNode => {
     const [label, col, row] = place(s.key);
+    const happened = s.state !== 'not_run' && s.state !== 'not_recorded';
+    // A step that happened says its note as what it produced; one that did not says it on its own.
+    const note = happened ? null : s.note;
     return {
       id: s.key,
       label,
@@ -223,10 +312,19 @@ export function RulePathBranches({ path }: { path: RulePath }) {
       state: STEP_STATE[s.state],
       sub: stepWord(s),
       here: s.key === path.current,
+      // A step that has not happened has nothing to open, unless it says why.
+      facts: happened
+          ? {
+              received: handed(s.key, path),
+              produced: s.note ?? stepWord(s) ?? BRANCH_STATE[STEP_STATE[s.state]].word,
+              took: s.key === 'draft' ? null : since(s),
+            }
+          : undefined,
+      link: linkFor(s.key),
       detail:
-        s.note || s.at || s.by ? (
+        note || s.at || s.by ? (
           <>
-            {s.note && <p>{s.note}</p>}
+            {note && <p>{note}</p>}
             {(s.by || s.at) && <p className="mt-1 text-xs text-ink-2">{[s.by, s.at && fmtDateTime(s.at)].filter(Boolean).join(', ')}</p>}
           </>
         ) : undefined,

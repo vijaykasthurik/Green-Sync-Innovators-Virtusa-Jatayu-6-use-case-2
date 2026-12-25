@@ -18,6 +18,8 @@ import { Btn, Chip, Empty, Failure, Glass, Mono, Roll } from '@/ui/kit';
 import { LiveExecutionTree } from './LiveExecutionTree';
 import { LiveLogsDrawer } from './LiveLogsDrawer';
 import { LiveMap } from './LiveMap';
+import { liveFacts, liveLink } from '@/lib/liveBranches';
+import { Facts } from '@/ui/Branches';
 import { LiveWorkbench } from './LiveWorkbench';
 
 export default function LivePipeline() {
@@ -395,6 +397,15 @@ export default function LivePipeline() {
                 </div>
 
                 <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:min-w-[640px]">
+                  {/* A step someone opened: what it was given, made and took, above its own working. */}
+                  {!following && shownAgent && liveFacts(shownAgent.slot, agents, s) && (
+                    <section aria-label="About this step" className="rounded-card border border-foam bg-white px-4 pt-3">
+                      <Facts
+                        facts={liveFacts(shownAgent.slot, agents, s)}
+                        link={liveLink(shownAgent.slot, id, r?.status === 'succeeded')}
+                      />
+                    </section>
+                  )}
                   <LiveWorkbench
                     agent={shownAgent}
                     runningAgents={runningAgents}
