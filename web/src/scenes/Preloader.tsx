@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useReducedMotionPref } from '@/lib/env';
 import { PALETTE } from '@/theme/palette';
 
@@ -17,6 +17,7 @@ const ease = (t: number) => (t < 0.5 ? 16 * t ** 5 : 1 - (2 - 2 * t) ** 5 / 2);
 
 const { wordmark, shard, hairline, background } = PALETTE.preloader;
 
+type Session = 'loading' | 'in' | 'out';
 type Shape = { points: string; accent?: boolean };
 
 /** Our own letterforms, cap height 100. Every shard is both a piece of the letter and a fragment. */
@@ -187,7 +188,7 @@ function Wordmark({ still }: { still: boolean }) {
  * It leaves once the wordmark is whole and the page behind it is ready, or at the cap, and lets
  * every click and key through meanwhile. `?preloader=1` shows it again, up to the cap.
  */
-export function Preloader({ ready, session }: { ready: boolean; session: 'loading' | 'in' | 'out' }) {
+export function Preloader({ ready, session, onGone }: { ready: boolean; session: Session; onGone?: () => void }) {
   const still = useReducedMotionPref();
   const [forced] = useState(wasForced);
   const [phase, setPhase] = useState<'waiting' | 'shown' | 'leaving' | 'gone'>(() =>
@@ -227,6 +228,10 @@ export function Preloader({ ready, session }: { ready: boolean; session: 'loadin
     return () => window.clearTimeout(t);
   }, [phase]);
 
+  useEffect(() => {
+    if (phase === 'gone') onGone?.();
+  }, [phase, onGone]);
+
   if (!on) return null;
   return (
     <div
@@ -242,4 +247,33 @@ export function Preloader({ ready, session }: { ready: boolean; session: 'loadin
       <Wordmark still={still} />
     </div>
   );
+}
+
+const GateCtx = createContext<{ gone: boolean; onShown: (path: string) => void }>({ gone: true, onShown: () => {} });
+
+/** False while the preloader still has the screen. */
+export const usePreloaderGone = () => useContext(GateCtx).gone;
+
+/**
+ * The preloader and the app behind it. What it learns stays in here on purpose: re-rendering App
+ * while one page is leaving for another can strand AnimatePresence on the invisible old page.
+ */
+export function PreloaderGate({ path, session, children }: { path: string; session: Session; children: ReactNode }) {
+  const [shown, setShown] = useState<string | null>(null);
+  const [gone, setGone] = useState(false);
+  const [onGone] = useState(() => () => setGone(true));
+  const value = useMemo(() => ({ gone, onShown: setShown }), [gone]);
+  return (
+    <GateCtx.Provider value={value}>
+      <Preloader ready={session !== 'loading' && shown === path} session={session} onGone={onGone} />
+      {children}
+    </GateCtx.Provider>
+  );
+}
+
+/** Sits beside a page inside its Suspense, so it mounts only once the page's own code has arrived. */
+export function PageShown({ path }: { path: string }) {
+  const { onShown } = useContext(GateCtx);
+  useEffect(() => onShown(path), [path, onShown]);
+  return null;
 }
