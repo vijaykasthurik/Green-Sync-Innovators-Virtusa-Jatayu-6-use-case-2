@@ -92,6 +92,149 @@ class PgRunStore:
         out.sort(key=lambda j: j.get("created_at", ""), reverse=True)
         return out
 
+    def list_summary_rows(self) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
+        """Batch-fetch run jobs, SQL-aggregated artifact summaries, and slim events in 2 queries."""
+        summary_sql = """
+            SELECT
+              r.run_id,
+              r.job_meta,
+              (r.artifact IS NOT NULL) AS has_artifact,
+              CASE WHEN r.artifact IS NULL THEN NULL ELSE jsonb_build_object(
+                'a1_a2_same_family', r.artifact->'a1_a2_same_family',
+                'a3_a4_same_family', r.artifact->'a3_a4_same_family',
+                'used_fallback', r.artifact->'used_fallback',
+                'http_429_count', r.artifact->'http_429_count',
+                'blocked', r.artifact->'blocked',
+                'any_model_fallback', EXISTS (
+                  SELECT 1 FROM jsonb_each(
+                    CASE WHEN jsonb_typeof(r.artifact->'models') = 'object'
+                         THEN r.artifact->'models' ELSE '{}'::jsonb END
+                  ) kv
+                  WHERE jsonb_typeof(kv.value) = 'object'
+                    AND COALESCE((kv.value->>'used_fallback')::boolean, false)
+                ),
+                'failed_pages', COALESCE(r.artifact->'document_record'->'failed_pages', '[]'::jsonb),
+                'rule_versions', COALESCE(r.artifact->'rule_versions', '[]'::jsonb),
+                'backtest', r.artifact->'backtest',
+                'impact', r.artifact->'impact',
+                'gate2', r.artifact->'gate2',
+                'shadow', r.artifact->'shadow',
+                'rollout', r.artifact->'rollout',
+                'issues', COALESCE(r.artifact->'issues', '[]'::jsonb),
+                'rulebook_update', r.artifact->'rulebook_update',
+                'findings_confirmed', (
+                  SELECT count(*) FROM jsonb_array_elements(
+                    CASE WHEN jsonb_typeof(r.artifact->'findings') = 'array'
+                         THEN r.artifact->'findings' ELSE '[]'::jsonb END
+                  ) f
+                  WHERE NOT (
+                    (f->'l3_dispute_detail' IS NOT NULL
+                     AND f->'l3_dispute_detail' NOT IN (
+                       'null'::jsonb, '{}'::jsonb, '[]'::jsonb, '""'::jsonb, 'false'::jsonb
+                     ))
+                    OR COALESCE(f->>'obligation_id', '') LIKE '%::disputed-%'
+                  )
+                ),
+                'findings_disputed', (
+                  SELECT count(*) FROM jsonb_array_elements(
+                    CASE WHEN jsonb_typeof(r.artifact->'findings') = 'array'
+                         THEN r.artifact->'findings' ELSE '[]'::jsonb END
+                  ) f
+                  WHERE (
+                    (f->'l3_dispute_detail' IS NOT NULL
+                     AND f->'l3_dispute_detail' NOT IN (
+                       'null'::jsonb, '{}'::jsonb, '[]'::jsonb, '""'::jsonb, 'false'::jsonb
+                     ))
+                    OR COALESCE(f->>'obligation_id', '') LIKE '%::disputed-%'
+                  )
+                ),
+                'extra_disputes', (
+                  SELECT count(*) FROM jsonb_object_keys(
+                    CASE WHEN jsonb_typeof(r.artifact->'dispute_details') = 'object'
+                         THEN r.artifact->'dispute_details' ELSE '{}'::jsonb END
+                  ) k
+                  WHERE NOT EXISTS (
+                    SELECT 1 FROM jsonb_array_elements(
+                      CASE WHEN jsonb_typeof(r.artifact->'findings') = 'array'
+                           THEN r.artifact->'findings' ELSE '[]'::jsonb END
+                    ) f
+                    WHERE f->>'obligation_id' = k
+                  )
+                ),
+                'set_aside', (
+                  jsonb_array_length(
+                    CASE WHEN jsonb_typeof(r.artifact->'rejected_quotes') = 'array'
+                         THEN r.artifact->'rejected_quotes' ELSE '[]'::jsonb END
+                  )
+                  + jsonb_array_length(
+                    CASE WHEN jsonb_typeof(r.artifact->'quarantined_obligations') = 'array'
+                         THEN r.artifact->'quarantined_obligations' ELSE '[]'::jsonb END
+                  )
+                  + jsonb_array_length(
+                    CASE WHEN jsonb_typeof(r.artifact->'policy_quarantined_obligations') = 'array'
+                         THEN r.artifact->'policy_quarantined_obligations' ELSE '[]'::jsonb END
+                  )
+                ),
+                'changes', (
+                  SELECT COALESCE(sum(jsonb_array_length(
+                    CASE WHEN jsonb_typeof(f->'change_intents') = 'array'
+                         THEN f->'change_intents' ELSE '[]'::jsonb END
+                  )), 0)
+                  FROM jsonb_array_elements(
+                    CASE WHEN jsonb_typeof(r.artifact->'findings') = 'array'
+                         THEN r.artifact->'findings' ELSE '[]'::jsonb END
+                  ) f
+                ),
+                'mismatches', (
+                  SELECT COALESCE(sum(jsonb_array_length(
+                    CASE WHEN jsonb_typeof(f->'diff'->'policy_vs_rule') = 'array'
+                         THEN f->'diff'->'policy_vs_rule' ELSE '[]'::jsonb END
+                  )), 0)
+                  FROM jsonb_array_elements(
+                    CASE WHEN jsonb_typeof(r.artifact->'findings') = 'array'
+                         THEN r.artifact->'findings' ELSE '[]'::jsonb END
+                  ) f
+                ),
+                'flagged_clauses', (
+                  (SELECT count(*) FROM jsonb_array_elements(
+                    CASE WHEN jsonb_typeof(r.artifact->'coverage_report'->'flagged_clauses') = 'array'
+                         THEN r.artifact->'coverage_report'->'flagged_clauses' ELSE '[]'::jsonb END
+                  ) c WHERE jsonb_typeof(c) = 'object')
+                  + (SELECT count(*) FROM jsonb_array_elements(
+                    CASE WHEN jsonb_typeof(r.artifact->'coverage_report'->'partial_flagged_clauses') = 'array'
+                         THEN r.artifact->'coverage_report'->'partial_flagged_clauses' ELSE '[]'::jsonb END
+                  ) c WHERE jsonb_typeof(c) = 'object')
+                )
+              ) END AS summary_meta
+            FROM runs r
+            WHERE r.job_meta IS NOT NULL
+            ORDER BY COALESCE(r.created_at, '') DESC
+        """
+        events_sql = """
+            SELECT run_id, payload->>'stage', payload->>'kind', payload->>'status', payload->>'ts'
+            FROM events
+            ORDER BY run_id, seq ASC
+        """
+        with self._connect() as con:
+            run_rows = con.execute(summary_sql).fetchall()
+            ev_rows = con.execute(events_sql).fetchall()
+        items: list[dict[str, Any]] = []
+        for run_id, job_meta, has_artifact, summary_meta in run_rows:
+            job = dict(job_meta) if isinstance(job_meta, dict) else json.loads(job_meta)
+            meta = (
+                dict(summary_meta)
+                if isinstance(summary_meta, dict)
+                else (json.loads(summary_meta) if summary_meta else None)
+            )
+            items.append({"run_id": run_id, "job": job, "has_artifact": bool(has_artifact), "meta": meta})
+        items.sort(key=lambda x: x["job"].get("created_at", ""), reverse=True)
+        events_by_run: dict[str, list[dict[str, Any]]] = {}
+        for run_id, stage, kind, status, ts in ev_rows:
+            events_by_run.setdefault(run_id, []).append(
+                {"stage": stage, "kind": kind, "status": status, "ts": ts}
+            )
+        return items, events_by_run
+
     def get_artifact(self, run_id: str) -> dict[str, Any] | None:
         with self._connect() as con:
             row = con.execute("SELECT artifact FROM runs WHERE run_id = %s", (run_id,)).fetchone()
