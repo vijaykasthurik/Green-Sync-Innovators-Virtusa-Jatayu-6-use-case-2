@@ -92,7 +92,12 @@ class PasswordFileProvider:
         return User(id=u["id"], email=u["email"], name=u.get("name") or u["email"], role=role)
 
     def authenticate(self, email: str, password: str) -> User | None:
-        u = self._users().get(email.strip().lower())
+        from src.db.connection import is_postgres
+        if is_postgres():
+            from src.db.stores import get_stores
+            u = get_stores().auth.get_user_by_email(email)
+        else:
+            u = self._users().get(email.strip().lower())
         try:
             if u is None:
                 _hasher.verify(_DUMMY_HASH, password + "x")  # constant-ish timing
@@ -103,6 +108,11 @@ class PasswordFileProvider:
         return self._to_user(u)
 
     def get(self, user_id: str) -> User | None:
+        from src.db.connection import is_postgres
+        if is_postgres():
+            from src.db.stores import get_stores
+            u = get_stores().auth.get_user_by_id(user_id)
+            return self._to_user(u) if u else None
         for u in self._users().values():
             if u["id"] == user_id:
                 return self._to_user(u)
@@ -151,12 +161,18 @@ def create_session(user: User) -> tuple[str, str]:
     sid = secrets.token_urlsafe(32)
     csrf = secrets.token_urlsafe(24)
     ttl = get_settings().session_ttl_minutes * 60
+    now = time.time()
+    from src.db.connection import is_postgres
+    if is_postgres():
+        from src.db.stores import get_stores
+        get_stores().auth.create_session(_h(sid), user.id, csrf, now, now + ttl)
+        return sid, csrf
     with _db_lock:
         con = _db()
-        con.execute("DELETE FROM sessions WHERE expires < ?", (time.time(),))
+        con.execute("DELETE FROM sessions WHERE expires < ?", (now,))
         con.execute(
             "INSERT INTO sessions VALUES (?,?,?,?,?)",
-            (_h(sid), user.id, csrf, time.time(), time.time() + ttl),
+            (_h(sid), user.id, csrf, now, now + ttl),
         )
         con.commit()
         con.close()
@@ -166,6 +182,11 @@ def create_session(user: User) -> tuple[str, str]:
 def drop_session(sid: str | None) -> None:
     if not sid:
         return
+    from src.db.connection import is_postgres
+    if is_postgres():
+        from src.db.stores import get_stores
+        get_stores().auth.delete_session(_h(sid))
+        return
     with _db_lock:
         con = _db()
         con.execute("DELETE FROM sessions WHERE sid_hash = ?", (_h(sid),))
@@ -174,12 +195,17 @@ def drop_session(sid: str | None) -> None:
 
 
 def _lookup(sid: str) -> tuple[str, str] | None:
-    with _db_lock:
-        con = _db()
-        row = con.execute(
-            "SELECT user_id, csrf, expires FROM sessions WHERE sid_hash = ?", (_h(sid),)
-        ).fetchone()
-        con.close()
+    from src.db.connection import is_postgres
+    if is_postgres():
+        from src.db.stores import get_stores
+        row = get_stores().auth.get_session(_h(sid))
+    else:
+        with _db_lock:
+            con = _db()
+            row = con.execute(
+                "SELECT user_id, csrf, expires FROM sessions WHERE sid_hash = ?", (_h(sid),)
+            ).fetchone()
+            con.close()
     if not row or row[2] < time.time():
         return None
     return row[0], row[1]

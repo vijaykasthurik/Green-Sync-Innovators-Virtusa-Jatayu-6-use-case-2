@@ -34,6 +34,7 @@ ocria = ["liteparse==2.23.4"]
 # boto3 is intentionally omitted until object storage hosting is decided.
 postgres = [
   "psycopg[binary]>=3.2",
+  "psycopg-pool>=3.2",
   "pgvector>=0.3",
 ]
 # Web UI adapter (src/api). Optional; the backend and the Streamlit UI do not need it.

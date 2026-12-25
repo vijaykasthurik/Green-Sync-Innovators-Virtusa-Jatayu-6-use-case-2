@@ -1,0 +1,3459 @@
+{
+  "url": "/api/runs/r-089b92f6998de204/events/log",
+  "status": 200,
+  "body": [
+    {
+      "seq": 1,
+      "ts": "2026-12-22T17:35:53.501412+00:00",
+      "stage": "run",
+      "kind": "run_queued",
+      "status": "info",
+      "message": "Waiting to start",
+      "role": null,
+      "page": null,
+      "clause": null,
+      "detail": {
+        "policy_included": true,
+        "policy_reason": null,
+        "pages": 2
+      }
+    },
+    {
+      "seq": 2,
+      "ts": "2026-12-22T17:35:53.562315+00:00",
+      "stage": "run",
+      "kind": "run_started",
+      "status": "started",
+      "message": "Check started",
+      "role": null,
+      "page": null,
+      "clause": null,
+      "detail": {}
+    },
+    {
+      "seq": 3,
+      "ts": "2026-12-22T17:35:54.091528+00:00",
+      "stage": "run",
+      "kind": "engine_loading",
+      "status": "started",
+      "message": "Starting the reading engine",
+      "role": null,
+      "page": null,
+      "clause": null,
+      "detail": {}
+    },
+    {
+      "seq": 4,
+      "ts": "2026-12-22T17:35:58.846991+00:00",
+      "stage": "run",
+      "kind": "engine_ready",
+      "status": "progress",
+      "message": "Reading engine ready",
+      "role": null,
+      "page": null,
+      "clause": null,
+      "detail": {}
+    },
+    {
+      "seq": 5,
+      "ts": "2026-12-22T17:35:58.729618+00:00",
+      "stage": "read",
+      "kind": "read_started",
+      "status": "started",
+      "message": "Opening the circular",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 load \u00b7 started"
+      }
+    },
+    {
+      "seq": 6,
+      "ts": "2026-12-22T17:35:58.735619+00:00",
+      "stage": "read",
+      "kind": "pages_total",
+      "status": "progress",
+      "message": "The circular has 2 pages",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "pages": 2,
+        "raw": "TrackA \u00b7 load \u00b7 completed"
+      }
+    },
+    {
+      "seq": 7,
+      "ts": "2026-12-22T17:35:58.737619+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 1",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 8,
+      "ts": "2026-12-22T17:36:00.013224+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 1 read",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 9,
+      "ts": "2026-12-22T17:36:00.016228+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 2",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 10,
+      "ts": "2026-12-22T17:36:00.333923+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 2 read",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 11,
+      "ts": "2026-12-22T17:36:00.336926+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 1",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 12,
+      "ts": "2026-12-22T17:36:00.338922+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 1: scanned image \u2014 will be read with OCR",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "route": "scanned",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 13,
+      "ts": "2026-12-22T17:36:00.339922+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 2",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 14,
+      "ts": "2026-12-22T17:36:00.341923+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 2: scanned image \u2014 will be read with OCR",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "route": "scanned",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 15,
+      "ts": "2026-12-22T17:36:00.503436+00:00",
+      "stage": "read",
+      "kind": "page_ocr_prep",
+      "status": "started",
+      "message": "Preparing scanned page 1",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 preprocess \u00b7 started"
+      }
+    },
+    {
+      "seq": 16,
+      "ts": "2026-12-22T17:36:03.311282+00:00",
+      "stage": "read",
+      "kind": "page_ocr_prep",
+      "status": "progress",
+      "message": "Scanned page 1 prepared",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 preprocess \u00b7 completed"
+      }
+    },
+    {
+      "seq": 17,
+      "ts": "2026-12-22T17:36:03.313281+00:00",
+      "stage": "read",
+      "kind": "page_ocr_started",
+      "status": "started",
+      "message": "Reading scanned page 1 (OCR)",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 ocr \u00b7 started"
+      }
+    },
+    {
+      "seq": 18,
+      "ts": "2026-12-22T17:36:16.976118+00:00",
+      "stage": "read",
+      "kind": "page_ocr_done",
+      "status": "progress",
+      "message": "Scanned page 1 read",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 ocr \u00b7 completed"
+      }
+    },
+    {
+      "seq": 19,
+      "ts": "2026-12-22T17:36:16.980117+00:00",
+      "stage": "read",
+      "kind": "page_ocr_done",
+      "status": "progress",
+      "message": "Scanned page 1 read",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 ocr \u00b7 fallback"
+      }
+    },
+    {
+      "seq": 20,
+      "ts": "2026-12-22T17:36:16.982117+00:00",
+      "stage": "read",
+      "kind": "page_ocr_done",
+      "status": "progress",
+      "message": "Scanned page 1 read",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 ocr \u00b7 fallback_quality_warning"
+      }
+    },
+    {
+      "seq": 21,
+      "ts": "2026-12-22T17:36:17.134314+00:00",
+      "stage": "read",
+      "kind": "page_ocr_prep",
+      "status": "started",
+      "message": "Preparing scanned page 2",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 preprocess \u00b7 started"
+      }
+    },
+    {
+      "seq": 22,
+      "ts": "2026-12-22T17:36:17.963221+00:00",
+      "stage": "read",
+      "kind": "page_ocr_prep",
+      "status": "progress",
+      "message": "Scanned page 2 prepared",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 preprocess \u00b7 completed"
+      }
+    },
+    {
+      "seq": 23,
+      "ts": "2026-12-22T17:36:17.966222+00:00",
+      "stage": "read",
+      "kind": "page_ocr_started",
+      "status": "started",
+      "message": "Reading scanned page 2 (OCR)",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 ocr \u00b7 started"
+      }
+    },
+    {
+      "seq": 24,
+      "ts": "2026-12-22T17:36:25.073122+00:00",
+      "stage": "read",
+      "kind": "page_ocr_done",
+      "status": "progress",
+      "message": "Scanned page 2 read",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 ocr \u00b7 completed"
+      }
+    },
+    {
+      "seq": 25,
+      "ts": "2026-12-22T17:36:25.076118+00:00",
+      "stage": "read",
+      "kind": "page_ocr_done",
+      "status": "progress",
+      "message": "Scanned page 2 read",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 ocr \u00b7 fallback"
+      }
+    },
+    {
+      "seq": 26,
+      "ts": "2026-12-22T17:36:25.078118+00:00",
+      "stage": "read",
+      "kind": "page_ocr_done",
+      "status": "progress",
+      "message": "Scanned page 2 read",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 ocr \u00b7 fallback_quality_warning"
+      }
+    },
+    {
+      "seq": 27,
+      "ts": "2026-12-22T17:36:25.080115+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "started",
+      "message": "Putting the text in reading order",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 merge \u00b7 started"
+      }
+    },
+    {
+      "seq": 28,
+      "ts": "2026-12-22T17:36:25.082115+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "progress",
+      "message": "Putting the text in reading order",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 merge \u00b7 completed"
+      }
+    },
+    {
+      "seq": 29,
+      "ts": "2026-12-22T17:36:25.084115+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "started",
+      "message": "Removing repeated headers and footers",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 strip_headers \u00b7 started"
+      }
+    },
+    {
+      "seq": 30,
+      "ts": "2026-12-22T17:36:25.085115+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "progress",
+      "message": "Removing repeated headers and footers",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 strip_headers \u00b7 completed"
+      }
+    },
+    {
+      "seq": 31,
+      "ts": "2026-12-22T17:36:25.091121+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "started",
+      "message": "Splitting the text into clauses",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 segment \u00b7 started"
+      }
+    },
+    {
+      "seq": 32,
+      "ts": "2026-12-22T17:36:25.094121+00:00",
+      "stage": "read",
+      "kind": "clauses_found",
+      "status": "progress",
+      "message": "Split into 8 clauses",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "clauses": 8,
+        "raw": "TrackA \u00b7 segment \u00b7 completed"
+      }
+    },
+    {
+      "seq": 33,
+      "ts": "2026-12-22T17:36:25.096123+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "started",
+      "message": "Splitting the text into clauses",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 segment \u00b7 escalated"
+      }
+    },
+    {
+      "seq": 34,
+      "ts": "2026-12-22T17:36:25.097121+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "started",
+      "message": "Splitting the text into clauses",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 segment \u00b7 escalated"
+      }
+    },
+    {
+      "seq": 35,
+      "ts": "2026-12-22T17:36:25.099122+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "started",
+      "message": "Splitting the text into clauses",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 segment \u00b7 escalated"
+      }
+    },
+    {
+      "seq": 36,
+      "ts": "2026-12-22T17:36:25.101634+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "started",
+      "message": "Splitting the text into clauses",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 segment \u00b7 escalated"
+      }
+    },
+    {
+      "seq": 37,
+      "ts": "2026-12-22T17:36:25.683933+00:00",
+      "stage": "read",
+      "kind": "read_summary",
+      "status": "progress",
+      "message": "Scanned document",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "pages": 2,
+        "scanned_pages": 2,
+        "failed_pages": [],
+        "backup_reader_used": true,
+        "raw": "TrackA \u00b7 ocr_routing \u00b7 review_required"
+      }
+    },
+    {
+      "seq": 38,
+      "ts": "2026-12-22T17:36:25.685936+00:00",
+      "stage": "read",
+      "kind": "page_ocr_checked",
+      "status": "warning",
+      "message": "Scanned page 1 \u2014 please double-check",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "confidence": 0.9558,
+        "backup_reader_used": true,
+        "gate_passed": false,
+        "quality_warnings": [
+          "fallback OCR path has known currency-symbol corruption on scanned content; amounts on this page are lower confidence"
+        ],
+        "raw": "TrackA \u00b7 ocr_region_check \u00b7 flagged"
+      }
+    },
+    {
+      "seq": 39,
+      "ts": "2026-12-22T17:36:25.686941+00:00",
+      "stage": "read",
+      "kind": "page_ocr_checked",
+      "status": "warning",
+      "message": "Scanned page 2 \u2014 please double-check",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "confidence": 0.976,
+        "backup_reader_used": true,
+        "gate_passed": true,
+        "quality_warnings": [
+          "fallback OCR path has known currency-symbol corruption on scanned content; amounts on this page are lower confidence"
+        ],
+        "raw": "TrackA \u00b7 ocr_region_check \u00b7 ok"
+      }
+    },
+    {
+      "seq": 40,
+      "ts": "2026-12-22T17:36:25.688941+00:00",
+      "stage": "read",
+      "kind": "other",
+      "status": "info",
+      "message": "Reading step",
+      "role": "reader",
+      "page": null,
+      "clause": "preamble",
+      "detail": {
+        "raw": "TrackA \u00b7 review_flag \u00b7 requires_review"
+      }
+    },
+    {
+      "seq": 41,
+      "ts": "2026-12-22T17:36:25.690941+00:00",
+      "stage": "read",
+      "kind": "other",
+      "status": "info",
+      "message": "Reading step",
+      "role": "reader",
+      "page": null,
+      "clause": "2",
+      "detail": {
+        "raw": "TrackA \u00b7 review_flag \u00b7 requires_review"
+      }
+    },
+    {
+      "seq": 42,
+      "ts": "2026-12-22T17:36:25.691940+00:00",
+      "stage": "read",
+      "kind": "other",
+      "status": "info",
+      "message": "Reading step",
+      "role": "reader",
+      "page": null,
+      "clause": "a",
+      "detail": {
+        "raw": "TrackA \u00b7 review_flag \u00b7 requires_review"
+      }
+    },
+    {
+      "seq": 43,
+      "ts": "2026-12-22T17:36:25.693941+00:00",
+      "stage": "read",
+      "kind": "other",
+      "status": "info",
+      "message": "Reading step",
+      "role": "reader",
+      "page": null,
+      "clause": "b",
+      "detail": {
+        "raw": "TrackA \u00b7 review_flag \u00b7 requires_review"
+      }
+    },
+    {
+      "seq": 44,
+      "ts": "2026-12-22T17:36:25.695942+00:00",
+      "stage": "read",
+      "kind": "read_done",
+      "status": "done",
+      "message": "Circular read \u2014 8 clauses ready",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "clauses": 8,
+        "clauses_needing_review": 4,
+        "backup_reader_used": true,
+        "warnings": 8,
+        "raw": "TrackA \u00b7 process_document \u00b7 ok"
+      }
+    },
+    {
+      "seq": 45,
+      "ts": "2026-12-22T17:36:25.751324+00:00",
+      "stage": "read",
+      "kind": "read_started",
+      "status": "started",
+      "message": "Opening the circular",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 load \u00b7 started"
+      }
+    },
+    {
+      "seq": 46,
+      "ts": "2026-12-22T17:36:25.759840+00:00",
+      "stage": "read",
+      "kind": "pages_total",
+      "status": "progress",
+      "message": "The circular has 25 pages",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "pages": 25,
+        "raw": "TrackA \u00b7 load \u00b7 completed"
+      }
+    },
+    {
+      "seq": 47,
+      "ts": "2026-12-22T17:36:25.762840+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 1",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 48,
+      "ts": "2026-12-22T17:36:25.901619+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 1 read",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 49,
+      "ts": "2026-12-22T17:36:25.904627+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 2",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 50,
+      "ts": "2026-12-22T17:36:26.852248+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 2 read",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 51,
+      "ts": "2026-12-22T17:36:26.854248+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 3",
+      "role": "reader",
+      "page": 3,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 52,
+      "ts": "2026-12-22T17:36:27.376058+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 3 read",
+      "role": "reader",
+      "page": 3,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 53,
+      "ts": "2026-12-22T17:36:27.380061+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 4",
+      "role": "reader",
+      "page": 4,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 54,
+      "ts": "2026-12-22T17:36:27.935744+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 4 read",
+      "role": "reader",
+      "page": 4,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 55,
+      "ts": "2026-12-22T17:36:27.937753+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 5",
+      "role": "reader",
+      "page": 5,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 56,
+      "ts": "2026-12-22T17:36:28.335057+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 5 read",
+      "role": "reader",
+      "page": 5,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 57,
+      "ts": "2026-12-22T17:36:28.338057+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 6",
+      "role": "reader",
+      "page": 6,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 58,
+      "ts": "2026-12-22T17:36:28.717123+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 6 read",
+      "role": "reader",
+      "page": 6,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 59,
+      "ts": "2026-12-22T17:36:28.720122+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 7",
+      "role": "reader",
+      "page": 7,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 60,
+      "ts": "2026-12-22T17:36:29.529537+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 7 read",
+      "role": "reader",
+      "page": 7,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 61,
+      "ts": "2026-12-22T17:36:29.531537+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 8",
+      "role": "reader",
+      "page": 8,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 62,
+      "ts": "2026-12-22T17:36:30.199696+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 8 read",
+      "role": "reader",
+      "page": 8,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 63,
+      "ts": "2026-12-22T17:36:30.221905+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 9",
+      "role": "reader",
+      "page": 9,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 64,
+      "ts": "2026-12-22T17:36:30.620024+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 9 read",
+      "role": "reader",
+      "page": 9,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 65,
+      "ts": "2026-12-22T17:36:30.622025+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 10",
+      "role": "reader",
+      "page": 10,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 66,
+      "ts": "2026-12-22T17:36:31.505065+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 10 read",
+      "role": "reader",
+      "page": 10,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 67,
+      "ts": "2026-12-22T17:36:31.534826+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 11",
+      "role": "reader",
+      "page": 11,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 68,
+      "ts": "2026-12-22T17:36:32.744122+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 11 read",
+      "role": "reader",
+      "page": 11,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 69,
+      "ts": "2026-12-22T17:36:32.746121+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 12",
+      "role": "reader",
+      "page": 12,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 70,
+      "ts": "2026-12-22T17:36:33.320746+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 12 read",
+      "role": "reader",
+      "page": 12,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 71,
+      "ts": "2026-12-22T17:36:33.324745+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 13",
+      "role": "reader",
+      "page": 13,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 72,
+      "ts": "2026-12-22T17:36:33.582326+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 13 read",
+      "role": "reader",
+      "page": 13,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 73,
+      "ts": "2026-12-22T17:36:33.586331+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 14",
+      "role": "reader",
+      "page": 14,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 74,
+      "ts": "2026-12-22T17:36:34.447499+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 14 read",
+      "role": "reader",
+      "page": 14,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 75,
+      "ts": "2026-12-22T17:36:34.449500+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 15",
+      "role": "reader",
+      "page": 15,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 76,
+      "ts": "2026-12-22T17:36:35.069609+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 15 read",
+      "role": "reader",
+      "page": 15,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 77,
+      "ts": "2026-12-22T17:36:35.071609+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 16",
+      "role": "reader",
+      "page": 16,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 78,
+      "ts": "2026-12-22T17:36:35.476685+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 16 read",
+      "role": "reader",
+      "page": 16,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 79,
+      "ts": "2026-12-22T17:36:35.478685+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 17",
+      "role": "reader",
+      "page": 17,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 80,
+      "ts": "2026-12-22T17:36:35.941870+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 17 read",
+      "role": "reader",
+      "page": 17,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 81,
+      "ts": "2026-12-22T17:36:35.944871+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 18",
+      "role": "reader",
+      "page": 18,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 82,
+      "ts": "2026-12-22T17:36:36.352018+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 18 read",
+      "role": "reader",
+      "page": 18,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 83,
+      "ts": "2026-12-22T17:36:36.355016+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 19",
+      "role": "reader",
+      "page": 19,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 84,
+      "ts": "2026-12-22T17:36:36.758038+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 19 read",
+      "role": "reader",
+      "page": 19,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 85,
+      "ts": "2026-12-22T17:36:36.760038+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 20",
+      "role": "reader",
+      "page": 20,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 86,
+      "ts": "2026-12-22T17:36:37.083828+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 20 read",
+      "role": "reader",
+      "page": 20,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 87,
+      "ts": "2026-12-22T17:36:37.085829+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 21",
+      "role": "reader",
+      "page": 21,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 88,
+      "ts": "2026-12-22T17:36:37.438712+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 21 read",
+      "role": "reader",
+      "page": 21,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 89,
+      "ts": "2026-12-22T17:36:37.440712+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 22",
+      "role": "reader",
+      "page": 22,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 90,
+      "ts": "2026-12-22T17:36:37.887339+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 22 read",
+      "role": "reader",
+      "page": 22,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 91,
+      "ts": "2026-12-22T17:36:37.890338+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 23",
+      "role": "reader",
+      "page": 23,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 92,
+      "ts": "2026-12-22T17:36:38.327297+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 23 read",
+      "role": "reader",
+      "page": 23,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 93,
+      "ts": "2026-12-22T17:36:38.329298+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 24",
+      "role": "reader",
+      "page": 24,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 94,
+      "ts": "2026-12-22T17:36:39.129934+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 24 read",
+      "role": "reader",
+      "page": 24,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 95,
+      "ts": "2026-12-22T17:36:39.132443+00:00",
+      "stage": "read",
+      "kind": "page_reading",
+      "status": "started",
+      "message": "Reading page 25",
+      "role": "reader",
+      "page": 25,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 started"
+      }
+    },
+    {
+      "seq": 96,
+      "ts": "2026-12-22T17:36:39.811039+00:00",
+      "stage": "read",
+      "kind": "page_read",
+      "status": "progress",
+      "message": "Page 25 read",
+      "role": "reader",
+      "page": 25,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 measure \u00b7 completed"
+      }
+    },
+    {
+      "seq": 97,
+      "ts": "2026-12-22T17:36:39.814550+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 1",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 98,
+      "ts": "2026-12-22T17:36:39.815549+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 1: digital text",
+      "role": "reader",
+      "page": 1,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 99,
+      "ts": "2026-12-22T17:36:39.817549+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 2",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 100,
+      "ts": "2026-12-22T17:36:39.819094+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 2: digital text",
+      "role": "reader",
+      "page": 2,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 101,
+      "ts": "2026-12-22T17:36:39.820604+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 3",
+      "role": "reader",
+      "page": 3,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 102,
+      "ts": "2026-12-22T17:36:39.821604+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 3: digital text",
+      "role": "reader",
+      "page": 3,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 103,
+      "ts": "2026-12-22T17:36:39.822605+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 4",
+      "role": "reader",
+      "page": 4,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 104,
+      "ts": "2026-12-22T17:36:39.823605+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 4: digital text",
+      "role": "reader",
+      "page": 4,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 105,
+      "ts": "2026-12-22T17:36:39.824605+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 5",
+      "role": "reader",
+      "page": 5,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 106,
+      "ts": "2026-12-22T17:36:39.826605+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 5: digital text",
+      "role": "reader",
+      "page": 5,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 107,
+      "ts": "2026-12-22T17:36:39.827604+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 6",
+      "role": "reader",
+      "page": 6,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 108,
+      "ts": "2026-12-22T17:36:39.828606+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 6: digital text",
+      "role": "reader",
+      "page": 6,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 109,
+      "ts": "2026-12-22T17:36:39.830604+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 7",
+      "role": "reader",
+      "page": 7,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 110,
+      "ts": "2026-12-22T17:36:39.831604+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 7: digital text",
+      "role": "reader",
+      "page": 7,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 111,
+      "ts": "2026-12-22T17:36:39.832605+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 8",
+      "role": "reader",
+      "page": 8,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 112,
+      "ts": "2026-12-22T17:36:39.833604+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 8: digital text",
+      "role": "reader",
+      "page": 8,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 113,
+      "ts": "2026-12-22T17:36:39.834605+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 9",
+      "role": "reader",
+      "page": 9,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 114,
+      "ts": "2026-12-22T17:36:39.835605+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 9: digital text",
+      "role": "reader",
+      "page": 9,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 115,
+      "ts": "2026-12-22T17:36:39.836605+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 10",
+      "role": "reader",
+      "page": 10,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 116,
+      "ts": "2026-12-22T17:36:39.838604+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 10: digital text",
+      "role": "reader",
+      "page": 10,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 117,
+      "ts": "2026-12-22T17:36:39.839605+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 11",
+      "role": "reader",
+      "page": 11,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 118,
+      "ts": "2026-12-22T17:36:39.840663+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 11: digital text",
+      "role": "reader",
+      "page": 11,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 119,
+      "ts": "2026-12-22T17:36:39.841669+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 12",
+      "role": "reader",
+      "page": 12,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 120,
+      "ts": "2026-12-22T17:36:39.842669+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 12: digital text",
+      "role": "reader",
+      "page": 12,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 121,
+      "ts": "2026-12-22T17:36:39.844669+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 13",
+      "role": "reader",
+      "page": 13,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 122,
+      "ts": "2026-12-22T17:36:39.845669+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 13: digital text",
+      "role": "reader",
+      "page": 13,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 123,
+      "ts": "2026-12-22T17:36:39.846669+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 14",
+      "role": "reader",
+      "page": 14,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 124,
+      "ts": "2026-12-22T17:36:39.847669+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 14: digital text",
+      "role": "reader",
+      "page": 14,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 125,
+      "ts": "2026-12-22T17:36:39.848675+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 15",
+      "role": "reader",
+      "page": 15,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 126,
+      "ts": "2026-12-22T17:36:39.850673+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 15: digital text",
+      "role": "reader",
+      "page": 15,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 127,
+      "ts": "2026-12-22T17:36:39.851673+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 16",
+      "role": "reader",
+      "page": 16,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 128,
+      "ts": "2026-12-22T17:36:39.853674+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 16: digital text",
+      "role": "reader",
+      "page": 16,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 129,
+      "ts": "2026-12-22T17:36:39.854228+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 17",
+      "role": "reader",
+      "page": 17,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 130,
+      "ts": "2026-12-22T17:36:39.856233+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 17: digital text",
+      "role": "reader",
+      "page": 17,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 131,
+      "ts": "2026-12-22T17:36:39.857233+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 18",
+      "role": "reader",
+      "page": 18,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 132,
+      "ts": "2026-12-22T17:36:39.858235+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 18: digital text",
+      "role": "reader",
+      "page": 18,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 133,
+      "ts": "2026-12-22T17:36:39.860234+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 19",
+      "role": "reader",
+      "page": 19,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 134,
+      "ts": "2026-12-22T17:36:39.861234+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 19: digital text",
+      "role": "reader",
+      "page": 19,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 135,
+      "ts": "2026-12-22T17:36:39.862740+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 20",
+      "role": "reader",
+      "page": 20,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 136,
+      "ts": "2026-12-22T17:36:39.863746+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 20: digital text",
+      "role": "reader",
+      "page": 20,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 137,
+      "ts": "2026-12-22T17:36:39.864746+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 21",
+      "role": "reader",
+      "page": 21,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 138,
+      "ts": "2026-12-22T17:36:39.866745+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 21: digital text",
+      "role": "reader",
+      "page": 21,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 139,
+      "ts": "2026-12-22T17:36:39.867745+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 22",
+      "role": "reader",
+      "page": 22,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 140,
+      "ts": "2026-12-22T17:36:39.869746+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 22: digital text",
+      "role": "reader",
+      "page": 22,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 141,
+      "ts": "2026-12-22T17:36:39.870745+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 23",
+      "role": "reader",
+      "page": 23,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 142,
+      "ts": "2026-12-22T17:36:39.871745+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 23: digital text",
+      "role": "reader",
+      "page": 23,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 143,
+      "ts": "2026-12-22T17:36:39.873255+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 24",
+      "role": "reader",
+      "page": 24,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 144,
+      "ts": "2026-12-22T17:36:39.874261+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 24: digital text",
+      "role": "reader",
+      "page": 24,
+      "clause": null,
+      "detail": {
+        "route": "digital",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 145,
+      "ts": "2026-12-22T17:36:39.876260+00:00",
+      "stage": "read",
+      "kind": "page_routing",
+      "status": "started",
+      "message": "Classifying page 25",
+      "role": "reader",
+      "page": 25,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 route \u00b7 started"
+      }
+    },
+    {
+      "seq": 146,
+      "ts": "2026-12-22T17:36:39.878260+00:00",
+      "stage": "read",
+      "kind": "page_routed",
+      "status": "progress",
+      "message": "Page 25: scanned image \u2014 will be read with OCR",
+      "role": "reader",
+      "page": 25,
+      "clause": null,
+      "detail": {
+        "route": "scanned",
+        "raw": "TrackA \u00b7 route \u00b7 completed"
+      }
+    },
+    {
+      "seq": 147,
+      "ts": "2026-12-22T17:36:39.882260+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "skipped",
+      "message": "No scanned pages to prepare",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 preprocess \u00b7 skipped"
+      }
+    },
+    {
+      "seq": 148,
+      "ts": "2026-12-22T17:36:46.001378+00:00",
+      "stage": "read",
+      "kind": "page_ocr_started",
+      "status": "started",
+      "message": "Reading scanned page 25 (OCR)",
+      "role": "reader",
+      "page": 25,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 ocr \u00b7 started"
+      }
+    },
+    {
+      "seq": 149,
+      "ts": "2026-12-22T17:36:54.778586+00:00",
+      "stage": "read",
+      "kind": "page_ocr_done",
+      "status": "progress",
+      "message": "Scanned page 25 read",
+      "role": "reader",
+      "page": 25,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 ocr \u00b7 completed"
+      }
+    },
+    {
+      "seq": 150,
+      "ts": "2026-12-22T17:36:54.785586+00:00",
+      "stage": "read",
+      "kind": "page_ocr_done",
+      "status": "progress",
+      "message": "Scanned page 25 read",
+      "role": "reader",
+      "page": 25,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 ocr \u00b7 fallback"
+      }
+    },
+    {
+      "seq": 151,
+      "ts": "2026-12-22T17:36:54.787586+00:00",
+      "stage": "read",
+      "kind": "page_ocr_done",
+      "status": "progress",
+      "message": "Scanned page 25 read",
+      "role": "reader",
+      "page": 25,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 ocr \u00b7 fallback_quality_warning"
+      }
+    },
+    {
+      "seq": 152,
+      "ts": "2026-12-22T17:36:54.788586+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "started",
+      "message": "Putting the text in reading order",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 merge \u00b7 started"
+      }
+    },
+    {
+      "seq": 153,
+      "ts": "2026-12-22T17:36:54.790586+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "progress",
+      "message": "Putting the text in reading order",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 merge \u00b7 completed"
+      }
+    },
+    {
+      "seq": 154,
+      "ts": "2026-12-22T17:36:54.791586+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "started",
+      "message": "Removing repeated headers and footers",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 strip_headers \u00b7 started"
+      }
+    },
+    {
+      "seq": 155,
+      "ts": "2026-12-22T17:36:54.798586+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "progress",
+      "message": "Removing repeated headers and footers",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 strip_headers \u00b7 completed"
+      }
+    },
+    {
+      "seq": 156,
+      "ts": "2026-12-22T17:36:54.800586+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "started",
+      "message": "Splitting the text into clauses",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 segment \u00b7 started"
+      }
+    },
+    {
+      "seq": 157,
+      "ts": "2026-12-22T17:36:54.809590+00:00",
+      "stage": "read",
+      "kind": "clauses_found",
+      "status": "progress",
+      "message": "Split into 117 clauses",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "clauses": 117,
+        "raw": "TrackA \u00b7 segment \u00b7 completed"
+      }
+    },
+    {
+      "seq": 158,
+      "ts": "2026-12-22T17:36:54.812590+00:00",
+      "stage": "read",
+      "kind": "read_step",
+      "status": "started",
+      "message": "Splitting the text into clauses",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "TrackA \u00b7 segment \u00b7 escalated"
+      }
+    },
+    {
+      "seq": 159,
+      "ts": "2026-12-22T17:37:08.282653+00:00",
+      "stage": "read",
+      "kind": "read_summary",
+      "status": "progress",
+      "message": "Digital document",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "pages": 25,
+        "scanned_pages": 1,
+        "failed_pages": [],
+        "backup_reader_used": true,
+        "raw": "TrackA \u00b7 ocr_routing \u00b7 review_required"
+      }
+    },
+    {
+      "seq": 160,
+      "ts": "2026-12-22T17:37:08.285653+00:00",
+      "stage": "read",
+      "kind": "page_ocr_checked",
+      "status": "warning",
+      "message": "Scanned page 25 \u2014 please double-check",
+      "role": "reader",
+      "page": 25,
+      "clause": null,
+      "detail": {
+        "confidence": 0.9884,
+        "backup_reader_used": true,
+        "gate_passed": false,
+        "quality_warnings": [
+          "fallback OCR path has known currency-symbol corruption on scanned content; amounts on this page are lower confidence"
+        ],
+        "raw": "TrackA \u00b7 ocr_region_check \u00b7 flagged"
+      }
+    },
+    {
+      "seq": 161,
+      "ts": "2026-12-22T17:37:08.287654+00:00",
+      "stage": "read",
+      "kind": "other",
+      "status": "info",
+      "message": "Reading step",
+      "role": "reader",
+      "page": null,
+      "clause": "usters-under",
+      "detail": {
+        "raw": "TrackA \u00b7 review_flag \u00b7 requires_review"
+      }
+    },
+    {
+      "seq": 162,
+      "ts": "2026-12-22T17:37:08.289940+00:00",
+      "stage": "read",
+      "kind": "read_done",
+      "status": "done",
+      "message": "Circular read \u2014 117 clauses ready",
+      "role": "reader",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "clauses": 117,
+        "clauses_needing_review": 1,
+        "backup_reader_used": true,
+        "warnings": 9,
+        "raw": "TrackA \u00b7 process_document \u00b7 ok"
+      }
+    },
+    {
+      "seq": 163,
+      "ts": "2026-12-22T17:49:27.434471+00:00",
+      "stage": "read",
+      "kind": "policy_item_set_aside",
+      "status": "warning",
+      "message": "A policy item was set aside \u2014 it could not be checked",
+      "role": null,
+      "page": null,
+      "clause": null,
+      "detail": {
+        "raw": "POLICY_EXTRACT \u00b7 quarantine_obligation \u00b7 quarantined"
+      }
+    },
+    {
+      "seq": 164,
+      "ts": "2026-12-22T17:49:27.450655+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 8.3",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "A review application shall be decided by the Committee within a period of thirty days from the date of filing and if as a consequence of such review, the Committee decides to pursue a fresh corrective action plan, it may do so.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-b-framework-for-revival-and::8-4-prudential-norms-on-asset-classification::3",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 165,
+      "ts": "2026-12-22T17:49:27.465143+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 8(b)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "However, the Committee may consider restructuring of the debt, where the account is doubtful with one or two lender/s but it is Standard or Sub-Standard in the books of majority of other lenders (by value).",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-b-framework-for-revival-and::8-1-eligibility::b",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 166,
+      "ts": "2026-12-22T17:49:27.480661+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 19",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "The broad guidelines as per Credit Policy document, may be adhered to, but in case of emergency and where branch is convinced that changes in the demand pattern of MSME borrowers requires a short review cum renewal, they may do so.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::19-review-renewal-of-working-capital",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 167,
+      "ts": "2026-12-22T17:49:27.495672+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 19",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "Such short review cum renewal may be based an assessment of sales performance of the unit since last review without waiting for audited financial statement.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::19-review-renewal-of-working-capital",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 168,
+      "ts": "2026-12-22T17:49:27.507660+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 19",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "The same shall be revalidated during the subsequent regular renewals based on the provisional / audited financial statements by the concerned sanctioning authorities.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::19-review-renewal-of-working-capital",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 169,
+      "ts": "2026-12-22T17:49:27.523673+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 8(a)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "Restructuring cases shall be taken up by the Committee only in respect of assets reported as Standard, Special Mention Account or Sub-Standard by one or more lenders of the Committee.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-b-framework-for-revival-and::8-1-eligibility::a",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 170,
+      "ts": "2026-12-22T17:49:27.537082+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "warning",
+      "message": "Set aside \u2014 wording could not be found in the circular",
+      "role": "fact",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "reader": "first",
+        "found": false,
+        "quote": "For accounts with aggregate exposure of Rs.10 crore and above, the Committee should conduct a detailed Techno-Economic Viability study before finalizing the CAP.",
+        "clause_id": null,
+        "raw": "C1 \u00b7 quote_grounding \u00b7 rejected"
+      }
+    },
+    {
+      "seq": 171,
+      "ts": "2026-12-22T17:49:27.548086+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 9(c)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "Loans to MSE up to Rs.20 lakh shall be extended without insisting for / taking any collateral security by covering with Credit Guarantee under CGTMSE Scheme, as applicable.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::9-concessions-to-msmes::c",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 172,
+      "ts": "2026-12-22T17:49:27.560101+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 9(d)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "Loans sanctioned by Banks against voluntary pledge of Gold and Silver as collateral, up to the prescribed collateral-free limit to MSEs up to Rs.20 lakh, shall not be treated as a violation of the Collateral free loan guidelines for MSEs.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::9-concessions-to-msmes::d",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 173,
+      "ts": "2026-12-22T17:49:27.570162+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 3(i)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "No collateral security is required for PMMY loans.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::3-government-sponsored-programs::i",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 174,
+      "ts": "2026-12-22T17:49:27.578567+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 3(i)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "Loans up to \u20b920 lakh are eligible for Credit Guarantee coverage under the Credit Guarantee Fund for Micro Units (CGFMU).",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::3-government-sponsored-programs::i",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 175,
+      "ts": "2026-12-22T17:49:27.586587+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 3(i)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "The scheme is implemented through KVIC, KVIB, and DIC.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::3-government-sponsored-programs::i",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 176,
+      "ts": "2026-12-22T17:49:27.599575+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "warning",
+      "message": "Set aside \u2014 wording could not be found in the circular",
+      "role": "fact",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "reader": "first",
+        "found": false,
+        "quote": "First tranche credit support up to Rs.1.00 lakh and second tranche credit support up to Rs.2.00 lakh is provided under CGTMSE Credit Guarantee Scheme for PM Vishwakarma.",
+        "clause_id": null,
+        "raw": "C1 \u00b7 quote_grounding \u00b7 rejected"
+      }
+    },
+    {
+      "seq": 177,
+      "ts": "2026-12-22T17:49:27.610600+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 3(i)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "The beneficiaries will be charged effective interest at a fixed rate of 5%. The benefit of entire interest subvention of up to 8% shall be passed on upfront to the beneficiary by MoMSME through Banks.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::3-government-sponsored-programs::i",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 178,
+      "ts": "2026-12-22T17:49:27.619092+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 3(i)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "All Udyam registered MSEs are eligible.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::3-government-sponsored-programs::i",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 179,
+      "ts": "2026-12-22T17:49:27.627895+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 3(i)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "Term Loan sanctioned and disbursed by Banks / PLIs for acquiring new plant and machinery for technology and process up-grade shall qualify for a subsidy under the scheme.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::3-government-sponsored-programs::i",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 180,
+      "ts": "2026-12-22T17:49:27.635895+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 10(b)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "Within 6 weeks",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::10-timelines-for-msme-credit::b",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 181,
+      "ts": "2026-12-22T17:49:27.642882+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 10(b)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "Within 2 weeks",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::10-timelines-for-msme-credit::b",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 182,
+      "ts": "2026-12-22T17:49:27.648897+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 10(b)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "Within 1 week",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::10-timelines-for-msme-credit::b",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 183,
+      "ts": "2026-12-22T17:49:27.656061+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 2",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "Bank has entered into MoU with NGCTC for \u201cCredit Guarantee Fund for Micro Units (CGFMU)\u201d, to avail Credit Guarantee Cover for loans up to Rs.20 lakh under Pradhan Mantri MUDRA Yojana (PMMY) scheme.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::2-credit-guarantee-schemes::b--2",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 184,
+      "ts": "2026-12-22T17:49:27.665053+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 5(b)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "Restructuring: Consider the possibility of restructuring the account, if it is prima facie viable and the borrower is not a wilful defaulter, i.e., there is no diversion of funds, fraud or malfeasance, etc.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-b-framework-for-revival-and::5-corrective-action-plan-by-the-committee::b",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 185,
+      "ts": "2026-12-22T17:49:27.675602+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 5(b)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "Commitment from promoters for extending their personal guarantee along with their net worth statement supported by copies of legal titles to assets may be obtained along with a declaration that they would not undertake any transaction that would alienate assets without the permission of the Committee.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-b-framework-for-revival-and::5-corrective-action-plan-by-the-committee::b",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 186,
+      "ts": "2026-12-22T17:49:27.688619+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 5(b)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "Any deviation from the commitment by the borrowers affecting the security or recoverability of the loan may be treated as a valid factor for initiating recovery process.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-b-framework-for-revival-and::5-corrective-action-plan-by-the-committee::b",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 187,
+      "ts": "2026-12-22T17:49:27.699613+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 5(b)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "The lenders in the Committee may sign an Inter-Creditor Agreement and require the borrower to sign the Debtor-Creditor Agreement which would provide the legal basis for any restructuring process.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-b-framework-for-revival-and::5-corrective-action-plan-by-the-committee::b",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 188,
+      "ts": "2026-12-22T17:49:27.707613+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 5(b)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "Further, a stand-still clause (as defined in extant guidelines on Restructuring of Advances) may be stipulated in the Debtor- Creditor Agreement to enable a smooth process of restructuring.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-b-framework-for-revival-and::5-corrective-action-plan-by-the-committee::b",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 189,
+      "ts": "2026-12-22T17:49:27.715646+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 5(b)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "The stand-still clause does not mean that the borrower is precluded from making payments to the lenders.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-b-framework-for-revival-and::5-corrective-action-plan-by-the-committee::b",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 190,
+      "ts": "2026-12-22T17:49:27.723645+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 5(b)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "The Inter-Creditor Agreement may also stipulate that both secured and unsecured creditors need to agree to the final resolution.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-b-framework-for-revival-and::5-corrective-action-plan-by-the-committee::b",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 191,
+      "ts": "2026-12-22T17:49:27.733214+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 15",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "The Branch shall disburse loans to MSMEs within maximum 2 working days after complying with all sanction terms and creation of charge over the securities.",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::15-disbursement",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 192,
+      "ts": "2026-12-22T17:49:27.742215+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 9(h)",
+      "detail": {
+        "reader": "first",
+        "found": true,
+        "quote": "No Charges for pre-payment of loans, either in part or in full - As per RBI/DOR/2025-26/170 DOR.MCS.REC.No.89/01-01-032/2025-26 dated November 28, 2025, all loans granted for business purpose to MSEs, with or without co-obligant(s), bank shall not levy any pre-payment charges, irrespective of the source of funds used for pre-payment of loans, either in part or in full, and without any minimum lock",
+        "clause_id": "KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::9-concessions-to-msmes::h",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 193,
+      "ts": "2026-12-22T17:49:27.746267+00:00",
+      "stage": "find",
+      "kind": "find_started",
+      "status": "started",
+      "message": "First reader is listing every requirement in 8 clauses",
+      "role": "first",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "clauses": 8,
+        "raw": "Orchestrator \u00b7 pipeline_started \u00b7 live_[engine]"
+      }
+    },
+    {
+      "seq": 194,
+      "ts": "2026-12-22T17:50:00.681254+00:00",
+      "stage": "find",
+      "kind": "first_reader_done",
+      "status": "done",
+      "message": "First reader listed 2 requirements",
+      "role": "first",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "count": 2,
+        "set_aside": 0,
+        "raw": "A1 \u00b7 extract \u00b7 ok"
+      }
+    },
+    {
+      "seq": 195,
+      "ts": "2026-12-22T17:50:00.687046+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "warning",
+      "message": "Set aside \u2014 wording could not be found in the circular",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 3(a)",
+      "detail": {
+        "reader": "first",
+        "found": false,
+        "quote": "Banks are mandated not to accept collateral security in the case of loans up to 20 lakh extended to units in the MSE sector.",
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::a",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 rejected"
+      }
+    },
+    {
+      "seq": 196,
+      "ts": "2026-12-22T17:50:00.692066+00:00",
+      "stage": "find",
+      "kind": "quote_checked",
+      "status": "warning",
+      "message": "Set aside \u2014 wording could not be found in the circular",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 3(a)",
+      "detail": {
+        "reader": "first",
+        "found": false,
+        "quote": "Banks are also advised to extend collateral-free loans up to 20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::a",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 rejected"
+      }
+    },
+    {
+      "seq": 197,
+      "ts": "2026-12-22T17:50:32.087977+00:00",
+      "stage": "check",
+      "kind": "second_reader_done",
+      "status": "done",
+      "message": "Second reader listed 5 requirements",
+      "role": "second",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "count": 5,
+        "set_aside": 0,
+        "raw": "A2 \u00b7 verify \u00b7 ok"
+      }
+    },
+    {
+      "seq": 198,
+      "ts": "2026-12-22T17:50:32.094849+00:00",
+      "stage": "check",
+      "kind": "quote_checked",
+      "status": "warning",
+      "message": "Set aside \u2014 wording could not be found in the circular",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 3(a)",
+      "detail": {
+        "reader": "second",
+        "found": false,
+        "quote": "Banks are mandated not to accept collateral security in the case of loans up to 20 lakh extended to units in the MSE sector.",
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::a",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 rejected"
+      }
+    },
+    {
+      "seq": 199,
+      "ts": "2026-12-22T17:50:32.102508+00:00",
+      "stage": "check",
+      "kind": "quote_checked",
+      "status": "warning",
+      "message": "Set aside \u2014 wording could not be found in the circular",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 3(a)",
+      "detail": {
+        "reader": "second",
+        "found": false,
+        "quote": "Banks are also advised to extend collateral-free loans up to 20 lakh to all units financed under the Prime Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::a",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 rejected"
+      }
+    },
+    {
+      "seq": 200,
+      "ts": "2026-12-22T17:50:32.109045+00:00",
+      "stage": "check",
+      "kind": "quote_checked",
+      "status": "warning",
+      "message": "Set aside \u2014 wording could not be found in the circular",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 3(b)",
+      "detail": {
+        "reader": "second",
+        "found": false,
+        "quote": "(b) Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to 25 lakh as per their internal policy.",
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::b",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 rejected"
+      }
+    },
+    {
+      "seq": 201,
+      "ts": "2026-12-22T17:50:32.117113+00:00",
+      "stage": "check",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 3(c)",
+      "detail": {
+        "reader": "second",
+        "found": true,
+        "quote": "(c) Banks may avail the benefit of Credit Guarantee Scheme cover, where applicable.",
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::c",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 202,
+      "ts": "2026-12-22T17:50:32.123968+00:00",
+      "stage": "check",
+      "kind": "quote_checked",
+      "status": "progress",
+      "message": "Exact wording found",
+      "role": "fact",
+      "page": null,
+      "clause": "Clause 3(d)",
+      "detail": {
+        "reader": "second",
+        "found": true,
+        "quote": "(d) However, accepting gold and silver as collateral pledged voluntarily by not be construed as a violation of the above mandate\".",
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::d",
+        "raw": "C1 \u00b7 quote_grounding \u00b7 grounded"
+      }
+    },
+    {
+      "seq": 203,
+      "ts": "2026-12-22T17:50:32.128872+00:00",
+      "stage": "readers",
+      "kind": "readers_compared",
+      "status": "done",
+      "message": "The readers agree on 0 and disagree on the rest",
+      "role": null,
+      "page": null,
+      "clause": null,
+      "detail": {
+        "agree": false,
+        "agreed": 0,
+        "first_count": 0,
+        "second_count": 2,
+        "conflicts": 0,
+        "attempt": 0,
+        "raw": "C3 \u00b7 compare \u00b7 disagree"
+      }
+    },
+    {
+      "seq": 204,
+      "ts": "2026-12-22T17:50:32.137003+00:00",
+      "stage": "readers",
+      "kind": "coverage_checked",
+      "status": "warning",
+      "message": "3 clause(s) may contain a requirement nobody listed \u2014 flagged for review",
+      "role": "gap",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "flagged": 3,
+        "total_clauses": 8,
+        "clauses": [
+          {
+            "clause": "Clause 3(a)",
+            "page": 1,
+            "quote": "(a) Banks are mandated not to accept collateral security in the case of loans up to 20 lakh extended to units in the MSE sector."
+          },
+          {
+            "clause": "Clause 3(b)",
+            "page": 1,
+            "quote": "(b) Banks may, on the basis of good track record and financial position of the MSE units, increase the limit to dispense with the collateral requirement for loans up to 25 lakh as per their internal policy."
+          },
+          {
+            "clause": "Clause 4",
+            "page": 2,
+            "quote": "The above amendment shall come into force for all loans to MSE borrowers sanctioned or renewed on or after April 01, 2026."
+          }
+        ],
+        "raw": "C3_coverage \u00b7 coverage_check \u00b7 GAP_FLAGGED"
+      }
+    },
+    {
+      "seq": 205,
+      "ts": "2026-12-22T17:50:32.144757+00:00",
+      "stage": "opinion",
+      "kind": "applicability",
+      "status": "progress",
+      "message": "Applies to your bank",
+      "role": "applicability",
+      "page": null,
+      "clause": "D1",
+      "detail": {
+        "result": "TRUE",
+        "missing": [],
+        "raw": "C4 \u00b7 applicability_eval \u00b7 TRUE"
+      }
+    },
+    {
+      "seq": 206,
+      "ts": "2026-12-22T17:50:32.147930+00:00",
+      "stage": "opinion",
+      "kind": "needs_person",
+      "status": "info",
+      "message": "Marked for a person to confirm",
+      "role": "applicability",
+      "page": null,
+      "clause": "D1",
+      "detail": {
+        "raw": "Gate \u00b7 confidence_floor_enforced \u00b7 human_required"
+      }
+    },
+    {
+      "seq": 207,
+      "ts": "2026-12-22T17:50:32.152529+00:00",
+      "stage": "opinion",
+      "kind": "debate_requested",
+      "status": "started",
+      "message": "Second opinion requested \u2014 the readers disagreed",
+      "role": null,
+      "page": null,
+      "clause": "D1",
+      "detail": {
+        "raw": "Layer4 \u00b7 debate_trigger_eval \u00b7 triggered"
+      }
+    },
+    {
+      "seq": 208,
+      "ts": "2026-12-22T17:50:51.489723+00:00",
+      "stage": "opinion",
+      "kind": "advocate_done",
+      "status": "progress",
+      "message": "Advocate argued why it applies",
+      "role": "advocate",
+      "page": null,
+      "clause": "D1",
+      "detail": {
+        "argument": "The obligation applies because the clause permits banks to avail Credit Guarantee Scheme cover where applicable. The bank is a scheduled commercial bank private, which falls within the subject categor",
+        "raw": "A3 \u00b7 advocate_argument \u00b7 ok"
+      }
+    },
+    {
+      "seq": 209,
+      "ts": "2026-12-22T17:51:02.326490+00:00",
+      "stage": "opinion",
+      "kind": "challenger_done",
+      "status": "progress",
+      "message": "Challenger argued why it may not apply",
+      "role": "challenger",
+      "page": null,
+      "clause": "D1",
+      "detail": {
+        "argument": "The obligation may not apply due to the phrase \"where applicable,\" which implies that coverage is only available if the specific Credit Guarantee Scheme explicitly includes private scheduled commercia",
+        "raw": "A4 \u00b7 challenger_argument \u00b7 ok"
+      }
+    },
+    {
+      "seq": 210,
+      "ts": "2026-12-22T17:51:23.021331+00:00",
+      "stage": "opinion",
+      "kind": "judge_weighed",
+      "status": "progress",
+      "message": "Judge weighed both sides",
+      "role": "judge",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "clause": "Clause 3(c)",
+        "raw": "A5 \u00b7 adjudicate \u00b7 success"
+      }
+    },
+    {
+      "seq": 211,
+      "ts": "2026-12-22T17:51:23.026810+00:00",
+      "stage": "opinion",
+      "kind": "ruling",
+      "status": "done",
+      "message": "Judge's ruling: cannot decide \u2014 needs your review",
+      "role": "judge",
+      "page": null,
+      "clause": "D1",
+      "detail": {
+        "ruling": "cannot_determine",
+        "confidence": 0.45,
+        "reasoning": "While A3 correctly identifies that the subject 'Banks' includes private scheduled commercial banks and that the action is permissive under the clause, A4 raises a valid point regarding the condition 'where applicable,' which depends on whether the Credit Guarantee Scheme actually extends coverage to private scheduled commercial banks. However, the provided evidence does not include the terms of the Credit Guarantee Scheme itself, nor any official documentation confirming or denying inclusion of private banks. Without this critical information, it cannot be determined whether the condition precedent is satisfied. Therefore, the applicability hinges on external, unverified facts not present in the record.",
+        "raw": "A5 \u00b7 debate_ruling_recommendation \u00b7 cannot_determine"
+      }
+    },
+    {
+      "seq": 212,
+      "ts": "2026-12-22T17:51:23.030488+00:00",
+      "stage": "opinion",
+      "kind": "applicability",
+      "status": "progress",
+      "message": "Applies to your bank",
+      "role": "applicability",
+      "page": null,
+      "clause": "D2",
+      "detail": {
+        "result": "TRUE",
+        "missing": [],
+        "raw": "C4 \u00b7 applicability_eval \u00b7 TRUE"
+      }
+    },
+    {
+      "seq": 213,
+      "ts": "2026-12-22T17:51:23.035746+00:00",
+      "stage": "opinion",
+      "kind": "needs_person",
+      "status": "info",
+      "message": "Marked for a person to confirm",
+      "role": "applicability",
+      "page": null,
+      "clause": "D2",
+      "detail": {
+        "raw": "Gate \u00b7 confidence_floor_enforced \u00b7 human_required"
+      }
+    },
+    {
+      "seq": 214,
+      "ts": "2026-12-22T17:51:23.039742+00:00",
+      "stage": "opinion",
+      "kind": "debate_requested",
+      "status": "started",
+      "message": "Second opinion requested \u2014 the readers disagreed",
+      "role": null,
+      "page": null,
+      "clause": "D2",
+      "detail": {
+        "raw": "Layer4 \u00b7 debate_trigger_eval \u00b7 triggered"
+      }
+    },
+    {
+      "seq": 215,
+      "ts": "2026-12-22T17:51:29.157196+00:00",
+      "stage": "opinion",
+      "kind": "advocate_done",
+      "status": "progress",
+      "message": "Advocate argued why it applies",
+      "role": "advocate",
+      "page": null,
+      "clause": "D2",
+      "detail": {
+        "argument": "The obligation applies because the clause explicitly states that accepting gold and silver as collateral\u2014voluntarily pledged\u2014does not constitute a violation of the mandate. As a scheduled commercial b",
+        "raw": "A3 \u00b7 advocate_argument \u00b7 ok"
+      }
+    },
+    {
+      "seq": 216,
+      "ts": "2026-12-22T17:51:54.945718+00:00",
+      "stage": "opinion",
+      "kind": "challenger_done",
+      "status": "progress",
+      "message": "Challenger argued why it may not apply",
+      "role": "challenger",
+      "page": null,
+      "clause": "D2",
+      "detail": {
+        "argument": "The obligation does not apply because the clause creates an explicit exception: accepting gold and silver as voluntarily pledged collateral cannot be construed as a violation. Since the action require",
+        "raw": "A4 \u00b7 challenger_argument \u00b7 ok"
+      }
+    },
+    {
+      "seq": 217,
+      "ts": "2026-12-22T17:52:26.960703+00:00",
+      "stage": "opinion",
+      "kind": "judge_weighed",
+      "status": "progress",
+      "message": "Judge weighed both sides",
+      "role": "judge",
+      "page": null,
+      "clause": null,
+      "detail": {
+        "clause": "Clause 3(d)",
+        "raw": "A5 \u00b7 adjudicate \u00b7 success"
+      }
+    },
+    {
+      "seq": 218,
+      "ts": "2026-12-22T17:52:26.967152+00:00",
+      "stage": "opinion",
+      "kind": "ruling",
+      "status": "done",
+      "message": "Judge's ruling: applies",
+      "role": "judge",
+      "page": null,
+      "clause": "D2",
+      "detail": {
+        "ruling": "applies",
+        "confidence": 0.97,
+        "reasoning": "A3 correctly interprets the clause: while the acceptance of gold and silver as voluntarily pledged collateral is exempted from being construed as a violation, the obligation remains to 'disclose' under the specified action. The exception in (d) clarifies that such acceptance does not violate the mandate, but it does not eliminate the disclosure requirement. The subject 'Banks' includes the entity, and the action 'disclose' is triggered upon acceptance of such collateral. A4 mischaracterizes the exception as negating the entire obligation; however, the clause does not remove the disclosure duty\u2014it only modifies the violation assessment. Evidence supports that the obligation to disclose persists even where non-violation is established. See clause (d): 'However, accepting gold and silver... as collateral pledged voluntarily... be construed as a violation'\u2014this is a limitation on liability, not a waiver of reporting. Thus, disclosure is still required.",
+        "raw": "A5 \u00b7 debate_ruling_recommendation \u00b7 applies"
+      }
+    },
+    {
+      "seq": 219,
+      "ts": "2026-12-22T17:52:26.972159+00:00",
+      "stage": "opinion",
+      "kind": "disputed_continues",
+      "status": "info",
+      "message": "Kept for comparison \u2014 still needs your review",
+      "role": null,
+      "page": null,
+      "clause": "D2",
+      "detail": {
+        "clause": "Clause 3(d)",
+        "raw": "Layer4 \u00b7 disputed_obligation_admitted_l5 \u00b7 applies"
+      }
+    },
+    {
+      "seq": 220,
+      "ts": "2026-12-22T17:52:26.977497+00:00",
+      "stage": "compare",
+      "kind": "numbers_checked",
+      "status": "progress",
+      "message": "Numbers checked twice \u2014 they match",
+      "role": "fact",
+      "page": null,
+      "clause": "D2",
+      "detail": {
+        "match": true,
+        "status": "agree_no_threshold",
+        "raw": "C2 \u00b7 number_double_read \u00b7 agree"
+      }
+    },
+    {
+      "seq": 221,
+      "ts": "2026-12-22T17:52:36.458348+00:00",
+      "stage": "compare",
+      "kind": "conflict_check",
+      "status": "progress",
+      "message": "No conflict with requirements already in force",
+      "role": "compare",
+      "page": null,
+      "clause": "D2",
+      "detail": {
+        "conflicts": 0,
+        "raw": "C5 \u00b7 conflict_check \u00b7 CLEAR"
+      }
+    },
+    {
+      "seq": 222,
+      "ts": "2026-12-22T17:52:36.466443+00:00",
+      "stage": "compare",
+      "kind": "rule_matched",
+      "status": "progress",
+      "message": "No matching system rule found",
+      "role": "compare",
+      "page": null,
+      "clause": "D2",
+      "detail": {
+        "matched": false,
+        "rule_id": null,
+        "raw": "C5 \u00b7 rule_resolution \u00b7 UNMATCHED"
+      }
+    },
+    {
+      "seq": 223,
+      "ts": "2026-12-22T17:52:36.470876+00:00",
+      "stage": "compare",
+      "kind": "compared",
+      "status": "progress",
+      "message": "Circular, policy and rule compared",
+      "role": "compare",
+      "page": null,
+      "clause": "D2",
+      "detail": {
+        "pairs": {
+          "circular_policy": {
+            "status": "compared",
+            "differences": 3
+          },
+          "circular_rule": {
+            "status": "not_compared_missing_rule",
+            "differences": 0
+          },
+          "policy_rule": {
+            "status": "not_compared_missing_rule",
+            "differences": 0
+          }
+        },
+        "drift": false,
+        "raw": "C5 \u00b7 structural_diff \u00b7 GAP"
+      }
+    },
+    {
+      "seq": 224,
+      "ts": "2026-12-22T17:53:10.742119+00:00",
+      "stage": "changes",
+      "kind": "change_drafted",
+      "status": "progress",
+      "message": "1 suggested change(s) drafted",
+      "role": "drafter",
+      "page": null,
+      "clause": "D2",
+      "detail": {
+        "count": 1,
+        "types": [
+          "policy_redraft"
+        ],
+        "raw": "A6 \u00b7 draft_change_intent \u00b7 ok"
+      }
+    },
+    {
+      "seq": 225,
+      "ts": "2026-12-22T17:53:10.750753+00:00",
+      "stage": "changes",
+      "kind": "changes_listed",
+      "status": "info",
+      "message": "Suggested changes recorded",
+      "role": "drafter",
+      "page": null,
+      "clause": "D2",
+      "detail": {
+        "raw": "A6 \u00b7 explain_gaps \u00b7 ok"
+      }
+    },
+    {
+      "seq": 226,
+      "ts": "2026-12-22T17:53:10.757102+00:00",
+      "stage": "changes",
+      "kind": "analysis_done",
+      "status": "done",
+      "message": "Analysis complete \u2014 2 requirements in the results",
+      "role": null,
+      "page": null,
+      "clause": null,
+      "detail": {
+        "requirements": 2,
+        "raw": "Layer6 \u00b7 assemble_findings \u00b7 ok"
+      }
+    },
+    {
+      "seq": 227,
+      "ts": "2026-12-22T17:53:11.115850+00:00",
+      "stage": "run",
+      "kind": "run_done",
+      "status": "done",
+      "message": "Check complete",
+      "role": null,
+      "page": null,
+      "clause": null,
+      "detail": {}
+    }
+  ]
+}
