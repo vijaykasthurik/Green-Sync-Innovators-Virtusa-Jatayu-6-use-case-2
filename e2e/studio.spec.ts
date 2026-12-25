@@ -58,6 +58,8 @@ test('cmd-K palette jumps to an obligation; Esc zooms out', async ({ page }) => 
   await page.goto(`/runs/${DIGITAL}`);
   await page.getByRole('button', { name: 'Open command palette' }).click();
   await page.getByPlaceholder(/Jump to a run/).fill('F-002');
+  // Enter takes whatever is selected, so wait for the run's obligations to be listed.
+  await expect(page.getByRole('option', { name: /^F-002/ })).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`/runs/${DIGITAL}/obligations/F-002$`));
   await expect(page.locator('#ob-F-002')).toHaveAttribute('aria-current', 'true');
