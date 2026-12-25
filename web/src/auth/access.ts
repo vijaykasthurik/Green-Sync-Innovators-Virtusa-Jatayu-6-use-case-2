@@ -27,6 +27,16 @@ export const AREAS = {
     needs: 'move_rollout',
     purpose: 'Rollouts are moved forward and rules are rolled back here.',
   },
+  sign: {
+    path: '/sign',
+    needs: 'sign_gate2',
+    purpose: 'Gate 2 compliance, risk, and IT sign-offs are recorded here.',
+  },
+  drafts: {
+    path: '/drafts',
+    needs: 'draft_rule',
+    purpose: 'Rule drafts are created from accepted changes and backtested here.',
+  },
 } as const satisfies Record<string, { path: string; needs: Action; purpose: string }>;
 
 export type AreaName = keyof typeof AREAS;

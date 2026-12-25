@@ -374,6 +374,14 @@ export function TopBar() {
               >
                 Dashboard
               </Link>
+              {can('draft_rule') && (
+                <Link
+                  to="/drafts"
+                  className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light lg:inline-flex"
+                >
+                  Drafts
+                </Link>
+              )}
               {can('report_issue') && (
                 <Link
                   to="/users"

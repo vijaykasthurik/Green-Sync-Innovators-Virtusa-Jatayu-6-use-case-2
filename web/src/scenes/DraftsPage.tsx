@@ -1,0 +1,190 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { api, isApiError } from '@/api/client';
+import { useGate2Waiting } from '@/scenes/SignGate2Page';
+import { Scene } from '@/shell/Shell';
+import { Btn, Chip, Label, Mono } from '@/ui/kit';
+
+export default function DraftsPage() {
+  const qc = useQueryClient();
+  const waiting = useGate2Waiting();
+  const [ruleId, setRuleId] = useState('RULE-MSE-COLLATERAL-01');
+  const [version, setVersion] = useState('');
+  const [parentVersion, setParentVersion] = useState('');
+  const [dsl, setDsl] = useState('');
+  const [changeIntent, setChangeIntent] = useState('');
+  const [sourceCircular, setSourceCircular] = useState('');
+  const [sourceQuote, setSourceQuote] = useState('');
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
+
+  const createDraft = async () => {
+    setNotice(null);
+    if (!ruleId.trim() || !version.trim() || !dsl.trim()) {
+      setNotice({ tone: 'bad', text: 'Rule ID, version number, and DSL are required.' });
+      return;
+    }
+    setBusyKey('create');
+    try {
+      await api(`/api/rules/${encodeURIComponent(ruleId.trim())}/versions`, {
+        method: 'POST',
+        json: {
+          version: Number(version),
+          dsl: dsl.trim(),
+          parent_version: parentVersion.trim() ? Number(parentVersion) : null,
+          change_intent: changeIntent.trim() || null,
+          source_circular: sourceCircular.trim() || null,
+          source_quote: sourceQuote.trim() || null,
+        },
+      });
+      setNotice({ tone: 'ok', text: `Created draft ${ruleId.trim()} v${version.trim()}.` });
+      setVersion('');
+      setDsl('');
+      setChangeIntent('');
+      void qc.invalidateQueries({ queryKey: ['gate2-waiting'] });
+    } catch (err) {
+      setNotice({ tone: 'bad', text: isApiError(err) ? err.message : String(err) });
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const runBacktest = async (rid: string, ver: number) => {
+    setNotice(null);
+    const key = `${rid}:${ver}`;
+    setBusyKey(key);
+    try {
+      await api(`/api/backtest/${encodeURIComponent(rid)}/${ver}`, { method: 'POST' });
+      setNotice({ tone: 'ok', text: `Backtest completed for ${rid} v${ver}.` });
+      void qc.invalidateQueries({ queryKey: ['gate2-waiting'] });
+    } catch (err) {
+      setNotice({ tone: 'bad', text: isApiError(err) ? err.message : String(err) });
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const items = waiting.data?.items ?? [];
+
+  return (
+    <Scene>
+      <div className="mx-auto max-w-[1160px] space-y-6 px-6 py-6">
+        <div>
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">
+            Rule drafts & backtesting
+          </h1>
+          <p className="mt-1 text-sm text-ink-2">
+            Turn an accepted change intent into a draft rule version and run its historical backtest before Gate 2 signing.
+          </p>
+        </div>
+
+        {notice && (
+          <div
+            role="alert"
+            className={`rounded-card border px-4 py-2.5 text-sm ${
+              notice.tone === 'ok'
+                ? 'border-ok-border bg-ok-bg text-ok-ink'
+                : 'border-bad-border bg-bad-bg text-bad-ink'
+            }`}
+          >
+            {notice.text}
+          </div>
+        )}
+
+        <section className="rounded-card border border-line bg-white p-4 space-y-3">
+          <Label>Create draft rule version</Label>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <input
+              value={ruleId}
+              onChange={(e) => setRuleId(e.target.value)}
+              placeholder="Rule ID"
+              className="h-9 rounded-chip border border-line px-3 text-xs text-ink"
+            />
+            <input
+              value={version}
+              onChange={(e) => setVersion(e.target.value)}
+              placeholder="New version (e.g. 9)"
+              className="h-9 rounded-chip border border-line px-3 text-xs text-ink"
+            />
+            <input
+              value={parentVersion}
+              onChange={(e) => setParentVersion(e.target.value)}
+              placeholder="Parent version (optional)"
+              className="h-9 rounded-chip border border-line px-3 text-xs text-ink"
+            />
+          </div>
+          <input
+            value={dsl}
+            onChange={(e) => setDsl(e.target.value)}
+            placeholder="IF borrower_class == 'MSE' AND facility_amount > 2000000 THEN require_collateral = TRUE"
+            className="h-9 w-full rounded-chip border border-line px-3 font-mono text-xs text-ink"
+          />
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <input
+              value={changeIntent}
+              onChange={(e) => setChangeIntent(e.target.value)}
+              placeholder="Change intent ID (links draft to accepted change)"
+              className="h-9 rounded-chip border border-line px-3 text-xs text-ink"
+            />
+            <input
+              value={sourceCircular}
+              onChange={(e) => setSourceCircular(e.target.value)}
+              placeholder="Source circular ID"
+              className="h-9 rounded-chip border border-line px-3 text-xs text-ink"
+            />
+          </div>
+          <textarea
+            value={sourceQuote}
+            onChange={(e) => setSourceQuote(e.target.value)}
+            placeholder="Exact circular quote backing this draft"
+            rows={2}
+            className="w-full rounded-chip border border-line px-3 py-2 text-xs text-ink"
+          />
+          <Btn kind="primary" busy={busyKey === 'create'} onClick={() => void createDraft()}>
+            Create draft
+          </Btn>
+        </section>
+
+        <section className="space-y-3">
+          <Label>Draft & shadow versions awaiting Gate 2 ({items.length})</Label>
+          {waiting.isLoading && <p className="text-sm text-ink-3">Loading drafts…</p>}
+          {!waiting.isLoading && items.length === 0 && (
+            <div className="rounded-card border border-line bg-white p-4 text-sm text-ink-3">
+              No open drafts right now.
+            </div>
+          )}
+          {items.map((it) => {
+            const key = `${it.rule_id}:${it.version}`;
+            return (
+              <div
+                key={key}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-white p-4"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Mono className="text-sm font-medium text-ink">
+                      {it.rule_id} v{it.version}
+                    </Mono>
+                    <Chip s="idle">{it.status}</Chip>
+                    <Chip s={it.has_backtest ? 'ok' : 'warn'}>
+                      {it.has_backtest ? 'backtest done' : 'backtest not run'}
+                    </Chip>
+                    {it.change_intent && <Mono className="text-[11px] text-ink-3">intent: {it.change_intent}</Mono>}
+                  </div>
+                  <Mono className="block truncate text-xs text-ink-2">{it.dsl}</Mono>
+                </div>
+                <Btn
+                  size="sm"
+                  busy={busyKey === key}
+                  onClick={() => void runBacktest(it.rule_id, it.version)}
+                >
+                  Run backtest
+                </Btn>
+              </div>
+            );
+          })}
+        </section>
+      </div>
+    </Scene>
+  );
+}

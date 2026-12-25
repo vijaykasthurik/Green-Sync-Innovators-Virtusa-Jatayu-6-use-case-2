@@ -36,14 +36,27 @@ function lazyWithRetry<T extends ComponentType<unknown>>(factory: () => Promise<
 }
 
 const AdminPage = lazyWithRetry(() => import('./scenes/AdminPage'));
+const ApproverHome = lazyWithRetry(() => import('./scenes/ApproverHome'));
 const CommandCenter = lazyWithRetry(() => import('./scenes/CommandCenter'));
 const DemoDashboard = lazyWithRetry(() => import('./scenes/DemoDashboard'));
 const DesignSystem = lazyWithRetry(() => import('./scenes/DesignSystem'));
+const DraftsPage = lazyWithRetry(() => import('./scenes/DraftsPage'));
 const NewAnalysis = lazyWithRetry(() => import('./scenes/NewAnalysis'));
 const LivePipeline = lazyWithRetry(() => import('./scenes/LivePipeline'));
 const RunReview = lazyWithRetry(() => import('./scenes/RunReview'));
 const PageInspector = lazyWithRetry(() => import('./scenes/PageInspector'));
+const SignGate2Page = lazyWithRetry(() => import('./scenes/SignGate2Page'));
 const UsersRoute = lazyWithRetry(() => import('./scenes/users/UsersRoute'));
+
+function HomeRoute() {
+  const { user } = useAuth();
+  if (user?.role === 'compliance' || user?.role === 'risk' || user?.role === 'it') {
+    return <SignGate2Page />;
+  }
+  if (user?.role === 'approver') return <ApproverHome />;
+  if (user?.role === 'admin') return <Navigate to="/admin" replace />;
+  return <CommandCenter />;
+}
 
 function Loading() {
   return (
@@ -99,8 +112,11 @@ export function App() {
                   <Route path="/design" element={<DesignSystem />} />
                   <Route path="/dashboard" element={<Guard><DemoDashboard /></Guard>} />
                   <Route path="/admin" element={<Guard area="admin"><AdminPage /></Guard>} />
+                  <Route path="/sign" element={<Guard area="sign"><SignGate2Page /></Guard>} />
+                  <Route path="/sign/:rule/:version" element={<Guard area="sign"><SignGate2Page /></Guard>} />
+                  <Route path="/drafts" element={<Guard area="drafts"><DraftsPage /></Guard>} />
                   <Route path="/users" element={<Guard><UsersRoute /></Guard>} />
-                  <Route path="/" element={<Guard><CommandCenter /></Guard>} />
+                  <Route path="/" element={<Guard><HomeRoute /></Guard>} />
                   <Route path="/new" element={<Guard area="newAnalysis"><NewAnalysis /></Guard>} />
                   <Route path="/runs/:id/live" element={<Guard><LivePipeline /></Guard>} />
                   <Route path="/runs/:id" element={<Guard><RunReview /></Guard>} />
