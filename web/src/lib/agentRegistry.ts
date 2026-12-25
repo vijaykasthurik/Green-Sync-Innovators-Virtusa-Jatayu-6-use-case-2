@@ -172,7 +172,7 @@ export function describeAgentEvent(slot: string, s: LiveState, e: UiEvent | null
     case 'intents':
       return s.changes.length ? `${s.changes.length} change intent${s.changes.length === 1 ? '' : 's'} raised · human_review_required=true` : e.message;
     case 'C6':
-      return `Appending event ${e.seq} · ${s.sealed} sealed · chain verified`;
+      return `Appending event ${e.seq} · ${s.sealed} sealed`;
     default:
       return e.message;
   }

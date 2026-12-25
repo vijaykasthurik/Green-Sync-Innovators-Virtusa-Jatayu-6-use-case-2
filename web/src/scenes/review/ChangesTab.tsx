@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { ArrowRight, Check, Lock, ShieldAlert, X } from 'lucide-react';
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { isApiError } from '@/api/client';
 import { useDecision, useRun } from '@/api/queries';
 import { useChangesS } from '@/api/studio';
@@ -46,7 +46,7 @@ function IntentCard({ runId, c }: { runId: string; c: Change }) {
   const diffRows = parseStructuredDiff(c.current_state_raw, c.required_state_raw);
 
   return (
-    <article className="rounded-[12px] border border-line bg-white p-5">
+    <article id={c.id} className="rounded-[12px] border border-line bg-white p-5">
       {/* Header */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-0.5 text-xs font-medium text-ink">
@@ -91,7 +91,7 @@ function IntentCard({ runId, c }: { runId: string; c: Change }) {
 
       {/* Evidence quote + obligation links */}
       {c.evidence_quote && (
-        <blockquote className="mt-4 rounded-[10px] border border-line bg-[#F8FAFC] px-4 py-3 text-sm text-ink">
+        <blockquote className="mt-4 rounded-[10px] border border-line bg-ivory-light px-4 py-3 text-sm text-ink">
           <p>“{c.evidence_quote}”</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-2">
             <Mono>p{c.page ?? '—'}</Mono>
@@ -146,7 +146,7 @@ function IntentCard({ runId, c }: { runId: string; c: Change }) {
       {/* Footer: maker-checker info banner + decision controls */}
       <div className="mt-4 border-t border-hair pt-4">
         {last ? (
-          <div className="rounded-[10px] border border-line bg-[#F8FAFC] p-3.5 text-sm">
+          <div className="rounded-[10px] border border-line bg-ivory-light p-3.5 text-sm">
             <p className="flex items-center gap-2 font-medium text-ink">
               <span className={clsx('h-2 w-2 rounded-full', last.decision === 'approved' ? 'bg-ok' : 'bg-ink-300')} aria-hidden />
               <span>Decision recorded — {last.decision}. The live rule has not changed.</span>
@@ -166,7 +166,7 @@ function IntentCard({ runId, c }: { runId: string; c: Change }) {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={2000}
-                className="h-10 w-full rounded-[10px] border border-line bg-white px-3 text-sm outline-none focus:border-brand-500"
+                className="h-10 w-full rounded-[10px] border border-line bg-white px-3 text-sm outline-none focus:border-pine"
                 placeholder="Reason for the audit record"
               />
             </div>
@@ -196,7 +196,7 @@ function IntentCard({ runId, c }: { runId: string; c: Change }) {
             </Btn>
           </div>
         ) : (
-          <div className="flex items-center gap-2.5 rounded-[10px] border border-line bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-ink-2">
+          <div className="flex items-center gap-2.5 rounded-[10px] border border-line bg-ivory-light px-3.5 py-2.5 text-sm text-ink-2">
             <Lock className="h-4 w-4 shrink-0 text-ink-2" strokeWidth={1.75} />
             <span>{c.cannot_decide_reason}</span>
           </div>
@@ -215,6 +215,12 @@ export function ChangesTab({ runId }: { runId: string }) {
   const run = useRun(runId);
   const ch = useChangesS(runId, run.data?.status);
   const wait = useWait(ch.isLoading);
+  // A link from a home screen names the change it is about.
+  const { hash } = useLocation();
+  const ready = !wait && ch.isSuccess;
+  useEffect(() => {
+    if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [ready, hash]);
   if (wait) return <Loading wait={wait} label="Loading changes" />;
   if (ch.isError) return <Failure message={ch.error.message} onRetry={() => void ch.refetch()} />;
   const items = ch.data?.items ?? [];
