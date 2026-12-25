@@ -46,6 +46,7 @@ const LivePipeline = lazyWithRetry(() => import('./scenes/LivePipeline'));
 const RunReview = lazyWithRetry(() => import('./scenes/RunReview'));
 const PageInspector = lazyWithRetry(() => import('./scenes/PageInspector'));
 const SignGate2Page = lazyWithRetry(() => import('./scenes/SignGate2Page'));
+const ViewerHome = lazyWithRetry(() => import('./scenes/ViewerHome'));
 const UsersRoute = lazyWithRetry(() => import('./scenes/users/UsersRoute'));
 
 function HomeRoute() {
@@ -53,6 +54,7 @@ function HomeRoute() {
   if (user?.role === 'compliance' || user?.role === 'risk' || user?.role === 'it') {
     return <SignGate2Page />;
   }
+  if (user?.role === 'viewer') return <ViewerHome />;
   if (user?.role === 'approver') return <ApproverHome />;
   if (user?.role === 'admin') return <Navigate to="/admin" replace />;
   return <CommandCenter />;

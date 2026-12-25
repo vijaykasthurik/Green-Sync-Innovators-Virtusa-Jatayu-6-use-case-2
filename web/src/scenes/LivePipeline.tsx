@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { keys, useCancel, useRun } from '@/api/queries';
 import { useMetrics } from '@/api/studio';
 import type { UiEvent } from '@/api/types';
+import { useAuth } from '@/auth/AuthContext';
 import { useRunEvents } from '@/api/useRunEvents';
 import { buildAgentRecords } from '@/lib/agentRegistry';
 import { fmtClock } from '@/lib/format';
@@ -29,6 +30,7 @@ export default function LivePipeline() {
   const space = useSpace();
   const run = useRun(id, true);
   const cancel = useCancel(id);
+  const { can } = useAuth();
   const finished = Boolean(run.data && ['succeeded', 'failed', 'cancelled'].includes(run.data.status));
   const live = useRunEvents(id, finished);
   const metrics = useMetrics(id, false);
@@ -222,7 +224,7 @@ export default function LivePipeline() {
         <div className="mx-auto max-w-lg py-16">
           <Empty
             title="Run not found"
-            action={<Btn kind="primary" onClick={() => nav(commandCenterUrl())}>Back to Command Center</Btn>}
+            action={<Btn kind="primary" onClick={() => nav(commandCenterUrl())}>Back to home</Btn>}
           />
         </div>
       </Scene>
@@ -439,7 +441,7 @@ export default function LivePipeline() {
                 Stop replay
               </Btn>
             )}
-            {running && !replaying && (
+            {running && !replaying && can('start_run') && (
               <Btn kind="danger" size="sm" busy={cancel.isPending} onClick={() => window.confirm('Cancel this run?') && cancel.mutate()}>
                 Cancel
               </Btn>

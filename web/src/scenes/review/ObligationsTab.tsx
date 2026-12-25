@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronRight, Circle, Copy, ExternalLink, Search, S
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRun } from '@/api/queries';
+import { useAuth } from '@/auth/AuthContext';
 import { pageImage, useObligations, usePagesTable, useReviews } from '@/api/studio';
 import type { Obligation } from '@/api/types';
 import { humanClause, humanLabel, replaceRawIdsInText } from '@/lib/labels';
@@ -223,7 +224,8 @@ function ObligationDetail({
   runId: string;
   o: Obligation;
   reviewed: boolean;
-  onToggleReview: () => void;
+  /** Left out for a role that may not mark pages. */
+  onToggleReview?: () => void;
 }) {
   const nav = useNavigate();
   const [subTab, setSubTab] = useState<DetailTab>('summary');
@@ -441,9 +443,13 @@ function ObligationDetail({
       {o.page != null && (
         <div className="flex items-center justify-between border-t border-line bg-white px-5 py-3">
           <span className="text-xs text-ink-2">Page {o.page} review status</span>
-          <Btn size="sm" kind="solid" icon={Check} onClick={onToggleReview}>
-            {reviewed ? 'Page reviewed' : 'Mark page reviewed'}
-          </Btn>
+          {onToggleReview ? (
+            <Btn size="sm" kind="solid" icon={Check} onClick={onToggleReview}>
+              {reviewed ? 'Page reviewed' : 'Mark page reviewed'}
+            </Btn>
+          ) : (
+            <span className="text-xs text-ink-2">{reviewed ? 'reviewed' : 'not reviewed yet'}</span>
+          )}
         </div>
       )}
     </div>
@@ -466,6 +472,7 @@ export function ObligationsTab({
   const obs = useObligations(runId, run.data?.status);
   const pagesTable = usePagesTable(runId);
   const reviews = useReviews(runId);
+  const { can } = useAuth();
 
   const [page, setPage] = useState<number | 'all'>('all');
   const [query, setQuery] = useState('');
@@ -737,7 +744,7 @@ export function ObligationsTab({
             runId={runId}
             o={sel}
             reviewed={sel.page != null ? !!reviews.data?.pages[sel.page] : false}
-            onToggleReview={() => sel.page != null && reviews.set.mutate({ page: sel.page, reviewed: !reviews.data?.pages[sel.page] })}
+            onToggleReview={!can('mark_page_reviewed') ? undefined : () => sel.page != null && reviews.set.mutate({ page: sel.page, reviewed: !reviews.data?.pages[sel.page] })}
           />
         ) : (
           <div className="flex items-center justify-center rounded-[12px] border border-line bg-white p-6">

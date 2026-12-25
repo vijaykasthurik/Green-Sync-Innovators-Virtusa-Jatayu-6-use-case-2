@@ -442,7 +442,8 @@ export function StageTrack({
 }: {
   stages: RolloutStageItem[];
   currentStage: number | null;
-  onSelectStage: (stage: number) => void;
+  /** Left out for a role that may not move the rollout: the stages are then shown, not offered. */
+  onSelectStage?: (stage: number) => void;
   className?: string;
 }) {
   const reduce = useReducedMotion();
@@ -484,6 +485,30 @@ export function StageTrack({
           const isBlocked = Boolean(item.blockedBy) && isAhead;
           const isPromoteAll = item.stage === 100 && !isCurrent && !isBlocked;
 
+          const cell = clsx(
+            'relative z-10 flex min-h-[54px] flex-col items-center justify-center px-3 py-2 text-center transition-colors duration-200',
+            idx > 0 && 'border-l border-foam/60',
+            isUnknown && 'text-ink-3',
+            isCurrent && 'rounded-pill font-semibold text-black',
+            isPassed && 'bg-ivory-dark/70 text-black',
+          );
+          const text = (
+            <>
+              <span className="mono text-[15px] leading-tight">{item.stage}%</span>
+              <span className="label mt-0.5 !text-[10px]">
+                {item.userCount} {item.userCount === 1 ? 'user' : 'users'}
+                {onSelectStage && isPromoteAll ? ' · hold' : ''}
+              </span>
+            </>
+          );
+          if (!onSelectStage) {
+            return (
+              <div key={item.stage} aria-current={isCurrent ? 'step' : undefined} className={cell}>
+                {text}
+              </div>
+            );
+          }
+
           const inner = (
             <button
               type="button"
@@ -519,21 +544,12 @@ export function StageTrack({
                 }
               }}
               className={clsx(
-                'relative z-10 flex min-h-[54px] flex-col items-center justify-center px-3 py-2 text-center transition-colors duration-200',
-                idx > 0 && 'border-l border-foam/60',
-                isUnknown && 'text-ink-3',
-                isCurrent && 'font-semibold text-black',
-                isPassed && 'bg-ivory-dark/70 text-black',
+                cell,
                 !isUnknown && isAhead && !isBlocked && 'text-black hover:bg-ivory-medium/70',
                 isBlocked && 'cursor-not-allowed text-ink-3 opacity-60',
-                isCurrent && 'rounded-pill',
               )}
             >
-              <span className="mono text-[15px] leading-tight">{item.stage}%</span>
-              <span className="label mt-0.5 !text-[10px]">
-                {item.userCount} {item.userCount === 1 ? 'user' : 'users'}
-                {isPromoteAll ? ' · hold' : ''}
-              </span>
+              {text}
             </button>
           );
 

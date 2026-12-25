@@ -4,6 +4,7 @@ import { ArrowUpRight, Plus, Radio } from 'lucide-react';
 import { forwardRef, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRuns } from '@/api/queries';
+import { useAuth } from '@/auth/AuthContext';
 import { useMetrics, useTrend } from '@/api/studio';
 import type { Metrics } from '@/api/types';
 import { fmtDateTime, fmtDuration } from '@/lib/format';
@@ -149,6 +150,7 @@ function PairRow({ k, p }: { k: string; p: Metrics['comparisons'][string] }) {
 }
 
 export default function CommandCenter() {
+  const { can } = useAuth();
   const nav = useNavigate();
   const [sp] = useSearchParams();
   const reduce = useReducedMotion();
@@ -188,8 +190,8 @@ export default function CommandCenter() {
         <Glass className="max-w-lg p-10 text-center">
           <div className="label mb-3">Command Center</div>
           <h1 className="text-2xl">No analyses yet</h1>
-          <p className="mt-2 text-ink-2">Every number here comes from a real run. Start one to fill the dashboard.</p>
-          <Btn kind="grad" icon={Plus} className="mt-6" onClick={() => nav('/new')}>New analysis</Btn>
+          <p className="mt-2 text-ink-2">Every number here comes from a real run.</p>
+          {can('start_run') && <Btn kind="grad" icon={Plus} className="mt-6" onClick={() => nav('/new')}>New analysis</Btn>}
         </Glass>
       </Scene>
     );
