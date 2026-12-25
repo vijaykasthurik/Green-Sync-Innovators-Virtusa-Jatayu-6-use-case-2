@@ -43,11 +43,4 @@ describe('SignIn', () => {
     expect(document.querySelector('[data-preloader]')).not.toBeNull();
     expect(screen.queryByLabelText('Email')).toBeNull();
   });
-
-  it('keeps the background out of the way of clicks, keys and screen readers', () => {
-    show();
-    const bg = document.querySelector('[data-signin-background]');
-    expect(bg).toHaveClass('pointer-events-none');
-    expect(bg).toHaveAttribute('aria-hidden');
-  });
 });

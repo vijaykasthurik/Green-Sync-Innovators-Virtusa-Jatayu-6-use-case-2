@@ -20,12 +20,26 @@ export const PALETTE = {
     500: '#4A4A45',
   },
 
-  // Preloader and sign-in page only. Not the app palette: navy here, pine in the app.
+  // Preloader only. Not the app palette: navy here, pine in the app.
   preloader: {
     background: '#F8F9FA',
     wordmark: '#1F2E4A', // #1F2E4A on #F8F9FA = 12.87:1
     shard: '#343A40', // a minority of shards | #343A40 on #F8F9FA = 10.91:1
     hairline: '#CED4DA', // decoration only, never text or the wordmark | #CED4DA on #F8F9FA = 1.42:1
+  },
+
+  // Sign-in page. Ratios are on the card, #FAFAF7.
+  signIn: {
+    page: '#F0F0EB',
+    card: '#FAFAF7',
+    cardEdge: '#E5E4DF', // decoration only, 1.22:1
+    heading: '#14140F', // 17.67:1, also the button's hover fill under #FAFAF7 text
+    label: '#3A3A36', // 10.92:1, also typed text and the button's busy fill
+    muted: '#5F5F57', // tagline and help line, 6.16:1
+    pine: '#1E3B25', // wordmark, button and focus ring, 11.76:1
+    fieldEdge: '#90908A', // a control's boundary needs 3:1, this is 3.07:1
+    placeholder: '#72726C', // 4.63:1
+    error: '#4A1C1C', // 13.62:1
   },
 
   // Base aliases

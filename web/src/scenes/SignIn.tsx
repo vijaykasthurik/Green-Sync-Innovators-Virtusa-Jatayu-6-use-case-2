@@ -7,15 +7,20 @@ import { useAuth } from '@/auth/AuthContext';
 import { useReducedMotionPref } from '@/lib/env';
 import { EASE } from '@/lib/motion';
 import { PALETTE } from '@/theme/palette';
-import { Wordmark } from '@/ui/kit';
-import LineSpiral from '@/ui/line-spiral/LineSpiral';
 import { usePreloaderGone } from './Preloader';
 
-const { background: LIGHTEST, wordmark: NAVY, shard: SLATE, hairline: MIST } = PALETTE.preloader;
-const COLOURS = { '--navy': NAVY, '--slate': SLATE, '--mist': MIST, '--lightest': LIGHTEST } as CSSProperties;
-const LIGHTS = [LIGHTEST, MIST, SLATE];
-/** The light bands pass every 2.5s as supplied. At this rate it is about 22s. */
-const TIME_SCALE = 0.11;
+const C = PALETTE.signIn;
+const COLOURS = {
+  '--heading': C.heading,
+  '--label': C.label,
+  '--muted': C.muted,
+  '--pine': C.pine,
+  '--field-edge': C.fieldEdge,
+  '--placeholder': C.placeholder,
+  '--error': C.error,
+  '--on-pine': C.card,
+  backgroundColor: C.page,
+} as CSSProperties;
 
 export function SignIn() {
   const { user, login } = useAuth();
@@ -47,45 +52,34 @@ export function SignIn() {
   };
 
   const fieldWrap =
-    'flex h-12 w-full items-center gap-2 rounded-[10px] border border-[rgba(52,58,64,0.6)] bg-white/70 px-4 transition-shadow duration-150 hover:border-[color:var(--slate)] focus-within:border-[color:var(--navy)] focus-within:ring-2 focus-within:ring-[color:var(--navy)]';
+    'flex h-12 w-full items-center gap-2 rounded-[12px] border border-[color:var(--field-edge)] px-4 transition-shadow duration-150 hover:border-[color:var(--label)] focus-within:border-[color:var(--pine)] focus-within:ring-2 focus-within:ring-[color:var(--pine)]';
   const fieldInput =
-    'h-full w-full bg-transparent text-[15px] text-[color:var(--navy)] placeholder:text-[color:var(--slate)] placeholder:opacity-80 focus:outline-none';
-  const fieldLabel = 'mb-1.5 block text-[13px] font-medium text-[color:var(--slate)]';
+    'h-full w-full bg-transparent text-[15px] text-[color:var(--label)] placeholder:text-[color:var(--placeholder)] placeholder:opacity-100 focus:outline-none';
+  const fieldLabel = 'mb-2 block text-[13px] font-medium text-[color:var(--label)]';
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center px-4 py-10 sm:px-6" style={{ ...COLOURS, backgroundColor: NAVY }}>
-      <div className="pointer-events-none absolute inset-0" aria-hidden data-signin-background="true">
-        {/* Without WebGL this draws nothing and the navy field shows. Reduced motion gets one still frame. */}
-        <LineSpiral
-          key={String(still)}
-          colors={LIGHTS}
-          timeScale={TIME_SCALE}
-          paused={still}
-          intro={false}
-          mouseInteraction={false}
-          clickBurst={false}
-          dpr={1}
-        />
-      </div>
-
+    <div className="flex min-h-screen items-center justify-center px-4 py-10" style={COLOURS}>
       {preloaderGone && (
         <motion.div
-          initial={still ? false : { opacity: 0, y: 12 }}
+          initial={still ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: EASE }}
+          transition={{ duration: 0.4, ease: EASE }}
           data-signin-card="true"
-          className="relative w-full max-w-[420px] rounded-[20px] border border-white/60 px-4 py-6 shadow-lift min-[360px]:px-6 sm:p-9"
-          style={{ backgroundColor: 'rgba(248, 249, 250, 0.82)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }}
+          className="w-full max-w-[380px] rounded-[18px] border px-6 py-12 shadow-lift min-[360px]:px-[34px]"
+          style={{ backgroundColor: C.card, borderColor: C.cardEdge }}
         >
-          <div className="mb-8 text-center">
-            <h1 className="sr-only">Sign in</h1>
-            <div className="on-light relative z-20 inline-block">
-              <Wordmark size="3xl" align="center" />
-            </div>
-            <p className="mt-2 text-sm text-[color:var(--slate)]">Circular in. Verified rule out.</p>
+          <div className="mb-10 text-center">
+            <p className="font-display font-bold text-[color:var(--pine)]">
+              <span className="block pl-[0.14em] text-lg leading-none tracking-[0.14em]">VINCARA</span>{' '}
+              <span className="mt-2 block pl-[0.4em] text-[11px] font-medium leading-none tracking-[0.4em]">OS</span>
+            </p>
+            <h1 className="mt-12 font-display text-[36px] font-medium leading-none tracking-[-0.02em] text-[color:var(--heading)]">
+              Welcome
+            </h1>
+            <p className="mt-4 text-sm text-[color:var(--muted)]">Circular in. Verified rule out.</p>
           </div>
 
-          <form onSubmit={submit} noValidate className="space-y-5">
+          <form onSubmit={submit} noValidate className="space-y-6">
             <div>
               <label htmlFor="email" className={fieldLabel}>
                 Email
@@ -123,14 +117,14 @@ export function SignIn() {
                 <button
                   type="button"
                   onClick={() => setShowPw((v) => !v)}
-                  className="-mr-1.5 rounded-md p-1.5 text-[color:var(--slate)] transition-colors hover:text-[color:var(--navy)]"
+                  className="-mr-1.5 rounded-md p-1.5 text-[color:var(--label)] transition-colors hover:text-[color:var(--pine)]"
                   aria-label={showPw ? 'Hide secret' : 'Show secret'}
                 >
                   {showPw ? <EyeOff className="h-4 w-4" strokeWidth={1.75} /> : <Eye className="h-4 w-4" strokeWidth={1.75} />}
                 </button>
               </div>
               {error && (
-                <p id="err" role="alert" className="mt-2 text-sm font-medium text-bad-ink">
+                <p id="err" role="alert" className="mt-2 text-sm font-medium text-[color:var(--error)]">
                   {error}
                 </p>
               )}
@@ -140,12 +134,14 @@ export function SignIn() {
               type="submit"
               disabled={busy}
               aria-busy={busy || undefined}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-[color:var(--navy)] text-[15px] font-medium text-[color:var(--lightest)] transition-colors duration-150 hover:bg-[color:var(--slate)] disabled:cursor-not-allowed disabled:bg-[color:var(--slate)]"
+              className="flex !mt-9 h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-[color:var(--pine)] text-[15px] font-medium text-[color:var(--on-pine)] transition-colors duration-150 hover:bg-[color:var(--heading)] focus-visible:outline-[color:var(--pine)] disabled:cursor-not-allowed disabled:bg-[color:var(--label)]"
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden />}
               <span>Sign in</span>
             </button>
           </form>
+
+          <p className="mt-10 text-center text-[13px] text-[color:var(--muted)]">Need an account? Ask your administrator.</p>
         </motion.div>
       )}
     </div>
