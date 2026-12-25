@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { lazy, Suspense, useRef, type ComponentType, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AREAS, type AreaName } from './auth/access';
 import { useAuth } from './auth/AuthContext';
@@ -8,7 +8,7 @@ import { useReducedMotionPref } from './lib/env';
 import { reducedScene, sceneVariants } from './lib/motion';
 import { DemoRolloutStrip, depthOf, TopBar } from './shell/Shell';
 import { SignIn } from './scenes/SignIn';
-import { IntroOverlay } from './scenes/IntroOverlay';
+import { Preloader } from './scenes/Preloader';
 import { SpaceProvider } from './three/SpaceContext';
 import { Skel } from './ui/kit';
 
@@ -71,6 +71,12 @@ function Loading() {
   );
 }
 
+/** Sits beside the page inside Suspense, so it mounts only once the page's own code has arrived. */
+function PageShown({ path, onShown }: { path: string; onShown: (path: string) => void }) {
+  useEffect(() => onShown(path), [path, onShown]);
+  return null;
+}
+
 function Guard({ area, children }: { area?: AreaName; children: ReactNode }) {
   return <AuthGuard area={area} loading={<Loading />}>{children}</AuthGuard>;
 }
@@ -85,11 +91,12 @@ export function App() {
   prev.current = depth;
   // Each run-level scene is its own key so moving between them zooms; query-string changes do not.
   const key = loc.pathname;
+  const [shown, setShown] = useState<string | null>(null);
   const refused = Object.values(AREAS).some((a) => a.path === loc.pathname && !can(a.needs));
 
   return (
     <SpaceProvider depth={depth}>
-      <IntroOverlay />
+      {user && key !== '/signin' && <Preloader ready={shown === key} />}
       <div className="relative z-10 flex min-h-screen flex-col">
         {user && loc.pathname !== '/signin' && (
           <>
@@ -109,6 +116,7 @@ export function App() {
               className="w-full origin-center will-change-transform"
             >
               <Suspense fallback={<Loading />}>
+                {user && <PageShown path={key} onShown={setShown} />}
                 <Routes location={loc}>
                   <Route path="/signin" element={<SignIn />} />
                   <Route path="/design" element={<DesignSystem />} />
