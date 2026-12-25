@@ -112,6 +112,13 @@ test('the specimen policy and circular, through the whole product', async ({ bro
     }
   });
 
+  await test.step('the approver home lists every change that waits', async () => {
+    const page = await as(browser, 'approver');
+    const { counts } = (await (await page.request.get(`/api/runs/${run}`)).json()) as { counts: { changes_pending: number } };
+    await expect(page.getByRole('heading', { name: `Ready for your decision (${counts.changes_pending})` })).toBeVisible();
+    await page.context().close();
+  });
+
   await ruleLife(browser, shot, { run, quote: QUOTE });
 
   await test.step('each role’s first screen after it all', async () => {

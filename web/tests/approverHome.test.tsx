@@ -31,16 +31,17 @@ afterEach(() => vi.restoreAllMocks());
 
 it('lists other people’s runs with undecided changes, and your own separately', async () => {
   const decided = [{ decision: 'approve' }] as unknown as ChangeRow['change']['history'];
-  show([row('r-other', false), row('r-mine', true), row('r-done', false, { history: decided }), row('r-info', false, { needs_approval: false })]);
+  show([row('r-other', false), row('r-mine', true), row('r-done', false, { history: decided }), row('r-plain', false, { needs_approval: false })]);
   const yours = await screen.findByRole('region', { name: 'Ready for your decision' });
-  expect(await within(yours).findByRole('heading', { name: 'Ready for your decision (1)' })).toBeInTheDocument();
+  expect(await within(yours).findByRole('heading', { name: 'Ready for your decision (2)' })).toBeInTheDocument();
   expect(within(yours).getByText('Change from r-other')).toBeInTheDocument();
-  expect(screen.getByText('1 change waits for your decision.')).toBeInTheDocument();
+  expect(screen.getByText('2 changes wait for your decision.')).toBeInTheDocument();
   const others = screen.getByRole('region', { name: 'For another approver' });
   expect(within(others).getByText('Change from r-mine')).toBeInTheDocument();
   expect(within(others).getByText(new RegExp(OWN))).toBeInTheDocument();
   expect(screen.queryByText('Change from r-done')).toBeNull();
-  expect(screen.queryByText('Change from r-info')).toBeNull();
+  // Without a reason for extra care it still waits for a decision, so it is listed.
+  expect(within(yours).getByText('Change from r-plain')).toBeInTheDocument();
 });
 
 it('says so when changes are left out: a check it could not read, or a shortened list', async () => {
