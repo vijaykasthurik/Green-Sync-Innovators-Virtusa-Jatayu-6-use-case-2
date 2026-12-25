@@ -16,8 +16,8 @@ commands need `NODE_PATH` set to the full path of `web/node_modules`, and `PYTHO
 
 ## In short
 
-One new circular went from upload to a rolled-back rule. Every screen that exists was used in a
-real browser. **Three steps had no screen** and needed a direct API call.
+One new circular went from upload to a rolled-back rule. Each step was done in a real
+browser wherever a screen for it exists. **Three steps had no screen** and needed a direct API call.
 
 The policy side was **not** tested. The configured embedding service does not run on this machine,
 so no bank policy could be compared with the circular or with the live rule. That is two of the
