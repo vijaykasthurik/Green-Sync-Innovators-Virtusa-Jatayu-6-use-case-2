@@ -69,7 +69,7 @@ export function SignIn() {
           style={{ backgroundColor: C.card, borderColor: C.cardEdge }}
         >
           <div className="mb-8 text-center">
-            <p className="font-display font-bold text-[color:var(--pine)]">
+            <p className="font-display font-bold text-[color:var(--pine)] motion-safe:animate-pulse">
               <span className="block pl-[0.14em] text-[28px] leading-none tracking-[0.14em]">VINCARA</span>{' '}
               <span className="mt-2.5 block pl-[0.4em] text-[15px] font-medium leading-none tracking-[0.4em]">OS</span>
             </p>
