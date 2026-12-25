@@ -24,4 +24,9 @@ pip install -e ".[dev,ocr,ocria]"
   ```powershell
   python -m scripts.run_pipeline <pdf_path> --profile <profile.json>
   ```
+- Demonstration accounts, one per role (`analyst@vincara.os` … `viewer@vincara.os`):
+  ```powershell
+  python -m scripts.seed_demo_accounts
+  ```
+  **Their default passwords are public** (they are in that script): set the `VINCARA_PW_*` environment variables listed in `.env.example` before running it for anyone outside the team or on a shared machine.
 - See [docs/REPO_GUIDE.md](docs/REPO_GUIDE.md), [docs/INTERFACE_CONTRACT.md](docs/INTERFACE_CONTRACT.md), [docs/ocria-engine-report.md](docs/ocria-engine-report.md), and [PROJECT_RECORD_UC2.md](PROJECT_RECORD_UC2.md).
