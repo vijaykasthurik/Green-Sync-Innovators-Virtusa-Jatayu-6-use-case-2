@@ -97,7 +97,20 @@ class PgRunStore:
             row = con.execute("SELECT artifact FROM runs WHERE run_id = %s", (run_id,)).fetchone()
         if not row or row[0] is None:
             return None
-        return dict(row[0]) if isinstance(row[0], dict) else json.loads(row[0])
+        art = dict(row[0]) if isinstance(row[0], dict) else json.loads(row[0])
+        # JSONB does not preserve object key insertion order; restore document order for clauses.
+        if isinstance(art.get("clauses"), dict):
+            art["clauses"] = dict(
+                sorted(
+                    art["clauses"].items(),
+                    key=lambda kv: (
+                        (kv[1] or {}).get("char_start")
+                        if isinstance((kv[1] or {}).get("char_start"), int | float)
+                        else 10**12
+                    ),
+                )
+            )
+        return art
 
     def put_artifact(self, run_id: str, artifact: dict[str, Any]) -> None:
         with self._connect() as con:
