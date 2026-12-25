@@ -7,7 +7,8 @@ async function signIn(page: Page, who: string) {
   await page.getByLabel('Email').fill(`${who}@e2e.test`);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  // The admin's home sends them on to /admin.
+  await expect(page).toHaveURL(who === 'admin' ? /\/admin$/ : /\/$/);
 }
 
 /**
