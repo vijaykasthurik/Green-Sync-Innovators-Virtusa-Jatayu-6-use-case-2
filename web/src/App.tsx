@@ -9,7 +9,7 @@ import { reducedScene, sceneVariants } from './lib/motion';
 import { DemoRolloutStrip, depthOf, TopBar } from './shell/Shell';
 import { SignIn } from './scenes/SignIn';
 import { PageShown, PreloaderGate } from './scenes/Preloader';
-import { SpaceProvider } from './three/SpaceContext';
+import { Background } from './shell/Background';
 import { PageWait, PageWaiting } from './ui/kit';
 
 function lazyWithRetry<T extends ComponentType<unknown>>(factory: () => Promise<{ default: T }>) {
@@ -77,7 +77,7 @@ export function App() {
   const refused = Object.values(AREAS).some((a) => a.path === loc.pathname && !can(a.needs));
 
   return (
-    <SpaceProvider depth={depth}>
+    <Background>
       <PreloaderGate path={key} session={loading ? 'loading' : user ? 'in' : 'out'}>
       <div className="relative z-10 flex min-h-screen flex-col">
         {user && loc.pathname !== '/signin' && (
@@ -122,6 +122,6 @@ export function App() {
         </main>
       </div>
       </PreloaderGate>
-    </SpaceProvider>
+    </Background>
   );
 }

@@ -1,5 +1,6 @@
 import * as RTooltip from '@radix-ui/react-tooltip';
 import clsx from 'clsx';
+import { PALETTE } from '@/theme/palette';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { AlertTriangle, Check, CircleDashed, Loader2, X, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -151,7 +152,7 @@ export function Metric({
       {missing ? (
         <div className="mt-2 text-sm italic text-ink-3">{NOT_REPORTED}</div>
       ) : (
-        <div className={clsx(mono && 'mono', 'mt-2 font-light leading-none', big ? 'text-[44px]' : 'text-[36px]', accent ? 'grad-text' : 'text-ink')}>
+        <div className={clsx(mono && 'mono', 'mt-2 font-light leading-none', big ? 'text-[44px]' : 'text-[36px]', accent ? 'text-ink' : 'text-ink')}>
           <Roll value={value} format={format} />
         </div>
       )}
@@ -428,7 +429,7 @@ export function HoldButton({
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
   }, []);
 
-  const ringStroke = tone === 'primary' ? '#000000' : armed ? '#4A1C1C' : '#EBDBBC';
+  const ringStroke = tone === 'primary' ? PALETTE.ivoryLight : armed ? PALETTE.dangerInk : PALETTE.pine;
 
   return (
     <button
@@ -878,12 +879,12 @@ export function ThreeWayCompare({
             className="pointer-events-none mb-1 h-6 w-full"
             preserveAspectRatio="none"
           >
-            <line x1="0" y1="20" x2="164" y2="20" stroke="#4A1C1C" strokeWidth="2" />
-            <circle cx="6" cy="20" r="3.5" fill="#4A1C1C" />
-            <circle cx="158" cy="20" r="3.5" fill="#4A1C1C" />
+            <line x1="0" y1="20" x2="164" y2="20" stroke={PALETTE.dangerInk} strokeWidth="2" />
+            <circle cx="6" cy="20" r="3.5" fill={PALETTE.dangerInk} />
+            <circle cx="158" cy="20" r="3.5" fill={PALETTE.dangerInk} />
           </svg>
         )}
-        <span className="label !text-[10px]" style={driftActive ? { color: '#4A1C1C' } : undefined}>
+        <span className="label !text-[10px]" style={driftActive ? { color: PALETTE.dangerInk } : undefined}>
           {driftActive ? 'Drift' : 'Δ'}
         </span>
         <span className="mt-1 text-[11px] font-semibold leading-tight">

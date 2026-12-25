@@ -106,7 +106,7 @@ export default function RunReview() {
         />
 
         {/* Underline Tabs Row (sticky under 72px navbar) — nothing else on this row */}
-        <div className="sticky top-[72px] z-30 border-b border-line bg-white/90 backdrop-blur-md">
+        <div className="sticky top-[72px] z-30 border-b border-line bg-white/90">
           <div
             role="tablist"
             aria-label="Run views"
@@ -135,7 +135,7 @@ export default function RunReview() {
                   className={clsx(
                     'relative inline-flex items-center gap-2 border-b-2 py-3 text-sm font-medium transition-colors',
                     active
-                      ? 'border-brand-600 text-ink'
+                      ? 'border-pine text-ink'
                       : 'border-transparent text-ink-2 hover:text-ink',
                   )}
                 >

@@ -196,7 +196,7 @@ function IngestWorkbench({ runId, state, pages }: { runId: string; state: LiveSt
             {isOcr && !reducedMotion && (
               <motion.div
                 data-ocr-scan="true"
-                className="pointer-events-none absolute inset-x-0 h-6 bg-gradient-to-b from-transparent via-bad/25 to-transparent"
+                className="pointer-events-none absolute inset-x-0 h-0.5 bg-pine"
                 initial={{ top: '2%' }}
                 animate={{ top: ['2%', '80%', '2%'] }}
                 transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
@@ -238,7 +238,7 @@ function IngestWorkbench({ runId, state, pages }: { runId: string; state: LiveSt
                   title={`Page ${p.page} · ${p.kind}`}
                   className={clsx(
                     'mono flex h-7 w-6 items-center justify-center rounded-md border text-[11px]',
-                    p.page === activePage && 'ring-2 ring-brand-500',
+                    p.page === activePage && 'ring-2 ring-pine',
                     !p.read ? 'border-hair bg-white text-ink-3' : p.kind === 'scanned' || p.kind === 'mixed' ? 'border-dashed border-bad bg-bad-bg text-bad-ink' : 'border-ok bg-ok-bg text-ok-ink',
                   )}
                 >
@@ -289,7 +289,7 @@ function ExtractorWorkbench({
   return (
     <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)] items-start gap-4">
       {/* Left: Clause / quote text lifting off the page via shared QuoteLift signature motion */}
-      <div className="on-dark dark-grain rounded-card border border-ink-500 bg-ink-900 p-5 text-ivory-light">
+      <div className="on-dark rounded-card border border-ink-500 bg-ink-900 p-5 text-ivory-light">
         <Label className="mb-3 !text-foam">
           {isBlind ? 'Source text (independent read)' : 'Source text & lifted quotes'}
         </Label>
@@ -319,7 +319,7 @@ function ExtractorWorkbench({
       {/* Right: Found list (or frosted veil for a2 blind verifier) */}
       <div className="relative flex flex-col rounded-card border border-line bg-surface-subtle/60 p-4">
         {isBlind && (
-          <div className="mb-3 flex items-center gap-2 rounded-chip border border-line bg-white/85 px-3 py-2 text-xs text-ink-2 backdrop-blur-md">
+          <div className="mb-3 flex items-center gap-2 rounded-chip border border-line bg-white/85 px-3 py-2 text-xs text-ink-2">
             <EyeOff className="h-3.5 w-3.5 text-cyan-500" />
             <span className="font-medium">a1 output hidden</span>
             <span className="text-ink-3">· blind verification</span>
@@ -339,7 +339,7 @@ function ExtractorWorkbench({
               >
                 {isOb ? (
                   <>
-                    <div className="mono font-medium text-brand-700">{it.action ?? it.id}</div>
+                    <div className="mono font-medium text-pine">{it.action ?? it.id}</div>
                     <div className="mt-0.5 break-words text-ink">{it.subject ?? it.quote}</div>
                   </>
                 ) : (
@@ -610,7 +610,7 @@ function WorkbenchPane({
       {/* 56px top strip (never clips role or status; location truncates with ellipsis) */}
       <div data-workbench-strip="true" className="flex h-14 min-w-0 items-center justify-between gap-3 border-b border-line bg-white/90 px-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="mono shrink-0 rounded-md border border-brand-100 bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
+          <span className="mono shrink-0 rounded-md border border-line bg-ivory-medium px-2 py-0.5 text-xs font-medium text-pine">
             {agent.slot}
           </span>
           <span className="shrink-0 whitespace-nowrap text-sm font-medium text-ink">{agent.role}</span>
@@ -689,7 +689,7 @@ export function LiveWorkbench({
     return (
       <div
         data-workbench-quiet="true"
-        className="on-dark dark-grain flex h-[420px] flex-col items-center justify-center gap-2 rounded-card border border-ink-500 bg-ink-900 p-8 text-center text-ivory-light"
+        className="on-dark flex h-[420px] flex-col items-center justify-center gap-2 rounded-card border border-ink-500 bg-ink-900 p-8 text-center text-ivory-light"
       >
         <div className="mono text-sm text-ivory-light">{state.phase.message || NOT_REPORTED}</div>
         <div className="text-xs text-foam">Backend is quiet — waiting for real events (no timers run).</div>
@@ -733,11 +733,11 @@ export function LiveWorkbench({
                     className={clsx(
                       'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors',
                       active
-                        ? 'border-brand-600 bg-[#F8FAFF] text-ink'
+                        ? 'border-pine bg-ivory-light text-ink'
                         : 'border-line bg-white text-ink-2 hover:border-line-strong hover:text-ink',
                     )}
                   >
-                    <span className="h-1.5 w-1.5 rounded-full bg-brand-600" aria-hidden />
+                    <span className="h-1.5 w-1.5 rounded-full bg-pine" aria-hidden />
                     <span>{ra.slot} {ra.role}</span>
                   </button>
                 );

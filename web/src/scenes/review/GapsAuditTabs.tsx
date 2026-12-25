@@ -16,7 +16,7 @@ function HighlightTriggers({ text }: { text: string }) {
     <>
       {parts.map((part, i) =>
         i % 2 === 1 ? (
-          <mark key={i} className="rounded bg-[#F8FAFC] px-1 font-medium text-ink underline decoration-warn decoration-2 underline-offset-2">
+          <mark key={i} className="rounded bg-ivory-light px-1 font-medium text-ink underline decoration-warn decoration-2 underline-offset-2">
             {part}
           </mark>
         ) : (
@@ -157,7 +157,7 @@ export function AuditTab({ runId }: { runId: string }) {
                   {i > 0 && <span className="h-px w-2 bg-line-strong" aria-hidden />}
                   <span
                     title={`#${ev.seq} ${ev.seal}`}
-                    className="mono rounded-md border border-line bg-[#F8FAFC] px-1.5 py-0.5 text-[10px] text-ink-2"
+                    className="mono rounded-md border border-line bg-ivory-light px-1.5 py-0.5 text-[10px] text-ink-2"
                   >
                     {ev.seal.slice(0, 6)}
                   </span>
@@ -169,7 +169,7 @@ export function AuditTab({ runId }: { runId: string }) {
 
         {/* Filter bar + grouped table (all expanded by default, scrolls with page) */}
         <div className="rounded-[12px] border border-line bg-white">
-          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-[#F8FAFC] px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-ivory-light px-4 py-2.5">
             <select
               value={stageFilter}
               onChange={(e) => setStageFilter(e.target.value)}
@@ -200,7 +200,7 @@ export function AuditTab({ runId }: { runId: string }) {
                   <button
                     type="button"
                     onClick={() => setCollapsed((prev) => ({ ...prev, [grp]: !isCollapsed }))}
-                    className="flex w-full items-center justify-between bg-[#F8FAFC] px-4 py-2 text-left text-xs font-medium text-ink hover:bg-mist"
+                    className="flex w-full items-center justify-between bg-ivory-light px-4 py-2 text-left text-xs font-medium text-ink hover:bg-mist"
                   >
                     <span className="flex items-center gap-1.5">
                       {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}

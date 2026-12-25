@@ -7,11 +7,10 @@ import { MemoryRouter } from 'react-router-dom';
 import digital from './fixtures/digital-events.json';
 import scanned from './fixtures/scanned-events.json';
 import type { UiEvent } from '@/api/types';
-import { canUse3D } from '@/lib/env';
 import { initialState, reduce } from '@/lib/runState';
 import { NODES, nodeState, particlesFor } from '@/scenes/LivePipeline';
 import { depthOf, parentOf } from '@/shell/Shell';
-import { SpaceProvider } from '@/three/SpaceContext';
+import { Background } from '@/shell/Background';
 import { Donut, Histogram, RouteStrip, Sparkline, Trend } from '@/ui/charts';
 import { Chip, Metric, NOT_REPORTED } from '@/ui/kit';
 
@@ -131,8 +130,7 @@ describe('status is never colour alone', () => {
 
 describe('3D fallback', () => {
   it('without WebGL (jsdom) the app uses the static mesh, never the canvas', () => {
-    expect(canUse3D()).toBe(false);
-    const { container } = render(<SpaceProvider depth={0}><div>scene</div></SpaceProvider>);
+    const { container } = render(<Background><div>scene</div></Background>);
     expect(container.querySelector('.mesh')).not.toBeNull();
     expect(container.querySelector('canvas')).toBeNull();
     expect(screen.getByText('scene')).toBeInTheDocument();
@@ -140,7 +138,8 @@ describe('3D fallback', () => {
 
   it('?webgl=0 forces the fallback', () => {
     window.history.pushState({}, '', '/?webgl=0');
-    expect(canUse3D()).toBe(false);
+    const { container } = render(<Background><div>scene</div></Background>);
+    expect(container.querySelector('canvas')).toBeNull();
     window.history.pushState({}, '', '/');
   });
 
