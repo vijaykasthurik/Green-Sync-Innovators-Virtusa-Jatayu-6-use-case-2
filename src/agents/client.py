@@ -343,6 +343,7 @@ class LLMClient:
         # Resolve OpenAI transports lazily in _transport_for so missing key 1 env vars
         # or replay-only runs never abort initialization before chain fallback runs.
         self._client = client
+        self._disabled_keys: set[str] = set()
 
     def _transport_for(self, entry: ChainEntry) -> Any:
         if self._client_override is not None:
@@ -416,9 +417,11 @@ class LLMClient:
             base = min(8.0, float(2 ** max(0, retry_state.attempt_number - 1)))
             return base + random.uniform(0.0, 0.5)
 
+        max_attempts = 2 if entry.provider == "bedrock" else 3
+
         @retry(
             retry=retry_if_exception(_is_retryable),
-            stop=stop_after_attempt(2),
+            stop=stop_after_attempt(max_attempts),
             wait=_wait_with_jitter,
             reraise=True,
         )
@@ -531,7 +534,7 @@ class LLMClient:
             if entry.provider == "bedrock" and enabled_br is not None and entry.key not in enabled_br:
                 continue
             with _RUN_CAP_LOCK:
-                is_disabled = entry.key_alias in _DISABLED_KEY_ALIASES
+                is_disabled = entry.key_alias in self._disabled_keys
             if is_disabled:
                 failures.append(f"{_mask_key_label(entry)} skipped (disabled)")
                 continue
@@ -594,6 +597,7 @@ class LLMClient:
                 last_exc = exc
                 if _is_auth_error(exc):
                     with _RUN_CAP_LOCK:
+                        self._disabled_keys.add(entry.key_alias)
                         _DISABLED_KEY_ALIASES.add(entry.key_alias)
                     log.warning("%s disabled: %s", _mask_key_label(entry), type(exc).__name__)
                 entry_429 = int(getattr(exc, "_http_429_retries", 0))
