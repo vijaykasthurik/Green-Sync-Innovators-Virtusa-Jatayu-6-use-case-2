@@ -8,7 +8,10 @@ import { useAuth } from '@/auth/AuthContext';
 import { fmtDateTime } from '@/lib/format';
 import { reviewUrl } from '@/lib/routes';
 import { Scene } from '@/shell/Shell';
-import { Btn, Chip, Label, Loading, Mono, useWait } from '@/ui/kit';
+import { useRulePaths } from '@/api/queries';
+import { RulePathBranches } from '@/ui/branchViews';
+import { Card, Go, Group, Page } from '@/ui/home';
+import { Btn, Chip, Loading, Mono, useWait } from '@/ui/kit';
 
 export type { Gate2WaitingItem };
 
@@ -42,7 +45,7 @@ function LegCard({ leg, signature, mine, me, closed }: { leg: Leg; signature?: S
     <div
       data-leg={leg}
       data-mine={mine}
-      className={mine ? 'rounded-card border-2 border-black bg-white p-4' : 'rounded-card border border-line bg-mist/60 p-4'}
+      className={mine ? 'rounded-card border-2 border-pine bg-white p-4' : 'rounded-card border border-line bg-mist/60 p-4'}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium text-ink">{LEG_NAME[leg]}</span>
@@ -60,6 +63,61 @@ function LegCard({ leg, signature, mine, me, closed }: { leg: Leg; signature?: S
         <p className="mt-2 text-xs text-ink-2">{closed ? 'Not signed. The gate is closed.' : 'Not signed yet'}</p>
       )}
     </div>
+  );
+}
+
+/** Says it so that nobody can sign without having seen it. */
+function NotBacktested({ it }: { it: Gate2WaitingItem }) {
+  return (
+    <div data-not-backtested="true" className="mt-3 rounded-card border-2 border-action-fg bg-action-bg px-4 py-3 text-action-fg">
+      <p className="text-lg font-medium">Not backtested</p>
+      <p className="mt-1 text-sm">
+        {it.backtest_refused
+          ? `The backtest was run and gave no result: ${it.backtest_refused}`
+          : 'No backtest has been run for this version yet. You may still sign, but the historical impact is unknown.'}
+      </p>
+    </div>
+  );
+}
+
+function RuleBox({ title, dsl }: { title: string; dsl: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-sm text-ink-2">{title}</p>
+      <Mono className="mt-1 block break-words text-sm text-ink">{dsl}</Mono>
+    </div>
+  );
+}
+
+/** Everything the decision rests on, before the version is opened. */
+function Waiting({ it }: { it: Gate2WaitingItem }) {
+  const b = it.backtest_summary;
+  return (
+    <Card>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="font-medium text-ink">{it.rule_id} v{it.version}</p>
+          <p className="mt-1 text-sm text-ink-2">
+            {it.subject ? `${it.subject}. ` : ''}Waiting since {fmtDateTime(it.created_at)}
+          </p>
+        </div>
+        <Go to={`/sign/${encodeURIComponent(it.rule_id)}/${it.version}`} main>Open for review</Go>
+      </div>
+      <div className="mt-4 grid gap-4 border-t border-line pt-4 md:grid-cols-2">
+        <RuleBox title={it.live_version != null ? `Rule now, v${it.live_version}` : 'Rule now'} dsl={it.live_dsl ?? 'No version is live'} />
+        <RuleBox title={`Proposed, v${it.version}`} dsl={it.dsl} />
+      </div>
+      <p className="mt-4 text-sm text-ink-2">The circular says</p>
+      <blockquote className="mt-1 max-w-prose text-sm text-ink">{it.source_quote ? `“${it.source_quote}”` : 'No sentence was recorded.'}</blockquote>
+      {b ? (
+        <p className="mt-4 text-sm text-ink">
+          Backtest: {b.changed} of {b.rows} past decisions would change ({b.changed_pct}%), {b.affected_customers} customers affected.
+          {b.blocked_by.length > 0 && <span className="text-warn-ink"> It may not go to shadow yet: {b.blocked_by.join('; ')}</span>}
+        </p>
+      ) : (
+        <NotBacktested it={it} />
+      )}
+    </Card>
   );
 }
 
@@ -110,7 +168,11 @@ export default function SignGate2Page() {
       ? items.find((it) => it.rule_id === params.rule && String(it.version) === params.version) ?? null
       : null;
   const signed = selected && leg ? signatureOf(selected, leg) : undefined;
-  const waitingForMe = items.filter((it) => leg && it.gate2.waiting_for?.includes(leg)).length;
+  const paths = useRulePaths();
+  const path = selected && paths.data?.items?.find((x) => x.rule_id === selected.rule_id && x.version === selected.version);
+  // The API lists the oldest first.
+  const forMe = q.data?.items.filter((it) => leg && it.gate2.status === 'waiting' && it.gate2.waiting_for?.includes(leg));
+  const others = q.data?.items.filter((it) => !forMe?.includes(it)) ?? [];
 
   const submit = async (item: Gate2WaitingItem, decision: 'approve' | 'reject') => {
     if (!leg) return;
@@ -145,19 +207,15 @@ export default function SignGate2Page() {
 
   return (
     <Scene>
-      <div className="mx-auto max-w-[1160px] space-y-5 px-6 py-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">
-              {leg ? `${LEG_NAME[leg]} sign-off` : 'Gate 2 sign-off'}
-            </h1>
-            <p className="mt-1 text-sm text-ink-2">
-              {leg && q.data && (waitingForMe === 1 ? '1 rule waits for your signature. ' : `${waitingForMe} rules wait for your signature. `)}
-              You sign the {leg ? LEG_NAME[leg] : ''} leg only. Two other people sign the other two.
-            </p>
-          </div>
-        </div>
-
+      <Page
+        title={leg ? `${LEG_NAME[leg]} sign-off` : 'Gate 2 sign-off'}
+        lead={
+          <>
+            {leg && forMe && (forMe.length === 1 ? '1 rule waits for your signature. ' : `${forMe.length} rules wait for your signature. `)}
+            You sign the {leg ? LEG_NAME[leg] : ''} leg only. Two other people sign the other two.
+          </>
+        }
+      >
         {notice && (
           <div
             role="alert"
@@ -171,62 +229,46 @@ export default function SignGate2Page() {
           </div>
         )}
 
-        {wait && <Loading wait={wait} label="Loading drafts waiting for Gate 2" size="small" />}
-        {!wait && q.isError && <p className="text-sm text-bad-ink">Could not load Gate 2 queue.</p>}
-
-        {!wait && !q.isError && items.length === 0 && (
-          <div className="rounded-card border border-line bg-white p-6 text-sm text-ink-2">
-            No rule is waiting for signatures right now.
-          </div>
-        )}
-
+        {selected === null && params.rule && wait && <Loading wait={wait} label="Loading drafts waiting for Gate 2" size="small" />}
         {!wait && q.data && params.rule && !selected && (
           <p className="text-sm text-ink-2">
             {params.rule} v{params.version} is not waiting for signatures any more. The open ones are listed here.
           </p>
         )}
 
-        {items.length > 0 && !selected && (
-          <div className="space-y-3">
-            {items.map((it) => {
-              const mine = leg ? signatureOf(it, leg) : undefined;
-              const rejected = it.gate2.status === 'rejected';
-              return (
-                <div
-                  key={`${it.rule_id}:${it.version}`}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-white p-4"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Mono className="text-sm font-medium text-ink">
-                        {it.rule_id} v{it.version}
-                      </Mono>
-                      <Chip s={rejected ? 'bad' : mine ? 'ok' : 'warn'}>
-                        {rejected
-                          ? 'rejected'
-                          : mine
-                            ? `your leg is signed${mine.actor === user?.id ? '' : ` by ${mine.actor_name}`}`
-                            : 'waiting for you'}
-                      </Chip>
-                      {!it.has_backtest && <Chip s="bad">{it.backtest_refused ? 'backtest gave no result' : 'no backtest run'}</Chip>}
-                    </div>
-                    <p className="truncate text-xs text-ink-2">{it.subject ?? it.dsl}</p>
-                    <p className="text-xs text-ink-2">
-                      {rejected
-                        ? it.gate2.blocked_by_text
-                        : `Still missing: ${(it.gate2.waiting_for ?? []).map((l) => LEG_NAME[l]).join(', ')}`}
-                    </p>
-                  </div>
-                  <Link
-                    to={`/sign/${encodeURIComponent(it.rule_id)}/${it.version}`}
-                    className="rounded-chip border border-line bg-mist px-3 py-1.5 text-xs font-medium text-ink hover:border-line-strong"
-                  >
-                    Open for review
-                  </Link>
-                </div>
-              );
-            })}
-          </div>
+        {!selected && (
+          <>
+            <Group title="Waiting for your signature" note="Oldest first." items={forMe} query={q} loading="Loading drafts waiting for Gate 2" empty="No rule is waiting for your signature right now.">
+              {(it) => <Waiting key={`${it.rule_id}:${it.version}`} it={it} />}
+            </Group>
+            {others.length > 0 && (
+              <Group title="Waiting for someone else" items={others} query={q} loading="Loading drafts waiting for Gate 2" empty="">
+                {(it) => {
+                  const mine = leg ? signatureOf(it, leg) : undefined;
+                  const rejected = it.gate2.status === 'rejected';
+                  return (
+                    <Card key={`${it.rule_id}:${it.version}`} className="flex flex-wrap items-center justify-between gap-4">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium text-ink">{it.rule_id} v{it.version}</span>
+                          {rejected ? (
+                            <Chip s="bad">rejected</Chip>
+                          ) : (
+                            mine && <Chip s="ok">{`your leg is signed${mine.actor === user?.id ? '' : ` by ${mine.actor_name}`}`}</Chip>
+                          )}
+                          {!it.has_backtest && <Chip s="bad">Not backtested</Chip>}
+                        </div>
+                        <p className="mt-1 text-sm text-ink-2">
+                          {rejected ? it.gate2.blocked_by_text : `Still missing: ${(it.gate2.waiting_for ?? []).map((l) => LEG_NAME[l]).join(', ')}`}
+                        </p>
+                      </div>
+                      <Go to={`/sign/${encodeURIComponent(it.rule_id)}/${it.version}`} label={`Read ${it.rule_id} v${it.version}`}>Read</Go>
+                    </Card>
+                  );
+                }}
+              </Group>
+            )}
+          </>
         )}
 
         {selected && (
@@ -236,8 +278,8 @@ export default function SignGate2Page() {
             </Link>
 
             {/* 1. What changes */}
-            <section className="rounded-card border border-line bg-white p-4">
-              <Label>1. What changes</Label>
+            <section className="rounded-card border border-line bg-white p-5">
+              <h2 className="font-sans text-base font-medium">What changes</h2>
               <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="rounded-chip border border-line bg-mist/60 p-3">
                   <div className="mb-1 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3">
@@ -255,8 +297,8 @@ export default function SignGate2Page() {
             </section>
 
             {/* 2. Why */}
-            <section className="rounded-card border border-line bg-white p-4">
-              <Label>2. Why (circular source)</Label>
+            <section className="rounded-card border border-line bg-white p-5">
+              <h2 className="font-sans text-base font-medium">Why: the circular</h2>
               <p className="mt-2 text-sm text-ink">{selected.source_quote ?? 'No source quote recorded.'}</p>
               <Mono className="mt-1 block text-xs text-ink-3">
                 Source: {selected.source_circular ?? 'not reported'}
@@ -272,24 +314,25 @@ export default function SignGate2Page() {
             </section>
 
             {/* 3. What it would do */}
-            <section className="rounded-card border border-line bg-white p-4">
-              <Label>3. Backtest result</Label>
+            <section className="rounded-card border border-line bg-white p-5">
+              <h2 className="font-sans text-base font-medium">Backtest result</h2>
               {selected.backtest_summary ? (
                 <BacktestFacts b={selected.backtest_summary} />
-              ) : selected.backtest_refused ? (
-                <p className="mt-2 rounded-chip border border-bad-border bg-bad-bg px-3 py-2 text-xs font-medium text-bad-ink">
-                  The backtest was run and gave no result: {selected.backtest_refused}
-                </p>
               ) : (
-                <p className="mt-2 rounded-chip border border-bad-border bg-bad-bg px-3 py-2 text-xs font-medium text-bad-ink">
-                  No backtest has been run for this version yet. You may still sign, but the historical impact is unknown.
-                </p>
+                <NotBacktested it={selected} />
               )}
             </section>
 
+            {path && (
+              <section className="rounded-card border border-line bg-white p-5">
+                <h2 className="mb-6 font-sans text-base font-medium">Where this version stands</h2>
+                <RulePathBranches path={path} />
+              </section>
+            )}
+
             {/* 4. Who has signed so far */}
-            <section className="rounded-card border border-line bg-white p-4">
-              <Label>4. Signatures</Label>
+            <section className="rounded-card border border-line bg-white p-5">
+              <h2 className="font-sans text-base font-medium">Signatures</h2>
               <div className="mt-3 grid gap-3 md:grid-cols-3">
                 {(Object.keys(LEG_NAME) as Leg[]).map((l) => (
                   <LegCard
@@ -307,14 +350,14 @@ export default function SignGate2Page() {
             {/* Shown only while this person's own leg is open */}
             {leg && !signed && selected.gate2.status === 'waiting' && (
               <section className="rounded-card border border-line bg-white p-4">
-                <Label>Your decision ({LEG_NAME[leg]})</Label>
+                <h2 className="font-sans text-base font-medium">Your decision ({LEG_NAME[leg]})</h2>
                 <textarea
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   aria-label="Reason"
-                  placeholder="Optional note for approval; required for rejection."
+                  placeholder="A note if you sign. A reason if you reject."
                   rows={2}
-                  className="mt-2 w-full rounded-chip border border-line px-3 py-2 text-sm text-ink focus:border-black focus:outline-none"
+                  className="mt-2 w-full rounded-chip border border-line px-3 py-2 text-sm text-ink"
                 />
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <Btn kind="primary" busy={busy} onClick={() => void submit(selected, 'approve')}>
@@ -343,7 +386,7 @@ export default function SignGate2Page() {
             )}
           </div>
         )}
-      </div>
+      </Page>
     </Scene>
   );
 }

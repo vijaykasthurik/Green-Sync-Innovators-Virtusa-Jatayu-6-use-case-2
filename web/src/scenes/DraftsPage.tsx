@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, isApiError } from '@/api/client';
-import { useRules } from '@/api/queries';
+import { useRulePaths, useRules } from '@/api/queries';
 import { useGate2Waiting } from '@/scenes/SignGate2Page';
 import { Scene } from '@/shell/Shell';
+import { RulePathBranches } from '@/ui/branchViews';
 import { Btn, Chip, Label, Loading, Mono, useWait } from '@/ui/kit';
 
 export default function DraftsPage() {
@@ -11,6 +12,7 @@ export default function DraftsPage() {
   const waiting = useGate2Waiting();
   const wait = useWait(waiting.isLoading);
   const rules = useRules();
+  const paths = useRulePaths();
   const [ruleId, setRuleId] = useState('');
   const [version, setVersion] = useState('');
   const [parentVersion, setParentVersion] = useState('');
@@ -48,6 +50,7 @@ export default function DraftsPage() {
       setDsl('');
       setChangeIntent('');
       void qc.invalidateQueries({ queryKey: ['gate2-waiting'] });
+      void qc.invalidateQueries({ queryKey: ['overview'] });
     } catch (err) {
       setNotice({ tone: 'bad', text: isApiError(err) ? err.message : String(err) });
     } finally {
@@ -63,6 +66,7 @@ export default function DraftsPage() {
       await api(`/api/backtest/${encodeURIComponent(rid)}/${ver}`, { method: 'POST' });
       setNotice({ tone: 'ok', text: `Backtest completed for ${rid} v${ver}.` });
       void qc.invalidateQueries({ queryKey: ['gate2-waiting'] });
+      void qc.invalidateQueries({ queryKey: ['overview'] });
     } catch (err) {
       setNotice({ tone: 'bad', text: isApiError(err) ? err.message : String(err) });
     } finally {
@@ -175,12 +179,11 @@ export default function DraftsPage() {
           )}
           {items.map((it) => {
             const key = `${it.rule_id}:${it.version}`;
+            const path = paths.data?.items?.find((x) => x.rule_id === it.rule_id && x.version === it.version);
             const rejection = it.gate2.signatures?.find((s) => s.decision === 'reject');
             return (
-              <div
-                key={key}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-white p-4"
-              >
+              <div key={key} className="rounded-card border border-line bg-white p-5">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Mono className="text-sm font-medium text-ink">
@@ -208,6 +211,8 @@ export default function DraftsPage() {
                 >
                   Run backtest
                 </Btn>
+                </div>
+                {path && <div className="mt-8"><RulePathBranches path={path} /></div>}
               </div>
             );
           })}

@@ -314,6 +314,8 @@ def get_gate2_waiting(
                     gate2=_gate2_out(state),
                 )
             )
+        # Oldest first, so the version that has waited longest is the one a signer meets first.
+        items.sort(key=lambda item: item.created_at)
         return Gate2WaitingOut(items=items)
 
 

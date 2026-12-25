@@ -53,6 +53,36 @@ class RunRef(BaseModel):
     status: RunStatus
 
 
+class StoredPolicy(BaseModel):
+    """A bank policy the store holds. It is known by its content, so it is never read twice."""
+
+    sha256: str
+    name: str
+    version: int
+    status: Literal["active", "superseded", "withdrawn"]
+    uploaded_at: str
+    uploaded_by: str
+    already_read: bool
+    pages: int | None = None  # None: not read yet
+    pages_needing_ocr: int | None = None
+    clauses: int | None = None
+    error: str | None = None  # why it could not be read
+
+
+class StoredPolicies(BaseModel):
+    items: list[StoredPolicy]
+
+
+class PlannedPair(BaseModel):
+    will_run: bool
+    reason: str | None = None
+
+
+class ComparisonPlan(BaseModel):
+    policy_included: bool
+    pairs: dict[Literal["circular_policy", "circular_rule", "policy_rule"], PlannedPair]
+
+
 class UploadOut(BaseModel):
     token: str
     display_name: str
@@ -63,7 +93,8 @@ class UploadOut(BaseModel):
     counts: PageCounts
     classify_done: bool
     classify_error: str | None = None
-    duplicate_of: RunRef | None = None
+    duplicate_of: RunRef | None = None  # an earlier check of this same circular
+    stored_policy: StoredPolicy | None = None  # the policy store already holds this file
 
 
 class StartRunIn(BaseModel):
@@ -110,6 +141,7 @@ class RuleUsed(BaseModel):
 class ReferenceUse(BaseModel):
     policy_included: bool
     policy_reason: str | None = None
+    policy_name: str | None = None
     rules_included: bool
     rules_reason: str | None = None
     # The live versions this check compared with. None: the check did not record them.

@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw, ShieldAlert } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { api, isApiError } from '@/api/client';
+import { useRollouts, useRulePaths } from '@/api/queries';
 import { BankPoliciesPanel } from '@/components/BankPoliciesPanel';
 import { IssueQueue, sendIssueAction, type IssueAction } from '@/components/IssueQueue';
 import { MonitorList, MonitorsChip } from '@/components/MonitorList';
@@ -15,11 +16,15 @@ import {
   NOT_REPORTED,
   StageTrack,
 } from '@/ui/kit';
+import { RulePathBranches } from '@/ui/branchViews';
+import { plural } from '@/lib/format';
 import { stageItems, useAdminDashboard, type IssueSummary, type PendingUpdateItem } from './DemoDashboard';
 
 export default function AdminPage() {
   const qc = useQueryClient();
   const q = useAdminDashboard();
+  const rollouts = useRollouts();
+  const paths = useRulePaths();
   const [reason, setReason] = useState('');
   const [message, setMessage] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -29,9 +34,15 @@ export default function AdminPage() {
     const es = new EventSource('/api/admin/events', { withCredentials: true });
     es.addEventListener('admin', () => {
       void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      void qc.invalidateQueries({ queryKey: ['overview'] });
     });
     return () => es.close();
   }, [qc]);
+
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
+    void qc.invalidateQueries({ queryKey: ['overview'] });
+  };
 
   const data = q.data;
   const pendingUpdates: PendingUpdateItem[] | null = data?.pending_updates.value ?? null;
@@ -69,7 +80,7 @@ export default function AdminPage() {
             ? `Update ${updateId} approved — created DRAFT v${res.draft?.version ?? '?'} (${res.draft?.status ?? 'draft'}).`
             : `Update ${updateId} rejected with reason recorded.`,
       });
-      void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      refresh();
     } catch (err) {
       setMessage({ tone: 'bad', text: isApiError(err) ? err.message : String(err) });
     } finally {
@@ -82,7 +93,7 @@ export default function AdminPage() {
     try {
       const res = await api<{ count: number }>('/api/rulebook/fetch', { method: 'POST' });
       setMessage({ tone: 'ok', text: `Rulebook fetched — ${res.count} new revision update(s).` });
-      void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      refresh();
     } catch (err) {
       setMessage({ tone: 'bad', text: isApiError(err) ? err.message : String(err) });
     }
@@ -103,15 +114,15 @@ export default function AdminPage() {
         json: { stage, reason: reason.trim() || `admin set stage ${stage}` },
       });
       setMessage({ tone: 'ok', text: `Rollout stage updated to ${stage}%.` });
-      void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      refresh();
     } catch (err) {
       setMessage({ tone: 'bad', text: isApiError(err) ? err.message : String(err) });
     }
   };
 
-  const rollback = async (issueId?: string, overrideReason?: string) => {
+  const rollback = async (ruleId = rollout?.rule_id) => {
     setMessage(null);
-    if (!rollout) {
+    if (!ruleId) {
       setMessage({
         tone: 'bad',
         text: data?.rollout.reason ?? NOT_REPORTED,
@@ -119,12 +130,12 @@ export default function AdminPage() {
       return;
     }
     try {
-      await api(`/api/rollout/${encodeURIComponent(rollout.rule_id)}/rollback`, {
+      await api(`/api/rollout/${encodeURIComponent(ruleId)}/rollback`, {
         method: 'POST',
-        json: { reason: (overrideReason ?? reason).trim() || 'admin rollback', issue_id: issueId },
+        json: { reason: reason.trim() || 'admin rollback' },
       });
-      setMessage({ tone: 'ok', text: `Rolled back ${rollout.rule_id} to previous version.` });
-      void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      setMessage({ tone: 'ok', text: `Rolled back ${ruleId} to previous version.` });
+      refresh();
     } catch (err) {
       setMessage({ tone: 'bad', text: isApiError(err) ? err.message : String(err) });
     }
@@ -141,7 +152,7 @@ export default function AdminPage() {
             ? `Issue ${issueId} rolled back its rule and updated status.`
             : `Issue ${issueId} action "${action}" recorded.`,
       });
-      void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      refresh();
     } catch (err) {
       setMessage({ tone: 'bad', text: isApiError(err) ? err.message : String(err) });
       throw err;
@@ -149,6 +160,19 @@ export default function AdminPage() {
   };
 
   const stages = stageItems(data);
+  const pathOf = (ruleId: string, version: number | null | undefined) =>
+    paths.data?.items?.find((p) => p.rule_id === ruleId && p.version === version);
+  const all = rollouts.data?.items;
+  const main = all?.find((r) => r.rule_id === rollout?.rule_id);
+  const others = all?.filter((r) => r !== main);
+  const mainPath = rollout && pathOf(rollout.rule_id, rollout.version);
+  const openIssues = rawIssues?.filter((i) => i.status === 'open').length;
+  // Only what was read is counted; a part that could not be read says so in its own band.
+  const now = [
+    pendingUpdates && `${plural(pendingUpdates.length, 'rulebook update')} to decide`,
+    all && `${plural(all.length, 'rule')} in rollout`,
+    openIssues !== undefined && plural(openIssues, 'open issue'),
+  ].filter(Boolean);
 
   return (
     <Scene>
@@ -156,7 +180,10 @@ export default function AdminPage() {
         {/* Compact header so all 3 authorisation bands sit above the fold */}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-foam pb-3">
           <div className="flex items-center gap-3">
-            <h1 className="font-display text-2xl text-black">Admin Authorisation</h1>
+            <div>
+              <h1 className="font-display text-2xl text-black">Admin Authorisation</h1>
+              {now.length > 0 && <p className="mt-1 text-sm text-ink-2">{now.join(', ')}.</p>}
+            </div>
             {rollbackArmed && (
               <Chip s="bad">
                 <span className="inline-flex items-center gap-1">
@@ -270,6 +297,47 @@ export default function AdminPage() {
           />
           {stages.length === 0 && <p className="text-xs italic text-ink-3">{data?.stages.reason ?? NOT_REPORTED}</p>}
           <MonitorList monitors={monitors} reason={data?.monitors.reason} />
+          {main?.blocked_by && <p className="mt-3 text-sm text-ink">The next stage is refused right now: {main.blocked_by}</p>}
+          {mainPath && <div className="mt-8"><RulePathBranches path={mainPath} /></div>}
+        </section>
+
+        {/* Every other rule on its way out, or live with a version to go back to */}
+        <section aria-label="Other rules in rollout" className="rounded-card border border-foam bg-white p-4 shadow-1">
+          <h2 className="font-sans text-lg font-medium text-ink">Other rules in rollout{others && ` (${others.length})`}</h2>
+          {rollouts.isError && <p role="alert" className="mt-2 text-sm text-bad-ink">These could not be read: {rollouts.error.message}</p>}
+          {others?.length === 0 && <p className="mt-2 text-sm text-ink-2">No other rule is in rollout.</p>}
+          <ul className="divide-y divide-hair">
+            {others?.map((r) => {
+              const path = pathOf(r.rule_id, r.version);
+              return (
+                <li key={r.rule_id} data-rollout={r.rule_id} className="py-4 last:pb-0">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink">
+                        {r.rule_id} {r.version === null ? '(version not known)' : `v${r.version}`}
+                      </p>
+                      <p className="text-sm text-ink-2">
+                        {r.status === 'shadow' ? 'in shadow, no customer sees it yet' : `live for ${r.stage}% of the cohort`}
+                        {r.next_stage === null ? '' : `, next stage ${r.next_stage}%`}
+                      </p>
+                      {r.armed && <p className="mt-1 text-sm text-bad-ink">Rollback is armed: {r.armed_reason ?? 'the reason was not reported'}</p>}
+                      {r.blocked_by && <p className="mt-1 text-sm text-ink">The next stage is refused right now: {r.blocked_by}</p>}
+                    </div>
+                    {r.rollback_to !== null && (
+                      <HoldButton armed={r.armed} onConfirm={() => void rollback(r.rule_id)}>
+                        Roll back to v{r.rollback_to}
+                      </HoldButton>
+                    )}
+                  </div>
+                  <MonitorList
+                    monitors={{ status: r.monitors_overall, summary: '', monitors: r.monitors }}
+                    reason={r.unavailable_reason}
+                  />
+                  {path && <div className="mt-8"><RulePathBranches path={path} /></div>}
+                </li>
+              );
+            })}
+          </ul>
         </section>
 
         {/* Band 3: Issues queue (critical pinned to top) */}

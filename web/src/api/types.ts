@@ -27,6 +27,15 @@ export type RuleList = S['RuleListOut'];
 export type AuditOut = S['AuditOut'];
 export type ReferenceOut = S['ReferenceOut'];
 export type ReferenceItem = S['ReferenceItem'];
+export type ChangeRow = S['ChangeRow'];
+export type ChangeRows = S['ChangeRows'];
+export type RulePath = S['RulePath'];
+export type RulePaths = S['RulePaths'];
+export type RolloutState = S['RolloutState'];
+export type Rollouts = S['Rollouts'];
+export type StoredPolicies = S['StoredPolicies'];
+export type StoredPolicy = S['StoredPolicy'];
+export type ComparisonPlan = S['ComparisonPlan'];
 export type HealthFlag = S['HealthFlag'];
 export type RunStatus = RunSummary['status'];
 
