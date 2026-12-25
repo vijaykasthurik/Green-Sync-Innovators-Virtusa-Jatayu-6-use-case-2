@@ -1,6 +1,6 @@
 """A fresh bank for the lifecycle run: eight people, the bank's rules, the recorded AI answers.
 
-    python e2e/lifecycle/setup.py <data_dir>
+    python e2e/lifecycle/setup.py <data_dir> [folder with recorded answers]
 
 Unlike ``e2e/seed_api_data.py`` nothing else is put there: no earlier check, no draft, no rollout.
 """
@@ -20,7 +20,7 @@ PEOPLE = {
 }  # fmt: skip
 
 
-def main(data_dir: str) -> None:
+def main(data_dir: str, answers: str = "tests/fixtures/test_circular/ai_answers") -> None:
     data = Path(data_dir).resolve()
     if data.exists():
         shutil.rmtree(data)
@@ -35,8 +35,11 @@ def main(data_dir: str) -> None:
     for who, role in PEOPLE.items():
         add_user(f"{who}@e2e.test", who.title(), role, password)
     import_baseline(RuleStore(data / "api" / "rules.sqlite3"), actor="setup")
-    shutil.copytree(REPO / "tests/fixtures/test_circular/ai_answers", data / "ai")
+    if os.environ.get("E2E_AI") == "live":  # ask the real service, and keep what it says
+        (data / "ai").mkdir()
+    else:
+        shutil.copytree(REPO / answers, data / "ai")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:])

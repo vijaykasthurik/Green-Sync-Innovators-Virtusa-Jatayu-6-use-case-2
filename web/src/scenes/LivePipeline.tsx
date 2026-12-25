@@ -245,7 +245,7 @@ export default function LivePipeline() {
                 {([
                   ['VERIFIED', s.agreed, 'text-ok-ink'],
                   ['DISPUTED', s.needsReview.length, 'text-warn-ink'],
-                  ['QUAR.', s.setAside, 'text-bad-ink'],
+                  ['QUAR.', metrics.data?.quarantined ?? s.setAside, 'text-bad-ink'],
                   ['GAPS', s.coverage.done ? s.coverage.flagged : null, 'text-pine'],
                 ] as const).map(([k, v, c]) => (
                   <div key={k} className="solid flex h-16 w-[112px] flex-col justify-between px-3 py-2">
@@ -423,7 +423,7 @@ export default function LivePipeline() {
           </span>
           {s.phase.status === 'queued' && <span className="mono text-sm text-ink-2">queue_position={r?.queue_position ?? '—'}</span>}
           <span className="truncate text-sm text-ink-2" aria-live="polite">
-            {s.preparingPolicy ? 'loading bank policy (no events emitted)' : s.phase.message}
+            {s.preparingPolicy ? 'Reading the bank’s policy' : s.phase.message}
           </span>
           {!live.connected && running && !replaying && <span className="text-sm text-warn-ink">reconnecting…</span>}
           <div className="ml-auto flex items-center gap-2">

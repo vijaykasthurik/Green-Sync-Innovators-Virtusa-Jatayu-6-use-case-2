@@ -20,8 +20,20 @@ async function dashboardAnswer(page: Page) {
 test('the approver home lists the runs that wait for a decision', async ({ page }) => {
   await signIn(page, 'approver');
   await page.goto('/');
-  await expect(page.getByText(/r-00000000000000d2 · started by Asha Analyst/)).toBeVisible();
-  await expect(page.getByText(/r-000000000000005c · another approver must decide/)).toBeVisible();
+  const rows = (await (await page.request.get('/api/overview/changes')).json()).items as {
+    run_id: string; run_by: string; change: { id: string; title: string; needs_approval: boolean; history: unknown[]; can_decide: boolean; cannot_decide_reason: string | null };
+  }[];
+  const open = rows.filter((r) => r.change.needs_approval && !r.change.history.length);
+  expect(open.map((r) => r.run_id)).toEqual(expect.arrayContaining(['r-00000000000000d2', 'r-000000000000005c']));
+  const all = page.getByRole('button', { name: /^Show all/ });
+  await expect(page.getByRole('region', { name: 'Ready for your decision' }).getByRole('listitem').first()).toBeVisible();
+  if (await all.count()) await all.click();
+  for (const { run_id, run_by, change } of open) {
+    const row = page.getByRole('listitem').filter({ has: page.locator(`a[href^="/runs/${run_id}"][href$="#${change.id}"]`) });
+    await expect(row).toContainText(change.title);
+    if (change.can_decide) await expect(row).toContainText(`started by ${run_by}`);
+    else await expect(row).toContainText(`You may not decide this one. ${change.cannot_decide_reason}`);
+  }
 });
 
 test('the dashboard comparison is the one the API reports', async ({ page }) => {

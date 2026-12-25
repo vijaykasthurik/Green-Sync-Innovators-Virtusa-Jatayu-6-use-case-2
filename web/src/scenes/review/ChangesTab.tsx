@@ -13,7 +13,8 @@ import { Btn, Empty, Failure, Label, Loading, Mono, useWait } from '@/ui/kit';
 import { RuleDraftPanel } from './RuleDraftPanel';
 import { RulesUsed } from './RulesUsed';
 
-function parseStructuredDiff(curRaw: string | null | undefined, reqRaw: string | null | undefined) {
+function parseStructuredDiff(c: Change) {
+  const [curRaw, reqRaw] = [c.current_state_raw, c.required_state_raw];
   const tryParse = (s: string | null | undefined): Record<string, unknown> | null => {
     if (!s) return null;
     try {
@@ -32,7 +33,7 @@ function parseStructuredDiff(curRaw: string | null | undefined, reqRaw: string |
       .filter((row) => JSON.stringify(row.cur) !== JSON.stringify(row.req));
     if (rows.length) return rows;
   }
-  return [{ field: 'State', cur: curRaw ?? '—', req: reqRaw ?? '—' }];
+  return [{ field: 'State', cur: c.before ?? 'Not reported', req: c.after ?? 'Not reported' }];
 }
 
 function IntentCard({ runId, c }: { runId: string; c: Change }) {
@@ -43,7 +44,7 @@ function IntentCard({ runId, c }: { runId: string; c: Change }) {
   const m = useDecision(runId);
   const last = c.history[c.history.length - 1];
   const typeLabel = humanLabel(c.type_label ?? `${c.type}_change`).label;
-  const diffRows = parseStructuredDiff(c.current_state_raw, c.required_state_raw);
+  const diffRows = parseStructuredDiff(c);
 
   return (
     <article id={c.id} className="rounded-[12px] border border-line bg-white p-5">

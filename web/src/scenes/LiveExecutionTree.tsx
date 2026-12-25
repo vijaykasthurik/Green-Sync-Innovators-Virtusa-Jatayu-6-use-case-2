@@ -423,6 +423,9 @@ function buildDag(
 }
 
 const stateOf = (status: DagNodeData['status']): BranchState => (status === 'disputed' ? 'differs' : STATE_OF[status]);
+/** Room for the zoom controls, so the first step is never under them. */
+const TOP = 56;
+
 const toneOfEdge = { brand: 'plain', ok: 'plain', disputed: 'differs', failed: 'failed', skipped: 'not-run' } as const;
 
 export function LiveExecutionTree({
@@ -484,10 +487,10 @@ export function LiveExecutionTree({
     const el = containerRef.current;
     if (!el || !gw || !gh) return;
     const cw = el.clientWidth - 48;
-    const ch = el.clientHeight - 110;
-    const z = Math.min(1, Math.max(0.5, Math.min(cw / gw, ch / gh)));
+    const ch = el.clientHeight - TOP - 90;
+    const z = Math.min(1, Math.max(0.35, Math.min(cw / gw, ch / gh)));
     setZoom(Number(z.toFixed(2)));
-    setPan({ x: Math.max(20, (el.clientWidth - gw * z) / 2), y: Math.max(20, (el.clientHeight - 60 - gh * z) / 2) });
+    setPan({ x: Math.max(20, (el.clientWidth - gw * z) / 2), y: Math.max(TOP, (el.clientHeight - 60 - gh * z) / 2) });
   };
 
   useEffect(() => {
@@ -499,7 +502,7 @@ export function LiveExecutionTree({
           'elk.algorithm': 'layered',
           'elk.direction': 'RIGHT',
           'elk.spacing.nodeNode': '28',
-          'elk.layered.spacing.nodeNodeBetweenLayers': '96',
+          'elk.layered.spacing.nodeNodeBetweenLayers': '64',
           'elk.padding': '[top=24,left=24,bottom=24,right=24]',
         },
         children: nodes.map((n) => ({ id: n.id, width: n.w, height: n.h })),
@@ -613,7 +616,7 @@ export function LiveExecutionTree({
     <div ref={containerRef} className="relative flex h-full w-full flex-col overflow-hidden rounded-panel border border-line bg-white">
       {/* Top-left controls: zoom + Fit */}
       <div className="glass absolute left-4 top-4 z-20 flex items-center gap-1 rounded-chip px-2 py-1">
-        <button type="button" onClick={() => setZoom((z) => Math.max(0.5, z - 0.15))} className="rounded-md p-1 text-ink-2 hover:text-ink" aria-label="Zoom out"><Minus className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={() => setZoom((z) => Math.max(0.35, z - 0.15))} className="rounded-md p-1 text-ink-2 hover:text-ink" aria-label="Zoom out"><Minus className="h-3.5 w-3.5" /></button>
         <Mono className="w-11 text-center text-xs text-ink-2">{Math.round(zoom * 100)}%</Mono>
         <button type="button" onClick={() => setZoom((z) => Math.min(2, z + 0.15))} className="rounded-md p-1 text-ink-2 hover:text-ink" aria-label="Zoom in"><Plus className="h-3.5 w-3.5" /></button>
         <button type="button" onClick={() => fitToView(graphSize.w, graphSize.h)} className="ml-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-ink-2 hover:text-ink" aria-label="Fit tree"><RotateCcw className="h-3 w-3" />Fit</button>

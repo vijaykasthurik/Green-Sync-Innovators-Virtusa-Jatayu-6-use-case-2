@@ -133,6 +133,9 @@ export function ComparisonBranches({ o }: { o: Obligation }) {
     if (!on) return;
     fields.forEach((field, i) => {
       const parts = compared.filter((p) => (p.left === id || p.right === id) && p.rows.some((r) => r.field === field));
+      // Two strands can agree and the third part from both. The mark goes on the one that parts: a
+      // strand is measured against those before it, and the circular comes first.
+      const apart = parts.some((p) => p.right === id);
       const v = value(id, field);
       const node = `${id}-${field}`;
       const others = parts.map((p) => NAME[p.left === id ? p.right : p.left]);
@@ -141,7 +144,7 @@ export function ComparisonBranches({ o }: { o: Obligation }) {
         col: 2 + i,
         row,
         label: humanLabel(field).label,
-        state: parts.length ? 'differs' : 'done',
+        state: apart ? 'differs' : 'done',
         sub: v.known ? (v.text ?? 'Not stated') : 'No difference',
         detail: (
           <>
@@ -150,7 +153,7 @@ export function ComparisonBranches({ o }: { o: Obligation }) {
           </>
         ),
       });
-      edges.push({ from: before, to: node, tone: parts.length ? 'differs' : 'plain' });
+      edges.push({ from: before, to: node, tone: apart ? 'differs' : 'plain' });
       before = node;
     });
     if (!fields.length) {
