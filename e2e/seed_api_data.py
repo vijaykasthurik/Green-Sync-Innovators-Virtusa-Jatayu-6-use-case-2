@@ -36,6 +36,7 @@ def main(data_dir: str) -> None:
     add_user("compliance@e2e.test", "Chitra Compliance", "compliance", pw)
     add_user("risk@e2e.test", "Rohan Risk", "risk", pw)
     add_user("it@e2e.test", "Isha IT", "it", pw)
+    add_user("viewer@e2e.test", "Vera Viewer", "viewer", pw)
     # digital: started by the analyst -> any approver may decide
     _seed_run(data / "runs", "digital", "r-00000000000000d1", analyst["id"])
     # digital_with_policy: real run with reference bank policy + live rules (policy-vs-rule drift)
