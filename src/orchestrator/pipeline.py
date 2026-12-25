@@ -236,6 +236,8 @@ class TrackBOrchestrator:
                 rule_id=matched_rule.rule_id if matched_rule else None,
                 rule_version=f"v{matched_rule.version}" if matched_rule else None,
                 conflicts=conflicts,
+                texts={"circular": ob.quote}
+                | ({"live_rule": matched_rule.dsl} if matched_rule else {}),
                 trace_id=tid,
             )
         except TypeError:

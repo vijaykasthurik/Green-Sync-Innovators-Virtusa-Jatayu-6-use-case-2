@@ -1,11 +1,12 @@
 import json
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 
 from src.agents.a6_gap_analyst import A6GapAnalyst
 from src.agents.base import ModelConfig
 from src.agents.client import LLMClient
-from src.checks.c5_diff import NormalisedForm, check_conflicts, diff_forms
+from src.checks.c5_diff import NormalisedForm, check_conflicts, diff_forms, rule_to_normalised
 from src.contracts.obligation import Obligation, ThresholdSpec
 
 
@@ -121,3 +122,35 @@ def test_a_policy_change_names_no_version_and_no_rule_that_did_not_match(tmp_pat
     assert change.gap_type == "policy_redraft"
     assert change.target == {"kind": "policy", "id": "KVB::9"}
     assert change.evidence == ["ob-1", "KVB::9"]
+
+
+def test_the_explainer_is_told_which_side_is_the_rule_of_today(tmp_path: Path) -> None:
+    """Sent unnamed, the sides were read backwards: the old rule was explained as the new one."""
+    asked: list[str] = []
+
+    class _Asked(LLMClient):
+        def complete(self, system, user, **kw):  # type: ignore[no-untyped-def]
+            asked.append(user)
+            return super().complete(system, user, **kw)
+
+    llm = _Asked(
+        "mid",
+        ModelConfig(provider="nvidia", model="m", fallback="fb"),
+        client=_StubClient("ok"),
+        cache_dir=tmp_path,
+        use_cache=False,
+    )
+    circular = NormalisedForm(subject="s", action="prohibit")
+    rule = NormalisedForm(subject="s", action="require")
+    A6GapAnalyst(client=llm).run("ob-1", diff_forms(circular, rule, rule), rule_id="R")
+
+    [to_policy, to_rule] = asked
+    assert "'circular_requires': 'prohibit', 'bank_policy_says_now': 'require'" in to_policy
+    assert "'circular_requires': 'prohibit', 'live_rule_does_now': 'require'" in to_rule
+
+
+def test_the_day_a_rule_was_edited_is_not_its_effective_date() -> None:
+    form = rule_to_normalised({"rule_id": "R", "dsl": "require x", "last_changed": "2024-03-11"})
+    assert form.effective_date is None
+    form = rule_to_normalised({"rule_id": "R", "dsl": "require x", "effective_date": "2025-01-01"})
+    assert form.effective_date == date(2025, 1, 1)

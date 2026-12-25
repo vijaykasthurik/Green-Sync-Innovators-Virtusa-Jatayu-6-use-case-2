@@ -300,7 +300,7 @@ def rule_to_normalised(rule: RuleRecord | dict[str, Any]) -> NormalisedForm:
         threshold=_rule_threshold(rec),
         action=_infer_rule_action(rec.dsl, rec.action),
         exceptions=rec.exceptions or _extract_dsl_exceptions(rec.dsl),
-        effective_date=rec.effective_date or rec.last_changed,
+        effective_date=rec.effective_date,  # the day it was last edited is not this date
     )
 
 
