@@ -89,3 +89,59 @@
 
 ## 7. Switching Back to SQLite
 Set only `DATABASE_URL=sqlite:///storage/pipeline.db` in `.env` (the commented backup line `# DATABASE_URL_SQLITE=sqlite:///storage/pipeline.db` is preserved in `.env`). No code changes are required.
+
+## 8. Verification (PR #42 Draft Audit)
+
+> PR #42 is converted to **draft** and NOT merged. No data was modified to pass any check.
+
+### 8.1 Changed Files & Secrets Check
+- `git diff --stat main...feat/neon-postgres-connection` (7 files, +287 / -22):
+  - `.env.example`
+  - `docs/db/CONNECT.md`
+  - `docs/db/postgres-setup-report.md`
+  - `scripts/db_health.py`
+  - `src/api/worker.py`
+  - `src/db/__init__.py`
+  - `src/db/connection.py`
+- Full diff and branch history grepped for `postgresql://`, `neon.tech`, `npg_`, `password`, and `.env`: **zero leaked credentials or Neon hostnames**. Only placeholders (`postgresql://...`, `postgresql://***`), env var names, and URL-prefix checks appear.
+- `.gitignore:4:.env` ignores `.env`; `git log --all --full-history --stat -- .env` is empty (never committed).
+
+### 8.2 `src/api/worker.py` Diff
+- Only lines 95–97 changed (`-1/+3`):
+  - Removed unconditional `os.environ["DATABASE_URL"] = "sqlite:///" + cfg["ingestion_db"]...`
+  - Added guard: `cur_db = os.environ.get("DATABASE_URL", "").strip().lower(); if not cur_db or cur_db.startswith("sqlite:"):` so an existing Postgres `DATABASE_URL` is preserved instead of overwritten.
+- Zero pipeline logic changed. No files under `docintel`, `agents`, `checks`, `comparisons`, `intents`, `audit`, or `prompts` were modified.
+
+### 8.3 Data Source (`storage/pipeline.db` vs `storage/api/`)
+- `src/api/config.py:19` — `data_dir: Path = REPO_ROOT / "storage" / "api"` (what the API and UI actually read and write: `runs/`, `users.json`, `sessions.sqlite3`, `user_actions.jsonl`).
+- `src/api/config.py:23` — `ingestion_db: Path = REPO_ROOT / "storage" / "pipeline.db"` (unused unless the ingestion watcher runs).
+- `src/contracts/settings.py:21` — `database_url: str = "sqlite:///storage/pipeline.db"` (default setting).
+- `src/ingestion/config.py:19` — `database_url: str = "sqlite:///storage/track_a/pipeline.db"` (Track A watcher default).
+- `src/db/connection.py:84` — `make_engine()` fallback `sqlite:///storage/pipeline.db` when `DATABASE_URL` is unset.
+- `storage/pipeline.db` does not exist in this checkout because the API runs against `storage/api/`, not the ingestion watcher DB.
+
+### 8.4 App Test on Postgres (`DATABASE_URL` = Neon `main`)
+
+**Before vs After comparison for migrated run `r-089b92f6998de204` (`trace_id=run-20261222T173558Z`):**
+
+| Value | Local (`storage/api`) | Postgres (`runs.artifact` / `audit_events`) | Match |
+| --- | ---: | ---: | --- |
+| `verified_obligations` | 0 | 0 | YES |
+| `disputed_count` | 2 | 2 | YES |
+| `audit_event_count` (artifact / `audit_events` rows) | 222 / 222 | 222 / 222 | YES |
+| `verify_chain` (`audit_verified` / Postgres linkage) | `True` | `True` (`ok=True`, `err=None`) | YES |
+| `change_intents` key present | `False` (key absent in this run's artifact) | `False` | YES |
+
+- **GAP — Runtime read/write NOT wired to Postgres yet:** This PR adds the Neon DB, schema, migration script, `src/db/connection.py`, and `scripts/db_health.py`, but the API runtime stores (`src/api/studio.py`, `src/api/jobs.py`, `src/api/auth.py`, `src/store/rules.py`, etc.) still read and write local files/SQLite in `storage/api/`.
+- **New analysis run & restart persistence check:** **NOT RUN / BLOCKED** because (1) a new run today would write to local `storage/api/runs/<id>/`, NOT Postgres, and (2) `test-data/synthetic_rbi_msme_amendment_3p.pdf` (SHA-256 `8a7eef59...`) is not present on this machine (only `synthetic_rbi_msme_amendment_2p_scanned.pdf`, SHA-256 `c78dbf60...`, exists in `D:\virtusa-local-scratch\`).
+- **UI walkthrough across Command Center / Review / Audit:** **NOT RUN** for the same reason — the UI reads from `storage/api/`, so opening it would not prove Postgres readback.
+
+### 8.5 `pgvector` Status
+- Extension `vector` `0.8.7` is installed on both Neon `main` and `test`.
+- **No `vector` columns exist in the `public` schema** (`information_schema.columns` returned `[]`), and migrated artifacts contain no embedding vectors (`artifact has embedding/vector keys: False`).
+- Only a synthetic 3-D smoke test inside a rolled-back `TEMP TABLE` was run (`dims=3`, cosine `<=>` top match `id=1`, `dist=0.0`). **No real comparison-engine embedding query was run** because no embeddings were migrated into Postgres.
+
+### 8.6 SQLite Fallback Check
+- With `DATABASE_URL=sqlite:///storage/pipeline.db`, backend started cleanly and `GET /api/health` returned `200 {"ok":true,"storage_writable":true,"worker_supervisor_alive":true,"queued":0,"running":0}`.
+- Neon `DATABASE_URL` remains unchanged in `.env`.
+
