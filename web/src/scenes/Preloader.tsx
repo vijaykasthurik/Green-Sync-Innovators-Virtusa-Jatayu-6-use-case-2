@@ -10,8 +10,10 @@ const CAP_MS = 2500;
 const FADE_MS = 200;
 /** How long the finished wordmark stands still when reduced motion is on. */
 const STILL_MS = 800;
-const STAGGER_S = 0.012;
+const STAGGER_S = 0.0125;
 const SHARD_S = 0.75;
+/** Slow away, fast through the middle, slow to settle (fifth power). */
+const ease = (t: number) => (t < 0.5 ? 16 * t ** 5 : 1 - (2 - 2 * t) ** 5 / 2);
 
 const { wordmark, shard, hairline, background } = PALETTE.preloader;
 
@@ -157,7 +159,7 @@ function Wordmark({ still }: { still: boolean }) {
             fill={hairline}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: SHARD_S, delay: SHARDS.length * STAGGER_S, ease: 'easeInOut' }}
+            transition={{ duration: SHARD_S, delay: SHARDS.length * STAGGER_S, ease }}
           />
         ),
       )}
@@ -170,7 +172,7 @@ function Wordmark({ still }: { still: boolean }) {
               points={s.points}
               initial={from[i]}
               animate={{ x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }}
-              transition={{ duration: SHARD_S, delay: i * STAGGER_S, ease: 'easeInOut' }}
+              transition={{ duration: SHARD_S, delay: i * STAGGER_S, ease }}
             />
           )}
         </g>
@@ -180,32 +182,40 @@ function Wordmark({ still }: { still: boolean }) {
 }
 
 /**
- * VINCARA OS assembles from fragments when the site is opened, before sign-in, once per browser.
+ * VINCARA OS assembles from fragments every time the site is opened or reloaded signed out, and on
+ * a browser's very first visit. Someone signed in who reloads a page goes straight back to it.
  * It leaves once the wordmark is whole and the page behind it is ready, or at the cap, and lets
  * every click and key through meanwhile. `?preloader=1` shows it again, up to the cap.
  */
-export function Preloader({ ready }: { ready: boolean }) {
+export function Preloader({ ready, session }: { ready: boolean; session: 'loading' | 'in' | 'out' }) {
   const still = useReducedMotionPref();
   const [forced] = useState(wasForced);
-  const [phase, setPhase] = useState<'shown' | 'leaving' | 'gone'>(() =>
-    forced || !wasSeen() ? 'shown' : 'gone',
+  const [phase, setPhase] = useState<'waiting' | 'shown' | 'leaving' | 'gone'>(() =>
+    forced || !wasSeen() || window.location.pathname === '/signin' ? 'shown' : 'waiting',
   );
+  const on = phase === 'shown' || phase === 'leaving';
   const [played, setPlayed] = useState(false);
   const leaveNow = ready && played && !forced && !still;
 
+  useEffect(() => {
+    if (session !== 'loading') setPhase((p) => (p === 'waiting' ? (session === 'out' ? 'shown' : 'gone') : p));
+  }, [session]);
+
   // Timers, not animation callbacks: those stop in a background tab and would leave the cover up.
   useEffect(() => {
+    if (!on) return;
     markSeen();
     const t = still
       ? window.setTimeout(() => setPhase('gone'), STILL_MS)
       : window.setTimeout(() => setPhase((p) => (p === 'shown' ? 'leaving' : p)), CAP_MS - FADE_MS);
     return () => window.clearTimeout(t);
-  }, [still]);
+  }, [on, still]);
 
   useEffect(() => {
+    if (!on) return;
     const t = window.setTimeout(() => setPlayed(true), PLAYED_MS);
     return () => window.clearTimeout(t);
-  }, []);
+  }, [on]);
 
   useEffect(() => {
     if (leaveNow) setPhase((p) => (p === 'shown' ? 'leaving' : p));
@@ -217,7 +227,7 @@ export function Preloader({ ready }: { ready: boolean }) {
     return () => window.clearTimeout(t);
   }, [phase]);
 
-  if (phase === 'gone') return null;
+  if (!on) return null;
   return (
     <div
       aria-hidden="true"

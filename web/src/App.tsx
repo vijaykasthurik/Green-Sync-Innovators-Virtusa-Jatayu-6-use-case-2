@@ -96,7 +96,7 @@ export function App() {
 
   return (
     <SpaceProvider depth={depth}>
-      <Preloader ready={!loading && shown === key} />
+      <Preloader ready={!loading && shown === key} session={loading ? 'loading' : user ? 'in' : 'out'} />
       <div className="relative z-10 flex min-h-screen flex-col">
         {user && loc.pathname !== '/signin' && (
           <>
