@@ -526,35 +526,19 @@ def create_app() -> FastAPI:
 
         async def gen():
             sent = start
-            path = RunPaths(run_id).events
-            offset = 0
-            buf = ""
             last_ping = time.time()
             yield "retry: 2000\n\n"
             while True:
                 if await request.is_disconnected():
                     return
-                new_lines: list[str] = []
-                if path.exists():
-                    with path.open("rb") as fh:
-                        fh.seek(offset)
-                        chunk = fh.read()
-                    if chunk:
-                        offset += len(chunk)
-                        buf += chunk.decode("utf-8", errors="replace")
-                        *new_lines, buf = buf.split("\n")
-                for line in new_lines:
-                    if not line.strip():
+                new_events = jobs.read_events(run_id, after=sent)
+                for ev in new_events:
+                    seq = int(ev.get("seq", 0))
+                    if seq <= sent:
                         continue
-                    try:
-                        ev = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    if ev["seq"] <= sent:
-                        continue
-                    sent = ev["seq"]
-                    yield f"id: {ev['seq']}\nevent: ui\ndata: {json.dumps(ev, separators=(',', ':'))}\n\n"  # noqa: E501 (user-facing sentence)
-                if not new_lines:
+                    sent = seq
+                    yield f"id: {seq}\nevent: ui\ndata: {json.dumps(ev, separators=(',', ':'))}\n\n"  # noqa: E501 (user-facing sentence)
+                if not new_events:
                     job = jobs.load_job(run_id) or {}
                     if job.get("status") in jobs.TERMINAL and sent >= int(job.get("events_seq", 0)):
                         yield f"event: end\ndata: {json.dumps({'status': job.get('status')})}\n\n"
