@@ -11,13 +11,21 @@ export const PALETTE = {
   white: '#FFFFFF',
   black: '#000000', // #FFFFFF on #000000 = 21.00:1
 
-  // Dark ink scale (live pipeline, intro, top bar)
+  // Dark ink scale (live pipeline, top bar)
   inkScale: {
     900: '#0A0A0A', // #FAFAF7 on #0A0A0A = 18.93:1
     800: '#141413', // #FAFAF7 on #141413 = 17.63:1
     700: '#1F1F1D', // #FAFAF7 on #1F1F1D = 15.79:1
     600: '#2E2E2B',
     500: '#4A4A45',
+  },
+
+  // Preloader only. Not the app palette: navy here, pine in the app.
+  preloader: {
+    background: '#F8F9FA',
+    wordmark: '#1F2E4A', // #1F2E4A on #F8F9FA = 12.87:1
+    shard: '#343A40', // a minority of shards | #343A40 on #F8F9FA = 10.91:1
+    hairline: '#CED4DA', // decoration only, never text or the wordmark | #CED4DA on #F8F9FA = 1.42:1
   },
 
   // Base aliases
