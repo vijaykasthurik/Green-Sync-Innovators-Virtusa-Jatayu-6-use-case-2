@@ -256,10 +256,13 @@ class PgRunStore:
         if cached and now - cached[0] < 30.0:
             return cached[1]
         with self._connect() as con:
-            row = con.execute("SELECT artifact FROM runs WHERE run_id = %s", (run_id,)).fetchone()
-        if not row or row[0] is None:
+            row = con.execute(
+                "SELECT status, artifact FROM runs WHERE run_id = %s", (run_id,)
+            ).fetchone()
+        if not row or row[1] is None:
             return None
-        art = dict(row[0]) if isinstance(row[0], dict) else json.loads(row[0])
+        status, raw_art = row[0], row[1]
+        art = dict(raw_art) if isinstance(raw_art, dict) else json.loads(raw_art)
         # JSONB does not preserve object key insertion order; restore document order for clauses.
         if isinstance(art.get("clauses"), dict):
             art["clauses"] = dict(
@@ -272,7 +275,9 @@ class PgRunStore:
                     ),
                 )
             )
-        self._art_cache[run_id] = (now, art)
+        # Only cache terminal, non-None artifacts so worker writes are visible immediately.
+        if status in ("succeeded", "failed", "cancelled"):
+            self._art_cache[run_id] = (now, art)
         return art
 
     def put_artifact(self, run_id: str, artifact: dict[str, Any]) -> None:
@@ -476,13 +481,8 @@ class PgAuditStore:
 
 
 class PgAuthStore:
-    _SESSION_TTL_S = 15.0
-    _USER_TTL_S = 30.0
-
     def __init__(self, url: str | None = None) -> None:
         self._url = url
-        self._session_cache: dict[str, tuple[float, tuple[str, str, float] | None]] = {}
-        self._user_cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
 
     def _connect(self) -> Any:
         return connect_postgres_with_retry(_pg_url(self._url))
@@ -504,28 +504,20 @@ class PgAuthStore:
         }
 
     def get_user_by_id(self, user_id: str) -> dict[str, Any] | None:
-        now = time.monotonic()
-        cached = self._user_cache.get(user_id)
-        if cached and now - cached[0] < self._USER_TTL_S:
-            return dict(cached[1]) if cached[1] is not None else None
         with self._connect() as con:
             row = con.execute(
                 "SELECT id, email, name, role, password_hash FROM users WHERE id = %s",
                 (user_id,),
             ).fetchone()
-        val = (
-            {
-                "id": row[0],
-                "email": row[1],
-                "name": row[2],
-                "role": row[3],
-                "password_hash": row[4],
-            }
-            if row
-            else None
-        )
-        self._user_cache[user_id] = (now, val)
-        return dict(val) if val is not None else None
+        if not row:
+            return None
+        return {
+            "id": row[0],
+            "email": row[1],
+            "name": row[2],
+            "role": row[3],
+            "password_hash": row[4],
+        }
 
     def list_users(self) -> list[dict[str, Any]]:
         with self._connect() as con:
@@ -572,35 +564,24 @@ class PgAuthStore:
         self, sid_hash: str, user_id: str, csrf: str, created: float, expires: float
     ) -> None:
         with self._connect() as con:
-            con.execute("DELETE FROM sessions WHERE expires < %s", (time.time(),))
+            # Combine expired-session prune and insert into one round-trip.
             con.execute(
+                "WITH pruned AS (DELETE FROM sessions WHERE expires < %s) "
                 "INSERT INTO sessions (sid_hash, user_id, csrf, created, expires) "
                 "VALUES (%s,%s,%s,%s,%s)",
-                (sid_hash, user_id, csrf, created, expires),
+                (time.time(), sid_hash, user_id, csrf, created, expires),
             )
             con.commit()
-        self._session_cache[sid_hash] = (time.monotonic(), (user_id, csrf, float(expires)))
 
     def get_session(self, sid_hash: str) -> tuple[str, str, float] | None:
-        now = time.monotonic()
-        cached = self._session_cache.get(sid_hash)
-        if cached and now - cached[0] < self._SESSION_TTL_S:
-            val = cached[1]
-            if val is None or val[2] < time.time():
-                self._session_cache.pop(sid_hash, None)
-            else:
-                return val
         with self._connect() as con:
             row = con.execute(
                 "SELECT user_id, csrf, expires FROM sessions WHERE sid_hash = %s",
                 (sid_hash,),
             ).fetchone()
-        val = (row[0], row[1], float(row[2])) if row else None
-        self._session_cache[sid_hash] = (now, val)
-        return val
+        return (row[0], row[1], float(row[2])) if row else None
 
     def delete_session(self, sid_hash: str) -> None:
-        self._session_cache.pop(sid_hash, None)
         with self._connect() as con:
             con.execute("DELETE FROM sessions WHERE sid_hash = %s", (sid_hash,))
             con.commit()
