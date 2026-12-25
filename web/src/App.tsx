@@ -83,7 +83,7 @@ function Guard({ area, children }: { area?: AreaName; children: ReactNode }) {
 
 export function App() {
   const loc = useLocation();
-  const { user, can } = useAuth();
+  const { user, loading, can } = useAuth();
   const reduce = useReducedMotionPref();
   const depth = depthOf(loc.pathname);
   const prev = useRef(depth);
@@ -96,7 +96,7 @@ export function App() {
 
   return (
     <SpaceProvider depth={depth}>
-      {user && key !== '/signin' && <Preloader ready={shown === key} />}
+      <Preloader ready={!loading && shown === key} />
       <div className="relative z-10 flex min-h-screen flex-col">
         {user && loc.pathname !== '/signin' && (
           <>
@@ -116,7 +116,7 @@ export function App() {
               className="w-full origin-center will-change-transform"
             >
               <Suspense fallback={<Loading />}>
-                {user && <PageShown path={key} onShown={setShown} />}
+                {!loading && <PageShown path={key} onShown={setShown} />}
                 <Routes location={loc}>
                   <Route path="/signin" element={<SignIn />} />
                   <Route path="/design" element={<DesignSystem />} />

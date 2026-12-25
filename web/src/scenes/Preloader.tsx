@@ -115,6 +115,8 @@ const SHARDS = [
   ...LETTERS.flatMap((l) => l.shapes.map((s) => ({ ...s, x: l.x, y: 0 }))),
   ...OS.flatMap((l) => l.shapes.map((s) => ({ ...s, x: l.x, y: OS_Y }))),
 ];
+/** The last shard has landed, and the wordmark has stood long enough to read. */
+const PLAYED_MS = (SHARDS.length * STAGGER_S + SHARD_S) * 1000 + 350;
 const HAIRLINES = ['0,151.5 227,151.5 227,152.5 0,152.5', '379,151.5 606,151.5 606,152.5 379,152.5'];
 
 const between = (limit: number) => (Math.random() * 2 - 1) * limit;
@@ -178,9 +180,9 @@ function Wordmark({ still }: { still: boolean }) {
 }
 
 /**
- * VINCARA OS assembles from fragments, once per browser, while the first signed-in page loads.
- * It leaves when that page is ready or at the cap, and lets every click and key through meanwhile.
- * `?preloader=1` plays it in full, ready or not, so it can be demonstrated.
+ * VINCARA OS assembles from fragments when the site is opened, before sign-in, once per browser.
+ * It leaves once the wordmark is whole and the page behind it is ready, or at the cap, and lets
+ * every click and key through meanwhile. `?preloader=1` shows it again, up to the cap.
  */
 export function Preloader({ ready }: { ready: boolean }) {
   const still = useReducedMotionPref();
@@ -188,7 +190,8 @@ export function Preloader({ ready }: { ready: boolean }) {
   const [phase, setPhase] = useState<'shown' | 'leaving' | 'gone'>(() =>
     forced || !wasSeen() ? 'shown' : 'gone',
   );
-  const leaveNow = ready && !forced && !still;
+  const [played, setPlayed] = useState(false);
+  const leaveNow = ready && played && !forced && !still;
 
   // Timers, not animation callbacks: those stop in a background tab and would leave the cover up.
   useEffect(() => {
@@ -198,6 +201,11 @@ export function Preloader({ ready }: { ready: boolean }) {
       : window.setTimeout(() => setPhase((p) => (p === 'shown' ? 'leaving' : p)), CAP_MS - FADE_MS);
     return () => window.clearTimeout(t);
   }, [still]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setPlayed(true), PLAYED_MS);
+    return () => window.clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (leaveNow) setPhase((p) => (p === 'shown' ? 'leaving' : p));

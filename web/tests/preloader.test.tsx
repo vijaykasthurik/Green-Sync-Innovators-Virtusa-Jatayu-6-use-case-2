@@ -30,10 +30,11 @@ describe('Preloader', () => {
     expect(cover()).toBeNull();
   });
 
-  it('leaves as soon as the app is ready', () => {
-    const { rerender } = render(<Preloader ready={false} />);
-    wait(300);
-    rerender(<Preloader ready />);
+  it('finishes assembling, then leaves without waiting for the cap when the app is ready', () => {
+    render(<Preloader ready />);
+    wait(1200);
+    expect(cover()?.dataset.preloader).toBe('shown');
+    wait(400);
     expect(cover()?.dataset.preloader).toBe('leaving');
     wait(200);
     expect(cover()).toBeNull();
