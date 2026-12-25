@@ -572,8 +572,26 @@ def requirement_detail(run_id: str, rid: str) -> schemas.RequirementDetail | Non
 NOT_RECORDED = "not_recorded"  # an artefact without a status must never read as "compared"
 
 
-def not_compared_reason(status: str, ref: dict[str, Any]) -> str:
+def _stopped_reason(f: dict[str, Any]) -> str:
+    """Why the check stopped before comparing, from what it recorded on this finding."""
+    if f.get("regulatory_conflicts"):
+        return vocab.STOPPED["conflict"]
+    if any("failed_pages" in str(b) for b in f.get("gate_blocks") or []):
+        return vocab.STOPPED["failed_page"]
+    ruling = f.get("a5_ruling")
+    if ruling == "does_not_apply":
+        return vocab.STOPPED["not_a_requirement"]
+    if f.get("l3_disagreements") and ruling != "applies":
+        return vocab.STOPPED["undecided"]
+    if (f.get("applicability") or {}).get("value") == "FALSE":
+        return vocab.STOPPED["not_applicable"]
+    return vocab.NOT_COMPARED["skipped"]
+
+
+def not_compared_reason(status: str, ref: dict[str, Any], finding: dict[str, Any]) -> str:
     """Why one comparison was not made, with the reason the check itself recorded."""
+    if status == "skipped":
+        return _stopped_reason(finding)
     text = vocab.NOT_COMPARED.get(status, "Not checked — the check did not record this comparison")
     policy, rules = ref.get("policy_reason"), ref.get("rules_reason")
     both = status == "not_compared_missing_both"
@@ -605,7 +623,7 @@ def comparisons(run_id: str, job: dict[str, Any]) -> schemas.ComparisonsOut | No
                 diffs += len(d.get(cnt_field) or [])
             else:
                 not_compared += 1
-                r = not_compared_reason(st, ref)
+                r = not_compared_reason(st, ref, f)
                 if r not in reasons:
                     reasons.append(r)
         if compared == 0:

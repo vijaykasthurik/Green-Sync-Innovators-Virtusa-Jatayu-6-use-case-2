@@ -39,8 +39,10 @@ class A4Challenger:
         *,
         trace_id: str = "debate",
     ) -> str:
+        # The id can hold the time of the run. It says nothing about the obligation, and with it
+        # the same question would never be recognised as already answered.
         user_msg = (
-            f"OBLIGATION:\n{ob.model_dump_json()}\n\n"
+            f"OBLIGATION:\n{ob.model_dump_json(exclude={'obligation_id'})}\n\n"
             f"A3 ADVOCATE ARGUMENT:\n{advocate_argument}\n\n"
             f"PROFILE VALUES:\n{json.dumps(profile_values, sort_keys=True, default=str)}"
         )

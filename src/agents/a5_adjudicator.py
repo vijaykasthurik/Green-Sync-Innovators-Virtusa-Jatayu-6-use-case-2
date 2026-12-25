@@ -113,8 +113,10 @@ class A5Adjudicator:
         trace_id: str = "debate",
     ) -> DebateResult:
         req_id = adjudication_id or f"adj-{uuid4().hex[:12]}"
+        # The id can hold the time of the run. It says nothing about the obligation, and with it
+        # the same question would never be recognised as already answered.
         user_msg = (
-            f"OBLIGATION:\n{ob.model_dump_json()}\n\n"
+            f"OBLIGATION:\n{ob.model_dump_json(exclude={'obligation_id'})}\n\n"
             f"A3 ADVOCATE:\n{advocate_argument}\n\n"
             f"A4 CHALLENGER:\n{challenger_argument}"
         )

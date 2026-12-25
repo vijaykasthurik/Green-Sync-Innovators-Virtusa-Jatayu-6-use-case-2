@@ -81,6 +81,21 @@ def requirement_ref(span_id: str | None) -> str | None:
     return None
 
 
+def _compared_words(pairs: dict[str, dict[str, Any]]) -> str:
+    """Which comparisons ran. One that did not run is never described as done."""
+    names = {
+        "circular_policy": "circular with policy",
+        "circular_rule": "circular with rule",
+        "policy_rule": "policy with rule",
+    }
+    ran = [names[k] for k, v in pairs.items() if v["status"] == "compared"]
+    missed = [names[k] for k, v in pairs.items() if v["status"] != "compared"]
+    if not missed:
+        return "Circular, policy and rule compared"
+    done = f"Compared {', '.join(ran)}. " if ran else ""
+    return f"{done}Not compared: {', '.join(missed)}"
+
+
 def _route_kind(detail: str) -> str:
     d = detail.lower()
     if d.startswith("text_only"):
@@ -640,7 +655,7 @@ def normalise(raw: dict[str, Any]) -> dict[str, Any]:
             "compare",
             "compared",
             "progress",
-            "Circular, policy and rule compared",
+            _compared_words(pairs),
             role="compare",
             clause=ref,
             detail={"pairs": pairs, "drift": outcome == "DRIFT"},

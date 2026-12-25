@@ -1,12 +1,12 @@
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 from src.agents.base import load_model_configs
 from src.agents.client import LLMClient
 from src.audit.c6 import AuditEvent, AuditLog
-from src.checks.c5_diff import DiffReport
+from src.checks.c5_diff import Difference, DiffReport
 
 PROMPT_PATH = Path(__file__).resolve().parent / "prompts" / "a6_gap_analyst.md"
 
@@ -33,6 +33,19 @@ class ChangeIntent(BaseModel):
 
 class _GapSummary(BaseModel):
     summary: str
+
+
+# Which document each side of a difference comes from. Unnamed, the sides get read backwards.
+_SIDES = {
+    "policy_redraft": ("circular_requires", "bank_policy_says_now"),
+    "rule_change": ("circular_requires", "live_rule_does_now"),
+    "policy_vs_rule_drift": ("bank_policy_says", "live_rule_does_now"),
+}
+
+
+def _named(diffs: list[Difference], gap_type: str) -> list[dict[str, Any]]:
+    left, right = _SIDES[gap_type]
+    return [{"field": d.field, left: d.left, right: d.right} for d in diffs]
 
 
 class A6GapAnalyst:
@@ -64,6 +77,7 @@ class A6GapAnalyst:
         rule_id: str | None = None,  # None: no live rule matched, so there is none to name
         rule_version: str | None = None,
         conflicts: list[str] | None = None,
+        texts: dict[str, str] | None = None,  # the wording behind the sides, for the explanation
         trace_id: str = "gap",
     ) -> list[ChangeIntent]:
         evidence = [obligation_id, policy_clause_id]
@@ -102,7 +116,7 @@ class A6GapAnalyst:
                 continue
             parsed, usage = self.client.complete(
                 self._system_prompt,
-                f"GAP_TYPE={gap_type}\nDIFFS={[d.model_dump(mode='json') for d in diffs]}",
+                f"GAP_TYPE={gap_type}\nTEXTS={texts or {}}\nDIFFS={_named(diffs, gap_type)}",
                 schema=_GapSummary,
             )
             assert isinstance(parsed, _GapSummary)

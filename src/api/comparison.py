@@ -26,10 +26,11 @@ def _side(value: str | None, source: str | None = None, reason: str | None = Non
     return {"value": value, "source": source, "reason": None if value else reason}
 
 
-def _pair(diff: dict[str, Any], field: str, ref: dict[str, Any]) -> dict[str, Any]:
+def _pair(f: dict[str, Any], field: str, ref: dict[str, Any]) -> dict[str, Any]:
+    diff = f.get("diff") or {}
     status = diff.get(f"{field}_status") or readmodels.NOT_RECORDED
     if status != "compared":
-        reason = readmodels.not_compared_reason(status, ref)
+        reason = readmodels.not_compared_reason(status, ref, f)
         return {"status": status, "reason": reason, "differences": None}
     return {
         "status": status,
@@ -129,8 +130,7 @@ def latest_comparison() -> dict[str, Any]:
 
 def _from_finding(job: dict[str, Any], f: dict[str, Any], store: RuleStore) -> dict[str, Any]:
     ref = job.get("reference") or {}
-    diff = f.get("diff") or {}
-    pairs = {key: _pair(diff, field, ref) for key, field in PAIRS.items()}
+    pairs = {key: _pair(f, field, ref) for key, field in PAIRS.items()}
     rule_id = _matched_rule(f)
     page = f" · p.{f['page']}" if f.get("page") else ""
 
