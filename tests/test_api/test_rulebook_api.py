@@ -70,6 +70,16 @@ def test_rulebook_api_creates_real_draft_in_rule_store_and_status_codes(client, 
         )
         assert r_422.status_code == 422
 
+        # 422 a name chosen by the caller, and nothing is decided
+        r_spoof = client.patch(
+            f"/api/rulebook/updates/{uid}/decision",
+            json={"decision": "approved", "reason": "ok", "actor": "someone-else"},
+            headers={"X-CSRF-Token": admin_csrf},
+        )
+        assert r_spoof.status_code == 422
+        pending = client.get("/api/rulebook/updates?decision=pending").json()["items"]
+        assert [u["update_id"] for u in pending] == [uid]
+
         # 200 approve -> REAL draft row in Akash's RuleStore (NEVER live)
         r_ok = client.patch(
             f"/api/rulebook/updates/{uid}/decision",
@@ -77,6 +87,9 @@ def test_rulebook_api_creates_real_draft_in_rule_store_and_status_codes(client, 
             headers={"X-CSRF-Token": admin_csrf},
         )
         assert r_ok.status_code == 200
+        admin_id = client.get("/api/auth/me").json()["user"]["id"]
+        assert r_ok.json()["update"]["decided_by"] == admin_id
+        assert audit.list_events()[-1]["actor"] == admin_id
         assert r_ok.json()["draft"]["status"] == "draft"
         assert r_ok.json()["draft_backend"] == "rule_store"
 

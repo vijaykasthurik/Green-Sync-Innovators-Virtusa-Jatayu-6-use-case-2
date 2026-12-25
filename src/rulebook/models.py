@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 UpdateDecision = Literal["pending", "approved", "rejected"]
 
@@ -40,9 +40,10 @@ class RulebookUpdate(BaseModel):
 
 
 class DecisionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     decision: Literal["approved", "rejected"]
     reason: str = Field(min_length=1, max_length=1000)
-    actor: str | None = None
 
 
 class DraftVersionResult(BaseModel):
