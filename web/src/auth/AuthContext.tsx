@@ -57,9 +57,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signedOut: () => signedOutRef.current,
       can: (role) => {
         if (!user) return false;
-        if (user.role === 'admin') return true;
-        if (role === 'approver') return user.role === 'approver';
-        return true;
+        const rank: Record<string, number> = {
+          viewer: 0,
+          compliance: 0,
+          risk: 0,
+          it: 0,
+          analyst: 1,
+          approver: 2,
+          admin: 3,
+        };
+        return (rank[user.role] ?? -1) >= (rank[role] ?? 99);
       },
     }),
     [user, me.isLoading, login, logout],
