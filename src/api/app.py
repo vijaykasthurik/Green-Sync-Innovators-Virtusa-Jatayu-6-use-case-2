@@ -476,20 +476,8 @@ def create_app() -> FastAPI:
         needs_review: bool = False,
         ctx: SessionCtx = Depends(current_session),
     ):
-        all_jobs = jobs.list_jobs()
-        if status:
-            all_jobs = [j for j in all_jobs if j["status"] == status]
-        if q:
-            ql = q.lower()
-            all_jobs = [
-                j
-                for j in all_jobs
-                if ql in j.get("display_name", "").lower()
-                or ql in (j.get("trace_id") or "").lower()
-                or ql in j["run_id"]
-            ]
         names = _user_names()
-        items = [readmodels.run_summary(j, ctx.user, names) for j in all_jobs]
+        items = readmodels.list_run_summaries(ctx.user, names, status=status, q=q)
         if needs_review:
             items = [i for i in items if i.counts and i.counts.needs_review > 0]
         total = len(items)

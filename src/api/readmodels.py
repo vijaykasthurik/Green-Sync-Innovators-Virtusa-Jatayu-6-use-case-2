@@ -940,6 +940,206 @@ def run_summary(
     )
 
 
+def _health_flags_from_summary(
+    job: dict[str, Any], meta: dict[str, Any] | None
+) -> list[schemas.HealthFlag]:
+    flags = []
+    ref = job.get("reference") or {}
+    if not ref.get("policy_included"):
+        flags.append(
+            schemas.HealthFlag(
+                code="no_policy",
+                message="Bank policy not included — "
+                + (ref.get("policy_reason") or "not configured"),
+            )
+        )
+    if not meta:
+        return flags
+    if meta.get("a1_a2_same_family"):
+        flags.append(schemas.HealthFlag(code="readers_same_family", message=vocab.SAME_FAMILY_FLAG))
+    if meta.get("a3_a4_same_family"):
+        flags.append(
+            schemas.HealthFlag(code="debate_same_family", message=vocab.DEBATE_SAME_FAMILY_FLAG)
+        )
+    if meta.get("used_fallback"):
+        flags.append(
+            schemas.HealthFlag(
+                code="ocr_backup",
+                message="Some scanned pages were read with the backup reader — "
+                "please double-check them.",
+            )
+        )
+    n429 = int(meta.get("http_429_count") or 0)
+    if n429:
+        flags.append(
+            schemas.HealthFlag(
+                code="busy", message=f"The AI service was busy; {n429} retries were needed."
+            )
+        )
+    if meta.get("any_model_fallback"):
+        flags.append(
+            schemas.HealthFlag(
+                code="ai_backup", message="Some AI steps were answered over a backup connection."
+            )
+        )
+    if meta.get("blocked"):
+        flags.append(
+            schemas.HealthFlag(
+                code="halted", message="The check stopped after reading; no comparison was made."
+            )
+        )
+    failed_pages = meta.get("failed_pages") or []
+    if failed_pages:
+        flags.append(
+            schemas.HealthFlag(
+                code="failed_pages",
+                message=f"{len(failed_pages)} page(s) could not be read: {', '.join(map(str, failed_pages))}.",  # noqa: E501 (user-facing sentence)
+            )
+        )
+    return flags
+
+
+def list_run_summaries(
+    user: Any,
+    users: dict[str, str] | None = None,
+    *,
+    status: str | None = None,
+    q: str | None = None,
+) -> list[schemas.RunSummary]:
+    """Batch-build run summaries on Postgres in 2 SQL queries (file backend unchanged)."""
+    from src.db.connection import is_postgres
+
+    if not is_postgres():
+        all_jobs = jobs.list_jobs()
+        if status:
+            all_jobs = [j for j in all_jobs if j["status"] == status]
+        if q:
+            ql = q.lower()
+            all_jobs = [
+                j
+                for j in all_jobs
+                if ql in j.get("display_name", "").lower()
+                or ql in (j.get("trace_id") or "").lower()
+                or ql in j["run_id"]
+            ]
+        return [run_summary(j, user, users) for j in all_jobs]
+
+    from src.db.stores import get_stores
+
+    rows, events_by_run = get_stores().runs.list_summary_rows()
+    if status:
+        rows = [r for r in rows if r["job"].get("status") == status]
+    if q:
+        ql = q.lower()
+        rows = [
+            r
+            for r in rows
+            if ql in r["job"].get("display_name", "").lower()
+            or ql in (r["job"].get("trace_id") or "").lower()
+            or ql in r["run_id"]
+        ]
+
+    decided_by_run: dict[str, set[str]] = {}
+    for rec in decisions_log().iter_raw():
+        rid = rec.get("run_id")
+        cid = rec.get("change_id")
+        if rid and cid:
+            decided_by_run.setdefault(rid, set()).add(cid)
+
+    out: list[schemas.RunSummary] = []
+    for row in rows:
+        run_id = row["run_id"]
+        job = row["job"]
+        meta = row["meta"] if job.get("status") == "succeeded" else None
+        events = events_by_run.get(run_id, [])
+        dur = None
+        if job.get("started_at"):
+            end = job.get("finished_at")
+            t0 = datetime.fromisoformat(job["started_at"]).timestamp()
+            t1 = datetime.fromisoformat(end).timestamp() if end else datetime.now().timestamp()
+            dur = round(t1 - t0, 1)
+        err = job.get("error")
+        ref = job.get("reference") or {}
+        pc = job.get("page_counts") or {}
+
+        c_out = None
+        if meta is not None:
+            confirmed = int(meta.get("findings_confirmed") or 0)
+            needs_review = int(meta.get("findings_disputed") or 0) + int(
+                meta.get("extra_disputes") or 0
+            )
+            set_aside = int(meta.get("set_aside") or 0)
+            changes = int(meta.get("changes") or 0)
+            decided = decided_by_run.get(run_id, set())
+            c_out = schemas.Counts(
+                requirements=confirmed + needs_review + set_aside,
+                confirmed=confirmed,
+                needs_review=needs_review,
+                set_aside=set_aside,
+                changes=changes,
+                changes_pending=sum(
+                    1 for i in range(1, changes + 1) if f"CH-{i:03d}" not in decided
+                ),
+                mismatches=int(meta.get("mismatches") or 0),
+                flagged_clauses=int(meta.get("flagged_clauses") or 0),
+            )
+
+        out.append(
+            schemas.RunSummary(
+                run_id=run_id,
+                check_id=job.get("trace_id") or run_id,
+                display_name=job.get("display_name", "circular.pdf"),
+                status=job["status"],
+                status_label=vocab.RUN_STATUS[job["status"]],
+                created_at=job["created_at"],
+                started_at=job.get("started_at"),
+                finished_at=job.get("finished_at"),
+                duration_s=dur,
+                created_by=(users or {}).get(
+                    job.get("created_by", ""), job.get("created_by_name", "")
+                ),
+                created_by_me=job.get("created_by") == user.id,
+                queue_position=queue_position(run_id) if job["status"] == "queued" else None,
+                pages=int(job.get("pages") or 0),
+                page_counts=schemas.PageCounts(
+                    **{k: int(pc.get(k, 0)) for k in ("digital", "scanned", "mixed", "empty")}
+                ),
+                counts=c_out,
+                stage_timings=stage_timings(job, events),
+                error=schemas.RunError(
+                    message=err.get("message", "The check stopped."),
+                    technical=clean_text(
+                        " · ".join(
+                            str(x)
+                            for x in (err.get("error_type"), err.get("function"), err.get("detail"))
+                            if x
+                        )
+                    )
+                    or None,
+                )
+                if err
+                else None,
+                health_flags=_health_flags_from_summary(job, meta),
+                reference=schemas.ReferenceUse(
+                    policy_included=bool(ref.get("policy_included")),
+                    policy_reason=ref.get("policy_reason"),
+                    rules_included=bool(ref.get("rules_included")),
+                    profile_name=ref.get("profile_name"),
+                ),
+                events_seq=int(job.get("events_seq") or 0),
+                rule_versions=list(meta.get("rule_versions") or []) if meta else [],
+                backtest=meta.get("backtest") if meta else None,
+                impact=meta.get("impact") if meta else None,
+                gate2=meta.get("gate2") if meta else None,
+                shadow=meta.get("shadow") if meta else None,
+                rollout=meta.get("rollout") if meta else None,
+                issues=list(meta.get("issues") or []) if meta else [],
+                rulebook_update=meta.get("rulebook_update") if meta else None,
+            )
+        )
+    return out
+
+
 # ----------------------------------------------------------------------------- audit
 
 
