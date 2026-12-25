@@ -34,7 +34,7 @@ const READY: Record<string, RegExp> = {
 
 async function signIn(page: Page, who: string) {
   await page.goto('/signin');
-  await page.getByLabel('E-mail').fill(`${who}@e2e.test`);
+  await page.getByLabel('Email').fill(`${who}@e2e.test`);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).not.toHaveURL(/signin/);

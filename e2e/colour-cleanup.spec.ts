@@ -5,7 +5,7 @@ const DIGITAL = 'r-00000000000000d1';
 
 async function signIn(page: Page) {
   await page.goto('/signin');
-  await page.getByLabel('E-mail').fill('analyst@e2e.test');
+  await page.getByLabel('Email').fill('analyst@e2e.test');
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/$/);

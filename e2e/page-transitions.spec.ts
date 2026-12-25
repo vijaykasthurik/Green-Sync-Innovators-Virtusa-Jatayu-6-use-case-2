@@ -5,7 +5,7 @@ const PW = process.env.E2E_PASSWORD ?? 'e2e-password-123';
 /** Leaving a page at the moment its own code arrives once left the screen blank for good. */
 test('Going back while a page is still arriving never leaves a blank screen', async ({ page }) => {
   await page.goto('/signin');
-  await page.getByLabel('E-mail').fill('analyst@e2e.test');
+  await page.getByLabel('Email').fill('analyst@e2e.test');
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).not.toHaveURL(/signin/);
