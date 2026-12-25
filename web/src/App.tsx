@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { lazy, Suspense, useRef, type ComponentType, type ReactNode } from 'react';
+import { lazy, useRef, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AREAS, type AreaName } from './auth/access';
 import { useAuth } from './auth/AuthContext';
@@ -10,7 +10,7 @@ import { DemoRolloutStrip, depthOf, TopBar } from './shell/Shell';
 import { SignIn } from './scenes/SignIn';
 import { PageShown, PreloaderGate } from './scenes/Preloader';
 import { SpaceProvider } from './three/SpaceContext';
-import { Skel } from './ui/kit';
+import { PageWait, PageWaiting } from './ui/kit';
 
 function lazyWithRetry<T extends ComponentType<unknown>>(factory: () => Promise<{ default: T }>) {
   return lazy(async () => {
@@ -60,19 +60,8 @@ function HomeRoute() {
   return <CommandCenter />;
 }
 
-function Loading() {
-  return (
-    <div className="absolute inset-0 grid grid-cols-12 gap-4 px-6 pb-5 pt-2" role="status" aria-label="Loading">
-      <Skel className="col-span-12 h-40" />
-      <Skel className="col-span-4 h-56" />
-      <Skel className="col-span-4 h-56" />
-      <Skel className="col-span-4 h-56" />
-    </div>
-  );
-}
-
 function Guard({ area, children }: { area?: AreaName; children: ReactNode }) {
-  return <AuthGuard area={area} loading={<Loading />}>{children}</AuthGuard>;
+  return <AuthGuard area={area} loading={<PageWaiting />}>{children}</AuthGuard>;
 }
 
 export function App() {
@@ -108,7 +97,7 @@ export function App() {
               exit="exit"
               className="w-full origin-center will-change-transform"
             >
-              <Suspense fallback={<Loading />}>
+              <PageWait>
                 {!loading && <PageShown path={key} />}
                 <Routes location={loc}>
                   <Route path="/signin" element={<SignIn />} />
@@ -127,7 +116,7 @@ export function App() {
                   <Route path="/runs/:id/pages/:page" element={<Guard><PageInspector /></Guard>} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
-              </Suspense>
+              </PageWait>
             </motion.div>
           </AnimatePresence>
         </main>

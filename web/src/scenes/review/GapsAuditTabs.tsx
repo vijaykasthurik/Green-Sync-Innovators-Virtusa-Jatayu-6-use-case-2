@@ -6,7 +6,7 @@ import { useAuditS, useGaps } from '@/api/studio';
 import { fmtDateTime } from '@/lib/format';
 import { humanClause, humanLabel } from '@/lib/labels';
 import { inspectorUrl } from '@/lib/routes';
-import { Empty, Failure, Label, Mono, Skel } from '@/ui/kit';
+import { Empty, Failure, Label, Loading, Mono, useWait } from '@/ui/kit';
 
 const TRIGGER_WORDS = /\b(must|shall|shall not|must not|prohibited|required|mandated|ensure|advised)\b/gi;
 
@@ -31,7 +31,8 @@ export function GapsTab({ runId }: { runId: string }) {
   const nav = useNavigate();
   const run = useRun(runId);
   const g = useGaps(runId, run.data?.status);
-  if (g.isLoading) return <Skel className="h-96" />;
+  const wait = useWait(g.isLoading);
+  if (wait) return <Loading wait={wait} label="Loading gaps" />;
   if (g.isError) return <Failure message={g.error.message} onRetry={() => void g.refetch()} />;
   const flagged = g.data?.flagged_clauses ?? [];
 
@@ -102,6 +103,7 @@ export function AuditTab({ runId }: { runId: string }) {
   const [copiedSeal, setCopiedSeal] = useState<number | null>(null);
 
   const d = a.data;
+  const wait = useWait(a.isLoading);
   const t0 = useMemo(() => (d?.events[0]?.ts ? Date.parse(d.events[0].ts) : 0), [d]);
 
   const grouped = useMemo(() => {
@@ -118,7 +120,7 @@ export function AuditTab({ runId }: { runId: string }) {
     return Array.from(map.entries());
   }, [d, stageFilter, statusFilter]);
 
-  if (a.isLoading) return <Skel className="h-96" />;
+  if (wait) return <Loading wait={wait} label="Loading audit trail" />;
   if (a.isError) return <Failure message={a.error.message} onRetry={() => void a.refetch()} />;
   if (!d) return null;
 

@@ -9,7 +9,7 @@ import type { Obligation } from '@/api/types';
 import { humanClause, humanLabel, replaceRawIdsInText } from '@/lib/labels';
 import { inspectorUrl, reviewUrl } from '@/lib/routes';
 import { PALETTE } from '@/theme/palette';
-import { Btn, Empty, Failure, Label, Mono, Skel, Tip } from '@/ui/kit';
+import { Btn, Empty, Failure, Label, Loading, Mono, Skel, Tip, useWait } from '@/ui/kit';
 
 export type ObligationFilter = 'all' | 'VERIFIED' | 'DISPUTED' | 'QUARANTINED' | 'needs_review';
 type SortKey = 'page' | 'clause' | 'risk';
@@ -540,8 +540,9 @@ export function ObligationsTab({
     return () => window.removeEventListener('keydown', onKey);
   }, [sel, list, nav, runId]);
 
+  const wait = useWait(obs.isLoading);
   const reviewed = reviews.data ? Object.values(reviews.data.pages).filter(Boolean).length : 0;
-  if (obs.isLoading) return <Skel className="h-96" />;
+  if (wait) return <Loading wait={wait} label="Loading obligations" />;
   if (obs.isError) return <Failure message={obs.error.message} onRetry={() => void obs.refetch()} />;
 
   return (

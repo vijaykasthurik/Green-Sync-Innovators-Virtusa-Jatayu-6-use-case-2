@@ -9,7 +9,7 @@ import type { Change } from '@/api/types';
 import { fmtDateTime } from '@/lib/format';
 import { humanLabel } from '@/lib/labels';
 import { reviewUrl } from '@/lib/routes';
-import { Btn, Empty, Failure, Label, Mono, Skel } from '@/ui/kit';
+import { Btn, Empty, Failure, Label, Loading, Mono, useWait } from '@/ui/kit';
 import { RuleDraftPanel } from './RuleDraftPanel';
 import { RulesUsed } from './RulesUsed';
 
@@ -214,7 +214,8 @@ function IntentCard({ runId, c }: { runId: string; c: Change }) {
 export function ChangesTab({ runId }: { runId: string }) {
   const run = useRun(runId);
   const ch = useChangesS(runId, run.data?.status);
-  if (ch.isLoading) return <Skel className="h-96" />;
+  const wait = useWait(ch.isLoading);
+  if (wait) return <Loading wait={wait} label="Loading changes" />;
   if (ch.isError) return <Failure message={ch.error.message} onRetry={() => void ch.refetch()} />;
   const items = ch.data?.items ?? [];
   return (

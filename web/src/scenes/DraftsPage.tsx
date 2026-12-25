@@ -4,11 +4,12 @@ import { api, isApiError } from '@/api/client';
 import { useRules } from '@/api/queries';
 import { useGate2Waiting } from '@/scenes/SignGate2Page';
 import { Scene } from '@/shell/Shell';
-import { Btn, Chip, Label, Mono } from '@/ui/kit';
+import { Btn, Chip, Label, Loading, Mono, useWait } from '@/ui/kit';
 
 export default function DraftsPage() {
   const qc = useQueryClient();
   const waiting = useGate2Waiting();
+  const wait = useWait(waiting.isLoading);
   const rules = useRules();
   const [ruleId, setRuleId] = useState('');
   const [version, setVersion] = useState('');
@@ -69,7 +70,7 @@ export default function DraftsPage() {
     }
   };
 
-  const items = waiting.data?.items ?? [];
+  const items = (!wait && waiting.data?.items) || [];
 
   return (
     <Scene>
@@ -166,8 +167,8 @@ export default function DraftsPage() {
 
         <section className="space-y-3">
           <Label>Draft & shadow versions awaiting Gate 2 ({items.length})</Label>
-          {waiting.isLoading && <p className="text-sm text-ink-3">Loading drafts…</p>}
-          {!waiting.isLoading && items.length === 0 && (
+          {wait && <Loading wait={wait} label="Loading drafts" size="small" />}
+          {!wait && items.length === 0 && (
             <div className="rounded-card border border-line bg-white p-4 text-sm text-ink-3">
               No open drafts right now.
             </div>
