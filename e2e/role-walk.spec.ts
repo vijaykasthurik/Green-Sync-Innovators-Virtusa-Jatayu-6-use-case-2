@@ -32,8 +32,10 @@ async function tabStops(page: Page): Promise<string[]> {
   let first = '';
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press('Tab');
-    const at = await page.evaluate(() => {
+    const at = await page.evaluate(async () => {
       const el = document.activeElement as HTMLElement | null;
+      // A ring may fade in: read it once it has arrived, not on its first frame.
+      await Promise.all((el?.getAnimations() ?? []).filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {})));
       if (!el || el === document.body) return null;
       const css = getComputedStyle(el);
       const ring = (css.outlineStyle !== 'none' && parseFloat(css.outlineWidth) > 0) || css.boxShadow !== 'none';

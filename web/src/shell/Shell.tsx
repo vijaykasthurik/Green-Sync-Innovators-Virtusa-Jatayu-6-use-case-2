@@ -161,6 +161,10 @@ function Palette({
   const run = useRun(runId);
   const obs = useObligations(runId, run.data?.status);
   const { user, can } = useAuth();
+  const [query, setQuery] = useState('');
+  useEffect(() => {
+    if (!open) setQuery('');
+  }, [open]);
   const go = (to: string) => {
     onOpenChange(false);
     nav(to);
@@ -180,11 +184,15 @@ function Palette({
         >
           <Dialog.Title className="sr-only">Command palette</Dialog.Title>
           <Dialog.Description className="sr-only">Jump to a run, page, obligation, clause id or action</Dialog.Description>
-          <Command label="Command palette">
+          {/* The list picks its selection once. When the obligations arrive late it must pick again,
+              or Enter opens whatever matched before they did. */}
+          <Command key={obs.data ? 'listed' : 'waiting'} label="Command palette">
             <div className="flex items-center gap-3 border-b border-white/70 px-4">
               <Search className="h-4 w-4 shrink-0 text-ink-2" strokeWidth={1.5} aria-hidden />
               <Command.Input
                 autoFocus
+                value={query}
+                onValueChange={setQuery}
                 placeholder="Jump to a run, page, obligation, clause id or action…"
                 className="h-12 w-full bg-transparent text-base outline-none placeholder:text-ink-3 focus:outline-none focus:shadow-none"
               />
