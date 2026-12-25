@@ -111,6 +111,11 @@ export function ComparisonsTab({ runId }: { runId: string }) {
   return (
     <div className="relative flex flex-col gap-4">
       {run.data && <RulesUsed reference={run.data.reference} />}
+      {run.data && !run.data.reference.policy_included && (
+        <p className="text-sm text-ink-2">
+          No bank policy was compared: {run.data.reference.policy_reason ?? 'the reason was not recorded'}.
+        </p>
+      )}
       {/* 3 Summary Cards */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {PAIRS.map(({ key, label }) => {
@@ -132,7 +137,10 @@ export function ComparisonsTab({ runId }: { runId: string }) {
                     </div>
                     <div>
                       <div className="text-[11px] uppercase tracking-[0.06em] text-ink-3">Differences</div>
-                      <div className="mono text-xl font-light text-ink">{p.differences}</div>
+                      {/* nothing compared is not the same as nothing different */}
+                      {p.compared > 0
+                        ? <div className="mono text-xl font-light text-ink">{p.differences}</div>
+                        : <div className="pt-1.5 text-sm text-ink-2">Not known</div>}
                     </div>
                     <div>
                       <div className="text-[11px] uppercase tracking-[0.06em] text-ink-3">Not compared</div>

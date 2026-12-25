@@ -2,8 +2,8 @@
 """Admin dashboard aggregator and live SSE stream (Milestone C5).
 
 Aggregates owning packages' interfaces; never reimplements them.
-If a section's owning backend is not yet available on main, returns
-``{"value": None, "reason": "..."}`` — NEVER a misleading empty list/object.
+If a section cannot be read, returns ``{"value": None, "reason": "..."}``,
+NEVER a misleading empty list/object.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ import asyncio
 import json
 import time
 from collections import deque
+from collections.abc import Callable
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
@@ -19,6 +20,11 @@ from fastapi.responses import StreamingResponse
 
 from src.api import rulebook as rulebook_api
 from src.api.auth import SessionCtx, current_session
+from src.gate2.service import get_gate2_summary
+from src.issues.store import list_open_issues_summary
+from src.rollout.monitors import get_monitors_summary
+from src.rollout.service import get_active_rollout_summary
+from src.rollout.summary import stage_ladder
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -57,25 +63,12 @@ def _section_comparison() -> dict[str, Any]:
         return {"value": None, "reason": f"the comparison could not be read: {exc}"}
 
 
-def _unavailable(owner: str, pkg: str) -> dict[str, Any]:
-    return {
-        "value": None,
-        "reason": f"not available — {pkg} ({owner}) is not yet merged onto main",
-    }
-
-
-def _try_section(module_name: str, getter_name: str, owner: str, pkg: str) -> dict[str, Any]:
-    """Read through owning package if installed on main; else return null with reason."""
+def _section(read: Callable[[], Any]) -> dict[str, Any]:
+    """One section, or null with the reason its owner gave. The text is shown to people."""
     try:
-        mod = __import__(module_name, fromlist=[getter_name])
-        fn = getattr(mod, getter_name, None)
-        if fn is None:
-            return _unavailable(owner, pkg)
-        return {"value": fn(), "reason": None}
-    except ImportError:
-        return _unavailable(owner, pkg)
+        return {"value": read(), "reason": None}
     except Exception as exc:
-        return {"value": None, "reason": f"{pkg} unavailable: {exc}"}
+        return {"value": None, "reason": str(exc) or "the reason was not reported"}
 
 
 @router.get("/dashboard")
@@ -85,36 +78,11 @@ def admin_dashboard(ctx: SessionCtx = Depends(current_session)):
         "pending_updates": _section_pending_updates(),
         "rulebook_source": rulebook_api.source_status(),
         "comparison": _section_comparison(),
-        "stages": _try_section(
-            "src.rollout.summary",
-            "stage_ladder",
-            "Sudharsan E",
-            "src/rollout/",
-        ),
-        "rollout": _try_section(
-            "src.rollout.service",
-            "get_active_rollout_summary",
-            "Sudharsan E",
-            "src/rollout/",
-        ),
-        "open_issues": _try_section(
-            "src.issues.store",
-            "list_open_issues_summary",
-            "Denipal",
-            "src/issues/",
-        ),
-        "gate2": _try_section(
-            "src.gate2.service",
-            "get_gate2_summary",
-            "Sudharsan E",
-            "src/gate2/",
-        ),
-        "monitors": _try_section(
-            "src.rollout.monitors",
-            "get_monitors_summary",
-            "Sudharsan E",
-            "src/rollout/",
-        ),
+        "stages": _section(stage_ladder),
+        "rollout": _section(get_active_rollout_summary),
+        "open_issues": _section(list_open_issues_summary),
+        "gate2": _section(get_gate2_summary),
+        "monitors": _section(get_monitors_summary),
     }
 
 

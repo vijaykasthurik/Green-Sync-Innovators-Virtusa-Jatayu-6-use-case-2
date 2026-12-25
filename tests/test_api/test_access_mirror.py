@@ -13,13 +13,16 @@ from src.api import auth
 from src.api.users import add_user
 from tests.test_api.conftest import PASSWORD, login
 
-ACCESS = Path(__file__).resolve().parents[2] / "web" / "src" / "auth" / "access.json"
+ACCESS_FILE = Path(__file__).resolve().parents[2] / "web" / "src" / "auth" / "access.json"
+ACCESS: dict[str, list[str]] = json.loads(ACCESS_FILE.read_text("utf-8"))
 LEGS = ("compliance", "risk", "it")
 RULE = "RULE-ACCESS-MIRROR"
 ANALYST_RUN = "r-000000000000005c"  # started by the analyst, so an approver may decide on it
 
 
-def _probes(role: str) -> dict[str, list[tuple[str, str, dict | None]]]:
+def access_probes(
+    role: str, *, run_id: str = ANALYST_RUN, rule: str = RULE, version: int = 1
+) -> dict[str, list[tuple[str, str, dict | None]]]:
     """Requests per action. Each fails for another reason once the role check lets it through,
     except signing, which has no role answer until there is something to sign."""
     why = {"reason": "probe"}
@@ -32,24 +35,24 @@ def _probes(role: str) -> dict[str, list[tuple[str, str, dict | None]]]:
         ],
         "report_issue": [("POST", "/api/issues", {})],
         "draft_rule": [
-            ("POST", f"/api/rules/{RULE}/versions", {}),
+            ("POST", f"/api/rules/{rule}/versions", {}),
             ("POST", "/api/backtest/NONE/1", None),
             ("POST", "/api/gate2/NONE/1/revise", {}),
             (
                 "POST",
-                f"/api/runs/{ANALYST_RUN}/changes/none/draft",
+                f"/api/runs/{run_id}/changes/none/draft",
                 {"dsl": "x", "parent_version": 1},
             ),
         ],
         # Page 0 does not exist, so nothing is recorded.
         "mark_page_reviewed": [
-            ("POST", f"/api/studio/runs/{ANALYST_RUN}/reviews", {"page": 0, "reviewed": True})
+            ("POST", f"/api/studio/runs/{run_id}/reviews", {"page": 0, "reviewed": True})
         ],
         "decide_change": [
-            ("POST", f"/api/runs/{ANALYST_RUN}/changes/none/decision", {"decision": "approve"})
+            ("POST", f"/api/runs/{run_id}/changes/none/decision", {"decision": "approve"})
         ],
         "sign_gate2": [
-            ("POST", f"/api/gate2/{RULE}/1/sign", {"leg": leg, "decision": "approve"})
+            ("POST", f"/api/gate2/{rule}/{version}/sign", {"leg": leg, "decision": "approve"})
         ],
         "move_rollout": [("PATCH", "/api/rollout/NONE/stage", {"stage": 5} | why)],
         "roll_back": [("POST", "/api/rollout/NONE/rollback", why)],
@@ -72,8 +75,8 @@ def _allowed(client, method: str, url: str, body: dict | None) -> bool:
 
 
 def test_access_file_matches_what_the_api_allows(client):
-    claimed = {a: set(roles) for a, roles in json.loads(ACCESS.read_text("utf-8")).items()}
-    assert set(_probes("viewer")) == set(claimed), "every action in access.json needs a probe"
+    claimed = {a: set(roles) for a, roles in ACCESS.items()}
+    assert set(access_probes("viewer")) == set(claimed), "every action in access.json needs a probe"
 
     roles = list(auth.ROLE_RANK)
     for role in roles:
@@ -87,7 +90,7 @@ def test_access_file_matches_what_the_api_allows(client):
     for role in roles:
         auth.LIMITER._hits.clear()
         login(client, role)
-        for action, requests in _probes(role).items():
+        for action, requests in access_probes(role).items():
             for method, url, body in requests:
                 real = _allowed(client, method, url, body)
                 if real != (role in claimed[action]):

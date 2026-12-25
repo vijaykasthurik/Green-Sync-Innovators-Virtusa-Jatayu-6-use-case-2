@@ -5,7 +5,7 @@ const EXACT_LABELS: Record<string, string> = {
   not_compared_missing_both: 'No policy clause and no rule',
   not_compared_missing_reference: 'Reference document not included',
   not_compared_skipped: 'Skipped – obligation not verified',
-  skipped: 'Skipped – conflict, or does not apply',
+  skipped: 'Not compared – the check stopped first',
   not_recorded: 'Not recorded by this check',
   compared: 'Compared',
   '[]': 'Same – no difference',

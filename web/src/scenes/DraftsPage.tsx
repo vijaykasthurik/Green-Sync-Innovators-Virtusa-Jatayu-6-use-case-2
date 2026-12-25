@@ -186,11 +186,12 @@ export default function DraftsPage() {
                     </Mono>
                     <Chip s="idle">{it.status}</Chip>
                     <Chip s={it.has_backtest ? 'ok' : 'warn'}>
-                      {it.has_backtest ? 'backtest done' : 'backtest not run'}
+                      {it.has_backtest ? 'backtest done' : it.backtest_refused ? 'backtest gave no result' : 'backtest not run'}
                     </Chip>
                     {it.change_intent && <Mono className="text-[11px] text-ink-3">intent: {it.change_intent}</Mono>}
                   </div>
                   <Mono className="block truncate text-xs text-ink-2">{it.dsl}</Mono>
+                  {it.backtest_refused && <p className="text-xs text-bad-ink">{it.backtest_refused}</p>}
                 </div>
                 <Btn
                   size="sm"
