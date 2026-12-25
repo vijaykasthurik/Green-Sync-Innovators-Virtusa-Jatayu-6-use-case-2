@@ -63,6 +63,35 @@ function LegCard({ leg, signature, mine, me, closed }: { leg: Leg; signature?: S
   );
 }
 
+function BacktestFacts({ b }: { b: NonNullable<Gate2WaitingItem['backtest_summary']> }) {
+  const facts: [string, string][] = [
+    ['Compared with', `v${b.compared_with}`],
+    ['Past decisions tried', String(b.rows)],
+    ['Would be decided differently', `${b.changed} (${b.changed_pct}%)`],
+    ['Stricter / looser / cannot be ordered', `${b.stricter} / ${b.looser} / ${b.unclassified}`],
+    ['Customers affected', String(b.affected_customers)],
+    ['Could not be decided', String(b.indeterminate)],
+  ];
+  return (
+    <div className="mt-2">
+      <dl aria-label="Backtest result" className="grid gap-x-6 gap-y-2 rounded-chip border border-line bg-mist/60 p-3 text-xs sm:grid-cols-2 md:grid-cols-3">
+        {facts.map(([name, value]) => (
+          <div key={name}>
+            <dt className="text-ink-2">{name}</dt>
+            <dd className="mono mt-0.5 text-sm text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-xs text-ink-2">Run {fmtDateTime(b.ran_at)}</p>
+      {b.blocked_by.map((why) => (
+        <p key={why} className="mt-2 rounded-chip border border-warn-border bg-warn-bg px-3 py-2 text-xs text-warn-ink">
+          This version may not go to shadow yet: {why}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 export default function SignGate2Page() {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -178,7 +207,7 @@ export default function SignGate2Page() {
                             ? `your leg is signed${mine.actor === user?.id ? '' : ` by ${mine.actor_name}`}`
                             : 'waiting for you'}
                       </Chip>
-                      {!it.has_backtest && <Chip s="bad">no backtest run</Chip>}
+                      {!it.has_backtest && <Chip s="bad">{it.backtest_refused ? 'backtest gave no result' : 'no backtest run'}</Chip>}
                     </div>
                     <p className="truncate text-xs text-ink-2">{it.subject ?? it.dsl}</p>
                     <p className="text-xs text-ink-2">
@@ -244,10 +273,12 @@ export default function SignGate2Page() {
             {/* 3. What it would do */}
             <section className="rounded-card border border-line bg-white p-4">
               <Label>3. Backtest result</Label>
-              {selected.has_backtest ? (
-                <pre className="mono mt-2 overflow-x-auto rounded-chip border border-line bg-mist/60 p-3 text-xs text-ink">
-                  {JSON.stringify(selected.backtest_summary, null, 2)}
-                </pre>
+              {selected.backtest_summary ? (
+                <BacktestFacts b={selected.backtest_summary} />
+              ) : selected.backtest_refused ? (
+                <p className="mt-2 rounded-chip border border-bad-border bg-bad-bg px-3 py-2 text-xs font-medium text-bad-ink">
+                  The backtest was run and gave no result: {selected.backtest_refused}
+                </p>
               ) : (
                 <p className="mt-2 rounded-chip border border-bad-border bg-bad-bg px-3 py-2 text-xs font-medium text-bad-ink">
                   No backtest has been run for this version yet. You may still sign, but the historical impact is unknown.
@@ -303,7 +334,7 @@ export default function SignGate2Page() {
                   </Btn>
                   {!selected.has_backtest && (
                     <span className="text-xs font-medium text-bad-ink">
-                      Warning: no backtest recorded
+                      Warning: no backtest result
                     </span>
                   )}
                 </div>

@@ -875,6 +875,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lifecycle/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Lifecycle Audit
+         * @description Whether the sealed records after a run are intact: rules, signatures and stages, issues.
+         *
+         *     A run's own record is checked by ``/api/runs/{run_id}/audit``.
+         */
+        get: operations["get_lifecycle_audit_api_lifecycle_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mockbank/decide": {
         parameters: {
             query?: never;
@@ -1231,6 +1253,36 @@ export interface components {
             /** History Manifest */
             history_manifest: string;
         };
+        /**
+         * BacktestSummary
+         * @description What a signer has to know about the backtest. The changed cases are not repeated here.
+         */
+        BacktestSummary: {
+            /** Compared With */
+            compared_with: number;
+            /** Rows */
+            rows: number;
+            /** Changed */
+            changed: number;
+            /** Changed Pct */
+            changed_pct: number;
+            /** Indeterminate */
+            indeterminate: number;
+            /** Affected Customers */
+            affected_customers: number;
+            /** Affected Applications */
+            affected_applications: number;
+            /** Stricter */
+            stricter: number;
+            /** Looser */
+            looser: number;
+            /** Unclassified */
+            unclassified: number;
+            /** Ran At */
+            ran_at: string;
+            /** Blocked By */
+            blocked_by: string[];
+        };
         /** BankDecision */
         BankDecision: {
             decision: components["schemas"]["Decision"];
@@ -1320,6 +1372,20 @@ export interface components {
             fallback_reason: string | null;
             /** Model Id */
             model_id?: string | null;
+        };
+        /** ChainCheck */
+        ChainCheck: {
+            /**
+             * Record
+             * @enum {string}
+             */
+            record: "rules" | "lifecycle" | "issues";
+            /** Verified */
+            verified: boolean | null;
+            /** Events */
+            events: number;
+            /** Note */
+            note?: string | null;
         };
         /** ChangeOut */
         ChangeOut: {
@@ -1786,10 +1852,9 @@ export interface components {
             created_by: string;
             /** Has Backtest */
             has_backtest: boolean;
-            /** Backtest Summary */
-            backtest_summary?: {
-                [key: string]: unknown;
-            } | null;
+            backtest_summary?: components["schemas"]["BacktestSummary"] | null;
+            /** Backtest Refused */
+            backtest_refused?: string | null;
             gate2: components["schemas"]["Gate2Out"];
         };
         /** Gate2WaitingOut */
@@ -1930,6 +1995,13 @@ export interface components {
             armed: boolean;
             /** Open Critical Count */
             open_critical_count: number;
+        };
+        /** LifecycleAuditOut */
+        LifecycleAuditOut: {
+            /** Verified */
+            verified: boolean;
+            /** Records */
+            records: components["schemas"]["ChainCheck"][];
         };
         /** LoginIn */
         LoginIn: {
@@ -5126,6 +5198,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_lifecycle_audit_api_lifecycle_audit_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleAuditOut"];
                 };
             };
         };

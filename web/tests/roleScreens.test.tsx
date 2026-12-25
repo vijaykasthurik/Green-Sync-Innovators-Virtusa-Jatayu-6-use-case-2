@@ -41,10 +41,14 @@ function open(role: Role, ui: React.ReactNode, answers: Record<string, unknown>,
 const signature = (leg: string, name: string, decision = 'approve') => ({
   leg, decision, reason: 'read it', destination: null, actor: `u-${leg}`, actor_name: name, signed_at: '2026-12-25T10:00:00Z',
 });
+const BACKTEST = {
+  compared_with: 7, rows: 400, changed: 12, changed_pct: 3, indeterminate: 0, affected_customers: 11, affected_applications: 12,
+  stricter: 0, looser: 12, unclassified: 0, ran_at: '2026-12-25T10:00:00Z', blocked_by: [] as string[],
+};
 const waiting = (signatures: ReturnType<typeof signature>[], over: object = {}) => ({
   '/api/gate2/waiting': {
     items: [{
-      rule_id: 'R', version: 9, status: 'draft', dsl: 'IF a > 2 THEN b = TRUE', created_at: '', created_by: 'u', has_backtest: true, backtest_summary: {},
+      rule_id: 'R', version: 9, status: 'draft', dsl: 'IF a > 2 THEN b = TRUE', created_at: '', created_by: 'u', has_backtest: true, backtest_summary: BACKTEST,
       gate2: {
         rule_id: 'R', version: 9, status: 'waiting', signatures,
         waiting_for: ['compliance', 'risk', 'it'].filter((l) => !signatures.some((s) => s.leg === l)), ...over,
@@ -69,6 +73,24 @@ describe('the signing screen', () => {
       const third = ['compliance', 'risk', 'it'].find((l) => l !== role && l !== other) ?? '';
       expect(within(card(third)).getByText('Not signed yet')).toBeInTheDocument();
     });
+
+  it('shows the backtest as facts, and why a version may not go on', async () => {
+    const seen = waiting([]);
+    Object.assign(seen['/api/gate2/waiting'].items[0]!, { backtest_summary: { ...BACKTEST, blocked_by: ['the clause was not found'] } });
+    open('risk', <SignGate2Page />, seen, '/sign/R/9');
+    expect(await screen.findByText('12 (3%)')).toBeInTheDocument();
+    expect(screen.getByText(/may not go to shadow yet: the clause was not found/)).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ backtest_refused: 'the history could not be replayed' }, /gave no result: the history could not be replayed/],
+    [{}, /No backtest has been run for this version yet/],
+  ])('tells a backtest without a result from one never run', async (over, text) => {
+    const seen = waiting([]);
+    Object.assign(seen['/api/gate2/waiting'].items[0]!, { has_backtest: false, backtest_summary: null, ...over });
+    open('risk', <SignGate2Page />, seen, '/sign/R/9');
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
 
   it('takes the controls away once the leg is signed', async () => {
     open('risk', <SignGate2Page />, waiting([signature('risk', 'Asha')]), '/sign/R/9');
