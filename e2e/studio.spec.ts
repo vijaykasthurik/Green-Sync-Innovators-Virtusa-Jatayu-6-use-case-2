@@ -10,7 +10,7 @@ const PDF = resolve(__dirname, '..', 'tests', 'fixtures', 'track_a', 'pdfs', 'rb
 
 async function signIn(page: Page, who: string) {
   await page.goto('/signin');
-  await page.getByLabel('E-mail').fill(`${who}@e2e.test`);
+  await page.getByLabel('Email').fill(`${who}@e2e.test`);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/$/);

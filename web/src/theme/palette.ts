@@ -20,7 +20,7 @@ export const PALETTE = {
     500: '#4A4A45',
   },
 
-  // Preloader only. Not the app palette: navy here, pine in the app.
+  // Preloader and sign-in page only. Not the app palette: navy here, pine in the app.
   preloader: {
     background: '#F8F9FA',
     wordmark: '#1F2E4A', // #1F2E4A on #F8F9FA = 12.87:1

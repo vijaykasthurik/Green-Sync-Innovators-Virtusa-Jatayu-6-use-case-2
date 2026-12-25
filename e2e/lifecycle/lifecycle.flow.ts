@@ -10,7 +10,7 @@ const QUOTE = 'Banks shall not accept collateral security in the case of loans u
 async function as(browser: Browser, who: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await page.goto('/signin');
-  await page.getByLabel('E-mail').fill(`${who}@e2e.test`);
+  await page.getByLabel('Email').fill(`${who}@e2e.test`);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).not.toHaveURL(/signin/);
