@@ -70,8 +70,8 @@ export function SignIn() {
         >
           <div className="mb-8 text-center">
             <p className="font-display font-bold text-[color:var(--pine)]">
-              <span className="block pl-[0.14em] text-lg leading-none tracking-[0.14em]">VINCARA</span>{' '}
-              <span className="mt-2 block pl-[0.4em] text-[11px] font-medium leading-none tracking-[0.4em]">OS</span>
+              <span className="block pl-[0.14em] text-[28px] leading-none tracking-[0.14em]">VINCARA</span>{' '}
+              <span className="mt-2.5 block pl-[0.4em] text-[15px] font-medium leading-none tracking-[0.4em]">OS</span>
             </p>
             <h1 className="mt-9 font-display text-[36px] font-medium leading-none tracking-[-0.02em] text-[color:var(--heading)]">
               Welcome
