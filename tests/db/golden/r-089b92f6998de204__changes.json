@@ -1,0 +1,42 @@
+{
+  "url": "/api/runs/r-089b92f6998de204/changes",
+  "status": 200,
+  "body": {
+    "items": [
+      {
+        "id": "CH-001",
+        "type": "policy",
+        "type_label": "Update bank policy",
+        "title": "Update bank policy: KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::9-concessions-to-msmes::d",
+        "target": "Bank policy KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::9-concessions-to-msmes::d (v3)",
+        "before": "What must be done: Must not do",
+        "after": "What must be done: Must disclose",
+        "why": "The policy redraft shifts from disclosing loan terms to outright prohibiting certain actions above INR 20 lakh, creating stricter compliance requirements for borrowers and systems. The removal of an effective date implies immediate applicability, increasing urgency for operational alignment; borrowers must now avoid threshold-exceeding activities entirely, while systems must enforce real-time checks against the new prohibition and updated thresholds.",
+        "evidence_quote": "(d) However, accepting gold and silver as collateral pledged voluntarily by not be construed as a violation of the above mandate\".",
+        "page": 2,
+        "requirement_ids": [
+          "F-002"
+        ],
+        "needs_approval": true,
+        "review_reasons": [
+          "Readers disagreed; the Judge ruled it applies",
+          "Read from a scanned page",
+          "The circular is a scanned document",
+          "Marked for a person to confirm"
+        ],
+        "current_state_raw": "action=prohibit",
+        "required_state_raw": "action=disclose",
+        "review_codes": [
+          "l3_disputed_a5_applies",
+          "has_ocr",
+          "is_scanned_doc",
+          "requires_review"
+        ],
+        "state": "pending",
+        "history": [],
+        "can_decide": true,
+        "cannot_decide_reason": null
+      }
+    ]
+  }
+}

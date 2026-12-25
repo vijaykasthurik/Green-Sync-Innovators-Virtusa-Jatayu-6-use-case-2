@@ -1,0 +1,55 @@
+--- a/src/issues/store_pg.py
++++ b/src/issues/store_pg.py
+@@ -0,0 +1,52 @@
++"""Reference Postgres backend for IssueStore (for Denipal's review — NOT wired yet).
++
++Tables used: issues, issues_chain (defined in db/postgres/schema.sql).
++Guarantees preserved:
++- issues_chain is append-only (UPDATE/DELETE forbidden by DB triggers).
++- Chain appends serialized with pg_advisory_xact_lock(hashtext('issues_chain')).
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++from typing import Any
++
++from src.db.connection import connect_postgres_with_retry
++
++
++def _canon(obj: Any) -> str:
++    return json.dumps(obj, sort_keys=True, separators=(",", ":"), default=str)
++
++
++class PgIssueStore:
++    def __init__(self, database_url: str | None = None) -> None:
++        self._url = database_url
++
++    def _connect(self) -> Any:
++        return connect_postgres_with_retry(self._url)
++
++    def append_chain(self, con: Any, record: dict[str, Any]) -> dict[str, Any]:
++        con.execute("SELECT pg_advisory_xact_lock(hashtext('issues_chain'))")
++        row = con.execute("SELECT hash FROM issues_chain ORDER BY seq DESC LIMIT 1").fetchone()
++        prev_hash = row[0] if row else "GENESIS"
++        body = {**record, "prev_hash": prev_hash}
++        body["hash"] = hashlib.sha256(_canon(body).encode("utf-8")).hexdigest()
++        con.execute(
++            "INSERT INTO issues_chain (ts, payload, prev_hash, hash) VALUES (%s, %s::jsonb, %s, %s)",
++            (body.get("ts", ""), json.dumps(body, default=str), prev_hash, body["hash"]),
++        )
++        return body
++
++    def list_issues(self, rule_id: str | None = None) -> list[tuple[Any, ...]]:
++        with self._connect() as con:
++            if rule_id:
++                return con.execute(
++                    "SELECT issue_id, user_id, rule_id, rule_version, stage, severity, status "
++                    "FROM issues WHERE rule_id = %s ORDER BY reported_at DESC",
++                    (rule_id,),
++                ).fetchall()
++            return con.execute(
++                "SELECT issue_id, user_id, rule_id, rule_version, stage, severity, status "
++                "FROM issues ORDER BY reported_at DESC"
++            ).fetchall()

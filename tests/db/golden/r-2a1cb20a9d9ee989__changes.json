@@ -1,0 +1,76 @@
+{
+  "url": "/api/runs/r-2a1cb20a9d9ee989/changes",
+  "status": 200,
+  "body": {
+    "items": [
+      {
+        "id": "CH-001",
+        "type": "rule",
+        "type_label": "Update system rule",
+        "title": "Update system rule: RULE-MSE-COLLATERAL-01",
+        "target": "System rule RULE-MSE-COLLATERAL-01 (v7)",
+        "before": "What must be done: Must do",
+        "after": "What must be done: Must not do",
+        "why": "The rule change shifts system behavior from prohibiting actions when collateral is unavailable to requiring specific conditions\u2014namely, that the borrower must be an MSE with a facility amount exceeding INR 500,000\u2014for eligibility. This alters borrower access: previously, lack of collateral blocked applications entirely; now, eligible MSEs can proceed despite no collateral, expanding access but introducing stricter financial thresholds. The effective date of March 11, 2024, marks when this shift takes effect, requiring systems to enforce the new condition and triggering compliance checks at onboarding or renewal.",
+        "evidence_quote": "Banks shall not reject a loan application of an MSE unit solely on the ground that collateral security is not available, and shall communicate the reasons for any rejection in writing within 7 working days.",
+        "page": 2,
+        "requirement_ids": [
+          "F-003"
+        ],
+        "needs_approval": true,
+        "review_reasons": [
+          "Readers disagreed; the Judge ruled it applies",
+          "Read from a scanned page",
+          "The circular is a scanned document",
+          "Marked for a person to confirm"
+        ],
+        "current_state_raw": "action=require",
+        "required_state_raw": "action=prohibit",
+        "review_codes": [
+          "l3_disputed_a5_applies",
+          "has_ocr",
+          "is_scanned_doc",
+          "requires_review"
+        ],
+        "state": "pending",
+        "history": [],
+        "can_decide": true,
+        "cannot_decide_reason": null
+      },
+      {
+        "id": "CH-002",
+        "type": "policy",
+        "type_label": "Update bank policy",
+        "title": "Update bank policy: KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::12-digital-processing-platform",
+        "target": "Bank policy KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::12-digital-processing-platform (v3)",
+        "before": "Limit: None",
+        "after": "Limit: up to 3 months",
+        "why": "The removal of the 3-month threshold requirement means borrowers will no longer be subject to a waiting period before eligibility, enabling faster access to credit decisions. For the system, this eliminates validation logic tied to the 3-month rule, reducing processing complexity but increasing exposure to immediate risk assessment without delay.",
+        "evidence_quote": "Banks shall review their MSE lending policy in the light of these Directions and place the revised policy before their Board within three months.",
+        "page": 2,
+        "requirement_ids": [
+          "F-004"
+        ],
+        "needs_approval": true,
+        "review_reasons": [
+          "Readers disagreed; the Judge ruled it applies",
+          "Read from a scanned page",
+          "The circular is a scanned document",
+          "Marked for a person to confirm"
+        ],
+        "current_state_raw": "threshold=None",
+        "required_state_raw": "threshold={'value': 3, 'unit': 'months', 'comparator': '<='}",
+        "review_codes": [
+          "l3_disputed_a5_applies",
+          "has_ocr",
+          "is_scanned_doc",
+          "requires_review"
+        ],
+        "state": "pending",
+        "history": [],
+        "can_decide": true,
+        "cannot_decide_reason": null
+      }
+    ]
+  }
+}

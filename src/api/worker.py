@@ -84,24 +84,103 @@ def _plain_error(exc: BaseException) -> str:
     return "The check stopped because of an internal error."
 
 
+def _load_job_for_worker(root: Path) -> dict:
+    """Read job from active store (Postgres runs.job_meta when DATABASE_URL is Postgres)."""
+    cur_db = os.environ.get("DATABASE_URL", "").strip().lower()
+    if cur_db.startswith("postgres://") or cur_db.startswith("postgresql://"):
+        repo_root = str(Path(__file__).resolve().parents[2])
+        if repo_root not in sys.path:
+            sys.path.insert(0, repo_root)
+        from src.db.stores import get_stores
+
+        job = get_stores().runs.get_job(root.name)
+        if job is not None:
+            return job
+    return json.loads((root / "job.json").read_text(encoding="utf-8"))
+
+
+def _sync_audit_db_to_postgres(audit_db_path: str | None, trace_id: str | None) -> int:
+    """Persist a run's C6 audit_events from its local worker SQLite DB into Postgres (1 tx)."""
+    if not audit_db_path or not trace_id:
+        return 0
+    db_file = Path(audit_db_path)
+    if not db_file.is_file():
+        return 0
+    import sqlite3
+
+    from src.db.connection import connect_postgres_with_retry
+
+    with sqlite3.connect(str(db_file)) as sq:
+        rows = sq.execute(
+            "SELECT trace_id, span_id, actor, action, outcome, payload_json, created_at, "
+            "prev_event_hash, event_hash FROM audit_events WHERE trace_id = ? ORDER BY seq ASC",
+            (trace_id,),
+        ).fetchall()
+    if not rows:
+        return 0
+    with connect_postgres_with_retry() as con:
+        con.execute(
+            "SELECT pg_advisory_xact_lock(hashtext(%s))",
+            (f"audit_events:{trace_id}",),
+        )
+        existing = con.execute(
+            "SELECT COUNT(*) FROM audit_events WHERE trace_id = %s",
+            (trace_id,),
+        ).fetchone()[0]
+        if existing >= len(rows):
+            return int(existing)
+        for idx, r in enumerate(rows, start=1):
+            if idx <= existing:
+                continue
+            con.execute(
+                """
+                INSERT INTO audit_events (
+                  trace_id, span_id, actor, action, outcome,
+                  payload_json, created_at, prev_event_hash, event_hash, chain_seq
+                ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                ON CONFLICT (trace_id, chain_seq) DO NOTHING
+                """,
+                (*r, idx),
+            )
+        con.commit()
+    return len(rows)
+
+
 def main(run_dir: str) -> int:
     root = Path(run_dir).resolve()
-    job = json.loads((root / "job.json").read_text(encoding="utf-8"))
+    # Load .env before checking DATABASE_URL so spawned workers always see Neon config.
+    repo_root_hint = Path(__file__).resolve().parents[2]
+    try:
+        from dotenv import load_dotenv
+
+        load_dotenv(repo_root_hint / ".env")
+    except Exception:
+        pass
+    job = _load_job_for_worker(root)
     cfg = job["worker_config"]
 
     os.environ["STORAGE_DIR"] = str(root / "backend")
     os.environ["LLM_CACHE_DIR"] = cfg["llm_cache_dir"]
     os.environ["OCR_CACHE_DIR"] = cfg["ocr_cache_dir"]
     cur_db = os.environ.get("DATABASE_URL", "").strip().lower()
+    use_pg = cur_db.startswith("postgres://") or cur_db.startswith("postgresql://")
     if not cur_db or cur_db.startswith("sqlite:"):
         os.environ["DATABASE_URL"] = "sqlite:///" + cfg["ingestion_db"].replace("\\", "/")
     os.chdir(cfg["repo_root"])  # backend reads .env and relative config from the repo root
-    sys.path.insert(0, cfg["repo_root"])
+    if cfg["repo_root"] not in sys.path:
+        sys.path.insert(0, cfg["repo_root"])
 
     hb = _Heartbeat(root / "heartbeat")
     hb.start()
     result: dict = {"started_at": _now()}
     code = 0
+    art_out = root / "artifact.json"
+    if use_pg:
+        import tempfile
+
+        tmp_art_fd, tmp_art_path = tempfile.mkstemp(prefix="vincara-art-", suffix=".json")
+        os.close(tmp_art_fd)
+        art_out = Path(tmp_art_path)
     try:
         hb.set_phase("loading")
         from scripts.run_pipeline import run_end_to_end  # noqa: PLC0415 (env must be set first)
@@ -115,9 +194,14 @@ def main(run_dir: str) -> int:
             policy_store_dir=cfg.get("policy_store_dir"),
             rules_path=cfg.get("rules"),
             active_obligations_path=cfg.get("active_obligations"),
-            out_path=str(root / "artifact.json"),
+            out_path=str(art_out),
             use_cache=True,
         )
+        if use_pg:
+            from src.db.stores import get_stores
+
+            get_stores().runs.put_artifact(root.name, art)
+            _sync_audit_db_to_postgres(art.get("audit_db_path"), art.get("trace_id"))
         result.update(
             status="succeeded",
             trace_id=art.get("trace_id"),
@@ -140,6 +224,8 @@ def main(run_dir: str) -> int:
         )
         print(tb, file=sys.stderr, flush=True)
     finally:
+        if use_pg:
+            art_out.unlink(missing_ok=True)
         result["finished_at"] = _now()
         _write(root / "result.json", result)
         hb.set_phase("finished")

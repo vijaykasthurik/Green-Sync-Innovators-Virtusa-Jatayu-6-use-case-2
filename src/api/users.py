@@ -15,16 +15,16 @@ import os
 import secrets
 import sys
 
+from dotenv import load_dotenv
+
 from src.api.auth import ROLE_RANK, hash_password
-from src.api.config import get_settings
-from src.api.storage import write_json_atomic
+from src.db.stores import get_stores
+
+load_dotenv()
 
 
 def _load() -> dict:
-    p = get_settings().resolved_users_file
-    if p.is_file():
-        return json.loads(p.read_text(encoding="utf-8"))
-    return {"users": []}
+    return {"users": get_stores().auth.list_users()}
 
 
 def add_user(email: str, name: str, role: str, password: str) -> dict:
@@ -32,8 +32,6 @@ def add_user(email: str, name: str, role: str, password: str) -> dict:
         raise SystemExit(f"role must be one of {sorted(ROLE_RANK)}")
     if len(password) < 10:
         raise SystemExit("password must be at least 10 characters")
-    data = _load()
-    data["users"] = [u for u in data["users"] if u["email"].lower() != email.lower()]
     user = {
         "id": "u-" + secrets.token_hex(4),
         "email": email,
@@ -41,9 +39,10 @@ def add_user(email: str, name: str, role: str, password: str) -> dict:
         "role": role,
         "password_hash": hash_password(password),
     }
-    data["users"].append(user)
-    write_json_atomic(get_settings().resolved_users_file, data)
-    return user
+    try:
+        return get_stores().auth.create_user(user)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
 
 
 def _can_prompt() -> bool:
