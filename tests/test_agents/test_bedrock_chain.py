@@ -215,7 +215,16 @@ def test_f_400_does_not_advance(monkeypatch: pytest.MonkeyPatch, tmp_path) -> No
 def test_b_output_boundary_masks_ocr_engine_while_internal_preserves_it() -> None:
     from src.api.sanitize import clean_obj
 
-    internal = alias_names({"ocr_backend": "ocria-nano"})
+    raw = {
+        "ocr_backend": "ocria-nano",
+        "models": {"a1": {"all_families": ["openai"]}, "a2": {"all_families": ["qwen"]}},
+        "primary_family": "moonshot",
+    }
+    internal = alias_names(raw)
     assert internal["ocr_backend"] == "ocria-nano"
-    external = clean_obj(internal)
-    assert "ocria" not in json.dumps(external).lower()
+    assert internal["models"]["a1"]["all_families"] == ["openai"]
+    assert internal["models"]["a2"]["all_families"] == ["qwen"]
+    assert internal["primary_family"] == "moonshot"
+    external = json.dumps(clean_obj(internal)).lower()
+    for term in ("ocria", "openai", "qwen", "moonshot"):
+        assert term not in external, f"leaked {term!r} at output boundary: {external}"

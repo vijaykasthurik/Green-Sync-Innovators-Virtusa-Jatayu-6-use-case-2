@@ -4,7 +4,7 @@
 
 [providers.bedrock]
 base_url  = "https://bedrock-mantle.ap-south-1.api.aws/v1"
-timeout_s = 45.0
+timeout_s = 30.0
 keys      = [
   "BEDROCK_API_KEY_1",
   "BEDROCK_API_KEY_2",
