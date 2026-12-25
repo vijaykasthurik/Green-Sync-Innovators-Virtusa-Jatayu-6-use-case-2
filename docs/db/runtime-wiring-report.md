@@ -40,16 +40,24 @@ Large files (PDFs, rendered page images, OCR crops) remain on disk behind `FILES
 | `pgvector` embedding cache & cosine parity | Neon `test` (`TEST_POSTGRES_URL`) — `vector(1024)` HNSW | **PASSED** (`get_cached` hit + top-2 cosine order matches in-memory fallback) |
 | Health check | `scripts/db_health.py` | **PASSED** (`db: ok`, `vector: ok`, `chain: ok`) |
 | SQLite fallback | `DATABASE_URL=sqlite:///storage/pipeline.db` | **PASSED** (golden file tests 28/28 + `/api/health = 200`) |
-| New live run (`synthetic_rbi_msme_amendment_3p.pdf`) + UI restart check | Neon `main` | **NOT RUN** — waiting for user to provide `test-data/synthetic_rbi_msme_amendment_3p.pdf` (SHA-256 `8a7eef59...`) |
+| New live run (`synthetic_rbi_msme_amendment_3p.pdf`) + restart persistence check | Neon `main` | **PASSED** (`r-c43b87187d2c04db` / `run-20261225T122810Z`; local `storage/api/runs/r-c43b87187d2c04db` does **not** exist; 2 independent processes returned identical `findings=14`, `req_items=14`, `audit_count=329`, `audit_verified=True`) |
 
-## 4. Neon `main` Counts (After Migration 002)
-- `users`: 1
-- `sessions`: 19
-- `user_actions`: 34
-- `runs`: 4
-- `events`: 953
-- `audit_events`: 933
-- `embeddings`: 0 (synthetic test rows ran on `test` branch and were cleaned up)
+## 4. Neon `main` Counts (After Idempotent Sync + 3p Run)
+- `users`: `1`
+- `sessions`: `19`
+- `user_actions`: `34`
+- `runs`: **`5`** (`+1`: `r-c43b87187d2c04db`)
+- `events`: **`956`** (`+3` lifecycle events)
+- `audit_events`: **`1262`** (`+329` real audit events for `run-20261225T122810Z`)
+- `embeddings`: `0` (synthetic test rows ran on `test` branch and were cleaned up)
+- **All hash chains verified `(True, None)`:**
+  - `rule_audit`: `(True, None)`
+  - `issues_chain`: `(True, None)`
+  - `audit_events[run-20261222T173558Z]` (`222`): `(True, None)`
+  - `audit_events[run-20261222T175929Z]` (`237`): `(True, None)`
+  - `audit_events[run-20261223T052209Z]` (`237`): `(True, None)`
+  - `audit_events[run-20261223T061347Z]` (`237`): `(True, None)`
+  - `audit_events[run-20261225T122810Z]` (`329`): `(True, None)`
 
 ## 5. Switching Back to SQLite
 Set `DATABASE_URL=sqlite:///storage/pipeline.db` in `.env` (no code changes needed). `get_stores()` automatically selects the `File*` backends.
