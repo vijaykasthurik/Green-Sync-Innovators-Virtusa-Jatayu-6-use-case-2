@@ -30,6 +30,12 @@ dependencies = [
 dev   = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.5", "pre-commit>=3.7"]
 ocr   = ["python-doctr>=1.0"]
 ocria = ["liteparse==2.23.4"]
+# Postgres migration target (optional; SQLite remains the default runtime store).
+# boto3 is intentionally omitted until object storage hosting is decided.
+postgres = [
+  "psycopg[binary]>=3.2",
+  "pgvector>=0.3",
+]
 # Web UI adapter (src/api). Optional; the backend and the Streamlit UI do not need it.
 api   = [
   "fastapi>=0.115",
