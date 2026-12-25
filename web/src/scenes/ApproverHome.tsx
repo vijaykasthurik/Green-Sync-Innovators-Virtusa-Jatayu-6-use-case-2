@@ -1,29 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { api } from '@/api/client';
-import { useAuth } from '@/auth/AuthContext';
+import { useRuns } from '@/api/queries';
 import { Scene } from '@/shell/Shell';
-import { Chip, Label, Mono } from '@/ui/kit';
-
-interface RunRow {
-  run_id: string;
-  display_name: string;
-  status: string;
-  created_by?: string;
-  created_by_name?: string;
-  created_at?: string;
-  counts?: { disputed?: number; changes?: number };
-}
+import { Chip, Failure, Label, Mono, Skel } from '@/ui/kit';
 
 export default function ApproverHome() {
-  const { user } = useAuth();
-  const q = useQuery<{ runs: RunRow[] }>({
-    queryKey: ['approver-runs'],
-    queryFn: () => api<{ runs: RunRow[] }>('/api/runs'),
-  });
-  const runs = (q.data?.runs ?? []).filter((r) => r.status === 'succeeded');
-  const otherRuns = runs.filter((r) => r.created_by !== user?.id);
-  const ownRuns = runs.filter((r) => r.created_by === user?.id);
+  const q = useRuns({ status: 'succeeded', page_size: 100 });
+  const runs = q.data?.items ?? [];
+  // Whose run it is, and what is still undecided, are the API's answers.
+  const otherRuns = runs.filter((r) => !r.created_by_me && (r.counts?.changes_pending ?? 1) > 0);
+  const ownRuns = runs.filter((r) => r.created_by_me);
+  const hidden = q.data ? q.data.total - runs.length : 0;
 
   return (
     <Scene>
@@ -37,11 +23,19 @@ export default function ApproverHome() {
           </p>
         </div>
 
-        <section className="space-y-3">
+        {q.isLoading && <Skel className="h-24" />}
+        {q.isError && <Failure message={q.error.message} onRetry={() => void q.refetch()} />}
+        {hidden > 0 && (
+          <p className="text-xs text-ink-2">
+            Showing the newest {runs.length} of {q.data?.total} completed runs. Older ones are not listed here.
+          </p>
+        )}
+
+        {q.data && <section className="space-y-3">
           <Label>Ready for your decision ({otherRuns.length})</Label>
           {otherRuns.length === 0 && (
             <div className="rounded-card border border-line bg-white p-4 text-sm text-ink-3">
-              No completed runs from other users are waiting right now.
+              No completed run from another user has an undecided change.
             </div>
           )}
           {otherRuns.map((r) => (
@@ -52,7 +46,8 @@ export default function ApproverHome() {
               <div>
                 <div className="font-medium text-ink">{r.display_name}</div>
                 <Mono className="text-xs text-ink-3">
-                  {r.run_id} · started by {r.created_by_name ?? r.created_by ?? 'unknown'}
+                  {r.run_id} · started by {r.created_by} ·{' '}
+                  {r.counts ? `${r.counts.changes_pending} undecided` : 'number of changes not reported'}
                 </Mono>
               </div>
               <Link
@@ -63,9 +58,9 @@ export default function ApproverHome() {
               </Link>
             </div>
           ))}
-        </section>
+        </section>}
 
-        <section className="space-y-3">
+        {q.data && <section className="space-y-3">
           <div className="flex items-center gap-2">
             <Label>Your own runs ({ownRuns.length})</Label>
             <Chip s="idle">another approver must decide</Chip>
@@ -92,7 +87,7 @@ export default function ApproverHome() {
               </Link>
             </div>
           ))}
-        </section>
+        </section>}
       </div>
     </Scene>
   );

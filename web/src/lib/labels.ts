@@ -1,11 +1,12 @@
 const EXACT_LABELS: Record<string, string> = {
   // Comparison statuses / reasons
-  not_compared_missing_policy: 'No policy uploaded',
+  not_compared_missing_policy: 'No policy clause to compare',
   not_compared_missing_rule: 'No matching system rule',
-  not_compared_missing_both: 'No policy and no rule',
+  not_compared_missing_both: 'No policy clause and no rule',
   not_compared_missing_reference: 'Reference document not included',
   not_compared_skipped: 'Skipped – obligation not verified',
-  skipped: 'Skipped – obligation not verified',
+  skipped: 'Skipped – conflict, or does not apply',
+  not_recorded: 'Not recorded by this check',
   compared: 'Compared',
   '[]': 'Same – no difference',
   compared_no_difference: 'Same – no difference',

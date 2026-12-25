@@ -2,7 +2,6 @@
 
 from src.users.models import DemoUser, DemoUserSummary
 from src.users.store import (
-    DEFAULT_COHORTS,
     VALID_STAGES,
     get_cohorts,
     get_demo_user,
@@ -12,7 +11,6 @@ from src.users.store import (
 )
 
 __all__ = [
-    "DEFAULT_COHORTS",
     "VALID_STAGES",
     "DemoUser",
     "DemoUserSummary",

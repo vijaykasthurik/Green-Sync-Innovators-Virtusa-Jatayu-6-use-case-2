@@ -59,3 +59,8 @@ export function greeting(now = new Date()): string {
   if (h < 17) return 'Good afternoon';
   return 'Good evening';
 }
+
+/** "12 clauses", or that the number was not reported. A missing count is never shown as 0. */
+export function countOf(n: number | null | undefined, noun: string): string {
+  return n === null || n === undefined ? `${noun}: number not reported` : `${n} ${noun}`;
+}

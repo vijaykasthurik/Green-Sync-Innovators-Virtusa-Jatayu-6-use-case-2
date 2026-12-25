@@ -84,7 +84,11 @@ def test_a_partial_rollout_is_shown_and_unknown_monitors_have_no_colour(bank, mo
     d = sections(bank)
     assert (d["rollout"]["value"]["stage"], d["gate2"]["value"]["status"]) == (5, "passed")
     assert [u["user_id"] for u in d["rollout"]["value"]["users"] if u["in_cohort"]] == ["user-1"]
-    assert d["monitors"]["value"] is None and "cannot tell yet" in d["monitors"]["reason"]
+    # Unknown is reported as unknown, with each monitor's own reason, never as a colour.
+    m = d["monitors"]["value"]
+    assert m["status"] == "unknown" and d["monitors"]["reason"] is None
+    assert all(x["reason"].strip() for x in m["monitors"])
+    assert {x["name"]: x["status"] for x in m["monitors"]}["disagreement"] == "unknown"
     # One person's traffic is enough to count, and an open critical issue is red.
     desk = connect_issue_desk(monkeypatch, "ISS-0007")
     d = sections(bank)

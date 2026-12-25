@@ -96,7 +96,7 @@ export interface LiveState {
   readersAgree: boolean | null;
   setAside: number;
   needsReview: string[];
-  coverage: { flagged: number; done: boolean };
+  coverage: { flagged: number | null; done: boolean };
   debates: Debate[];
   pairs: Record<PairKey, PairState>;
   rulesMatched: number;
@@ -131,7 +131,7 @@ export function initialState(): LiveState {
     readersAgree: null,
     setAside: 0,
     needsReview: [],
-    coverage: { flagged: 0, done: false },
+    coverage: { flagged: null, done: false },
     debates: [],
     pairs: { circular_policy: emptyPair(), circular_rule: emptyPair(), policy_rule: emptyPair() },
     rulesMatched: 0,
@@ -404,7 +404,7 @@ function apply(s: LiveState, e: UiEvent) {
       setStage(s, 'readers', 'done', ts);
       break;
     case 'coverage_checked':
-      s.coverage = { flagged: num(d.flagged) ?? 0, done: true };
+      s.coverage = { flagged: num(d.flagged), done: true };
       role(s, 'gap', 'done', e.message);
       break;
     case 'run_halted':

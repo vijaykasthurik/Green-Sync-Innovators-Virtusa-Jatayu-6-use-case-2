@@ -1,0 +1,54 @@
+{
+  "rules": [
+    {
+      "rule_id": "RULE-MSE-COLLATERAL-01",
+      "version": 7,
+      "status": "live",
+      "document_id": "KVB-MSME-POLICY",
+      "subject": "Collateral requirement for MSE credit facilities",
+      "action": "require",
+      "keywords": ["collateral", "security", "collateral-free", "mse"],
+      "description": "Collateral requirement for MSE credit facilities",
+      "dsl": "IF borrower_class == 'MSE' AND facility_amount > 500000 THEN require_collateral = TRUE",
+      "threshold": {
+        "value": 500000,
+        "unit": "INR",
+        "comparator": "<="
+      },
+      "linked_policy_clause": "KVB-MSME-POLICY-2026::para-9::a",
+      "last_changed": "2024-03-11"
+    },
+    {
+      "rule_id": "RULE-MSE-PREPAY-01",
+      "version": 3,
+      "status": "live",
+      "document_id": "KVB-MSME-POLICY",
+      "subject": "Pre-payment charges on MSE business loans",
+      "action": "prohibit",
+      "keywords": ["prepayment", "pre-payment", "foreclosure", "charge"],
+      "description": "Pre-payment charges on MSE business loans",
+      "dsl": "IF borrower_class == 'MSE' AND purpose == 'business' THEN prepayment_charge_pct = 0",
+      "threshold": null,
+      "linked_policy_clause": "KVB-MSME-POLICY-2026::para-9::h",
+      "last_changed": "2026-01-05"
+    },
+    {
+      "rule_id": "RULE-MSE-TAT-01",
+      "version": 2,
+      "status": "live",
+      "document_id": "KVB-MSME-POLICY",
+      "subject": "Turnaround time for MSE sanction",
+      "action": "require",
+      "keywords": ["turnaround", "tat", "sanction_sla_days"],
+      "description": "Turnaround time for MSE sanction",
+      "dsl": "IF borrower_class == 'MSE' AND facility_amount <= 2500000 THEN sanction_sla_days = 14",
+      "threshold": {
+        "value": 2500000,
+        "unit": "INR",
+        "comparator": "<="
+      },
+      "linked_policy_clause": "KVB-MSME-POLICY-2026::para-10::a",
+      "last_changed": "2025-08-19"
+    }
+  ]
+}

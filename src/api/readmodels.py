@@ -265,7 +265,7 @@ def _reader_version(v: dict[str, Any] | None) -> schemas.ReaderVersion | None:
     )
 
 
-def _diff_value(field: str, val: Any) -> str | None:
+def diff_value(field: str, val: Any) -> str | None:
     if val in (None, "None", "", []):
         return None
     if field == "threshold" and isinstance(val, dict):
@@ -325,8 +325,8 @@ def _build_requirements(run_id: str) -> _Built | None:
         diffs = [
             schemas.FieldDifference(
                 field=str(fc.get("field", "")).replace("_", " ").capitalize(),
-                first=_diff_value(str(fc.get("field")), fc.get("a1_value")),
-                second=_diff_value(str(fc.get("field")), fc.get("a2_value")),
+                first=diff_value(str(fc.get("field")), fc.get("a1_value")),
+                second=diff_value(str(fc.get("field")), fc.get("a2_value")),
             )
             for fc in detail.get("field_conflicts") or []
         ]
@@ -475,8 +475,8 @@ def _build_requirements(run_id: str) -> _Built | None:
                 differences=[
                     schemas.FieldDifference(
                         field=str(fc.get("field", "")).replace("_", " ").capitalize(),
-                        first=_diff_value(str(fc.get("field")), fc.get("a1_value")),
-                        second=_diff_value(str(fc.get("field")), fc.get("a2_value")),
+                        first=diff_value(str(fc.get("field")), fc.get("a1_value")),
+                        second=diff_value(str(fc.get("field")), fc.get("a2_value")),
                     )
                     for fc in d.get("field_conflicts") or []
                 ],
@@ -569,12 +569,26 @@ def requirement_detail(run_id: str, rid: str) -> schemas.RequirementDetail | Non
 # ----------------------------------------------------------------------------- comparisons
 
 
+NOT_RECORDED = "not_recorded"  # an artefact without a status must never read as "compared"
+
+
+def not_compared_reason(status: str, ref: dict[str, Any]) -> str:
+    """Why one comparison was not made, with the reason the check itself recorded."""
+    text = vocab.NOT_COMPARED.get(status, "Not checked — the check did not record this comparison")
+    policy, rules = ref.get("policy_reason"), ref.get("rules_reason")
+    both = status == "not_compared_missing_both"
+    if policy and (both or status == "not_compared_missing_policy"):
+        text = f"Not checked — {policy}"
+    if rules and (both or status == "not_compared_missing_rule"):
+        text = f"{text}; {rules}" if both and policy else f"Not checked — {rules}"
+    return text
+
+
 def comparisons(run_id: str, job: dict[str, Any]) -> schemas.ComparisonsOut | None:
     art = load_artifact(run_id)
     if art is None:
         return None
     ref = job.get("reference") or {}
-    policy_reason, rules_reason = ref.get("policy_reason"), ref.get("rules_reason")
     items = []
     for key, (cnt_field, st_field) in {
         "circular_policy": ("circular_vs_policy", "circular_vs_policy_status"),
@@ -585,24 +599,13 @@ def comparisons(run_id: str, job: dict[str, Any]) -> schemas.ComparisonsOut | No
         reasons: list[str] = []
         for f in art.get("findings") or []:
             d = f.get("diff") or {}
-            st = d.get(st_field, "compared")
+            st = d.get(st_field) or NOT_RECORDED
             if st == "compared":
                 compared += 1
                 diffs += len(d.get(cnt_field) or [])
             else:
                 not_compared += 1
-                r = vocab.NOT_COMPARED.get(st, "Not checked")
-                if (
-                    st in ("not_compared_missing_policy", "not_compared_missing_both")
-                    and policy_reason
-                ):
-                    r = f"Not checked — {policy_reason}"
-                if (
-                    st in ("not_compared_missing_rule", "not_compared_missing_both")
-                    and rules_reason
-                ):
-                    both = st == "not_compared_missing_both" and policy_reason
-                    r = f"{r}; {rules_reason}" if both else f"Not checked — {rules_reason}"
+                r = not_compared_reason(st, ref)
                 if r not in reasons:
                     reasons.append(r)
         if compared == 0:
@@ -685,7 +688,9 @@ def changes(run_id: str, job: dict[str, Any], user: Any) -> schemas.ChangesOut |
         target = (
             f"{'System rule' if tgt.get('kind') == 'rule' else 'Bank policy'} {tgt.get('id', '')}"
         )
-        if tgt.get("version"):
+        # Only a rule has the version recorded here. Older checks put the rule's version on a
+        # policy change too, where it means nothing.
+        if tgt.get("version") and tgt.get("kind") == "rule":
             target += f" ({tgt['version']})"
         hist = decision_history(run_id, cid)
         state = hist[-1].decision if hist else "pending"

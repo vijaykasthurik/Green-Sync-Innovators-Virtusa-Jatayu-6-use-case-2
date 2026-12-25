@@ -446,14 +446,16 @@ def build_metrics(run_id: str) -> Metrics:
             "circular_vs_rule": ("circular_vs_rule", "circular_vs_rule_status"),
             "policy_vs_rule": ("policy_vs_rule", "policy_vs_rule_status"),
         }.items():
-            sts = Counter((f.get("diff") or {}).get(st, "compared") for f in findings)
+            sts = Counter(
+                (f.get("diff") or {}).get(st) or readmodels.NOT_RECORDED for f in findings
+            )
             pairs[key] = Pair(
                 compared=sts.get("compared", 0),
                 not_compared=sum(v for k, v in sts.items() if k != "compared"),
                 differences=sum(
                     len((f.get("diff") or {}).get(cnt) or [])
                     for f in findings
-                    if (f.get("diff") or {}).get(st, "compared") == "compared"
+                    if (f.get("diff") or {}).get(st) == "compared"
                 ),
                 statuses=dict(sts),
             )

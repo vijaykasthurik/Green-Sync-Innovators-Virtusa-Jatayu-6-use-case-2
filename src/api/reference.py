@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 
 from src.api import schemas
-from src.api.config import get_settings
+from src.api.config import DEMO_DATA, get_settings
 from src.api.sanitize import clean_text
 from src.api.storage import write_json_atomic
 from src.knowledge.policy_store import PolicyEntry, PolicyStore
@@ -26,6 +26,11 @@ def _sha(path: Path | None) -> str | None:
     if path is None or not path.is_file():
         return None
     return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+
+
+def _demo_note(path: Path) -> str:
+    """Said wherever the shipped demonstration file stands in for the bank's own."""
+    return " · demonstration data, not a real bank's" if path.parent == DEMO_DATA else ""
 
 
 def _mdate(path: Path) -> str:
@@ -163,7 +168,7 @@ def _used_by(jobs: list[dict[str, Any]], key: str, sha: str | None) -> list[sche
         )
         for j in jobs
         if (j.get("reference") or {}).get(key) == sha
-    ][:20]
+    ]
 
 
 def reference(jobs: list[dict[str, Any]]) -> schemas.ReferenceOut:
@@ -183,7 +188,8 @@ def reference(jobs: list[dict[str, Any]]) -> schemas.ReferenceOut:
                 name=f"{name} — bank profile",
                 version=_sha(prof),
                 date=as_of,
-                detail=f"{len(fields)} facts about the bank used to decide what applies",
+                detail=f"{len(fields)} facts about the bank used to decide what applies"
+                + _demo_note(prof),
                 available=True,
                 used_by=_used_by(jobs, "profile_sha", _sha(prof)),
             )
@@ -261,7 +267,8 @@ def reference(jobs: list[dict[str, Any]]) -> schemas.ReferenceOut:
                 name="Requirements already in force",
                 version=_sha(act),
                 date=_mdate(act),
-                detail=f"{n} requirement{'' if n == 1 else 's'} used to spot conflicts",
+                detail=f"{n} requirement{'' if n == 1 else 's'} used to spot conflicts"
+                + _demo_note(act),
                 available=True,
                 used_by=_used_by(jobs, "active_sha", _sha(act)),
             )

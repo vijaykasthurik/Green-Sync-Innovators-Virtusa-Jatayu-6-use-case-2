@@ -107,8 +107,8 @@ cd web; npm run dev
 | `API_UPLOAD_RATE_PER_MINUTE` | `6` | Per user |
 | `API_LLM_CACHE_DIR` / `API_OCR_CACHE_DIR` | `storage/llm_cache` / `storage/ocr_cache` | Shared backend caches passed to each worker |
 | `API_INGESTION_DB` | `storage/pipeline.db` | Backend ingestion store (shared) |
-| `API_REFERENCE_PROFILE` | `tests/fixtures/standalone/bank_profile.json` | Bank profile |
-| `API_REFERENCE_ACTIVE_OBLIGATIONS` | `tests/fixtures/standalone/active_obligations.json` | Requirements already in force |
+| `API_REFERENCE_PROFILE` | `data/demo/bank_profile.json` | Bank profile |
+| `API_REFERENCE_ACTIVE_OBLIGATIONS` | `data/demo/active_obligations.json` | Requirements already in force |
 | `API_POLICY_MODE` | `auto` | `auto`: include the policy only if the local embedding service is reachable. `required`: always include it (a check fails if the service is down). `off`: never include it |
 | `API_EMBED_HEALTH_URL` | `http://127.0.0.1:11434/api/tags` | Health URL of that embedding service (Ollama with `bge-m3`) |
 | `API_WEB_DIST` | `web/dist` | Built SPA served by the API |

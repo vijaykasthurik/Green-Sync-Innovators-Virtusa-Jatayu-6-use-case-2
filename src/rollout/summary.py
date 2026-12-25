@@ -42,6 +42,13 @@ def _in_progress(store: RuleStore) -> RuleVersion | None:
     return waiting[-1] if waiting else None
 
 
+def shown_rule_id() -> str | None:
+    """The rule the rollout section is about. None when it has nothing to show."""
+    with _data() as (store, _):
+        rule = _shown(store)
+    return rule.rule_id if rule else None
+
+
 def _shown(store: RuleStore) -> RuleVersion | None:
     """The version an admin may have to act on.
 
@@ -101,9 +108,17 @@ def monitors_summary() -> dict[str, Any]:
         raise NothingToShow("monitors start once a version is live for some customers")
     worst = [m for m in s.monitors if m.status == s.monitors_overall]
     text = "; ".join(f"{m.name}: {m.reason}" for m in worst)
-    if s.monitors_overall == "unknown":
-        raise NothingToShow(f"the monitors cannot tell yet: {text}")
-    return {"status": s.monitors_overall, "summary": text}
+    # "unknown" is an answer with a reason, so it is returned like the others, never as a colour.
+    return {
+        "status": s.monitors_overall,
+        "summary": text,
+        "monitors": [m.model_dump() for m in s.monitors],
+    }
+
+
+def stage_ladder() -> list[dict[str, int]]:
+    """The rollout stages, and how many of the demonstration customers each one reaches."""
+    return [{"stage": s, "users": len(DEMO_COHORTS[s])} for s in STAGES if s]
 
 
 def gate2_summary() -> dict[str, Any]:

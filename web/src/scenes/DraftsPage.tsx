@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, isApiError } from '@/api/client';
+import { useRules } from '@/api/queries';
 import { useGate2Waiting } from '@/scenes/SignGate2Page';
 import { Scene } from '@/shell/Shell';
 import { Btn, Chip, Label, Mono } from '@/ui/kit';
@@ -8,7 +9,8 @@ import { Btn, Chip, Label, Mono } from '@/ui/kit';
 export default function DraftsPage() {
   const qc = useQueryClient();
   const waiting = useGate2Waiting();
-  const [ruleId, setRuleId] = useState('RULE-MSE-COLLATERAL-01');
+  const rules = useRules();
+  const [ruleId, setRuleId] = useState('');
   const [version, setVersion] = useState('');
   const [parentVersion, setParentVersion] = useState('');
   const [dsl, setDsl] = useState('');
@@ -17,6 +19,8 @@ export default function DraftsPage() {
   const [sourceQuote, setSourceQuote] = useState('');
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
+
+  const known = rules.data?.items.find((r) => r.rule_id === ruleId.trim());
 
   const createDraft = async () => {
     setNotice(null);
@@ -38,6 +42,7 @@ export default function DraftsPage() {
         },
       });
       setNotice({ tone: 'ok', text: `Created draft ${ruleId.trim()} v${version.trim()}.` });
+      void qc.invalidateQueries({ queryKey: ['rules'] });
       setVersion('');
       setDsl('');
       setChangeIntent('');
@@ -98,6 +103,8 @@ export default function DraftsPage() {
               value={ruleId}
               onChange={(e) => setRuleId(e.target.value)}
               placeholder="Rule ID"
+              aria-label="Rule ID"
+              list="known-rules"
               className="h-9 rounded-chip border border-line px-3 text-xs text-ink"
             />
             <input
@@ -113,6 +120,18 @@ export default function DraftsPage() {
               className="h-9 rounded-chip border border-line px-3 text-xs text-ink"
             />
           </div>
+          <datalist id="known-rules">
+            {rules.data?.items.map((r) => <option key={r.rule_id} value={r.rule_id}>{r.subject}</option>)}
+          </datalist>
+          <p className="text-xs text-ink-3" aria-live="polite">
+            {rules.isError
+              ? `The list of rules could not be read: ${rules.error.message}`
+              : known
+                ? `${known.live_version != null ? `v${known.live_version} is live` : 'No version is live'}; the newest is v${known.latest_version} (${known.latest_status}).`
+                : rules.data
+                  ? `${rules.data.items.length} rules in the store. A new rule ID starts a new rule.`
+                  : 'Reading the rules…'}
+          </p>
           <input
             value={dsl}
             onChange={(e) => setDsl(e.target.value)}

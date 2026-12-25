@@ -2,35 +2,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, isApiError } from '@/api/client';
+import type { Gate2WaitingItem } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { Scene } from '@/shell/Shell';
 import { Btn, Chip, Label, Mono } from '@/ui/kit';
 
-export interface Gate2WaitingItem {
-  rule_id: string;
-  version: number;
-  status: string;
-  dsl: string;
-  live_dsl: string | null;
-  live_version: number | null;
-  action: string | null;
-  subject: string | null;
-  source_circular: string | null;
-  source_quote: string | null;
-  change_intent: string | null;
-  finding_id?: string | null;
-  source_run?: string | null;
-  created_at: string;
-  created_by: string;
-  has_backtest: boolean;
-  backtest_summary: Record<string, unknown> | null;
-  gate2: {
-    status: 'waiting' | 'passed' | 'rejected' | string;
-    waiting_for?: string[];
-    blocked_by_text?: string | null;
-    signatures?: { leg: string; actor_name?: string; decision?: string; reason?: string }[];
-  };
-}
+export type { Gate2WaitingItem };
 
 export function useGate2Waiting() {
   return useQuery<{ items: Gate2WaitingItem[] }>({

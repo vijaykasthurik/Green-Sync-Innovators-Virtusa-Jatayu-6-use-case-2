@@ -48,6 +48,15 @@ def _section_pending_updates() -> dict[str, Any]:
         return {"value": None, "reason": f"rulebook unavailable: {exc}"}
 
 
+def _section_comparison() -> dict[str, Any]:
+    from src.api.comparison import latest_comparison
+
+    try:
+        return latest_comparison()
+    except Exception as exc:
+        return {"value": None, "reason": f"the comparison could not be read: {exc}"}
+
+
 def _unavailable(owner: str, pkg: str) -> dict[str, Any]:
     return {
         "value": None,
@@ -74,6 +83,14 @@ def admin_dashboard(ctx: SessionCtx = Depends(current_session)):
     """Return every section of the Admin dashboard in one call."""
     return {
         "pending_updates": _section_pending_updates(),
+        "rulebook_source": rulebook_api.source_status(),
+        "comparison": _section_comparison(),
+        "stages": _try_section(
+            "src.rollout.summary",
+            "stage_ladder",
+            "Sudharsan E",
+            "src/rollout/",
+        ),
         "rollout": _try_section(
             "src.rollout.service",
             "get_active_rollout_summary",

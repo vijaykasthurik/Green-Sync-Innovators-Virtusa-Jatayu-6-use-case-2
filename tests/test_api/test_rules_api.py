@@ -116,6 +116,7 @@ def _candidate_ready_to_promote(client):
         r_dec = client.post(
             "/api/mockbank/decide",
             json={
+                "rule_id": RULE_ID,
                 "customer_id": f"CUST-R-{i:05d}",
                 "facility_amount": (4 + i % 20) * LAKH,
                 "borrower_class": "MSE",

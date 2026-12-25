@@ -8,13 +8,14 @@ from src.api import rulebook as rulebook_api
 from src.audit.c6 import AuditLog
 from src.rulebook import LocalRulebookSource, RulebookStore, fetch_updates
 from src.rulebook.store import StandaloneDraftStandIn
+from tests.rulebook_helpers import ENTRIES
 from tests.test_api.conftest import login
 
 
 def test_admin_dashboard_aggregates_and_reports_missing_sections_honestly(client, tmp_path: Path):
     audit = AuditLog(tmp_path / "audit.db")
     store = RulebookStore(tmp_path / "rulebook.db", audit_log=audit)
-    source = LocalRulebookSource()
+    source = LocalRulebookSource(ENTRIES)
     fetch_updates(source, store)
     source.publish_revision(
         rule_id="RULE-MSE-COLLATERAL-01",

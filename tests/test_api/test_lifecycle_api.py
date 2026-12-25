@@ -45,15 +45,15 @@ def draft(c, version=8, **changes):
 def decide(c, amount, **who):
     r = c.post(
         "/api/mockbank/decide",
-        json={"facility_amount": amount, "borrower_class": "MSE", "purpose": "business",
-              "sector": "trade"} | (who or {"user_id": "user-1"}),
+        json={"rule_id": RULE_ID, "facility_amount": amount, "borrower_class": "MSE",
+              "purpose": "business", "sector": "trade"} | (who or {"user_id": "user-1"}),
     )  # fmt: skip
     assert r.status_code == 200, r.text
     return r.json()
 
 
 def current(c, user):
-    return c.get(f"/api/mockbank/user/{user}/current").json()["current"]
+    return c.get(f"/api/mockbank/user/{user}/current?rule_id={RULE_ID}").json()["current"]
 
 
 def stage(c, n):
@@ -165,9 +165,9 @@ ROUTES = [
     ("get", f"/api/rollout/{RULE_ID}/cohort", None),
     ("patch", f"/api/rollout/{RULE_ID}/stage", {"stage": 5, "reason": "x"}),
     ("post", f"/api/rollout/{RULE_ID}/rollback", {"reason": "x"}),
-    ("post", "/api/mockbank/decide", {"facility_amount": 1, "user_id": "user-1",
+    ("post", "/api/mockbank/decide", {"rule_id": RULE_ID, "facility_amount": 1, "user_id": "user-1",
      "borrower_class": "MSE", "purpose": "business", "sector": "trade"}),
-    ("get", "/api/mockbank/user/user-1/current", None),
+    ("get", f"/api/mockbank/user/user-1/current?rule_id={RULE_ID}", None),
     ("post", f"/api/gate2/{RULE_ID}/8/revise", {"changes": {}}),
 ]  # fmt: skip
 
@@ -184,8 +184,8 @@ def test_missing_things_are_404(bank_client):
         assert c.request(method, url, json=body).status_code == 404, url
     assert c.get("/api/rollout/NOPE").status_code == 404
     assert c.post("/api/rollout/NOPE/rollback", json={"reason": "x"}).status_code == 404
-    assert c.get("/api/mockbank/user/user-9/current").status_code == 404
-    r = c.get("/api/mockbank/user/user-1/current").json()
+    assert c.get(f"/api/mockbank/user/user-9/current?rule_id={RULE_ID}").status_code == 404
+    r = c.get(f"/api/mockbank/user/user-1/current?rule_id={RULE_ID}").json()
     assert r["current"] is None and "not made an application" in r["note"]
 
 

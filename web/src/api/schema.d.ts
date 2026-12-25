@@ -609,6 +609,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Rules
+         * @description Every rule in the store. Read only, so a screen never has to name a rule itself.
+         */
+        get: operations["list_rules_api_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rules/{rule_id}": {
         parameters: {
             query?: never;
@@ -1542,10 +1562,7 @@ export interface components {
         };
         /** DecideRequest */
         DecideRequest: {
-            /**
-             * Rule Id
-             * @default RULE-MSE-COLLATERAL-01
-             */
+            /** Rule Id */
             rule_id: string;
             /** User Id */
             user_id?: string | null;
@@ -2667,6 +2684,26 @@ export interface components {
             can_create: boolean;
             /** Cannot Create Reason */
             cannot_create_reason?: string | null;
+        };
+        /** RuleListItem */
+        RuleListItem: {
+            /** Rule Id */
+            rule_id: string;
+            /** Subject */
+            subject?: string | null;
+            /** Live Version */
+            live_version?: number | null;
+            /** Live Share */
+            live_share?: number | null;
+            /** Latest Version */
+            latest_version: number;
+            /** Latest Status */
+            latest_status: string;
+        };
+        /** RuleListOut */
+        RuleListOut: {
+            /** Items */
+            items: components["schemas"]["RuleListItem"][];
         };
         /** RuleOut */
         RuleOut: {
@@ -4548,6 +4585,26 @@ export interface operations {
             };
         };
     };
+    list_rules_api_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleListOut"];
+                };
+            };
+        };
+    };
     get_live_rule_api_rules__rule_id__get: {
         parameters: {
             query?: never;
@@ -5108,8 +5165,8 @@ export interface operations {
     };
     bank_current_api_mockbank_user__user_id__current_get: {
         parameters: {
-            query?: {
-                rule_id?: string;
+            query: {
+                rule_id: string;
             };
             header?: never;
             path: {

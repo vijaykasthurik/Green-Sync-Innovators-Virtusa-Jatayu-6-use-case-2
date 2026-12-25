@@ -56,6 +56,10 @@ test.describe('Users -> Critical Issue -> Admin Queue -> Rollout Gate', () => {
     // Attempt to advance to 50% and verify the gate refusal is shown
     const stage50 = page.getByRole('button', { name: /Stage 50 percent/i });
     await expect(stage50).toBeDisabled();
-    await expect(page.getByText(/open critical issue/i)).toBeVisible();
+    await expect(page.getByText(/Blocked by gate: open critical issue/i)).toBeVisible();
+    // The monitor says so too, with its own reason
+    const monitor = page.locator('[data-monitor="critical issues"]');
+    await expect(monitor).toHaveAttribute('data-monitor-status', 'red');
+    await expect(monitor).toContainText(/open critical issue/i);
   });
 });

@@ -9,7 +9,7 @@ import { Scene } from '@/shell/Shell';
 import { Btn, Empty, Failure, Mono, Skel } from '@/ui/kit';
 import { RunHeader } from './RunHeader';
 import { ChangesTab } from './review/ChangesTab';
-import { ComparisonsTab } from './review/ComparisonsTab';
+import { ComparisonsTab, PAIRS } from './review/ComparisonsTab';
 import { AuditTab, GapsTab } from './review/GapsAuditTabs';
 import { ObligationsTab, type ObligationFilter } from './review/ObligationsTab';
 
@@ -88,7 +88,7 @@ export default function RunReview() {
 
   const tabCounts: Record<ReviewTab, number | null> = {
     obligations: obs.data ? allObs.length : null,
-    comparisons: 3,
+    comparisons: obs.data ? PAIRS.length : null,
     changes: changes.data ? changesCount : null,
     gaps: gaps.data ? gapsCount : null,
     audit: auditCount,
