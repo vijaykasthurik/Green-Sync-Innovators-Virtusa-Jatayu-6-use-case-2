@@ -10,7 +10,7 @@
 | Cloud primary (`ap-south-1` invoke, multilingual EN/HI/TA) | `embed_primary` | `1024` | **3 / 5** (`key#2`, `key#3`, `key#5`; `key#1`/`key#4` `HTTP_403`) | `~656 ms` | **ACTIVE — PRIMARY** |
 | Cloud secondary (`ap-south-1` invoke, 8k max tokens) | `embed_secondary` | `1024` | **3 / 5** (`key#2`, `key#3`, `key#5`; `key#1`/`key#4` `HTTP_403`) | `~1,328 ms` | **ACTIVE — FALLBACK** |
 | Secondary LLM provider (`v1/embeddings`) | — | — | `0 / 1` | `563 ms` | **`HTTP_404` — no embeddings endpoint** (skipped honestly) |
-| Final LLM provider (10 candidates tested) | — | — | `0 / 1` | `~375 ms` | **All `HTTP_410 Gone` / `404` / `400` deprecated** (skipped honestly) |
+| Final LLM provider (10 candidates on `/v1/embeddings` + 3 alternate `/v1/retrieval/*` endpoints) | — | — | `0 / 1` | `~469–687 ms` | **All `HTTP_410 Gone` / `404` / `400` deprecated or not found** (skipped honestly; chain kept as 2-tier) |
 
 ## 2. Database & Dimension Decision
 - **Option (a) selected:** Both active models natively output **`1024` dimensions**, matching our existing Neon Postgres `embeddings vector(1024)` HNSW table with **zero padding and zero truncation**.
