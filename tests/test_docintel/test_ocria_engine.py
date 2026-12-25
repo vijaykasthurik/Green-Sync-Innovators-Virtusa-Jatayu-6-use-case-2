@@ -313,6 +313,7 @@ def test_p182_checksum_mismatch_falls_back_to_rapidocr_and_audits_reason(
         else:
             fp.write_bytes(b"corrupted-or-stub")
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))  # the same folder, elsewhere than Windows
 
     avail = check_ocria_weights()
     assert avail.available is False
