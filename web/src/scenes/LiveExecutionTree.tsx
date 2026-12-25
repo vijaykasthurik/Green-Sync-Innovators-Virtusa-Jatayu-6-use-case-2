@@ -613,7 +613,7 @@ export function LiveExecutionTree({
   const hoveredEdge = useMemo(() => (hoverEdgeId ? edges.find((e) => e.id === hoverEdgeId) ?? null : null), [hoverEdgeId, edges]);
 
   return (
-    <div ref={containerRef} className="relative flex h-full w-full flex-col overflow-hidden rounded-panel border border-line bg-white">
+    <div ref={containerRef} className="relative flex h-full min-h-[420px] w-full flex-col overflow-hidden rounded-panel border border-line bg-white">
       {/* Top-left controls: zoom + Fit */}
       <div className="glass absolute left-4 top-4 z-20 flex items-center gap-1 rounded-chip px-2 py-1">
         <button type="button" onClick={() => setZoom((z) => Math.max(0.35, z - 0.15))} className="rounded-md p-1 text-ink-2 hover:text-ink" aria-label="Zoom out"><Minus className="h-3.5 w-3.5" /></button>

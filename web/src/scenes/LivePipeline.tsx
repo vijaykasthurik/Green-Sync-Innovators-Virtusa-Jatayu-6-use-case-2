@@ -206,9 +206,11 @@ export default function LivePipeline() {
   }, [setSp, shownAgent?.slot]);
 
   const r = run.data;
-  const elapsed = s.phase.startedAt
-    ? ((s.phase.endedAt ? Date.parse(s.phase.endedAt) : now) - Date.parse(s.phase.startedAt)) / 1000
-    : 0;
+  // The events say when it started and ended; where they do not, the run's own record may.
+  const startedAt = s.phase.startedAt ?? r?.started_at;
+  const endedAt = s.phase.endedAt ?? r?.finished_at;
+  const over = ['done', 'failed', 'cancelled'].includes(s.phase.status);
+  const elapsed = startedAt && (endedAt || !over) ? ((endedAt ? Date.parse(endedAt) : now) - Date.parse(startedAt)) / 1000 : null;
   const running = ['queued', 'starting', 'running'].includes(s.phase.status) || replaying;
   const isDoneView = s.phase.status === 'done' && !replaying && !holdingDone && !holdingSlot;
   const view = isDoneView ? postView : liveView;
@@ -238,7 +240,7 @@ export default function LivePipeline() {
           <div className="grid gap-3">
             {/* Row 1: File name left + 4 counter chips right */}
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <h1 className="min-w-0 flex-1 truncate text-[28px] font-light leading-tight text-ink" title={r?.display_name}>
+              <h1 className="min-w-[280px] flex-1 truncate text-[28px] font-light leading-tight text-ink" title={r?.display_name}>
                 {r?.display_name ?? 'Live analysis'}
               </h1>
               <div className="flex shrink-0 items-center gap-3">
@@ -334,7 +336,7 @@ export default function LivePipeline() {
               <span className="label !text-foam">Live event log (reduced motion mode)</span>
               <span className="mono text-xs text-foam">{activeEvents.length} events</span>
             </div>
-            <div role="log" aria-live="polite" className="scroll-panel mono max-h-[260px] space-y-1 text-xs">
+            <div role="log" aria-live="polite" aria-label="Live event log" tabIndex={0} className="scroll-panel mono max-h-[260px] space-y-1 text-xs">
               {activeEvents.length === 0 ? (
                 <div className="text-foam">Backend is quiet — no events received yet.</div>
               ) : (
@@ -380,9 +382,9 @@ export default function LivePipeline() {
                 animate={{ opacity: 1 }}
                 exit={reducedMotion ? undefined : { opacity: 0 }}
                 transition={{ duration: reducedMotion ? 0.001 : 0.3 }}
-                className="grid min-h-0 grid-cols-[minmax(0,30fr)_minmax(0,70fr)] items-start gap-4 xl:grid-cols-[minmax(0,36fr)_minmax(0,64fr)]"
+                className="grid min-h-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,30fr)_minmax(0,70fr)] xl:grid-cols-[minmax(0,36fr)_minmax(0,64fr)]"
               >
-                <div className="sticky top-[88px] max-h-[calc(100vh-120px)] self-start">
+                <div className="self-start lg:sticky lg:top-[88px] lg:max-h-[calc(100vh-120px)]">
                   <LiveMap
                     agents={agents}
                     state={s}
@@ -392,7 +394,7 @@ export default function LivePipeline() {
                   />
                 </div>
 
-                <div className="flex min-h-0 min-w-[640px] flex-col gap-3">
+                <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:min-w-[640px]">
                   <LiveWorkbench
                     agent={shownAgent}
                     runningAgents={runningAgents}
@@ -419,7 +421,7 @@ export default function LivePipeline() {
         <Glass className="flex items-center gap-6 px-5 py-2.5">
           <span className="mono flex items-center gap-2 text-sm">
             <Clock className="h-4 w-4 text-ink-2" strokeWidth={1.5} aria-hidden />
-            {fmtClock(elapsed)}
+            {elapsed === null ? 'time not known' : fmtClock(elapsed)}
           </span>
           {s.phase.status === 'queued' && <span className="mono text-sm text-ink-2">queue_position={r?.queue_position ?? '—'}</span>}
           <span className="truncate text-sm text-ink-2" aria-live="polite">
