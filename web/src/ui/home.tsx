@@ -7,13 +7,13 @@ import { Failure, Loading, useWait } from './kit';
 export function Page({ title, lead, action, children }: { title: string; lead?: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
     <div className="mx-auto max-w-[1160px] space-y-10 px-2 py-6 sm:px-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{title}</h1>
           {lead && <p className="mt-2 max-w-prose text-base text-ink-2">{lead}</p>}
         </div>
         {action}
-      </header>
+      </div>
       {children}
     </div>
   );

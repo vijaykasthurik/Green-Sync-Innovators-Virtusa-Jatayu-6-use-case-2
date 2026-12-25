@@ -66,9 +66,15 @@ Yours faithfully
 Chief General Manager"""
 
 
-def build(out: Path) -> None:
+PAGES = (PAGE_1, PAGE_2)
+TITLE = "Lending to Micro and Small Enterprises Directions, 2026 (specimen)"
+
+
+def build(
+    out: Path, pages: tuple[str, ...] = PAGES, title: str = TITLE, footer: str = FOOTER
+) -> None:
     doc = pymupdf.open()
-    for text in (PAGE_1, PAGE_2):
+    for text in pages:
         page = doc.new_page()  # A4
         y = 72.0
         for block in text.split("\n\n"):
@@ -80,12 +86,9 @@ def build(out: Path) -> None:
             left = page.insert_textbox(box, block, fontname="helv", fontsize=11, lineheight=1.35)
             assert left >= 0, "the text does not fit on the page"
             y = 760 - left + 10
-        page.insert_text((72, 800), FOOTER, fontname="helv", fontsize=8)
+        page.insert_text((72, 800), footer, fontname="helv", fontsize=8)
     dated = "D:20261221000000Z"
-    doc.set_metadata(
-        {"title": "Lending to Micro and Small Enterprises Directions, 2026 (specimen)",
-         "creationDate": dated, "modDate": dated}
-    )  # fmt: skip
+    doc.set_metadata({"title": title, "creationDate": dated, "modDate": dated})
     out.parent.mkdir(parents=True, exist_ok=True)
     doc.save(out, garbage=4, deflate=True, no_new_id=True)
 

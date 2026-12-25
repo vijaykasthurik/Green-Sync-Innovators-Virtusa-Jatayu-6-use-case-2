@@ -357,6 +357,7 @@ function apply(s: LiveState, e: UiEvent) {
     case 'first_reader_done':
       setStage(s, 'find', 'done', ts);
       s.firstCount = num(d.count);
+      s.setAside += num(d.set_aside) ?? 0;
       role(s, 'first', 'done', e.message);
       startStage(s, 'check', ts);
       break;
@@ -366,6 +367,7 @@ function apply(s: LiveState, e: UiEvent) {
       if (s.roles.second.state === 'working') role(s, 'second', 'failed', 'Stopped, its answer was not used');
       break;
     case 'quote_checked': {
+      if (s.preparingPolicy) break; // the bank's policy being read, not this circular
       const reader = str(d.reader);
       const quote = str(d.quote) ?? '';
       const clauseId = str(d.clause_id) ?? '';
@@ -386,6 +388,7 @@ function apply(s: LiveState, e: UiEvent) {
     case 'second_reader_done':
       setStage(s, 'check', 'done', ts);
       s.secondCount = num(d.count);
+      s.setAside += num(d.set_aside) ?? 0;
       role(s, 'second', 'done', e.message);
       role(s, 'fact', 'done', `${s.requirements.length} quotes checked`);
       startStage(s, 'readers', ts);

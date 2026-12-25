@@ -89,7 +89,7 @@ function toneOf(from: BranchNode, to: BranchNode): EdgeTone {
 
 const SIZE = {
   full: { h: 62, across: 168, gapAlong: 40, gapStrand: 18, maxW: 230 },
-  compact: { h: 46, across: 118, gapAlong: 24, gapStrand: 10, maxW: 210 },
+  compact: { h: 46, across: 112, gapAlong: 12, gapStrand: 10, maxW: 210 },
 };
 
 export function Branches({
@@ -208,7 +208,7 @@ export function Branches({
             style: { left: p.x, top: p.y, width: w, height: s.h },
             title: `${n.label}: ${sub}`,
           };
-          const skin = clsx('absolute flex items-center gap-2 rounded-card border text-left', size === 'full' ? 'px-3' : 'px-2.5', look.box);
+          const skin = clsx('absolute flex items-center rounded-card border text-left', size === 'full' ? 'gap-2 px-3' : 'gap-1.5 px-2', look.box);
           if (!pickable && !outside) {
             return (
               <div key={n.id} {...shared} className={skin} aria-current={n.here ? 'step' : undefined}>

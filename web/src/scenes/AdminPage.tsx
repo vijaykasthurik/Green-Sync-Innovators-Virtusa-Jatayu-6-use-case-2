@@ -99,6 +99,20 @@ export default function AdminPage() {
     }
   };
 
+  const startShadow = async (ruleId: string, version: number) => {
+    setMessage(null);
+    setBusyId(ruleId);
+    try {
+      await api(`/api/shadow/${encodeURIComponent(ruleId)}/${version}/start`, { method: 'POST' });
+      setMessage({ tone: 'ok', text: `The shadow run of ${ruleId} v${version} has started. No customer sees it.` });
+      refresh();
+    } catch (err) {
+      setMessage({ tone: 'bad', text: isApiError(err) ? err.message : String(err) });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const setStage = async (stage: number) => {
     setMessage(null);
     if (!rollout) {
@@ -163,13 +177,15 @@ export default function AdminPage() {
   const pathOf = (ruleId: string, version: number | null | undefined) =>
     paths.data?.items?.find((p) => p.rule_id === ruleId && p.version === version);
   const all = rollouts.data?.items;
-  const main = all?.find((r) => r.rule_id === rollout?.rule_id);
-  const others = all?.filter((r) => r !== main);
+  const others = all?.filter((r) => r.rule_id !== rollout?.rule_id);
   const mainPath = rollout && pathOf(rollout.rule_id, rollout.version);
+  // Backtested without a block and signed by all three: the shadow run is the next step.
+  const ready = paths.data?.items?.filter((p) => p.status === 'draft' && p.current === 'shadow');
   const openIssues = rawIssues?.filter((i) => i.status === 'open').length;
   // Only what was read is counted; a part that could not be read says so in its own band.
   const now = [
     pendingUpdates && `${plural(pendingUpdates.length, 'rulebook update')} to decide`,
+    ready && ready.length > 0 && `${plural(ready.length, 'signed rule')} ready for a shadow run`,
     all && `${plural(all.length, 'rule')} in rollout`,
     openIssues !== undefined && plural(openIssues, 'open issue'),
   ].filter(Boolean);
@@ -274,6 +290,27 @@ export default function AdminPage() {
           ))}
         </section>
 
+        {/* Signed versions that wait for their shadow run */}
+        {ready && ready.length > 0 && (
+          <section aria-label="Ready for a shadow run" className="rounded-card border border-foam bg-white p-4 shadow-1">
+            <h2 className="font-sans text-lg font-medium text-ink">Ready for a shadow run ({ready.length})</h2>
+            <ul className="divide-y divide-hair">
+              {ready.map((p) => (
+                <li key={`${p.rule_id}:${p.version}`} className="py-4 last:pb-0">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink">{p.rule_id} v{p.version}</p>
+                      <p className="text-sm text-ink-2">All three have signed. In shadow it decides beside the live rule, and no customer sees it.</p>
+                    </div>
+                    <Btn kind="primary" busy={busyId === p.rule_id} onClick={() => void startShadow(p.rule_id, p.version)}>Start the shadow run</Btn>
+                  </div>
+                  <div className="mt-8"><RulePathBranches path={p} /></div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {/* Band 2: Rollout control */}
         <section aria-label="Rollout stage control" className="rounded-card border border-foam bg-white p-4 shadow-1">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -297,7 +334,6 @@ export default function AdminPage() {
           />
           {stages.length === 0 && <p className="text-xs italic text-ink-3">{data?.stages.reason ?? NOT_REPORTED}</p>}
           <MonitorList monitors={monitors} reason={data?.monitors.reason} />
-          {main?.blocked_by && <p className="mt-3 text-sm text-ink">The next stage is refused right now: {main.blocked_by}</p>}
           {mainPath && <div className="mt-8"><RulePathBranches path={mainPath} /></div>}
         </section>
 

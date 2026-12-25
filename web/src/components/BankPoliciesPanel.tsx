@@ -280,7 +280,7 @@ export function BankPoliciesPanel() {
                             : 'idle'
                       }
                     >
-                      {p.status}
+                      {p.status === 'superseded' ? 'not active' : p.status}
                     </Chip>
                   </td>
                   <td className="py-2.5 pr-3">

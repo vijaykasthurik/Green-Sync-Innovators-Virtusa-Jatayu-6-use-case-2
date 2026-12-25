@@ -252,10 +252,10 @@ export default function NewAnalysis() {
   return (
     <Scene>
       <div className="mx-auto w-full max-w-[1160px] space-y-5 px-2 py-2 sm:px-6">
-        <header>
+        <div>
           <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">New analysis</h1>
           <p className="mt-1 text-base text-ink-2">Two documents are compared: the bank’s policy and the regulator’s circular.</p>
-        </header>
+        </div>
 
         <div className="grid gap-5 lg:grid-cols-2">
           <section aria-label="The bank’s policy" className={card}>
@@ -271,7 +271,7 @@ export default function NewAnalysis() {
                   current={choice}
                   onPick={setPicked}
                   title={p.name}
-                  note={`version ${p.version}, ${p.status === 'active' ? 'the bank’s active policy' : p.status}, stored ${fmtDate(p.uploaded_at)}`}
+                  note={`version ${p.version}, ${p.status === 'active' ? 'the bank’s active policy' : 'not the active one'}, stored ${fmtDate(p.uploaded_at)}`}
                 />
               ))}
               <Option value={UPLOAD} current={choice} onPick={setPicked} title="Upload a policy" />
@@ -326,7 +326,7 @@ export default function NewAnalysis() {
               ? `The live rules could not be read: ${reference.error.message}`
               : rules
                 ? rules.length
-                  ? `${plural(rules.length, 'live rule')}: ${rules.map((r) => `${r.rule_id} v${r.version}`).join(', ')}`
+                  ? `${plural(rules.length, 'live rule')}: ${rules.map((r) => `${r.rule_id} ${r.version}`).join(', ')}`
                   : 'No rule is live.'
                 : 'Reading the live rules.'}
           </p>

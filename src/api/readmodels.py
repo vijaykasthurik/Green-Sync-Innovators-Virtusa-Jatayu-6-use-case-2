@@ -123,7 +123,9 @@ def _state_text(raw: str | None) -> str | None:
     field, value = m.group(1), m.group(2)
     if field == "action":
         return f"What must be done: {vocab.ACTION.get(value, value)}"
-    if field == "threshold":
+    if value == "None":
+        value = "not stated"
+    elif field == "threshold":
         try:
             return f"Limit: {fmt_threshold(json.loads(value.replace(chr(39), chr(34))))}"
         except (json.JSONDecodeError, TypeError):
