@@ -17,7 +17,7 @@ __all__ = [
 ]
 
 DEFAULT_MODELS_PATH = Path(__file__).resolve().parents[2] / "config" / "models.toml"
-ProviderName = Literal["typhoon", "nim", "nvidia", "ollama", "local"]
+ProviderName = Literal["bedrock", "typhoon", "nim", "nvidia", "ollama", "local"]
 
 
 class ProviderConfig(BaseModel):
@@ -37,6 +37,8 @@ class ChainEntry(BaseModel):
 
     @property
     def key_alias(self) -> str:
+        if self.provider == "bedrock":
+            return f"bedrock-{self.key}"
         if self.provider == "typhoon":
             return f"typhoon-{self.key}"
         if self.provider in ("nim", "nvidia"):
@@ -102,7 +104,15 @@ class Agent(Protocol):
 
 def model_family(model_id: str) -> str:
     """Extract a normalised family identifier from a model id."""
-    low = model_id.lower()
+    low = model_id.lower().strip()
+    if "." in low and "/" not in low:
+        vendor = low.split(".", 1)[0]
+        if vendor == "moonshotai":
+            return "moonshot"
+        if vendor == "zai":
+            return "glm"
+        if vendor in ("openai", "nvidia", "mistral", "minimax", "qwen", "deepseek", "google"):
+            return vendor
     name = low.split("/")[-1]
     for prefix in (
         "typhoon",
@@ -114,6 +124,9 @@ def model_family(model_id: str) -> str:
         "llama",
         "qwen",
         "mistral",
+        "nemotron",
+        "gpt-oss",
+        "minimax",
     ):
         if prefix in name:
             return prefix
@@ -121,6 +134,8 @@ def model_family(model_id: str) -> str:
 
 
 def _default_key_env(provider: str, key_idx: int) -> str:
+    if provider == "bedrock":
+        return f"BEDROCK_API_KEY_{key_idx}"
     if provider == "typhoon":
         return f"TYPHOON_API_KEY_{key_idx}"
     if provider in ("nim", "nvidia"):
