@@ -115,5 +115,15 @@ chain = [
 ]
 
 [embed]
-provider = "local"
-model    = "BAAI/bge-m3"
+# Cloud embedding chain (no local model server required).
+# Verified 2026-12-25 in ap-south-1:
+#   - embed_primary   (1024-dim, multilingual EN/HI/TA, ~656ms median, keys 2/3/5 OK)
+#   - embed_secondary (1024-dim, 8k max input tokens, ~1328ms median, keys 2/3/5 OK)
+# OpenTyphoon (HTTP 404: no embeddings endpoint) and NVIDIA NIM (all HTTP 410/404/400)
+# are omitted honestly from the active chain.
+provider = "cloud_chain"
+dim      = 1024
+chain = [
+  { alias = "embed_primary",   provider = "bedrock", model = "cohere.embed-multilingual-v3", kind = "cohere_invoke", dim = 1024, keys = [2, 3, 5, 1, 4], timeout_s = 15.0 },
+  { alias = "embed_secondary", provider = "bedrock", model = "amazon.titan-embed-text-v2:0", kind = "titan_invoke",  dim = 1024, keys = [2, 3, 5, 1, 4], timeout_s = 15.0 },
+]

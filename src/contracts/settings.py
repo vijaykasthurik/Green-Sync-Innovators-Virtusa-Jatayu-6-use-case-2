@@ -16,7 +16,7 @@ class Settings(BaseSettings):
 
     nvidia_api_key: str = ""
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
-    ollama_base_url: str = "http://localhost:11434/v1"
+    ollama_base_url: str = ""
 
     database_url: str = "sqlite:///storage/pipeline.db"
     storage_dir: Path = Path("./storage")

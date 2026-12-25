@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.enums import DocType
-from src.knowledge.embed import Embedder, LocalBGEEmbedder
+from src.knowledge.embed import CloudEmbedderChain, Embedder
 
 
 class SearchHit(BaseModel):
@@ -38,7 +38,7 @@ class HybridIndex:
         rebuild: bool = False,
     ) -> None:
         self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
-        self._embedder = embedder or LocalBGEEmbedder()
+        self._embedder = embedder or CloudEmbedderChain()
         self.embedding_backend = self._embedder.backend_id
         self._init_schema(rebuild=rebuild)
 
