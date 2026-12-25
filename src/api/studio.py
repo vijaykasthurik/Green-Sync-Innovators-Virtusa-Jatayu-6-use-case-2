@@ -23,7 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel
 
 from src.api import jobs, readmodels
-from src.api.auth import SessionCtx, current_session
+from src.api.auth import SessionCtx, current_session, require
 from src.api.config import get_settings
 from src.api.normalise import clause_label
 from src.api.sanitize import clean_obj, clean_text, key_alias
@@ -1051,7 +1051,11 @@ def get_reviews(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noq
 
 
 @router.post("/runs/{run_id}/reviews", response_model=ReviewState)
-def set_review(run_id: str, body: ReviewIn, ctx: SessionCtx = Depends(current_session)):  # noqa: B008
+def set_review(
+    run_id: str,
+    body: ReviewIn,
+    ctx: SessionCtx = Depends(require("analyst")),  # noqa: B008
+):
     job = _job(run_id)
     if body.page < 1 or body.page > int(job.get("pages") or 0):
         raise HTTPException(422, detail={"code": "invalid", "message": "No such page."})
