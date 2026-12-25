@@ -11,6 +11,9 @@ Three words are used exactly in this report:
 - **Read**: seen in the code, not exercised.
 - **Did not verify**: neither.
 
+Run every command from the root of the repository, after `npm run build` in `web/`. The browser
+commands need `NODE_PATH` set to the full path of `web/node_modules`, and `PYTHON` to the interpreter.
+
 ## In short
 
 One new circular went from upload to a rolled-back rule. Every screen that exists was used in a
@@ -100,7 +103,7 @@ Refusals, **ran** over HTTP: an approver on their own check; the admin on each o
 signer on a second leg; a viewer on every action in `access.json`.
 
     python -m pytest -rs tests/test_e2e/test_lifecycle_over_http.py
-    npx playwright test -c e2e/lifecycle/playwright.config.ts --project=chromium
+    web/node_modules/.bin/playwright test -c e2e/lifecycle/playwright.config.ts --project=chromium
 
 In both runs the waiting time between rollout stages was set to zero.
 
@@ -110,7 +113,7 @@ In both runs the waiting time between rollout stages was set to zero.
 that `access.json` names. For each role the controls on screen matched what the API allows, and an
 area that is not theirs says who it is for. No page requested data that the role was refused.
 
-    npx playwright test -c e2e/playwright.config.ts role-screens role-guard
+    web/node_modules/.bin/playwright test -c e2e/playwright.config.ts role-screens role-guard
 
 ### Viewer
 
@@ -267,7 +270,7 @@ demonstration data. The "customers affected" a signer sees is therefore not abou
   (see below).
 - The four skips are the frame-rate test, which runs on request only.
 
-      npx playwright test -c e2e/playwright.config.ts
+      web/node_modules/.bin/playwright test -c e2e/playwright.config.ts
 
 **Web:** typecheck, lint and build are clean. 106 unit tests pass.
 
