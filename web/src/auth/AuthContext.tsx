@@ -2,13 +2,16 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode } from 'react';
 import { api, isApiError } from '@/api/client';
 import type { Session, SessionState, User } from '@/api/types';
+import { roleCan, type Action } from './access';
 
 interface AuthValue {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
-  can: (role: 'analyst' | 'approver' | 'admin') => boolean;
+  /** With `returnHere`, the next sign-in comes back to this page. Otherwise it starts at Home. */
+  logout: (opts?: { returnHere?: boolean }) => Promise<void>;
+  /** Whether to offer an action. The API still decides. */
+  can: (action: Action) => boolean;
   /** True after an explicit sign-out: the next sign-in starts at Home, not the old page. */
   signedOut: () => boolean;
 }
@@ -37,8 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [qc],
   );
-  const logout = useCallback(async () => {
-    signedOutRef.current = true;
+  const logout = useCallback(async (opts?: { returnHere?: boolean }) => {
+    signedOutRef.current = !opts?.returnHere;
     try {
       await api('/api/auth/logout', { method: 'POST' });
     } finally {
@@ -55,19 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
       signedOut: () => signedOutRef.current,
-      can: (role) => {
-        if (!user) return false;
-        const rank: Record<string, number> = {
-          viewer: 0,
-          compliance: 0,
-          risk: 0,
-          it: 0,
-          analyst: 1,
-          approver: 2,
-          admin: 3,
-        };
-        return (rank[user.role] ?? -1) >= (rank[role] ?? 99);
-      },
+      can: (action) => !!user && roleCan(user.role, action),
     }),
     [user, me.isLoading, login, logout],
   );
