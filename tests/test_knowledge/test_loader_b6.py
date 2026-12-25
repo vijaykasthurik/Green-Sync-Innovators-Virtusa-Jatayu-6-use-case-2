@@ -24,7 +24,7 @@ from src.contracts.document import DocumentRecord
 from src.contracts.enums import DocType, RelationKind
 from src.contracts.errors import DocIntelError
 from src.contracts.obligation import ThresholdSpec
-from src.knowledge.embed import DeterministicTestEmbedder, OllamaLocalEmbedder
+from src.knowledge.embed import CloudEmbedderChain, DeterministicTestEmbedder
 from src.knowledge.index import HybridIndex
 from src.knowledge.loader import load_policy
 from src.knowledge.profile import synthetic_kvb_profile
@@ -195,32 +195,32 @@ def test_g_loader_to_hybrid_index_with_persistence_and_reload(
     reloaded.close()
 
 
-@pytest.mark.live_ollama
-def test_g_live_ollama_loader_to_hybrid_index_bge_m3(
+@pytest.mark.live
+def test_g_live_cloud_loader_to_hybrid_index(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    embedder = OllamaLocalEmbedder("bge-m3")
+    embedder = CloudEmbedderChain()
     try:
         embedder.encode(["healthcheck"])
     except Exception as exc:
-        pytest.skip(f"Ollama bge-m3 not reachable: {exc}")
+        pytest.skip(f"Cloud embedder not reachable: {exc}")
 
     reg = load_registry("kvb_msme_policy_synthetic")
     expected_rec = _make_policy_record(reg)
     _install_fake_docintel(monkeypatch, lambda _p, _d: (expected_rec, reg))
     loaded_rec, loaded_reg = load_policy("kvb_msme_policy.pdf")
 
-    db_file = tmp_path / "ollama_policy_kb.sqlite"
+    db_file = tmp_path / "cloud_policy_kb.sqlite"
     idx = HybridIndex(db_path=db_file, embedder=embedder)
     idx.add(loaded_reg, loaded_rec.doc_type)
     hits = idx.search("collateral free loan limit", k=3, kind=DocType.POLICY)
     assert hits[0].clause_id == "SYNTHETIC-KVB-MSME-2026::para-9::c"
-    assert hits[0].embedding_backend == "ollama:bge-m3"
+    assert hits[0].embedding_backend.startswith("cloud:")
     assert hits[0].doc_type == DocType.POLICY
     idx.close()
 
-    reloaded = HybridIndex(db_path=db_file, embedder=OllamaLocalEmbedder("bge-m3"))
+    reloaded = HybridIndex(db_path=db_file, embedder=CloudEmbedderChain())
     reloaded_hits = reloaded.search("collateral free loan limit", k=3, kind=DocType.POLICY)
     assert reloaded_hits[0].clause_id == "SYNTHETIC-KVB-MSME-2026::para-9::c"
     reloaded.close()
