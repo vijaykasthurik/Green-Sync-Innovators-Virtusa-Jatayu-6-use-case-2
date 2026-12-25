@@ -28,6 +28,10 @@ chain = [
 temperature = 0.0
 max_tokens  = 8192
 paired_with = "a1"
+# Planned Phase 1 primary (awaiting bedrock ProviderName in src/agents/base.py):
+#   cand_2 -> qwen.qwen3-next-80b-a3b-instruct
+# Replaced old planned a2 entry (2026-12-25: timed out in ap-south-1):
+#   # nvidia.nemotron-super-3-120b  (2026-12-25: timed out in ap-south-1)
 chain = [
   { provider = "typhoon", key = 2 },
   { provider = "typhoon", key = 4 },
