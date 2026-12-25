@@ -55,13 +55,13 @@ def test_all_six_agents_share_single_account_limiter() -> None:
     ]
     for agent in agents:
         assert agent.client._limiter.rate == pytest.approx(35.0 / 60.0)
-    # Per-key limiters isolate concurrent pairs across Typhoon keys while preserving 35 RPM per key
-    assert A1Extractor().client._limiter is get_key_limiter("typhoon-1")
-    assert A2BlindVerifier().client._limiter is get_key_limiter("typhoon-2")
+    # Per-key limiters isolate concurrent pairs across rotated Bedrock keys (35 RPM per key)
+    assert A1Extractor().client._limiter is get_key_limiter("bedrock-1")
+    assert A2BlindVerifier().client._limiter is get_key_limiter("bedrock-2")
     assert A1Extractor().client._limiter is not A2BlindVerifier().client._limiter
     assert A3Advocate().client._limiter is not A4Challenger().client._limiter
-    assert A5Adjudicator().client._limiter is get_key_limiter("typhoon-1")
-    assert A6GapAnalyst().client._limiter is get_key_limiter("typhoon-2")
+    assert A5Adjudicator().client._limiter is get_key_limiter("bedrock-5")
+    assert A6GapAnalyst().client._limiter is get_key_limiter("bedrock-5")
 
 
 def test_concurrent_requests_across_all_four_slots_respect_rolling_35rpm(

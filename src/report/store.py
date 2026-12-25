@@ -20,6 +20,7 @@ ExecutionMode = Literal[
     "offline_deterministic",
     "live_service_a",
     "live_service_b",
+    "live_service_c",
     "live_nim",  # read only: runs recorded before names were aliased
     "live_typhoon",  # read only
     "live_hybrid",
@@ -48,6 +49,8 @@ def resolve_execution_mode(
         }
     if len(providers) > 1:
         return "live_hybrid"
+    if providers == {"bedrock"}:
+        return "live_service_c"
     if providers == {"typhoon"}:
         return "live_service_a"
     return "live_service_b"
