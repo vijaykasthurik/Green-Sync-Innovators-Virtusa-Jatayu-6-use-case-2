@@ -2,19 +2,22 @@
 
 from __future__ import annotations
 
+import concurrent.futures
 import hashlib
 import json
+import os
 import time
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-
-import httpx
 
 from src.api import schemas
 from src.api.config import get_settings
 from src.api.sanitize import clean_text
 
+_EMBED_CACHE_TTL_S = 300.0
+_EMBED_PROBE_TIMEOUT_S = 2.0
 _embed_cache: tuple[float, bool] | None = None
 
 
@@ -28,15 +31,51 @@ def _mdate(path: Path) -> str:
     return datetime.fromtimestamp(path.stat().st_mtime, UTC).strftime("%d %b %Y")
 
 
-def embed_service_up() -> bool:
-    global _embed_cache
-    if _embed_cache and time.time() - _embed_cache[0] < 30:
-        return _embed_cache[1]
+def _probe_cloud_embed_chain() -> bool:
+    """Run one tiny embed call against the configured cloud embed chain."""
+    from src.knowledge.embed import (
+        CloudEmbedderChain,
+        EmbeddingUnavailableError,
+        load_embed_chain,
+    )
+
+    chain = load_embed_chain()
+    if not chain:
+        return False
+    has_key = any(
+        os.environ.get(f"BEDROCK_API_KEY_{k}", "").strip()
+        for entry in chain
+        for k in entry.keys
+    )
+    if not has_key:
+        return False
+    fast_chain = [replace(entry, timeout_s=_EMBED_PROBE_TIMEOUT_S) for entry in chain]
     try:
-        ok = httpx.get(get_settings().embed_health_url, timeout=1.5).status_code == 200
-    except httpx.HTTPError:
-        ok = False
-    _embed_cache = (time.time(), ok)
+        CloudEmbedderChain(chain=fast_chain).encode(["ok"])
+        return True
+    except EmbeddingUnavailableError:
+        return False
+    except Exception:
+        return False
+
+
+def embed_service_up() -> bool:
+    """Check the cloud embed chain (cached 5 min). Timeout > 2 s is treated as unknown (allow)."""
+    global _embed_cache
+    now = time.time()
+    if _embed_cache and now - _embed_cache[0] < _EMBED_CACHE_TTL_S:
+        return _embed_cache[1]
+    ex = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+    fut = ex.submit(_probe_cloud_embed_chain)
+    try:
+        ok = fut.result(timeout=_EMBED_PROBE_TIMEOUT_S)
+    except concurrent.futures.TimeoutError:
+        ex.shutdown(wait=False, cancel_futures=True)
+        # Unknown due to slow probe (> 2 s): do not block /new and do not show "not running".
+        return True
+    else:
+        ex.shutdown(wait=False)
+    _embed_cache = (now, ok)
     return ok
 
 
