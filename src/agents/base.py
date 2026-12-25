@@ -213,7 +213,16 @@ def load_model_configs(path: Path | None = None) -> dict[str, ModelConfig]:
             slot: _resolve_chain_slot(slot, vals, providers) for slot, vals in raw["slots"].items()
         }
         if "embed" in raw:
-            configs["embed"] = ModelConfig.model_validate(raw["embed"])
+            embed_raw = dict(raw["embed"])
+            if str(embed_raw.get("provider", "")).lower() == "cloud_chain":
+                first = (embed_raw.get("chain") or [{}])[0]
+                configs["embed"] = ModelConfig(
+                    provider=first.get("provider", "bedrock"),
+                    model=first.get("model", "embed_primary"),
+                    timeout_seconds=float(first.get("timeout_s", 15.0)),
+                )
+            else:
+                configs["embed"] = ModelConfig.model_validate(embed_raw)
         # Guard against forbidden Typhoon-sibling nano-30b-a3b on paired verification slots
         for checked in ("a2", "a4"):
             if checked in configs:
