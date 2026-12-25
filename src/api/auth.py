@@ -242,3 +242,15 @@ class RateLimiter:
 
 
 LIMITER = RateLimiter()
+
+
+def user_names() -> dict[str, str]:
+    """Each account's name by its id, to show a person instead of an id."""
+    out: dict[str, str] = {}
+    try:
+        data = json.loads(get_settings().resolved_users_file.read_text(encoding="utf-8"))
+        for u in data.get("users", []):
+            out[u["id"]] = u.get("name") or u["email"]
+    except (OSError, json.JSONDecodeError, KeyError):
+        pass
+    return out

@@ -1,20 +1,24 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { RunList } from '@/api/types';
+import type { ChangeRow } from '@/api/types';
 import ApproverHome from '@/scenes/ApproverHome';
 
-const run = (run_id: string, created_by_me: boolean, changes_pending: number) =>
-  ({
-    run_id, check_id: run_id, display_name: `${run_id}.pdf`, status: 'succeeded', created_by: 'Asha Analyst', created_by_me,
-    counts: { changes_pending },
-  }) as RunList['items'][number];
+const OWN = 'You started this check, so another approver must decide its changes.';
 
-function show(items: RunList['items'], total = items.length) {
-  const body: RunList = { items, total, page: 1, page_size: 100 };
+const row = (run_id: string, mine: boolean, over: Partial<ChangeRow['change']> = {}) =>
+  ({
+    run_id, run_name: `${run_id}.pdf`, run_by: 'Asha Analyst', run_by_me: mine, finished_at: null, draft: null,
+    change: {
+      id: 'CH-1', title: `Change from ${run_id}`, type_label: 'threshold', target: 'R-1', needs_approval: true, history: [],
+      can_decide: !mine, cannot_decide_reason: mine ? OWN : null, evidence_quote: '', ...over,
+    },
+  }) as unknown as ChangeRow;
+
+function show(items: ChangeRow[], unreadable: { run_id: string; display_name: string }[] = []) {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-    ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: async () => body, text: async () => '',
+    ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ items, unreadable }), text: async () => '',
   }));
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -26,15 +30,22 @@ function show(items: RunList['items'], total = items.length) {
 afterEach(() => vi.restoreAllMocks());
 
 it('lists other people’s runs with undecided changes, and your own separately', async () => {
-  show([run('r-other', false, 3), run('r-mine', true, 2), run('r-done', false, 0)]);
-  expect(await screen.findByText('Ready for your decision (1)')).toBeInTheDocument();
-  expect(screen.getByText('r-other.pdf')).toBeInTheDocument();
-  expect(screen.getByText(/3 undecided/)).toBeInTheDocument();
-  expect(screen.getByText('Your own runs (1)')).toBeInTheDocument();
-  expect(screen.queryByText('r-done.pdf')).toBeNull();
+  const decided = [{ decision: 'approve' }] as unknown as ChangeRow['change']['history'];
+  show([row('r-other', false), row('r-mine', true), row('r-done', false, { history: decided }), row('r-info', false, { needs_approval: false })]);
+  const yours = await screen.findByRole('region', { name: 'Ready for your decision' });
+  expect(await within(yours).findByRole('heading', { name: 'Ready for your decision (1)' })).toBeInTheDocument();
+  expect(within(yours).getByText('Change from r-other')).toBeInTheDocument();
+  expect(screen.getByText('1 change waits for your decision.')).toBeInTheDocument();
+  const others = screen.getByRole('region', { name: 'For another approver' });
+  expect(within(others).getByText('Change from r-mine')).toBeInTheDocument();
+  expect(within(others).getByText(new RegExp(OWN))).toBeInTheDocument();
+  expect(screen.queryByText('Change from r-done')).toBeNull();
+  expect(screen.queryByText('Change from r-info')).toBeNull();
 });
 
-it('says when older runs are left out', async () => {
-  show([run('r-other', false, 1)], 140);
-  expect(await screen.findByText(/newest 1 of 140 completed runs/)).toBeInTheDocument();
+it('says so when changes are left out: a check it could not read, or a shortened list', async () => {
+  show([row('r-other', false), ...Array.from({ length: 7 }, (_, i) => row(`r-mine-${i}`, true))], [{ run_id: 'r-bad', display_name: 'damaged.pdf' }]);
+  expect(await screen.findByRole('alert')).toHaveTextContent('The result of damaged.pdf could not be read');
+  expect(screen.getByRole('heading', { name: 'For another approver (7)' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Show all 7' })).toBeInTheDocument();
 });

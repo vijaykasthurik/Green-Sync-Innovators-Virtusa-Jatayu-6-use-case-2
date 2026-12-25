@@ -609,6 +609,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/analysis/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Policies To Choose
+         * @description The stored policies a new check may be compared with. Withdrawn ones are left out.
+         */
+        get: operations["policies_to_choose_api_analysis_policies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analysis/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan
+         * @description Which comparisons would run. ``policy`` is a stored policy's hash, "none", or "upload" for
+         *     one that is staged and will be stored when the check starts.
+         */
+        get: operations["plan_api_analysis_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rules": {
         parameters: {
             query?: never;
@@ -1039,6 +1080,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/overview/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * All Changes
+         * @description Every suggested change in every finished check, oldest check first.
+         */
+        get: operations["all_changes_api_overview_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/overview/paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rule Paths
+         * @description Where each version stands: every open or live one, and each that was rolled back.
+         */
+        get: operations["rule_paths_api_overview_paths_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/overview/rollouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * All Rollouts
+         * @description Every rule in shadow, partly rolled out, or live with a version to go back to.
+         */
+        get: operations["all_rollouts_api_overview_rollouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/demo/users": {
         parameters: {
             query?: never;
@@ -1334,6 +1435,10 @@ export interface components {
              * @default false
              */
             allow_duplicate: boolean;
+            /** Policy Sha256 */
+            policy_sha256?: string | null;
+            /** Policy Token */
+            policy_token?: string | null;
         };
         /** Body_upload_policy_api_admin_policies_post */
         Body_upload_policy_api_admin_policies_post: {
@@ -1448,6 +1553,31 @@ export interface components {
             /** Cannot Decide Reason */
             cannot_decide_reason?: string | null;
         };
+        /** ChangeRow */
+        ChangeRow: {
+            /** Run Id */
+            run_id: string;
+            /** Run Name */
+            run_name: string;
+            /** Run By */
+            run_by: string;
+            /** Run By Me */
+            run_by_me: boolean;
+            /** Finished At */
+            finished_at?: string | null;
+            change: components["schemas"]["ChangeOut"];
+            draft?: components["schemas"]["RuleDraftOut"] | null;
+        };
+        /** ChangeRows */
+        ChangeRows: {
+            /** Items */
+            items: components["schemas"]["ChangeRow"][];
+            /**
+             * Unreadable
+             * @default []
+             */
+            unreadable: components["schemas"]["RunRef"][];
+        };
         /** ChangedRow */
         ChangedRow: {
             /** Application Id */
@@ -1526,6 +1656,15 @@ export interface components {
              * @default []
              */
             reasons: string[];
+        };
+        /** ComparisonPlan */
+        ComparisonPlan: {
+            /** Policy Included */
+            policy_included: boolean;
+            /** Pairs */
+            pairs: {
+                [key: string]: components["schemas"]["PlannedPair"];
+            };
         };
         /** ComparisonsOut */
         ComparisonsOut: {
@@ -2386,6 +2525,13 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** PlannedPair */
+        PlannedPair: {
+            /** Will Run */
+            will_run: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
         /** Problem */
         Problem: {
             /** Code */
@@ -2451,6 +2597,8 @@ export interface components {
             policy_included: boolean;
             /** Policy Reason */
             policy_reason?: string | null;
+            /** Policy Name */
+            policy_name?: string | null;
             /** Rules Included */
             rules_included: boolean;
             /** Rules Reason */
@@ -2699,6 +2847,51 @@ export interface components {
             /** Min Stage Seconds */
             min_stage_seconds: number;
         };
+        /** RolloutState */
+        RolloutState: {
+            /** Rule Id */
+            rule_id: string;
+            /** Version */
+            version: number | null;
+            /** Status */
+            status: string | null;
+            /** Stage */
+            stage: number;
+            /** Stages */
+            stages?: number[];
+            /** Next Stage */
+            next_stage: number | null;
+            /** Blocked By */
+            blocked_by: string | null;
+            /** Previous Version */
+            previous_version: number | null;
+            /** Rollback To */
+            rollback_to: number | null;
+            /** Cohort */
+            cohort: string[];
+            /** Monitors */
+            monitors: components["schemas"]["Monitor"][];
+            /**
+             * Monitors Overall
+             * @enum {string}
+             */
+            monitors_overall: "green" | "red" | "unknown";
+            /** Armed */
+            armed: boolean;
+            /** Armed Reason */
+            armed_reason: string | null;
+            /** Available */
+            available: boolean;
+            /** Unavailable Reason */
+            unavailable_reason?: string | null;
+            /** Min Stage Seconds */
+            min_stage_seconds: number;
+        };
+        /** Rollouts */
+        Rollouts: {
+            /** Items */
+            items: components["schemas"]["RolloutState"][];
+        };
         /**
          * RuleDraftConfirmIn
          * @description The rule the person read and confirms. The server refuses if it has changed since.
@@ -2789,6 +2982,34 @@ export interface components {
             subject: string;
             /** Last Changed */
             last_changed?: string | null;
+        };
+        /** RulePath */
+        RulePath: {
+            /** Rule Id */
+            rule_id: string;
+            /** Version */
+            version: number;
+            /** Status */
+            status: string;
+            /** Subject */
+            subject?: string | null;
+            /** Share */
+            share?: number | null;
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Created By Me */
+            created_by_me: boolean;
+            /** Current */
+            current: string;
+            /** Steps */
+            steps: components["schemas"]["Step"][];
+        };
+        /** RulePaths */
+        RulePaths: {
+            /** Items */
+            items: components["schemas"]["RulePath"][];
         };
         /**
          * RuleStatus
@@ -3221,6 +3442,58 @@ export interface components {
              */
             withdraw_rule: boolean;
         };
+        /** Step */
+        Step: {
+            /** Key */
+            key: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_run" | "not_recorded" | "working" | "done" | "blocked" | "refused";
+            /** Note */
+            note?: string | null;
+            /** At */
+            at?: string | null;
+            /** By */
+            by?: string | null;
+        };
+        /** StoredPolicies */
+        StoredPolicies: {
+            /** Items */
+            items: components["schemas"]["StoredPolicy"][];
+        };
+        /**
+         * StoredPolicy
+         * @description A bank policy the store holds. It is known by its content, so it is never read twice.
+         */
+        StoredPolicy: {
+            /** Sha256 */
+            sha256: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "superseded" | "withdrawn";
+            /** Uploaded At */
+            uploaded_at: string;
+            /** Uploaded By */
+            uploaded_by: string;
+            /** Already Read */
+            already_read: boolean;
+            /** Pages */
+            pages?: number | null;
+            /** Pages Needing Ocr */
+            pages_needing_ocr?: number | null;
+            /** Clauses */
+            clauses?: number | null;
+            /** Error */
+            error?: string | null;
+        };
         /** Threshold */
         Threshold: {
             /** Name */
@@ -3326,6 +3599,7 @@ export interface components {
             /** Classify Error */
             classify_error?: string | null;
             duplicate_of?: components["schemas"]["RunRef"] | null;
+            stored_policy?: components["schemas"]["StoredPolicy"] | null;
         };
         /** UserAction */
         UserAction: {
@@ -4657,6 +4931,57 @@ export interface operations {
             };
         };
     };
+    policies_to_choose_api_analysis_policies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredPolicies"];
+                };
+            };
+        };
+    };
+    plan_api_analysis_plan_get: {
+        parameters: {
+            query?: {
+                policy?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_rules_api_rules_get: {
         parameters: {
             query?: never;
@@ -5430,6 +5755,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    all_changes_api_overview_changes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeRows"];
+                };
+            };
+        };
+    };
+    rule_paths_api_overview_paths_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulePaths"];
+                };
+            };
+        };
+    };
+    all_rollouts_api_overview_rollouts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rollouts"];
                 };
             };
         };

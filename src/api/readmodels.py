@@ -948,6 +948,7 @@ def run_summary(
         reference=schemas.ReferenceUse(
             policy_included=bool(ref.get("policy_included")),
             policy_reason=ref.get("policy_reason"),
+            policy_name=ref.get("policy_name"),
             rules_included=bool(ref.get("rules_included")),
             rules_reason=ref.get("rules_reason"),
             rules_used=ref.get("rules_used"),

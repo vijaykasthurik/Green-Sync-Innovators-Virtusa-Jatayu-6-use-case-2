@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Plus, Radio } from 'lucide-react';
-import { forwardRef, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { forwardRef, useCallback, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRuns } from '@/api/queries';
 import { useAuth } from '@/auth/AuthContext';
@@ -10,10 +10,10 @@ import type { Metrics } from '@/api/types';
 import { fmtDateTime, fmtDuration } from '@/lib/format';
 import { EASE } from '@/lib/motion';
 import { Scene } from '@/shell/Shell';
-import { useSpace } from '@/three/SpaceContext';
 import { PALETTE } from '@/theme/palette';
 import { Donut, Histogram, RouteStrip, Sparkline, Trend, Waterfall } from '@/ui/charts';
 import { Btn, Chip, Empty, Failure, Glass, Loading, NOT_REPORTED, pct, Roll, Skel, Tip, useWait } from '@/ui/kit';
+import { AnalystWork } from './AnalystWork';
 import { ExpandedTileDialog, type TileId } from './CommandCenterDetail';
 
 const RUN_STATE: Record<string, 'ok' | 'bad' | 'live' | 'idle'> = {
@@ -163,7 +163,6 @@ export default function CommandCenter() {
   const live = !!run && ['queued', 'starting', 'running'].includes(run.status);
   const m = useMetrics(runId, live);
   const trend = useTrend();
-  const space = useSpace();
 
   const [expandedId, setExpandedId] = useState<TileId | null>(null);
   const tileRefs = useRef<Partial<Record<TileId, HTMLElement | null>>>({});
@@ -177,11 +176,6 @@ export default function CommandCenter() {
     }
   }, [expandedId]);
 
-  useEffect(() => {
-    space.set({ energy: live ? 0.6 : 0, mode: 'none' });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live]);
-
   const wait = useWait(runs.isLoading && !sp.get('run'));
   if (wait) return <Scene><Loading wait={wait} label="Loading runs" size="page" /></Scene>;
   if (runs.isError) return <Scene><Failure message={runs.error.message} onRetry={() => void runs.refetch()} /></Scene>;
@@ -192,7 +186,7 @@ export default function CommandCenter() {
           <div className="label mb-3">Command Center</div>
           <h1 className="text-2xl">No analyses yet</h1>
           <p className="mt-2 text-ink-2">Every number here comes from a real run.</p>
-          {can('start_run') && <Btn kind="grad" icon={Plus} className="mt-6" onClick={() => nav('/new')}>New analysis</Btn>}
+          {can('start_run') && <Btn kind="primary" icon={Plus} className="mt-6" onClick={() => nav('/new')}>New analysis</Btn>}
         </Glass>
       </Scene>
     );
@@ -200,10 +194,19 @@ export default function CommandCenter() {
   const d = m.data;
   const go = (to: string) => runId && nav(to.replace(':id', runId));
   const t = trend.data ?? [];
+  // Home puts the person's own work first. A chosen run is shown on its own.
+  const home = !sp.get('run');
+  const RunName = home ? 'h2' : 'h1';
 
   return (
     <LayoutGroup>
-      <div className="w-full pt-6">
+      {home && (
+        <Scene className="!pb-0">
+          <AnalystWork />
+          <h2 className="mx-auto max-w-[1160px] px-2 font-sans text-lg font-medium text-ink sm:px-6">The newest finished check, measured</h2>
+        </Scene>
+      )}
+      <div className={home ? 'w-full' : 'w-full pt-6'}>
         <div className="kpi-grid">
           {/* Row 1: Run header (span-3) + Obligations extracted (span-1) */}
           <motion.div
@@ -220,7 +223,7 @@ export default function CommandCenter() {
               }
             }}
             transition={{ duration: reduce ? 0.001 : 0.4, ease: EASE }}
-            className="glass tile span-3 group flex cursor-pointer flex-col justify-between transition-[transform,box-shadow] duration-200 ease-studio hover:-translate-y-0.5 hover:shadow-lift"
+            className="solid tile span-3 group flex cursor-pointer flex-col justify-between transition-[transform,box-shadow] duration-200 ease-studio hover:-translate-y-0.5 hover:shadow-lift"
           >
             <div className="flex flex-wrap items-center gap-2">
               <Chip s={RUN_STATE[run?.status ?? 'queued'] ?? 'idle'} mono>{run?.status}</Chip>
@@ -243,9 +246,9 @@ export default function CommandCenter() {
                 <ArrowUpRight className="h-3.5 w-3.5 text-ink-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100" strokeWidth={1.75} aria-hidden />
               </span>
             </div>
-            <h1 className="mt-2 truncate text-[28px] font-light leading-tight tracking-[-0.02em] text-ink" title={run?.display_name}>
+            <RunName className="mt-2 truncate text-[28px] font-light leading-tight tracking-[-0.02em] text-ink" title={run?.display_name}>
               {run?.display_name}
-            </h1>
+            </RunName>
             <div className="mono mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-[12px] text-ink-2">
               <span>trace_id={d?.trace_id ?? run?.check_id}</span>
               <span>run_id={runId}</span>
@@ -257,7 +260,7 @@ export default function CommandCenter() {
           <KpiButton id="obligations" span="span-1" label="Obligations extracted" onOpen={openTile} tileRef={(el) => { tileRefs.current.obligations = el; }}>
             <TileHeader title="Obligations extracted" />
             <div className="flex items-center justify-between gap-2">
-              <div className="mono grad-text text-[44px] font-light leading-none">
+              <div className="mono text-ink text-[44px] font-light leading-none">
                 {d?.obligations != null ? <Roll value={d.obligations} /> : '—'}
               </div>
               <div className="min-w-0 shrink-0">

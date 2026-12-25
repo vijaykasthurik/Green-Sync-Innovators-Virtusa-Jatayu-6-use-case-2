@@ -26,6 +26,7 @@ from src.api import (
     issues,
     jobs,
     lifecycle,
+    overview,
     policies,
     readmodels,
     reference,
@@ -37,7 +38,15 @@ from src.api import (
     uploads,
     users_demo,
 )
-from src.api.auth import CSRF_COOKIE, LIMITER, SESSION_COOKIE, SessionCtx, current_session, require
+from src.api.auth import (
+    CSRF_COOKIE,
+    LIMITER,
+    SESSION_COOKIE,
+    SessionCtx,
+    current_session,
+    require,
+    user_names,
+)
 from src.api.config import get_settings
 from src.api.logs import setup_logging
 from src.api.storage import RunPaths, data_path
@@ -74,17 +83,6 @@ async def lifespan(_: FastAPI):
         issues.set_rollback_caller(None)
         set_default_store(None)
         issue_store.close()
-
-
-def _user_names() -> dict[str, str]:
-    out: dict[str, str] = {}
-    try:
-        data = json.loads(get_settings().resolved_users_file.read_text(encoding="utf-8"))
-        for u in data.get("users", []):
-            out[u["id"]] = u.get("name") or u["email"]
-    except (OSError, json.JSONDecodeError, KeyError):
-        pass
-    return out
 
 
 def _action(
@@ -328,6 +326,7 @@ def create_app() -> FastAPI:
             classify_done=meta["classify_done"],
             classify_error=meta.get("classify_error"),
             duplicate_of=dup,
+            stored_policy=policies.find_stored(meta["sha256"]),
         )
 
     async def _read_upload(file: UploadFile) -> bytes:
@@ -390,6 +389,8 @@ def create_app() -> FastAPI:
         file: UploadFile | None = File(None),
         upload_token: str | None = Form(None),
         allow_duplicate: bool = Form(False),
+        policy_sha256: str | None = Form(None, max_length=64),
+        policy_token: str | None = Form(None, max_length=64),
         ctx: SessionCtx = Depends(require("analyst")),
     ):
         if file is not None:
@@ -429,7 +430,37 @@ def create_app() -> FastAPI:
                 },
             )
 
-        snap = reference.snapshot_for_run()
+        choice = policy_sha256
+        try:
+            if policy_token:
+                pmeta = uploads.get_staged(policy_token, ctx.user.id)
+                if pmeta["sha256"] == meta["sha256"]:
+                    raise uploads.UploadRejected(
+                        "same_file", "The policy and the circular are the same file."
+                    )
+                held = policies.find_stored(pmeta["sha256"])
+                if held is not None and held.status == "withdrawn":
+                    raise uploads.UploadRejected(
+                        "policy_unavailable", "The bank has withdrawn this policy."
+                    )
+                choice = await asyncio.to_thread(
+                    policies.store_for_analysis,
+                    uploads.staged_file(policy_token),
+                    pmeta["display_name"],
+                    ctx.user.name or ctx.user.email,
+                )
+            elif choice not in (None, reference.NO_POLICY):
+                chosen = policies.find_stored(choice)
+                if chosen is None or chosen.status == "withdrawn":
+                    raise uploads.UploadRejected(
+                        "policy_unavailable", "The chosen policy is no longer available."
+                    )
+                choice = chosen.sha256
+        except uploads.UploadRejected as exc:
+            raise HTTPException(
+                exc.status, detail={"code": exc.code, "message": exc.message}
+            ) from exc
+        snap = reference.snapshot_for_run(choice=choice)
         run_id = jobs.new_run_id()
         paths = RunPaths(run_id)
         paths.root.mkdir(parents=True, exist_ok=True)
@@ -447,6 +478,7 @@ def create_app() -> FastAPI:
             "queued_at": jobs.now_iso(),
             "status": "queued",
             "reference": snap,
+            "policy_choice": choice,  # None: nobody chose, so the active policy is used
             "worker_config": reference.worker_config(snap),
             "events_seq": 0,
             "audit_cursor": 0,
@@ -468,7 +500,7 @@ def create_app() -> FastAPI:
         )
         jobs.save_job(job)
         _action(ctx.user, "start_check", meta["display_name"], run_id=run_id)
-        return readmodels.run_summary(job, ctx.user, _user_names())
+        return readmodels.run_summary(job, ctx.user, user_names())
 
     @app.get("/api/runs", response_model=schemas.RunList)
     def list_runs(
@@ -491,7 +523,7 @@ def create_app() -> FastAPI:
                 or ql in (j.get("trace_id") or "").lower()
                 or ql in j["run_id"]
             ]
-        names = _user_names()
+        names = user_names()
         items = [readmodels.run_summary(j, ctx.user, names) for j in all_jobs]
         if needs_review:
             items = [i for i in items if i.counts and i.counts.needs_review > 0]
@@ -503,14 +535,14 @@ def create_app() -> FastAPI:
 
     @app.get("/api/runs/{run_id}", response_model=schemas.RunSummary)
     def get_run(run_id: str, ctx: SessionCtx = Depends(current_session)):
-        return readmodels.run_summary(_job_or_404(run_id), ctx.user, _user_names())
+        return readmodels.run_summary(_job_or_404(run_id), ctx.user, user_names())
 
     @app.post("/api/runs/{run_id}/cancel", response_model=schemas.RunSummary)
     def cancel_run(run_id: str, ctx: SessionCtx = Depends(require("analyst"))):
         _job_or_404(run_id)
         job = jobs.request_cancel(run_id, ctx.user.id)
         _action(ctx.user, "cancel", "", run_id=run_id)
-        return readmodels.run_summary(job, ctx.user, _user_names())
+        return readmodels.run_summary(job, ctx.user, user_names())
 
     @app.get(
         "/api/runs/{run_id}/events",
@@ -723,10 +755,12 @@ def create_app() -> FastAPI:
 
     app.include_router(studio.router)
     app.include_router(policies.router)
+    app.include_router(policies.analysis_router)
     app.include_router(rules.router)
     app.include_router(lifecycle.router)
     app.include_router(rulebook.router)
     app.include_router(admin.router)
+    app.include_router(overview.router)
     app.include_router(users_demo.router)
     app.include_router(issues.router)
 
