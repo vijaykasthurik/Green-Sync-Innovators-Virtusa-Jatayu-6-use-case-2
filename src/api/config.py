@@ -46,10 +46,9 @@ class ApiSettings(BaseSettings):
     reference_policy_pdf: Path | None = _FIXTURES / "track_a" / "pdfs" / "kvb_msme_policy.pdf"
     reference_rules: Path | None = _FIXTURES / "standalone" / "rule_repository.json"
     reference_active_obligations: Path | None = _FIXTURES / "standalone" / "active_obligations.json"
-    # auto: include the policy only when the local embedding service the backend needs for it
-    # is reachable; required: always include it (run fails if unavailable); off: never include.
+    # auto: include the policy only when the cloud embedding chain is reachable;
+    # required: always include it (run fails if unavailable); off: never include.
     policy_mode: str = "auto"
-    embed_health_url: str = "http://127.0.0.1:11434/api/tags"
 
     # Built single-page app (web/dist). Served by the API when present.
     web_dist: Path = REPO_ROOT / "web" / "dist"

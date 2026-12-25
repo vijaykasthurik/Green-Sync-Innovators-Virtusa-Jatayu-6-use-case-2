@@ -60,6 +60,7 @@ _STATIC_TERMS = [
     "gpt-oss",
     "titan",
     "nova",
+    "cohere",
     "integrate.api",
     "nim",
     "torch",
