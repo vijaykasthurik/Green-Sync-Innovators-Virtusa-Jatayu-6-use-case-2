@@ -9,15 +9,17 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 
-from src.api import jobs
+from src.api import jobs, reference, schemas
 from src.api.auth import SessionCtx, require
 from src.api.config import get_settings
-from src.knowledge.policy_store import PolicyStore
+from src.api.sanitize import clean_text
+from src.knowledge.policy_store import PolicyEntry, PolicyStore
 
 router = APIRouter(prefix="/api/admin/policies", tags=["policies"])
+analysis_router = APIRouter(prefix="/api/analysis", tags=["new analysis"])
 
 
 def _store() -> PolicyStore:
@@ -27,6 +29,51 @@ def _store() -> PolicyStore:
 def _serialize(entry_dict: dict[str, Any], all_jobs: list[dict[str, Any]]) -> dict[str, Any]:
     used_by = PolicyStore.referencing_runs(entry_dict["sha256"], all_jobs)
     return {**entry_dict, "used_by_runs": used_by}
+
+
+def describe(entry: PolicyEntry) -> schemas.StoredPolicy:
+    pstore = _store()
+    ocr_pages = None
+    already_read = pstore.has_cached_parse(entry.sha256)
+    if already_read:
+        record, _ = pstore.load_parse(entry.sha256)
+        ocr_pages = record.ocr_page_count
+    return schemas.StoredPolicy(
+        sha256=entry.sha256,
+        name=clean_text(entry.name),
+        version=entry.version,
+        status=entry.status,
+        uploaded_at=entry.uploaded_at,
+        uploaded_by=entry.uploaded_by,
+        already_read=already_read,
+        pages=entry.page_count,
+        pages_needing_ocr=ocr_pages,
+        clauses=entry.clause_count,
+        error=entry.error,
+    )
+
+
+def find_stored(sha256: str) -> schemas.StoredPolicy | None:
+    root = get_settings().data_dir / "policy_store"
+    if not (root / "policies.sqlite3").is_file():  # looking must not create a store
+        return None
+    entry = _store().get(sha256)
+    return describe(entry) if entry is not None else None
+
+
+def store_for_analysis(pdf: Path, filename: str, user: str) -> str:
+    """Keep an uploaded policy so that it is read once. Returns its hash.
+
+    It does not become the bank's active policy: only an admin decides that, on the admin page.
+    """
+    entry, _ = _store().register_upload(
+        pdf.read_bytes(),
+        name=Path(filename).stem.replace("_", " "),
+        filename=filename,
+        uploaded_by=user,
+        make_active=False,
+    )
+    return entry.sha256
 
 
 def _parse_policy_background(store_root: Path, sha256: str) -> None:
@@ -108,6 +155,27 @@ def _parse_policy_background(store_root: Path, sha256: str) -> None:
                 "detail": msg[:300],
             },
         )
+
+
+@analysis_router.get("/policies", response_model=schemas.StoredPolicies)
+def policies_to_choose(_: SessionCtx = Depends(require("analyst"))):
+    """The stored policies a new check may be compared with. Withdrawn ones are left out."""
+    root = get_settings().data_dir / "policy_store"
+    if not (root / "policies.sqlite3").is_file():
+        return schemas.StoredPolicies(items=[])
+    entries = [e for e in _store().list_policies() if e.status != "withdrawn"]
+    entries.sort(key=lambda e: (e.status != "active", -e.version))
+    return schemas.StoredPolicies(items=[describe(e) for e in entries])
+
+
+@analysis_router.get("/plan", response_model=schemas.ComparisonPlan)
+def plan(
+    policy: str | None = Query(None, max_length=64),
+    _: SessionCtx = Depends(require("analyst")),
+):
+    """Which comparisons would run. ``policy`` is a stored policy's hash, "none", or "upload" for
+    one that is staged and will be stored when the check starts."""
+    return reference.comparison_plan(policy)
 
 
 @router.get("")

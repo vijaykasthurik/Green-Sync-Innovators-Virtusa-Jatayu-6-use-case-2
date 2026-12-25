@@ -19,6 +19,9 @@ from src.api.storage import write_json_atomic
 from src.knowledge.policy_store import PolicyEntry, PolicyStore
 from src.rules.live import LiveRules, read_live_rules
 
+NO_POLICY = "none"  # a person chose to compare with no policy
+STAGED = "upload"  # a policy that is uploaded and not stored yet
+
 _embed_cache: tuple[float, bool] | None = None
 
 
@@ -73,12 +76,37 @@ def live_rules() -> LiveRules:
     return read_live_rules(get_settings().data_dir / "rules.sqlite3")
 
 
-def policy_decision() -> tuple[bool, str | None]:
+def _chosen_policy(choice: str | None) -> tuple[PolicyEntry | None, Path | None, str | None]:
+    """The policy a person chose for this run: a stored one by its full hash, or none at all.
+
+    ``None`` means nobody chose, and then the active policy is used.
+    """
+    if choice is None:
+        return _active_policy()
+    if choice == NO_POLICY:
+        return None, None, "this check was started without a bank policy"
+    root = get_settings().data_dir / "policy_store"
+    try:
+        entry = PolicyStore(root).get(choice) if (root / "policies.sqlite3").is_file() else None
+    except sqlite3.Error:
+        return None, None, "the policy store could not be read"
+    if entry is None:
+        return None, None, "the chosen bank policy is not stored"
+    if entry.status == "withdrawn":
+        return entry, None, "the chosen bank policy has been withdrawn"
+    pdf = PolicyStore(root).pdf_path(entry.sha256)
+    if not pdf.is_file():
+        return entry, None, "the chosen bank policy file is missing"
+    return entry, pdf, None
+
+
+def policy_decision(choice: str | None = None) -> tuple[bool, str | None]:
     """Whether this run includes the policy, and the plain reason if not."""
     s = get_settings()
     if s.policy_mode == "off":
         return False, "the bank policy is switched off in settings"
-    _, _, reason = _active_policy()
+    # A staged upload is stored when the check starts, so only the service can still stop it.
+    _, _, reason = _chosen_policy(choice) if choice != STAGED else (None, None, None)
     if reason is not None:
         return False, reason
     if s.policy_mode == "required":
@@ -88,14 +116,37 @@ def policy_decision() -> tuple[bool, str | None]:
     return True, None
 
 
-def snapshot_for_run(rules: LiveRules | None = None) -> dict[str, Any]:
+def comparison_plan(choice: str | None = None) -> schemas.ComparisonPlan:
+    """Which comparisons a check started now would make, and why each of the others would not."""
+    with_policy, no_policy = policy_decision(choice)
+    rules = live_rules()
+    no_rules = None if rules.rules else (rules.reason or "the rule store holds no live rule")
+    needs = {
+        "circular_policy": [no_policy],
+        "circular_rule": [no_rules],
+        "policy_rule": [no_policy, no_rules],
+    }
+    return schemas.ComparisonPlan(
+        policy_included=with_policy,
+        pairs={
+            pair: schemas.PlannedPair(
+                will_run=not any(why), reason=" and ".join(w for w in why if w) or None
+            )
+            for pair, why in needs.items()
+        },
+    )
+
+
+def snapshot_for_run(
+    rules: LiveRules | None = None, choice: str | None = None
+) -> dict[str, Any]:
     """What the run will use. Stored in job.json so Reference can show which runs used what.
 
     Taken when a run is queued, and again when it starts: a rule may have changed in between.
     """
     s = get_settings()
-    include_policy, reason = policy_decision()
-    _, pol_path, _ = _active_policy()
+    include_policy, reason = policy_decision(choice)
+    entry, pol_path, _ = _chosen_policy(choice)
     rules = rules or live_rules()
     act_ok = s.reference_active_obligations is not None and s.reference_active_obligations.is_file()
     profile_name = None
@@ -111,6 +162,7 @@ def snapshot_for_run(rules: LiveRules | None = None) -> dict[str, Any]:
         "policy_included": include_policy,
         "policy_reason": reason,
         "policy_sha": _sha(pol_path) if include_policy else None,
+        "policy_name": entry.name if include_policy and entry is not None else None,
         "policy_pdf": str(pol_path) if include_policy and pol_path is not None else None,
         "rules_included": bool(rules.rules),
         "rules_reason": rules.reason,
@@ -147,7 +199,7 @@ def use_current_reference(job: dict[str, Any], run_dir: Path) -> None:
     the exact rules it used, whatever happens to the rule store later.
     """
     rules = live_rules()
-    snap = snapshot_for_run(rules)
+    snap = snapshot_for_run(rules, job.get("policy_choice"))
     config = worker_config(snap)
     if rules.rules:
         path = run_dir / "live_rules.json"
