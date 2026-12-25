@@ -1,7 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { lazy, Suspense, useRef, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AREAS, type AreaName } from './auth/access';
 import { useAuth } from './auth/AuthContext';
+import { Guard as AuthGuard } from './auth/Guard';
 import { useReducedMotionPref } from './lib/env';
 import { reducedScene, sceneVariants } from './lib/motion';
 import { DemoRolloutStrip, depthOf, TopBar } from './shell/Shell';
@@ -54,17 +56,13 @@ function Loading() {
   );
 }
 
-function Guard({ children }: { children: ReactNode }) {
-  const { user, loading, signedOut } = useAuth();
-  const loc = useLocation();
-  if (loading) return <Loading />;
-  if (!user) return <Navigate to="/signin" replace state={signedOut() ? null : { from: loc.pathname + loc.search }} />;
-  return <>{children}</>;
+function Guard({ area, children }: { area?: AreaName; children: ReactNode }) {
+  return <AuthGuard area={area} loading={<Loading />}>{children}</AuthGuard>;
 }
 
 export function App() {
   const loc = useLocation();
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const reduce = useReducedMotionPref();
   const depth = depthOf(loc.pathname);
   const prev = useRef(depth);
@@ -72,6 +70,7 @@ export function App() {
   prev.current = depth;
   // Each run-level scene is its own key so moving between them zooms; query-string changes do not.
   const key = loc.pathname;
+  const refused = Object.values(AREAS).some((a) => a.path === loc.pathname && !can(a.needs));
 
   return (
     <SpaceProvider depth={depth}>
@@ -80,7 +79,7 @@ export function App() {
         {user && loc.pathname !== '/signin' && (
           <>
             <TopBar />
-            <DemoRolloutStrip />
+            {!refused && <DemoRolloutStrip />}
           </>
         )}
         <main className="relative min-w-0 flex-1">
@@ -99,10 +98,10 @@ export function App() {
                   <Route path="/signin" element={<SignIn />} />
                   <Route path="/design" element={<DesignSystem />} />
                   <Route path="/dashboard" element={<Guard><DemoDashboard /></Guard>} />
-                  <Route path="/admin" element={<Guard><AdminPage /></Guard>} />
+                  <Route path="/admin" element={<Guard area="admin"><AdminPage /></Guard>} />
                   <Route path="/users" element={<Guard><UsersRoute /></Guard>} />
                   <Route path="/" element={<Guard><CommandCenter /></Guard>} />
-                  <Route path="/new" element={<Guard><NewAnalysis /></Guard>} />
+                  <Route path="/new" element={<Guard area="newAnalysis"><NewAnalysis /></Guard>} />
                   <Route path="/runs/:id/live" element={<Guard><LivePipeline /></Guard>} />
                   <Route path="/runs/:id" element={<Guard><RunReview /></Guard>} />
                   <Route path="/runs/:id/obligations/:oid" element={<Guard><RunReview /></Guard>} />
