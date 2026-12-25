@@ -2,7 +2,7 @@ import * as RTooltip from '@radix-ui/react-tooltip';
 import clsx from 'clsx';
 import { PALETTE } from '@/theme/palette';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
-import { AlertTriangle, Check, CircleDashed, Loader2, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Check, CircleDashed, HelpCircle, Loader2, X, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createContext, forwardRef, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 import loadingGif from '@/assets/loading.gif';
@@ -59,7 +59,7 @@ export function Tip({ content, children, side }: { content: ReactNode; children:
 
 // ------------------------------------------------------------------ status chip (colour + word)
 
-export type Status = 'ok' | 'bad' | 'warn' | 'idle' | 'info' | 'live';
+export type Status = 'ok' | 'bad' | 'warn' | 'idle' | 'info' | 'live' | 'unknown';
 const CHIP_DOT: Record<Status, string> = {
   ok: 'bg-compliant-dot',
   bad: 'bg-action-dot',
@@ -67,8 +67,9 @@ const CHIP_DOT: Record<Status, string> = {
   idle: 'bg-assessing-dot',
   info: 'bg-assessing-dot',
   live: 'bg-yellow border border-black',
+  unknown: 'bg-assessing-dot',
 };
-const CHIP_ICON: Record<Status, LucideIcon> = { ok: Check, bad: X, warn: AlertTriangle, idle: CircleDashed, info: CircleDashed, live: Loader2 };
+const CHIP_ICON: Record<Status, LucideIcon> = { ok: Check, bad: X, warn: AlertTriangle, idle: CircleDashed, info: CircleDashed, live: Loader2, unknown: HelpCircle };
 
 export function Chip({ s, children, mono, tip, dashed, className }: { s: Status; children: ReactNode; mono?: boolean; tip?: ReactNode; dashed?: boolean; className?: string }) {
   const Icon = CHIP_ICON[s];
@@ -78,12 +79,14 @@ export function Chip({ s, children, mono, tip, dashed, className }: { s: Status;
       className={clsx(
         'inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-pill border border-foam bg-white px-2.5 py-0.5 text-xs font-medium text-black',
         dashed && 'border-dashed',
+        // Unknown is a finding with a reason, not a blank: a full dark edge and its own mark.
+        s === 'unknown' && 'border-black',
         mono && 'mono',
         className,
       )}
     >
       <span className={clsx('h-2 w-2 shrink-0 rounded-full', CHIP_DOT[s])} aria-hidden />
-      <Icon className={clsx('h-3 w-3 shrink-0 text-ink-3', s === 'live' && 'animate-spin')} strokeWidth={2} aria-hidden />
+      <Icon className={clsx('h-3 w-3 shrink-0 text-ink-3', s === 'live' && 'animate-spin', s === 'unknown' && '!text-black')} strokeWidth={2} aria-hidden />
       <span className="truncate">{children}</span>
     </span>
   );

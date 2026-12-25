@@ -7,46 +7,52 @@
 @tailwind utilities;
 
 :root {
-  /* Core palette (VINCARA OS instrument theme) — mirrored in tailwind.config.ts and theme/palette.ts */
-  --ivory-light: #fafaf7; /* app background | #14140F on #FAFAF7 = 17.67:1 */
-  --ivory-medium: #f0f0eb; /* cards, panels | #14140F on #F0F0EB = 16.16:1 */
-  --ivory-dark: #e5e4df; /* raised panels, headers | #14140F on #E5E4DF = 14.51:1 */
-  --yellow: #ebdbbc; /* accent: where things stand now, never a button | #14140F on #EBDBBC = 13.54:1 */
-  --foam: #90908a; /* hairlines and control borders: 3.07:1 on #FAFAF7, 3.21:1 on #FFFFFF. Below 3:1 on #F0F0EB, so controls sit on light or white. Muted text on dark 6.17:1 */
-  --white: #ffffff; /* #14140F on #FFFFFF = 18.47:1 */
-  --black: #14140f; /* text | 17.67:1 on #FAFAF7, 16.16:1 on #F0F0EB, 14.51:1 on #E5E4DF */
-  --pine: #1e3b25; /* the action colour and the focus ring | #FAFAF7 on it 11.76:1, it on #E5E4DF 9.66:1 */
+  /* The four supplied colours and what they need to be readable. Ratios: theme/palette.ts.
+     Names date from the ivory and pine theme. */
+  --ivory-light: #f8f9fa; /* page */
+  --ivory-medium: #f8f9fa; /* quiet panels */
+  --ivory-dark: #ced4da; /* raised parts */
+  --yellow: #ced4da; /* accent: where things stand now, never a button */
+  --foam: #889098; /* lines and control edges, 3.07:1 on #F8F9FA */
+  --white: #ffffff; /* cards */
+  --black: #343a40; /* text, 10.91:1 on #F8F9FA */
+  --pine: #1f2e4a; /* headings, the action colour and the focus ring, 12.87:1 on #F8F9FA */
 
-  /* Dark ink scale for live pipeline, intro, and top bar surfaces */
-  --ink-900: #0a0a0a; /* #FAFAF7 on #0A0A0A = 18.93:1, #EBDBBC on #0A0A0A = 14.51:1 */
-  --ink-800: #141413; /* #FAFAF7 on #141413 = 17.63:1, #90908A on #141413 = 5.74:1 */
-  --ink-700: #1f1f1d; /* #FAFAF7 on #1F1F1D = 15.79:1 */
-  --ink-600: #2e2e2b;
-  --ink-500: #4a4a45; /* borders/chrome on dark (non-text; 2.22:1 on #0A0A0A) */
+  /* Dark surfaces */
+  --ink-900: #1f2e4a; /* #F8F9FA on it 12.87:1, #CED4DA 9.08:1 */
+  --ink-800: #1f2e4a;
+  --ink-700: #343a40;
+  --ink-600: #889098; /* edges on navy, 4.19:1 */
+  --ink-500: #889098;
 
-  /* Semantic aliases keeping existing layout classes wired to the new palette */
   --bg: var(--ivory-light);
   --surface: var(--white);
   --surface-subtle: var(--ivory-medium);
-  --ink-text: var(--black);
-  --ink-text-2: #3a3a36; /* 10.92:1 on #FAFAF7, 9.99:1 on #F0F0EB */
-  --ink-text-3: #5f5f57; /* 6.16:1 on #FAFAF7, 5.63:1 on #F0F0EB, 5.06:1 on #E5E4DF */
+  --ink-text: var(--pine);
+  --ink-text-2: #343a40;
+  --ink-text-3: #6c747c; /* quiet text: 4.50:1 on #F8F9FA, 4.74:1 on white */
   --line: var(--foam);
   --line-strong: var(--foam);
 
-  /* Status colours — structure kept (base, -ink, -bg) */
-  --status-compliant-bg: #d7e8da;
-  --status-compliant-fg: #1e3b25; /* 9.63:1 on #D7E8DA */
-  --status-compliant-dot: #1e7a47; /* 5.11:1, hue 147 — 8px dot marker */
-  --status-pending-bg: #f5e9c8;
-  --status-pending-fg: #4a3b16; /* 9.01:1 on #F5E9C8 */
-  --status-pending-dot: #9a6b00; /* 4.49:1, hue 42 — 8px dot marker */
-  --status-assessing-bg: #e5e4df;
-  --status-assessing-fg: #3a3a36; /* 8.97:1 on #E5E4DF */
-  --status-assessing-dot: #5f5f57; /* 6.16:1, neutral grey — 8px dot marker */
-  --status-action-bg: #f8d7d7;
-  --status-action-fg: #4a1c1c; /* 10.65:1 on #F8D7D7 */
-  --status-action-dot: #b3261e; /* 6.25:1, hue 3 — 8px dot marker */
+  /* Status */
+  --status-compliant-bg: #edf3f0;
+  --status-compliant-fg: #1b6b45;
+  --status-compliant-dot: #1b6b45;
+  --status-pending-bg: #f6f2eb;
+  --status-pending-fg: #8a5a05;
+  --status-pending-dot: #8a5a05;
+  --status-assessing-bg: #efeff0;
+  --status-assessing-fg: #343a40;
+  --status-assessing-dot: #343a40;
+  --status-action-bg: #f8eeee;
+  --status-action-fg: #a32d2d;
+  --status-action-dot: #a32d2d;
+
+  /* Bare status marks, as channels so opacity classes still work */
+  --mark-ok: 27 107 69;
+  --mark-warn: 138 90 5;
+  --mark-bad: 163 45 45;
+  --mark-idle: 52 58 64;
 
   --success: var(--status-compliant-dot);
   --success-bg: var(--status-compliant-bg);
@@ -56,7 +62,7 @@
   --review-bg: var(--status-pending-bg);
   --neutral: var(--status-assessing-dot);
   --neutral-bg: var(--status-assessing-bg);
-  --info: #3a3a36;
+  --info: var(--status-assessing-fg);
   --info-bg: var(--status-assessing-bg);
 
   /* Type */
@@ -130,12 +136,26 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    @apply font-medium tracking-[-0.02em] text-black;
+    @apply font-medium tracking-[-0.02em] text-pine;
   }
   :focus-visible {
     outline: 2px solid var(--pine);
     outline-offset: 2px;
     border-radius: 6px;
+  }
+  .on-dark,
+  .dark-surface {
+    --mark-ok: 95 203 151;
+    --mark-warn: 224 180 87;
+    --mark-bad: 240 138 138;
+    --mark-idle: 206 212 218;
+  }
+  /* A light card on a dark surface keeps the dark marks. */
+  .on-dark .bg-white {
+    --mark-ok: 27 107 69;
+    --mark-warn: 138 90 5;
+    --mark-bad: 163 45 45;
+    --mark-idle: 52 58 64;
   }
   .on-dark :focus-visible {
     outline-color: var(--yellow);
@@ -207,7 +227,7 @@
   position: absolute;
   inset: -5px;
   border-radius: 12px;
-  border: 1.5px solid rgba(235, 219, 188, 0.5);
+  border: 1.5px solid rgba(206, 212, 218, 0.5);
   will-change: transform, opacity;
   animation: breathe 2s var(--e-inout) infinite;
   pointer-events: none;
@@ -349,7 +369,7 @@
 }
 
 .on-light .wordmark {
-  color: var(--black);
+  color: var(--pine);
 }
 
 .wordmark-trigger:hover .wordmark,

@@ -67,9 +67,9 @@ test('Live analysis: single Workbench, click-to-focus, Follow live, logs button,
       quarantined: quarantined ? getComputedStyle(quarantined).backgroundColor : null,
     };
   });
-  expect(colors.agreed).toBe('rgb(30, 122, 71)');
-  expect(colors.disputed).toBe('rgb(154, 107, 0)');
-  expect(colors.quarantined).toBe('rgb(179, 38, 30)');
+  expect(colors.agreed).toBe('rgb(27, 107, 69)');
+  expect(colors.disputed).toBe('rgb(138, 90, 5)');
+  expect(colors.quarantined).toBe('rgb(163, 45, 45)');
 });
 
 for (const [label, vp, scale] of [

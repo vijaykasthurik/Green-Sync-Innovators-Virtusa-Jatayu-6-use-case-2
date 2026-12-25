@@ -79,7 +79,7 @@ test('Colour discipline audit, single aligned toolbar, and no duplicate filters 
         if (blw > 1.6 && el.tagName !== 'BLOCKQUOTE') {
           thickLeftBorders.push(`${el.tagName}.${el.className.slice(0, 40)}:${blw}`);
         }
-        if (r.top >= 0 && r.bottom <= window.innerHeight && st.backgroundColor === 'rgb(235, 219, 188)') {
+        if (r.top >= 0 && r.bottom <= window.innerHeight && st.backgroundColor === 'rgb(206, 212, 218)') {
           brandFills.push(`${el.tagName}:${el.textContent?.slice(0, 20)}`);
         }
       }
