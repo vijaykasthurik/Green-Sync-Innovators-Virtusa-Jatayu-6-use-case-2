@@ -29,7 +29,12 @@
   - `test_live_cloud_embed_hybrid_index_persistence_and_retrieval` and `test_g_live_cloud_loader_to_hybrid_index` **both passed live** against cloud embeddings (`0` skips).
   - `test_layer5_policy_topic_guard_prevents_prepayment_mismatch` (previously failing on `main` when Ollama was off) **now passes** using cloud embeddings.
 - **Zero `11434` check:** `git grep -n "11434" src/ config/ scripts/ .env.example` returned **`0` hits**.
-- **Pending:** Rerun Bedrock embed preflight on `key#1` and `key#4` after user enables model access. Full 639-test pytest suite can be re-run cleanly after that (no collection errors remain).
+- **3 branch-only failures from full run `09ab7e4` — all fixed (one commit each):**
+  1. `test_audit_alias.py::test_identifiers_are_aliased_and_source_text_is_not` — **(B) real regression:** added legacy `bge-m3` to `_VENDOR_ID` in `src/audit/alias.py` (`10b40d0`); added `test_source_text_with_nova_titan_amazon_aws_is_unchanged_and_c1_grounds` (`2661c8e`).
+  2. `test_contracts/test_interface_contract_sync.py::test_interface_contract_doc_matches_src_contracts_models_and_enums` — **(A) expected update:** synced `docs/INTERFACE_CONTRACT.md:284` `ollama_base_url` default to `""` (`95bdb43`).
+  3. `test_rules/test_rule_core.py::test_run_pipeline_embedder_matches_models_toml` — **(A) expected update:** updated to assert `CloudEmbedderChain` (`0e1e1ec`).
+- **Targeted verification:** `test_audit_alias.py` + `test_interface_contract_sync.py` + `test_rule_core.py` + `test_bedrock_chain.py`: **`37 passed in 3.04s`**.
+- **Pending:** Rerun Bedrock embed preflight on `key#1` and `key#4` after user enables model access. Full suite run on `09ab7e4` was `8 failed, 639 passed, 0 skipped` (5 known `both` failures + the 3 above now fixed and passing).
 
 ## 5. Real Run Results (With Bank Policy PDF, Zero Ollama)
 - **Circular:** `test-data/synthetic_rbi_msme_amendment_3p.pdf` (SHA-256 `8a7eef59…`)
