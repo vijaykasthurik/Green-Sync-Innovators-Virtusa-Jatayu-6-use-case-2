@@ -82,3 +82,8 @@ def make_engine(url: str | None = None) -> Any:
             pg_url = "postgresql+psycopg://" + pg_url[len("postgresql://") :]
         return create_engine(pg_url, pool_pre_ping=True, future=True)
     return create_engine(raw or "sqlite:///storage/pipeline.db", future=True)
+
+
+def files_dir() -> str:
+    """Return configured FILES_DIR for large binaries (PDFs, page images, OCR crops)."""
+    return os.environ.get("FILES_DIR", "").strip() or "storage/api/runs"
