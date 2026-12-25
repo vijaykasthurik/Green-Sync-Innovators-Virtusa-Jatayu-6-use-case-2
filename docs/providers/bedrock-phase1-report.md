@@ -55,25 +55,27 @@
   - Skipped: `test_knowledge/test_embedders.py:112` and `test_knowledge/test_loader_b6.py:207` (Ollama not running).
 - **`main` comparison on the same 17 failing node IDs:** **`6 failed, 11 passed` (`38.8s`)**
 
-| Node ID | Fails On |
-| --- | --- |
-| `tests/test_api/test_api.py::test_upload_valid_with_tamil_name_and_classification` | `both` |
-| `tests/test_api/test_api.py::test_upload_token_is_per_user` | `both` |
-| `tests/test_api/test_api.py::test_duplicate_start_needs_confirmation_and_queue` | `both` |
-| `tests/test_docintel/test_api_and_pack.py::test_fix_h_retains_low_confidence_fragment_marks_clause_review_and_blocks_grounding` | `both` |
-| `tests/test_docintel/test_ocr.py::test_kvb_page_25_recovers_4x60_table` | `both` |
-| `tests/test_e2e/test_track_b_round3_fixes.py::test_layer5_policy_topic_guard_prevents_prepayment_mismatch` | `both` |
-| `tests/test_agents/test_client.py::test_models_toml_loads_and_enforces_different_families` | `this branch only` (old config expectation) |
-| `tests/test_agents/test_rate_limiter_b11.py::test_all_six_agents_share_single_account_limiter` | `this branch only` (rotated keys intentionally use per-key limiters) |
-| `tests/test_checks/test_c4_and_debate.py::test_a5_config_prioritizes_ultra_over_nano` | `this branch only` (old `a5` model layout) |
-| `tests/test_checks/test_c4_and_debate.py::test_a5_ultra_runs_first_and_nano_not_called_on_success` | `this branch only` (old `a5` model layout) |
-| `tests/test_checks/test_c4_and_debate.py::test_a5_uncertain_ultra_ruling_does_not_trigger_nano` | `this branch only` (old `a5` model layout) |
-| `tests/test_checks/test_c4_and_debate.py::test_a5_falls_back_to_nano_on_operational_failure` | `this branch only` (old `a5` model layout) |
-| `tests/test_checks/test_c4_and_debate.py::test_a5_both_models_failing_raises_controlled_error_and_logs` | `this branch only` (old `a5` model layout) |
-| `tests/test_docintel/test_ocr_default_flip.py::test_p191_default_config_weights_present_sets_ocr_backend_ocria_nano` | `this branch only` (OCR engine masked to `ocr_engine` in `alias.py`) |
-| `tests/test_e2e/test_track_b_round2_fixes.py::test_b1_a3_and_a4_use_different_model_families_and_validator_enforces` | `this branch only` (old config expectation) |
-| `tests/test_e2e/test_track_b_round3_fixes.py::test_a5_slot_uses_bounded_timeout_and_max_tokens` | `this branch only` (old `a5` timeout/layout expectation) |
-| `tests/test_orchestrator/test_offline_and_fallback_b11.py::test_every_slot_fallback_works_when_primary_fails` | `this branch only` (old fallback expectation) |
+| Node ID | Class | Resolution |
+| --- | --- | --- |
+| `tests/test_api/test_api.py::test_upload_valid_with_tamil_name_and_classification` | `both` (pre-existing on `main`) | Left untouched |
+| `tests/test_api/test_api.py::test_upload_token_is_per_user` | `both` (pre-existing on `main`) | Left untouched |
+| `tests/test_api/test_api.py::test_duplicate_start_needs_confirmation_and_queue` | `both` (pre-existing on `main`) | Left untouched |
+| `tests/test_docintel/test_api_and_pack.py::test_fix_h_retains_low_confidence_fragment_marks_clause_review_and_blocks_grounding` | `both` (pre-existing on `main`) | Left untouched |
+| `tests/test_docintel/test_ocr.py::test_kvb_page_25_recovers_4x60_table` | `both` (pre-existing on `main`) | Left untouched |
+| `tests/test_e2e/test_track_b_round3_fixes.py::test_layer5_policy_topic_guard_prevents_prepayment_mismatch` | `both` (pre-existing on `main`) | Left untouched |
+| `tests/test_docintel/test_ocr_default_flip.py::test_p191_default_config_weights_present_sets_ocr_backend_ocria_nano` | **(B) real regression** | Fixed in `src/audit/alias.py` (`51ab050`): kept real `ocr_backend` internally; `src/api/sanitize.py` masks at API output boundary only; added boundary test |
+| `tests/test_agents/test_client.py::test_models_toml_loads_and_enforces_different_families` | **(A) expected update** | Updated `len(chain)` 5 → 8 & primary provider (`ee3ef7e`) |
+| `tests/test_agents/test_rate_limiter_b11.py::test_all_six_agents_share_single_account_limiter` | **(A) expected update** | Updated rotated limiter assertions to `bedrock-1`/`bedrock-2`/`bedrock-5` (`ee3ef7e` + follow-up) |
+| `tests/test_checks/test_c4_and_debate.py::test_a5_config_prioritizes_ultra_over_nano` | **(A) expected update** | Updated `a5` primary provider/model (`ee3ef7e`) |
+| `tests/test_checks/test_c4_and_debate.py::test_a5_ultra_runs_first_and_nano_not_called_on_success` | **(A) expected update** | Updated expected primary model (`ee3ef7e`) |
+| `tests/test_checks/test_c4_and_debate.py::test_a5_uncertain_ultra_ruling_does_not_trigger_nano` | **(A) expected update** | Updated expected primary model (`ee3ef7e`) |
+| `tests/test_checks/test_c4_and_debate.py::test_a5_falls_back_to_nano_on_operational_failure` | **(A) expected update** | Updated stub & expected 8-entry chain (`ee3ef7e`) |
+| `tests/test_checks/test_c4_and_debate.py::test_a5_both_models_failing_raises_controlled_error_and_logs` | **(A) expected update** | Updated expected 8-entry chain (`ee3ef7e`) |
+| `tests/test_e2e/test_track_b_round2_fixes.py::test_b1_a3_and_a4_use_different_model_families_and_validator_enforces` | **(A) expected update** | Updated `a3`/`a4` primary provider & added cross-family check (`ee3ef7e`) |
+| `tests/test_e2e/test_track_b_round3_fixes.py::test_a5_slot_uses_bounded_timeout_and_max_tokens` | **(A) expected update** | Updated timeout 30s → 45s & `a5` primary (`ee3ef7e`) |
+| `tests/test_orchestrator/test_offline_and_fallback_b11.py::test_every_slot_fallback_works_when_primary_fails` | **(A) expected update** | Updated stub to fail non-final entries so fallback reaches NIM (`ee3ef7e`) |
+
+- **Post-fix verification:** All **11 / 11** previously branch-only failures + all **8 / 8** `test_bedrock_chain.py` tests pass (**0 branch-only failures**).
 
 ## 6. Leak Fix Verification (`run-20261225T104932Z`)
 - Masked `$.models.<slot>.all_families[*]` as `family-<hash6>` and OCR engine identifiers as `ocr_engine` in `src/audit/alias.py` (`708c5f6`).
