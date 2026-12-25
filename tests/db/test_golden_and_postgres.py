@@ -43,15 +43,121 @@ def test_golden_file_backend(golden_file: Path, monkeypatch: pytest.MonkeyPatch)
     assert resp.json() == expected["body"]
 
 
-@pytest.mark.parametrize("golden_file", _load_golden_files(), ids=lambda p: p.stem)
-def test_golden_postgres_backend(golden_file: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Run golden Postgres parity strictly against TEST_POSTGRES_URL (never main DATABASE_URL)."""
+GOLDEN_RUN_IDS = ("r-089b92f6998de204", "r-2a1cb20a9d9ee989")
+
+
+@pytest.fixture(scope="session")
+def seed_golden_neon_test() -> str | None:
+    """Seed the 2 golden runs strictly on TEST_POSTGRES_URL (Neon test), never DATABASE_URL."""
+    import sqlite3
+
+    from src.db.connection import connect_postgres_with_retry
+    from src.db.stores.pg_backend import PgRunStore
     from tests.conftest import get_test_postgres_url
 
     test_url = get_test_postgres_url()
     if not test_url:
+        return None
+
+    pg_runs = PgRunStore(test_url)
+    runs_root = REPO_ROOT / "storage" / "api" / "runs"
+
+    with connect_postgres_with_retry(test_url) as con:
+        con.execute("TRUNCATE TABLE events, audit_events, runs, user_actions RESTART IDENTITY CASCADE")
+        con.commit()
+
+    for run_id in GOLDEN_RUN_IDS:
+        rdir = runs_root / run_id
+        if not rdir.exists():
+            continue
+        job = json.loads((rdir / "job.json").read_text(encoding="utf-8"))
+        pg_runs.save_job(job)
+
+        art_path = rdir / "artifact.json"
+        if art_path.exists():
+            artifact = json.loads(art_path.read_text(encoding="utf-8"))
+            pg_runs.put_artifact(run_id, artifact)
+
+        ev_path = rdir / "events.jsonl"
+        if ev_path.exists():
+            ev_rows = []
+            for line in ev_path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                rec = json.loads(line)
+                ev_rows.append((run_id, rec.get("ts") or job.get("created_at") or "", json.dumps(rec, default=str)))
+            if ev_rows:
+                with connect_postgres_with_retry(test_url) as con:
+                    with con.cursor() as cur:
+                        cur.executemany(
+                            "INSERT INTO events (run_id, ts, payload) VALUES (%s, %s, %s::jsonb)",
+                            ev_rows,
+                        )
+                    con.commit()
+
+        aud_dbs = sorted((rdir / "backend" / "audit").glob("*.db"))
+        if aud_dbs:
+            scon = sqlite3.connect(str(aud_dbs[0]))
+            try:
+                rows = scon.execute(
+                    "SELECT seq, trace_id, span_id, actor, action, outcome, "
+                    "payload_json, created_at, prev_event_hash, event_hash "
+                    "FROM audit_events ORDER BY seq ASC"
+                ).fetchall()
+            finally:
+                scon.close()
+            if rows:
+                aud_rows = [
+                    (r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[0])
+                    for r in rows
+                ]
+                with connect_postgres_with_retry(test_url) as con:
+                    with con.cursor() as cur:
+                        cur.executemany(
+                            "INSERT INTO audit_events ("
+                            "trace_id, span_id, actor, action, outcome, "
+                            "payload_json, created_at, prev_event_hash, event_hash, chain_seq"
+                            ") VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                            aud_rows,
+                        )
+                    con.commit()
+
+    ua_path = REPO_ROOT / "storage" / "api" / "user_actions.jsonl"
+    if ua_path.exists():
+        ua_rows = []
+        for line in ua_path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            rec = json.loads(line)
+            ua_rows.append(
+                (
+                    rec.get("run_id") or None,
+                    rec.get("ts", ""),
+                    json.dumps(rec, default=str),
+                )
+            )
+        if ua_rows:
+            with connect_postgres_with_retry(test_url) as con:
+                with con.cursor() as cur:
+                    cur.executemany(
+                        "INSERT INTO user_actions (run_id, ts, payload) VALUES (%s, %s, %s::jsonb)",
+                        ua_rows,
+                    )
+                con.commit()
+
+    return test_url
+
+
+@pytest.mark.parametrize("golden_file", _load_golden_files(), ids=lambda p: p.stem)
+def test_golden_postgres_backend(
+    golden_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    seed_golden_neon_test: str | None,
+) -> None:
+    """Run golden Postgres parity strictly against TEST_POSTGRES_URL (never main DATABASE_URL)."""
+    if not seed_golden_neon_test:
         pytest.skip("TEST_POSTGRES_URL is not configured or points at main")
-    monkeypatch.setenv("DATABASE_URL", test_url)
+    monkeypatch.setenv("DATABASE_URL", seed_golden_neon_test)
     expected = json.loads(golden_file.read_text(encoding="utf-8"))
     with _make_test_client() as client:
         resp = client.get(expected["url"])
