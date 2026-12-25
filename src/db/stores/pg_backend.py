@@ -336,6 +336,47 @@ class PgAuthStore:
             "password_hash": row[4],
         }
 
+    def list_users(self) -> list[dict[str, Any]]:
+        with self._connect() as con:
+            rows = con.execute(
+                "SELECT id, email, name, role, password_hash FROM users ORDER BY email ASC"
+            ).fetchall()
+        return [
+            {
+                "id": r[0],
+                "email": r[1],
+                "name": r[2],
+                "role": r[3],
+                "password_hash": r[4],
+            }
+            for r in rows
+        ]
+
+    def create_user(self, user: dict[str, Any]) -> dict[str, Any]:
+        email = str(user.get("email", "")).strip().lower()
+        if not email:
+            raise ValueError("email is required")
+        with self._connect() as con:
+            exists = con.execute(
+                "SELECT 1 FROM users WHERE LOWER(email) = %s",
+                (email,),
+            ).fetchone()
+            if exists:
+                raise ValueError(f"user already exists: {user['email']}")
+            con.execute(
+                "INSERT INTO users (id, email, name, role, password_hash) "
+                "VALUES (%s, %s, %s, %s, %s)",
+                (
+                    user["id"],
+                    user["email"],
+                    user["name"],
+                    user["role"],
+                    user["password_hash"],
+                ),
+            )
+            con.commit()
+        return dict(user)
+
     def create_session(
         self, sid_hash: str, user_id: str, csrf: str, created: float, expires: float
     ) -> None:

@@ -161,6 +161,29 @@ class FileAuthStore:
                 return u
         return None
 
+    def list_users(self) -> list[dict[str, Any]]:
+        path = get_settings().resolved_users_file
+        if not path.is_file():
+            return []
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return list(data.get("users", []))
+
+    def create_user(self, user: dict[str, Any]) -> dict[str, Any]:
+        email = str(user.get("email", "")).strip().lower()
+        if not email:
+            raise ValueError("email is required")
+        with self._lock:
+            path = get_settings().resolved_users_file
+            data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"users": []}
+            users = list(data.get("users", []))
+            if any(str(u.get("email", "")).strip().lower() == email for u in users):
+                raise ValueError(f"user already exists: {user['email']}")
+            users.append(dict(user))
+            data["users"] = users
+            write_json_atomic(path, data)
+            self._cache = None
+        return dict(user)
+
     def _db(self) -> sqlite3.Connection:
         p = data_path("sessions.sqlite3")
         p.parent.mkdir(parents=True, exist_ok=True)
