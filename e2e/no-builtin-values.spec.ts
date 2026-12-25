@@ -21,9 +21,9 @@ test('the approver home lists the runs that wait for a decision', async ({ page 
   await signIn(page, 'approver');
   await page.goto('/');
   const rows = (await (await page.request.get('/api/overview/changes')).json()).items as {
-    run_id: string; run_by: string; change: { id: string; title: string; needs_approval: boolean; history: unknown[]; can_decide: boolean; cannot_decide_reason: string | null };
+    run_id: string; run_by: string; change: { id: string; title: string; history: unknown[]; can_decide: boolean; cannot_decide_reason: string | null };
   }[];
-  const open = rows.filter((r) => r.change.needs_approval && !r.change.history.length);
+  const open = rows.filter((r) => !r.change.history.length);
   expect(open.map((r) => r.run_id)).toEqual(expect.arrayContaining(['r-00000000000000d2', 'r-000000000000005c']));
   const all = page.getByRole('button', { name: /^Show all/ });
   await expect(page.getByRole('region', { name: 'Ready for your decision' }).getByRole('listitem').first()).toBeVisible();

@@ -115,7 +115,7 @@ export function AnalystWork() {
         )}
       </Group>
 
-      <Group title="Your rule drafts" items={drafts} query={paths} loading="Loading your drafts" empty="You have not drafted a rule." first={3}>
+      <Group title="Your rule drafts" items={drafts} query={paths} loading="Loading your drafts" empty="You have no open rule draft." first={3}>
         {(p) => (
           <Card key={`${p.rule_id}:${p.version}`}>
             <p className="font-medium text-ink">{p.rule_id} v{p.version}</p>

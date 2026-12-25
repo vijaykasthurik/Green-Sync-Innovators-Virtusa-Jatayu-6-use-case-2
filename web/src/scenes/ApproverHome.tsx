@@ -32,7 +32,7 @@ function Row({ row }: { row: ChangeRow }) {
 
 export default function ApproverHome() {
   const q = useAllChanges();
-  const open = q.data?.items?.filter((r) => r.change.needs_approval && r.change.history.length === 0);
+  const open = q.data?.items?.filter((r) => r.change.history.length === 0);
   const yours = open?.filter((r) => r.change.can_decide);
   const notYours = open?.filter((r) => !r.change.can_decide);
   const unreadable = q.data?.unreadable ?? [];
