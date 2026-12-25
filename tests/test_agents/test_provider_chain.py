@@ -62,10 +62,13 @@ def test_models_toml_provider_chain_layout_and_safety_guards(tmp_path: Path) -> 
     for slot in ("a1", "a2", "a3", "a4", "a5", "mid"):
         cfg = configs[slot]
         assert cfg.temperature == 0.0
-        assert len(cfg.chain) == 5
+        assert len(cfg.chain) == 8
         assert [e.provider for e in cfg.chain] == [
-            "typhoon",
-            "typhoon",
+            "bedrock",
+            "bedrock",
+            "bedrock",
+            "bedrock",
+            "bedrock",
             "typhoon",
             "typhoon",
             "nim",
@@ -545,13 +548,12 @@ def test_c3_retry_ceiling_zero_and_honesty_telemetry(tmp_path: Path) -> None:
         ],
         configs,
     )
-    assert indep["a1_a2_same_family"] is True
-    assert indep["a3_a4_same_family"] is True
-    assert "prompt-level separation only" in (indep["independence_note"] or "")
+    assert indep["a1_a2_same_family"] is False
+    assert indep["a3_a4_same_family"] is False
 
     deltas = build_maker_checker_deltas(verified_count=5, disputed_count=1, a1_a2_same_family=True)
     assert deltas["agreement_implies_independent_confirmation"] is False
-    assert "NO LONGER evidence of independent confirmation" in deltas["caveat"]
+    assert "not independent confirmation" in deltas["caveat"].lower()
 
     ob = Obligation(
         obligation_id="OB-1",

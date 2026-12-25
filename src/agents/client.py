@@ -1,5 +1,6 @@
 import hashlib
 import json
+import logging
 import os
 import threading
 import time
@@ -25,6 +26,7 @@ from config.settings import settings
 from src.agents.base import ChainEntry, ModelConfig, Usage, model_family
 from src.contracts.errors import AgentError
 
+log = logging.getLogger(__name__)
 _REAL_OPENAI_CLS = OpenAI
 T = TypeVar("T", bound=BaseModel)
 
@@ -203,6 +205,9 @@ def _resolve_api_key(entry: ChainEntry) -> str:
         return str(getattr(settings, env_name.lower(), "") or "")
     if entry.provider == "ollama":
         return "ollama"
+    if entry.provider == "bedrock":
+        b_env = f"BEDROCK_API_KEY_{entry.key}"
+        return os.environ.get(b_env, "")
     if entry.provider in ("nim", "nvidia"):
         if "NVIDIA_API_KEY" in os.environ:
             return os.environ["NVIDIA_API_KEY"]
@@ -218,11 +223,84 @@ def _resolve_api_key(entry: ChainEntry) -> str:
 def _resolve_base_url(entry: ChainEntry) -> str:
     if entry.base_url:
         return entry.base_url
+    if entry.provider == "bedrock":
+        region = os.environ.get("BEDROCK_REGION", "ap-south-1").strip() or "ap-south-1"
+        return f"https://bedrock-mantle.{region}.api.aws/v1"
     if entry.provider == "typhoon":
         return os.environ.get("TYPHOON_BASE_URL") or settings.typhoon_base_url
     if entry.provider == "ollama":
         return os.environ.get("OLLAMA_BASE_URL") or settings.ollama_base_url
     return os.environ.get("NVIDIA_BASE_URL") or settings.nvidia_base_url
+
+
+class CapReachedError(AgentError):
+    """Raised when a per-run call or cost cap stops further model invocations."""
+
+    status_code = "stopped_cap_reached"
+
+
+def _enabled_bedrock_keys() -> set[int] | None:
+    """Parse BEDROCK_KEYS_ENABLED (e.g. '1,2,3,4,5' or '1'). None means all enabled."""
+    raw = os.environ.get("BEDROCK_KEYS_ENABLED", "").strip()
+    if not raw:
+        return None
+    out: set[int] = set()
+    for part in raw.split(","):
+        p = part.strip()
+        if p.isdigit():
+            out.add(int(p))
+    return out or None
+
+
+_RUN_CAP_LOCK = threading.Lock()
+_RUN_CALL_COUNT = 0
+_RUN_EST_COST_USD = 0.0
+_DISABLED_KEY_ALIASES: set[str] = set()
+
+
+def reset_run_controls() -> None:
+    """Reset per-run counters and disabled-key set (for new runs and tests)."""
+    global _RUN_CALL_COUNT, _RUN_EST_COST_USD
+    with _RUN_CAP_LOCK:
+        _RUN_CALL_COUNT = 0
+        _RUN_EST_COST_USD = 0.0
+        _DISABLED_KEY_ALIASES.clear()
+
+
+def _check_and_increment_cap(slot: str) -> None:
+    global _RUN_CALL_COUNT
+    max_calls = int(os.environ.get("MAX_CALLS_PER_RUN", "0") or "0")
+    max_cost = float(os.environ.get("MAX_COST_PER_RUN_USD", "0") or "0")
+    with _RUN_CAP_LOCK:
+        if max_calls > 0 and _RUN_CALL_COUNT >= max_calls:
+            raise CapReachedError(
+                slot,
+                0,
+                f"stopped_cap_reached: call cap ({max_calls}) reached",
+            )
+        if max_cost > 0.0 and _RUN_EST_COST_USD >= max_cost:
+            raise CapReachedError(
+                slot,
+                0,
+                f"stopped_cap_reached: cost cap (${max_cost:.2f}) reached",
+            )
+        _RUN_CALL_COUNT += 1
+
+
+def _record_est_cost(total_tokens: int) -> None:
+    global _RUN_EST_COST_USD
+    # Conservative blended placeholder rate ($0.50 / 1M tokens) for cap enforcement.
+    with _RUN_CAP_LOCK:
+        _RUN_EST_COST_USD += (max(0, total_tokens) / 1_000_000.0) * 0.50
+
+
+def _mask_key_label(entry: ChainEntry) -> str:
+    return f"key#{entry.key}" if entry.provider == "bedrock" else entry.key_alias
+
+
+def get_disabled_key_aliases() -> set[str]:
+    with _RUN_CAP_LOCK:
+        return set(_DISABLED_KEY_ALIASES)
 
 
 class LLMClient:
@@ -265,6 +343,7 @@ class LLMClient:
         # Resolve OpenAI transports lazily in _transport_for so missing key 1 env vars
         # or replay-only runs never abort initialization before chain fallback runs.
         self._client = client
+        self._disabled_keys: set[str] = set()
 
     def _transport_for(self, entry: ChainEntry) -> Any:
         if self._client_override is not None:
@@ -332,14 +411,23 @@ class LLMClient:
         limiter = self._limiter_override or get_key_limiter(entry.key_alias)
         timeout_s = entry.timeout_s or self.config.timeout_seconds
 
+        import random
+
+        def _wait_with_jitter(retry_state: Any) -> float:
+            base = min(8.0, float(2 ** max(0, retry_state.attempt_number - 1)))
+            return base + random.uniform(0.0, 0.5)
+
+        max_attempts = 2 if entry.provider == "bedrock" else 3
+
         @retry(
             retry=retry_if_exception(_is_retryable),
-            stop=stop_after_attempt(3),
-            wait=wait_exponential(multiplier=1, min=1, max=8),
+            stop=stop_after_attempt(max_attempts),
+            wait=_wait_with_jitter,
             reraise=True,
         )
         def _do_call() -> tuple[str, Usage]:
             nonlocal retries_429
+            _check_and_increment_cap(self.slot)
             limiter.acquire()
             t0 = time.perf_counter()
             req_kwargs: dict[str, Any] = {
@@ -396,6 +484,7 @@ class LLMClient:
                 http_status=200,
                 http_429_retries=retries_429,
             )
+            _record_est_cost(usage.total_tokens)
             return content, usage
 
         try:
@@ -440,7 +529,15 @@ class LLMClient:
         last_exc: Exception | None = None
         first_failure_reason: str | None = None
 
+        enabled_br = _enabled_bedrock_keys()
         for idx, entry in enumerate(chain):
+            if entry.provider == "bedrock" and enabled_br is not None and entry.key not in enabled_br:
+                continue
+            with _RUN_CAP_LOCK:
+                is_disabled = entry.key_alias in self._disabled_keys
+            if is_disabled:
+                failures.append(f"{_mask_key_label(entry)} skipped (disabled)")
+                continue
             is_fb = idx > 0
             guard_reason = self._family_guard.is_blocked(
                 slot=self.slot,
@@ -494,8 +591,15 @@ class LLMClient:
                         "attempt_history": attempt_history,
                     }
                 )
+            except CapReachedError:
+                raise
             except Exception as exc:
                 last_exc = exc
+                if _is_auth_error(exc):
+                    with _RUN_CAP_LOCK:
+                        self._disabled_keys.add(entry.key_alias)
+                        _DISABLED_KEY_ALIASES.add(entry.key_alias)
+                    log.warning("%s disabled: %s", _mask_key_label(entry), type(exc).__name__)
                 entry_429 = int(getattr(exc, "_http_429_retries", 0))
                 accum_429 += entry_429
                 status = getattr(exc, "_http_status", _extract_http_status(exc))
@@ -628,15 +732,33 @@ class LLMClient:
 
 
 INDEPENDENCE_NOTE_SINGLE_MODEL = (
-    "OpenTyphoon serves one chat model (typhoon-v2.5-30b-a3b-instruct). "
-    "a1/a2 maker-checker and a3/a4 debate run on the same model family. "
-    "Independent verification is reduced to prompt-level separation only."
+    "Extractor/Verifier maker-checker and Advocate/Challenger debate resolved to the same "
+    "underlying family. Independent verification is reduced to prompt-level separation only."
 )
 MAKER_CHECKER_DELTA_CAVEAT = (
-    "a1 and a2 share the same underlying model family (typhoon-v2.5-30b-a3b-instruct); "
-    "agreement between a1 and a2 is prompt-level consistency only and is NO LONGER "
-    "evidence of independent confirmation."
+    "Extractor and Verifier share the same underlying model family; agreement between them "
+    "is prompt-level consistency only and is not independent confirmation."
 )
+
+
+def build_independence_note(*, a1_a2_same_family: bool, a3_a4_same_family: bool) -> str:
+    """Compute a neutral independence note from the resolved pair flags."""
+    if not a1_a2_same_family and not a3_a4_same_family:
+        return (
+            "Extractor/Verifier and Advocate/Challenger resolved to distinct families. "
+            "Cross-family separation is active for this run."
+        )
+    if a1_a2_same_family and a3_a4_same_family:
+        return INDEPENDENCE_NOTE_SINGLE_MODEL
+    if a1_a2_same_family:
+        return (
+            "Extractor/Verifier resolved to the same family (prompt-level separation only). "
+            "Advocate/Challenger resolved to distinct families."
+        )
+    return (
+        "Extractor/Verifier resolved to distinct families. "
+        "Advocate/Challenger resolved to the same family (prompt-level separation only)."
+    )
 
 
 def summarize_key_telemetry(

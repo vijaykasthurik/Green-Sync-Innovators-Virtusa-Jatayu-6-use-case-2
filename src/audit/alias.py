@@ -17,6 +17,7 @@ from typing import Any
 _MODELS_TOML = Path(__file__).resolve().parents[2] / "config" / "models.toml"
 
 PROVIDERS = {
+    "bedrock": "service-c",
     "typhoon": "service-a",
     "nim": "service-b",
     "nvidia": "service-b",
@@ -26,19 +27,31 @@ _HOSTS = {
     "api.opentyphoon.ai": "service-a.invalid",
     "integrate.api.nvidia.com": "service-b.invalid",
 }
+_HOST_PATTERNS = [
+    (re.compile(r"bedrock-mantle\.[a-z0-9-]+\.api\.aws"), "service-c.invalid"),
+    (re.compile(r"bedrock-runtime\.[a-z0-9-]+\.amazonaws\.com"), "service-c.invalid"),
+]
 # Keys whose values are sentences written by this system about its own services.
 _NOTE_KEYS = {"independence_note", "caveat", "fallback_reason", "fallback_reasons", "error"}
 
 _B, _E = r"(?<![A-Za-z0-9])", r"(?![A-Za-z0-9])"
-_KEY_ALIAS = re.compile(_B + r"(typhoon|nim|nvidia)-(\d+)(?![A-Za-z0-9.])")
-_PREFIX = re.compile(_B + r"(typhoon|nim|ollama)(?=[/:])")
-_ENV = re.compile(_B + r"(TYPHOON|NVIDIA|OLLAMA)(?=_)")
+_KEY_ALIAS = re.compile(_B + r"(bedrock|typhoon|nim|nvidia)-(\d+)(?![A-Za-z0-9.])")
+_PREFIX = re.compile(_B + r"(bedrock|typhoon|nim|ollama)(?=[/:])")
+_ENV = re.compile(_B + r"(BEDROCK|TYPHOON|NVIDIA|OLLAMA)(?=_)")
 # Ids not listed in models.toml (an environment override, say) still name their vendor.
 _VENDOR_ID = re.compile(
-    _B + r"(?:(?:minimaxai|moonshotai|mistralai|nvidia|poolside|BAAI)/[A-Za-z0-9._:-]*[A-Za-z0-9]"
+    _B
+    + r"(?:(?:minimaxai|moonshotai|mistralai|nvidia|poolside|BAAI)/[A-Za-z0-9._:-]*[A-Za-z0-9]"
+    r"|(?:openai|nvidia|mistral|minimax|moonshotai|qwen|deepseek|zai|google)\.[A-Za-z0-9._:-]*[A-Za-z0-9]"
     r"|typhoon-v[A-Za-z0-9._-]*[A-Za-z0-9])"
 )
-_WORD = re.compile(_B + r"(opentyphoon|typhoon|nvidia|nim|ollama)" + _E, re.IGNORECASE)
+_WORD = re.compile(
+    _B
+    + r"(opentyphoon|typhoon|bedrock|amazon|aws|nvidia|nim|ollama|kimi|moonshot|moonshotai"
+    + r"|gpt-oss|titan|nova|qwen|openai|mistral|minimax|nemotron|deepseek|glm)"
+    + _E,
+    re.IGNORECASE,
+)
 
 
 @lru_cache(maxsize=1)
@@ -84,9 +97,11 @@ def _text(value: str, *, note: bool) -> str:
     value = _ENV.sub(lambda m: PROVIDERS[m.group(1).lower()].replace("-", "_").upper(), value)
     for host, alias in _HOSTS.items():
         value = value.replace(host, alias)
+    for host_pat, alias in _HOST_PATTERNS:
+        value = host_pat.sub(alias, value)
     value = value.replace("OpenTyphoon", "Service A")
     if note:
-        value = _WORD.sub(lambda m: PROVIDERS.get(m.group(1).lower(), "service-a"), value)
+        value = _WORD.sub(lambda m: PROVIDERS.get(m.group(1).lower(), "service-c"), value)
     return value
 
 
