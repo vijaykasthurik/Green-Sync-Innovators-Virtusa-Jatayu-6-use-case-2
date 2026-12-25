@@ -166,15 +166,15 @@ function IngestWorkbench({ runId, state, pages }: { runId: string; state: LiveSt
           <div
             data-ocr-preview="true"
             className="relative h-full max-h-full max-w-full overflow-hidden rounded-[12px] shadow-card"
-            style={{ aspectRatio: '612 / 792' }}
+            style={{ aspectRatio: row?.width_pt && row.height_pt ? `${row.width_pt} / ${row.height_pt}` : '612 / 792' }}
           >
             <img
               src={pageImage(runId, activePage, 130)}
               alt={`Page ${activePage}`}
               className="h-full w-full bg-white object-contain"
             />
-            {row && row.ocr_regions.length > 0 && (
-              <svg viewBox="0 0 612 792" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+            {row && row.width_pt > 0 && row.ocr_regions.length > 0 && (
+              <svg viewBox={`0 0 ${row.width_pt} ${row.height_pt}`} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
                 {row.ocr_regions.map((r, i) => {
                   const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = r;
                   return (

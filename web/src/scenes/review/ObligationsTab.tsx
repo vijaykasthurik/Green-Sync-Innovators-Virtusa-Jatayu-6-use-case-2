@@ -81,17 +81,25 @@ function c4State(v: string): { label: string; state: 'pass' | 'fail' | 'idle' } 
 }
 
 function QuoteOnPage({ runId, o }: { runId: string; o: Obligation }) {
+  const pages = usePagesTable(runId);
   const box = o.bboxes.find((b) => b.page === o.page) ?? o.bboxes[0];
   if (!box) return <p className="text-sm italic text-ink-3">No fragment bbox reported for this obligation.</p>;
   const page = Number(box.page);
+  // The boxes are in points of this very page. On another page size the mark would sit on the wrong line.
+  const size = pages.data?.rows.find((r) => r.page === page);
+  if (!size?.width_pt || !size.height_pt) {
+    return pages.data?.ready || pages.isError
+      ? <p className="text-sm italic text-ink-3">The size of page {page} is not known, so the quote cannot be marked on it.</p>
+      : <Skel className="h-32" />;
+  }
   const all = o.bboxes.filter((b) => b.page === page);
   const ys = all.flatMap((b) => [Number((b.bbox as number[])[1]), Number((b.bbox as number[])[3])]);
   const y0 = Math.max(0, Math.min(...ys) - 60);
-  const y1 = Math.min(792, Math.max(...ys) + 60);
+  const y1 = Math.min(size.height_pt, Math.max(...ys) + 60);
   return (
     <div className="overflow-hidden rounded-[12px] border border-line bg-white">
-      <svg viewBox={`0 ${y0} 612 ${y1 - y0}`} className="w-full" role="img" aria-label={`Quote highlighted on page ${page}`}>
-        <image href={pageImage(runId, page, 130)} x={0} y={0} width={612} height={792} />
+      <svg viewBox={`0 ${y0} ${size.width_pt} ${y1 - y0}`} className="w-full" role="img" aria-label={`Quote highlighted on page ${page}`}>
+        <image href={pageImage(runId, page, 130)} x={0} y={0} width={size.width_pt} height={size.height_pt} />
         {all.map((b, i) => {
           const [x0 = 0, yy0 = 0, x1 = 0, yy1 = 0] = b.bbox as number[];
           return (

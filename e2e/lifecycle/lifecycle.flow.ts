@@ -54,6 +54,8 @@ test('one circular, from upload to a rolled-back rule', async ({ browser }, info
     await page.goto(`/runs/${run}?tab=obligations`);
     await page.getByRole('tab', { name: 'Evidence' }).or(page.getByRole('button', { name: 'Evidence' })).click();
     await expect(page.locator('main').getByText(QUOTE).first()).toBeVisible();
+    // The page is A4. Its mark must use that size, or it lands on another line.
+    await expect(page.getByRole('img', { name: 'Quote highlighted on page 1' })).toHaveAttribute('viewBox', /^0 [\d.]+ 595[.\d]* /);
     await shot(page, '02-obligations');
     await page.goto(`/runs/${run}?tab=comparisons`);
     await expect(page.locator('main').getByText(/No bank policy was compared: no bank policy has been uploaded/).first()).toBeVisible();
@@ -169,6 +171,7 @@ test('one circular, from upload to a rolled-back rule', async ({ browser }, info
     await page.waitForTimeout(1200);
     await page.keyboard.up('Space');
     await expect(page.getByText(`Rolled back ${RULE} to previous version.`)).toBeVisible();
+    await expect(hold, 'nothing is left to roll back').toBeDisabled();
     await shot(page, '13-rolled-back');
     const live = (await (await page.request.get(`/api/rules/${RULE}`)).json()) as { version: number };
     expect(live.version).toBe(before);
