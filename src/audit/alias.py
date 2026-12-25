@@ -43,7 +43,8 @@ _VENDOR_ID = re.compile(
     _B
     + r"(?:(?:minimaxai|moonshotai|mistralai|nvidia|poolside|BAAI)/[A-Za-z0-9._:-]*[A-Za-z0-9]"
     r"|(?:openai|nvidia|mistral|minimax|moonshotai|qwen|deepseek|zai|google)\.[A-Za-z0-9._:-]*[A-Za-z0-9]"
-    r"|typhoon-v[A-Za-z0-9._-]*[A-Za-z0-9])"
+    r"|typhoon-v[A-Za-z0-9._-]*[A-Za-z0-9]"
+    r"|bge-m3)"
 )
 _WORD = re.compile(
     _B
