@@ -1005,6 +1005,7 @@ def list_run_summaries(
     *,
     status: str | None = None,
     q: str | None = None,
+    run_id: str | None = None,
 ) -> list[schemas.RunSummary]:
     """Batch-build run summaries on Postgres in 2 SQL queries (file backend unchanged)."""
     from src.db.connection import is_postgres
@@ -1012,6 +1013,9 @@ def list_run_summaries(
     if not is_postgres():
         from src.api import jobs
 
+        if run_id is not None:
+            j = jobs.load_job(run_id)
+            return [run_summary(j, user, users)] if j else []
         all_jobs = jobs.list_jobs()
         if status:
             all_jobs = [j for j in all_jobs if j["status"] == status]
@@ -1028,7 +1032,7 @@ def list_run_summaries(
 
     from src.db.stores import get_stores
 
-    rows, events_by_run = get_stores().runs.list_summary_rows()
+    rows, events_by_run = get_stores().runs.list_summary_rows(run_id=run_id)
     if status:
         rows = [r for r in rows if r["job"].get("status") == status]
     if q:
@@ -1150,7 +1154,7 @@ def audit(run_id: str) -> schemas.AuditOut:
     if is_postgres():
         from src.db.stores import get_stores
         stores = get_stores()
-        raw_acts = stores.auth.list_user_actions(run_id=run_id)
+        all_acts = stores.auth.list_user_actions()
         acts = [
             schemas.UserAction(
                 ts=r.get("ts", ""),
@@ -1158,13 +1162,14 @@ def audit(run_id: str) -> schemas.AuditOut:
                 action=r.get("action", ""),
                 detail=clean_text(r.get("detail", "")),
             )
-            for r in raw_acts
+            for r in all_acts
+            if r.get("run_id") == run_id
         ]
         # Verify user_actions chain across all entries
         import hashlib
         prev = "GENESIS"
         acts_ok = True
-        for rec in stores.auth.list_user_actions():
+        for rec in all_acts:
             h = rec.get("hash")
             body = {k: v for k, v in rec.items() if k != "hash"}
             if rec.get("prev_hash") != prev or hashlib.sha256(
@@ -1174,8 +1179,10 @@ def audit(run_id: str) -> schemas.AuditOut:
                 break
             prev = h
         job = stores.runs.get_job(run_id) or {}
-        art = stores.runs.get_artifact(run_id) or {}
-        trace_id = job.get("trace_id") or art.get("trace_id")
+        trace_id = job.get("trace_id")
+        if not trace_id:
+            art = stores.runs.get_artifact(run_id) or {}
+            trace_id = art.get("trace_id")
         if not trace_id:
             return schemas.AuditOut(
                 available=False,
@@ -1186,8 +1193,8 @@ def audit(run_id: str) -> schemas.AuditOut:
                 user_actions=acts,
                 user_actions_verified=acts_ok,
             )
-        v = stores.audit.verify_chain(trace_id=trace_id)
         raw = stores.audit.list_events(trace_id=trace_id, after_seq=0, limit=1_000_000)
+        v = stores.audit.verify_events(raw)
     else:
         db = RunPaths(run_id).audit_db()
         acts = [
