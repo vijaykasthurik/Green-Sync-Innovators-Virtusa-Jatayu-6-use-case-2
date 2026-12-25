@@ -628,15 +628,33 @@ class LLMClient:
 
 
 INDEPENDENCE_NOTE_SINGLE_MODEL = (
-    "OpenTyphoon serves one chat model (typhoon-v2.5-30b-a3b-instruct). "
-    "a1/a2 maker-checker and a3/a4 debate run on the same model family. "
-    "Independent verification is reduced to prompt-level separation only."
+    "Extractor/Verifier maker-checker and Advocate/Challenger debate resolved to the same "
+    "underlying family. Independent verification is reduced to prompt-level separation only."
 )
 MAKER_CHECKER_DELTA_CAVEAT = (
-    "a1 and a2 share the same underlying model family (typhoon-v2.5-30b-a3b-instruct); "
-    "agreement between a1 and a2 is prompt-level consistency only and is NO LONGER "
-    "evidence of independent confirmation."
+    "Extractor and Verifier share the same underlying model family; agreement between them "
+    "is prompt-level consistency only and is not independent confirmation."
 )
+
+
+def build_independence_note(*, a1_a2_same_family: bool, a3_a4_same_family: bool) -> str:
+    """Compute a neutral independence note from the resolved pair flags."""
+    if not a1_a2_same_family and not a3_a4_same_family:
+        return (
+            "Extractor/Verifier and Advocate/Challenger resolved to distinct families. "
+            "Cross-family separation is active for this run."
+        )
+    if a1_a2_same_family and a3_a4_same_family:
+        return INDEPENDENCE_NOTE_SINGLE_MODEL
+    if a1_a2_same_family:
+        return (
+            "Extractor/Verifier resolved to the same family (prompt-level separation only). "
+            "Advocate/Challenger resolved to distinct families."
+        )
+    return (
+        "Extractor/Verifier resolved to distinct families. "
+        "Advocate/Challenger resolved to the same family (prompt-level separation only)."
+    )
 
 
 def summarize_key_telemetry(
