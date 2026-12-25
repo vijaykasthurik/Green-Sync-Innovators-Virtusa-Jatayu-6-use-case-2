@@ -92,8 +92,11 @@ class PgRunStore:
         out.sort(key=lambda j: j.get("created_at", ""), reverse=True)
         return out
 
-    def list_summary_rows(self) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
+    def list_summary_rows(
+        self, run_id: str | None = None
+    ) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
         """Batch-fetch run jobs, SQL-aggregated artifact summaries, and slim events in 2 queries."""
+        run_id_filter = run_id
         summary_sql = """
             SELECT
               r.run_id,
@@ -208,16 +211,18 @@ class PgRunStore:
               ) END AS summary_meta
             FROM runs r
             WHERE r.job_meta IS NOT NULL
+              AND (%s::text IS NULL OR r.run_id = %s::text)
             ORDER BY COALESCE(r.created_at, '') DESC
         """
         events_sql = """
             SELECT run_id, payload->>'stage', payload->>'kind', payload->>'status', payload->>'ts'
             FROM events
+            WHERE (%s::text IS NULL OR run_id = %s::text)
             ORDER BY run_id, seq ASC
         """
         with self._connect() as con:
-            run_rows = con.execute(summary_sql).fetchall()
-            ev_rows = con.execute(events_sql).fetchall()
+            run_rows = con.execute(summary_sql, (run_id_filter, run_id_filter)).fetchall()
+            ev_rows = con.execute(events_sql, (run_id_filter, run_id_filter)).fetchall()
         items: list[dict[str, Any]] = []
         for run_id, job_meta, has_artifact, summary_meta in run_rows:
             job = dict(job_meta) if isinstance(job_meta, dict) else json.loads(job_meta)
@@ -400,8 +405,8 @@ class PgAuditStore:
             )
         return out
 
-    def verify_chain(self, trace_id: str | None = None) -> dict[str, Any]:
-        events = self.list_events(trace_id=trace_id, after_seq=0, limit=1_000_000)
+    @staticmethod
+    def verify_events(events: list[dict[str, Any]]) -> dict[str, Any]:
         result: dict[str, Any] = {
             "verified": True,
             "event_count": len(events),
@@ -439,10 +444,19 @@ class PgAuditStore:
             expected_prev = e["event_hash"]
         return result
 
+    def verify_chain(self, trace_id: str | None = None) -> dict[str, Any]:
+        events = self.list_events(trace_id=trace_id, after_seq=0, limit=1_000_000)
+        return self.verify_events(events)
+
 
 class PgAuthStore:
+    _SESSION_TTL_S = 15.0
+    _USER_TTL_S = 30.0
+
     def __init__(self, url: str | None = None) -> None:
         self._url = url
+        self._session_cache: dict[str, tuple[float, tuple[str, str, float] | None]] = {}
+        self._user_cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
 
     def _connect(self) -> Any:
         return connect_postgres_with_retry(_pg_url(self._url))
@@ -464,20 +478,28 @@ class PgAuthStore:
         }
 
     def get_user_by_id(self, user_id: str) -> dict[str, Any] | None:
+        now = time.monotonic()
+        cached = self._user_cache.get(user_id)
+        if cached and now - cached[0] < self._USER_TTL_S:
+            return dict(cached[1]) if cached[1] is not None else None
         with self._connect() as con:
             row = con.execute(
                 "SELECT id, email, name, role, password_hash FROM users WHERE id = %s",
                 (user_id,),
             ).fetchone()
-        if not row:
-            return None
-        return {
-            "id": row[0],
-            "email": row[1],
-            "name": row[2],
-            "role": row[3],
-            "password_hash": row[4],
-        }
+        val = (
+            {
+                "id": row[0],
+                "email": row[1],
+                "name": row[2],
+                "role": row[3],
+                "password_hash": row[4],
+            }
+            if row
+            else None
+        )
+        self._user_cache[user_id] = (now, val)
+        return dict(val) if val is not None else None
 
     def list_users(self) -> list[dict[str, Any]]:
         with self._connect() as con:
@@ -531,16 +553,28 @@ class PgAuthStore:
                 (sid_hash, user_id, csrf, created, expires),
             )
             con.commit()
+        self._session_cache[sid_hash] = (time.monotonic(), (user_id, csrf, float(expires)))
 
     def get_session(self, sid_hash: str) -> tuple[str, str, float] | None:
+        now = time.monotonic()
+        cached = self._session_cache.get(sid_hash)
+        if cached and now - cached[0] < self._SESSION_TTL_S:
+            val = cached[1]
+            if val is None or val[2] < time.time():
+                self._session_cache.pop(sid_hash, None)
+            else:
+                return val
         with self._connect() as con:
             row = con.execute(
                 "SELECT user_id, csrf, expires FROM sessions WHERE sid_hash = %s",
                 (sid_hash,),
             ).fetchone()
-        return (row[0], row[1], float(row[2])) if row else None
+        val = (row[0], row[1], float(row[2])) if row else None
+        self._session_cache[sid_hash] = (now, val)
+        return val
 
     def delete_session(self, sid_hash: str) -> None:
+        self._session_cache.pop(sid_hash, None)
         with self._connect() as con:
             con.execute("DELETE FROM sessions WHERE sid_hash = %s", (sid_hash,))
             con.commit()
