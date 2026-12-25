@@ -175,6 +175,10 @@ def _classify(token: str, data_dir: str | None = None) -> None:
     write_json_atomic(d / "meta.json", meta)
 
 
+def staged_file(token: str) -> Path:
+    return _dir(token) / "file.pdf"
+
+
 def get_staged(token: str, user_id: str) -> dict[str, Any]:
     meta = read_json(_dir(token) / "meta.json")
     if not meta or meta.get("user_id") != user_id:
