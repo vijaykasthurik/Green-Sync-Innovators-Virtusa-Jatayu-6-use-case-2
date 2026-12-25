@@ -44,8 +44,8 @@ def test_models_toml_loads_and_enforces_different_families(tmp_path: Path) -> No
     for slot in ("a1", "a2", "a3", "a4", "a5", "mid"):
         assert configs[slot].temperature == 0.0
         assert configs[slot].fallback
-        assert len(configs[slot].chain) == 5
-        assert configs[slot].chain[0].provider == "typhoon"
+        assert len(configs[slot].chain) == 8
+        assert configs[slot].chain[0].provider == "bedrock"
         assert configs[slot].chain[-1].provider == "nim"
         assert "30b-a3b-reasoning" not in configs[slot].chain[-1].model.lower()
 

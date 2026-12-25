@@ -21,7 +21,7 @@ class _FallbackStub:
         self.calls += 1
         # Fail primary calls so Typhoon slots walk all 4 rotated keys into NIM fallback,
         # or test attempt-1 fallback when primary_model != fallback_model.
-        if kwargs["model"] == self.primary_model and (
+        if kwargs["model"] != self.fallback_model and (
             self.calls <= 3 or self.fallback_model != self.primary_model
         ):
             raise APITimeoutError(request=httpx.Request("POST", "https://example.com"))
