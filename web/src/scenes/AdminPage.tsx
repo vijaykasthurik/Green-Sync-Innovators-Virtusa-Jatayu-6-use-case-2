@@ -258,7 +258,7 @@ export default function AdminPage() {
             </div>
             <div className="flex items-center gap-3">
               <MonitorsChip monitors={monitors} />
-              <HoldButton armed={rollbackArmed} onConfirm={() => void rollback()}>
+              <HoldButton armed={rollbackArmed} disabled={!rollout} onConfirm={() => void rollback()}>
                 Roll back
               </HoldButton>
             </div>
