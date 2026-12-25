@@ -910,26 +910,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/demo/users/{user_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Single Demo User
-         * @description Return one demo borrower's state, current decision, and circular source quote.
-         */
-        get: operations["get_single_demo_user_api_demo_users__user_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/issues": {
         parameters: {
             query?: never;
@@ -1515,36 +1495,6 @@ export interface components {
             /** Message */
             message: string;
         };
-        /** DecisionView */
-        DecisionView: {
-            /** Outcome */
-            outcome: string;
-            /** Rule Id */
-            rule_id: string;
-            /** Rule Version */
-            rule_version: number;
-            /** Reason */
-            reason: string;
-        };
-        /** DemoUserState */
-        DemoUserState: {
-            /** User Id */
-            user_id: string;
-            /** Name */
-            name: string;
-            /** Customer Id */
-            customer_id: string;
-            /** Segment */
-            segment: string;
-            /** In Cohort */
-            in_cohort: boolean;
-            /** Current Stage */
-            current_stage: number;
-            decision?: components["schemas"]["DecisionView"] | null;
-            source?: components["schemas"]["SourceView"] | null;
-            /** Reason */
-            reason?: string | null;
-        };
         /** DemoUserSummary */
         DemoUserSummary: {
             /** User Id */
@@ -1771,8 +1721,6 @@ export interface components {
             action: "acknowledge" | "hold" | "roll_back";
             /** Reason */
             reason: string;
-            /** Actor */
-            actor: string;
         };
         /** IssueCreate */
         IssueCreate: {
@@ -2867,15 +2815,6 @@ export interface components {
             /** Model Id */
             model_id?: string | null;
         };
-        /** SourceView */
-        SourceView: {
-            /** Circular */
-            circular: string;
-            /** Quote */
-            quote: string;
-            /** Page */
-            page?: number | null;
-        };
         /** StageRequest */
         StageRequest: {
             /** Actor */
@@ -3113,8 +3052,6 @@ export interface components {
             decision: "approved" | "rejected";
             /** Reason */
             reason: string;
-            /** Actor */
-            actor?: string | null;
         };
     };
     responses: never;
@@ -4850,9 +4787,9 @@ export interface operations {
     };
     get_demo_users_api_demo_users_get: {
         parameters: {
-            query?: {
+            query: {
                 /** @description Rollout stage (0, 5, 25, 50, 100) */
-                stage?: number;
+                stage: number;
             };
             header?: never;
             path?: never;
@@ -4867,40 +4804,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DemoUserSummary"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_single_demo_user_api_demo_users__user_id__get: {
-        parameters: {
-            query?: {
-                /** @description Rollout stage (0, 5, 25, 50, 100) */
-                stage?: number;
-            };
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DemoUserState"];
                 };
             };
             /** @description Validation Error */

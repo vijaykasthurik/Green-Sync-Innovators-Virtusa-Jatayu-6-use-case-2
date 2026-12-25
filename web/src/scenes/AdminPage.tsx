@@ -132,13 +132,15 @@ export default function AdminPage() {
 
   const actionIssue = async (issueId: string, action: IssueAction, actionReason?: string) => {
     setMessage(null);
-    if (action === 'roll_back') {
-      await rollback(issueId, actionReason);
-      return;
-    }
     try {
       await sendIssueAction(issueId, action, actionReason ?? reason);
-      setMessage({ tone: 'ok', text: `Issue ${issueId} action "${action}" recorded.` });
+      setMessage({
+        tone: 'ok',
+        text:
+          action === 'roll_back'
+            ? `Issue ${issueId} rolled back its rule and updated status.`
+            : `Issue ${issueId} action "${action}" recorded.`,
+      });
       void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
     } catch (err) {
       setMessage({ tone: 'bad', text: isApiError(err) ? err.message : String(err) });
