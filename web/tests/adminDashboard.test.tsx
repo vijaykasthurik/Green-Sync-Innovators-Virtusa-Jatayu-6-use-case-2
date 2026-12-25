@@ -29,6 +29,22 @@ function mockJsonResponse(payload: unknown, status = 200) {
   };
 }
 
+const STAGES = {
+  value: [
+    { stage: 5, users: 1 },
+    { stage: 25, users: 2 },
+    { stage: 50, users: 3 },
+    { stage: 100, users: 5 },
+  ],
+  reason: null,
+};
+/** Sections every dashboard answer has. Each test overrides the ones it is about. */
+const COMMON = {
+  rulebook_source: { value: null, reason: 'No rulebook source is connected' },
+  comparison: { value: null, reason: 'No finished check has a comparison to show' },
+  stages: STAGES,
+};
+
 describe('DemoDashboard & AdminPage (C6)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -39,6 +55,7 @@ describe('DemoDashboard & AdminPage (C6)', () => {
       'fetch',
       vi.fn().mockResolvedValue(
         mockJsonResponse({
+          ...COMMON,
           pending_updates: { value: [], reason: null },
           rollout: { value: null, reason: 'not available — src/rollout/ is not yet merged onto main' },
           open_issues: { value: null, reason: 'not available — src/issues/ is not yet merged onto main' },
@@ -64,6 +81,7 @@ describe('DemoDashboard & AdminPage (C6)', () => {
       'fetch',
       vi.fn().mockResolvedValue(
         mockJsonResponse({
+          ...COMMON,
           pending_updates: { value: [], reason: null },
           rollout: { value: null, reason: 'not available' },
           open_issues: { value: [], reason: null },
@@ -86,6 +104,7 @@ describe('DemoDashboard & AdminPage (C6)', () => {
   it('AdminPage arms Roll back on critical issue and refuses single click', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       mockJsonResponse({
+        ...COMMON,
         pending_updates: {
           value: [
             {
@@ -110,6 +129,10 @@ describe('DemoDashboard & AdminPage (C6)', () => {
             {
               issue_id: 'ISS-0007',
               user_id: 'user-3',
+              rule_id: 'RULE-MSE-COLLATERAL-01',
+              rule_version: 4,
+              stage: 25,
+              reported_at: '2026-12-23T00:00:00Z',
               severity: 'critical',
               description: 'Collateral demanded below 25L',
               status: 'open',
@@ -118,7 +141,7 @@ describe('DemoDashboard & AdminPage (C6)', () => {
           reason: null,
         },
         gate2: { value: null, reason: 'not available' },
-        monitors: { value: { status: 'green' }, reason: null },
+        monitors: { value: { status: 'green', summary: '', monitors: [] }, reason: null },
       }),
     );
     vi.stubGlobal('fetch', fetchMock);
@@ -147,6 +170,7 @@ describe('DemoDashboard & AdminPage (C6)', () => {
   it('AdminPage sends acknowledge and hold (not acknowledged/held) with typed reason', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       mockJsonResponse({
+        ...COMMON,
         pending_updates: { value: [], reason: null },
         rollout: { value: { rule_id: 'RULE-MSE-COLLATERAL-01', version: 4, stage: 25 }, reason: null },
         open_issues: {
@@ -154,6 +178,10 @@ describe('DemoDashboard & AdminPage (C6)', () => {
             {
               issue_id: 'ISS-0007',
               user_id: 'user-3',
+              rule_id: 'RULE-MSE-COLLATERAL-01',
+              rule_version: 4,
+              stage: 25,
+              reported_at: '2026-12-23T00:00:00Z',
               severity: 'critical',
               description: 'Collateral demanded below 25L',
               status: 'open',
@@ -162,7 +190,7 @@ describe('DemoDashboard & AdminPage (C6)', () => {
           reason: null,
         },
         gate2: { value: null, reason: 'not available' },
-        monitors: { value: { status: 'green' }, reason: null },
+        monitors: { value: { status: 'green', summary: '', monitors: [] }, reason: null },
       }),
     );
     vi.stubGlobal('fetch', fetchMock);
@@ -197,5 +225,96 @@ describe('DemoDashboard & AdminPage (C6)', () => {
         reason: 'Holding pending review',
       });
     });
+  });
+
+  const nothing = { value: null, reason: 'nothing in progress' };
+  const answer = (changes: Record<string, unknown>) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        mockJsonResponse({
+          ...COMMON,
+          pending_updates: { value: [], reason: null },
+          rollout: nothing,
+          open_issues: { value: [], reason: null },
+          gate2: nothing,
+          monitors: nothing,
+          ...changes,
+        }),
+      ),
+    );
+
+  it('AdminPage lists every pending update, however many there are', async () => {
+    const value = Array.from({ length: 7 }, (_, i) => ({
+      update_id: `RBU-${i}`, entry_id: 'E', rule_id: 'R', from_revision: 1, to_revision: 2, diff: 'd', detected_at: '', decision: 'pending',
+    }));
+    answer({ pending_updates: { value, reason: null } });
+    wrap(<AdminPage />);
+    expect(await screen.findByText('7 pending')).toBeInTheDocument();
+    for (const u of value) expect(screen.getByText(u.update_id)).toBeInTheDocument();
+  });
+
+  it('offers Fetch Rulebook only when a source is connected, and otherwise says it is not', async () => {
+    answer({});
+    const { unmount } = wrap(<AdminPage />);
+    expect(await screen.findByText('No rulebook source is connected')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Fetch Rulebook/ })).toBeNull();
+    unmount();
+    answer({ rulebook_source: { value: { connected: true }, reason: null } });
+    wrap(<AdminPage />);
+    expect(await screen.findByRole('button', { name: /Fetch Rulebook/ })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['AdminPage', AdminPage],
+    ['DemoDashboard', DemoDashboard],
+  ])('%s shows each monitor with its own reason, and unknown as unknown', async (_name, Page) => {
+    const monitors = [
+      { name: 'decisions', status: 'green', reason: '12 decisions at this stage' },
+      { name: 'error rate', status: 'red', reason: '3 of 50 decisions could not be made' },
+      { name: 'disagreement', status: 'unknown', reason: 'only 4 comparisons at this stage; 20 are needed' },
+    ];
+    answer({ monitors: { value: { status: 'red', summary: 's', monitors }, reason: null } });
+    wrap(<Page />);
+    for (const m of monitors) expect(await screen.findByText(new RegExp(m.reason))).toBeInTheDocument();
+    expect(document.querySelector('[data-monitor="disagreement"]')).toHaveAttribute('data-monitor-status', 'unknown');
+  });
+
+  it('the dashboard comparison shows the three sides, and says from the API which one is missing', async () => {
+    const side = (value: string | null, reason: string | null = null) => ({ value, source: null, reason });
+    const gone = 'Not checked — the policy was withdrawn';
+    const missing = { status: 'not_compared_missing_policy', reason: gone, differences: null };
+    const value = {
+      run_id: 'r-1', run_name: 'circular.pdf', checked_at: null, finding_id: 'F-001', rule_id: 'R',
+      circular: side('loans up to 20 lakh'), policy: side(null, gone), rule: side('IF amount > 500000'),
+      pairs: {
+        circular_policy: missing,
+        policy_rule: missing,
+        circular_rule: { status: 'compared', reason: null, differences: [{ field: 'effective_date', left: 'a', right: 'b' }] },
+      },
+    };
+    answer({ comparison: { value, reason: null } });
+    const { unmount } = wrap(<DemoDashboard />);
+    expect(await screen.findByText('loans up to 20 lakh')).toBeInTheDocument();
+    expect(screen.getByText('IF amount > 500000')).toBeInTheDocument();
+    expect(screen.getAllByText(gone)).toHaveLength(3);
+    expect(screen.getByText(/differs in effective date/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'circular.pdf' })).toHaveAttribute('href', '/runs/r-1?tab=comparisons');
+    unmount();
+
+    const pair = (differences: unknown[]) => ({ status: 'compared', reason: null, differences });
+    const all = { circular_policy: pair([]), policy_rule: pair([{ field: 'threshold', left: 'a', right: 'b' }]), circular_rule: pair([]) };
+    answer({ comparison: { value: { ...value, policy: side('limit: 20 lakh'), pairs: all }, reason: null } });
+    wrap(<DemoDashboard />);
+    expect(await screen.findByText('limit: 20 lakh')).toBeInTheDocument();
+    expect(document.querySelector('[data-gutter="policy-rule"]')).toHaveAttribute('data-drift', 'true');
+    expect(document.querySelector('[data-gutter="circular-policy"]')).toHaveTextContent('aligned');
+  });
+
+  it('names no rule when none is in rollout', async () => {
+    answer({});
+    wrap(<DemoDashboard />);
+    expect(await screen.findByRole('heading', { name: 'No rule in rollout' })).toBeInTheDocument();
+    expect(screen.queryByText(/RULE-/)).toBeNull();
   });
 });

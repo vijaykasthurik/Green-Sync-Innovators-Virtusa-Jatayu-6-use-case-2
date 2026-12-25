@@ -361,10 +361,10 @@ function ComparatorWorkbench({ state }: { state: LiveState }) {
   const firstQuotes = state.requirements.filter((r) => r.first);
   const secondQuotes = state.requirements.filter((r) => r.second);
   const counts = [
-    { key: 'agreed', label: `agreed: ${state.agreed ?? 0}`, dot: 'bg-compliant-dot' },
+    { key: 'agreed', label: `agreed: ${state.agreed ?? 'not reported'}`, dot: 'bg-compliant-dot' },
     { key: 'disputed', label: `disputed: ${state.needsReview.length}`, dot: 'bg-pending-dot' },
     { key: 'quarantined', label: `quarantined: ${state.setAside}`, dot: 'bg-action-dot' },
-    ...(state.coverage.done ? [{ key: 'gaps', label: `gap flags: ${state.coverage.flagged}`, dot: 'bg-assessing-dot' }] : []),
+    ...(state.coverage.done ? [{ key: 'gaps', label: `gap flags: ${state.coverage.flagged ?? 'not reported'}`, dot: 'bg-assessing-dot' }] : []),
   ];
 
   return (
@@ -538,8 +538,8 @@ export function GapWorkbench({ state, events }: { state: LiveState; events: UiEv
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <Chip s={state.coverage.flagged > 0 ? 'warn' : 'ok'} mono>
-          flagged: {state.coverage.flagged}
+        <Chip s={state.coverage.flagged === null ? 'idle' : state.coverage.flagged > 0 ? 'warn' : 'ok'} mono>
+          flagged: {state.coverage.flagged ?? 'not reported'}
         </Chip>
       </div>
       {clauses.map((entry, i) => {

@@ -537,11 +537,9 @@ def rollback_for_issue(rule_id: str, reason: str, actor: str, issue_id: str) -> 
 
 # ------------------------------------------------------------------ mock bank
 
-DEFAULT_RULE = "RULE-MSE-COLLATERAL-01"
-
 
 class DecideRequest(_Body):
-    rule_id: str = DEFAULT_RULE
+    rule_id: str = Field(min_length=1, max_length=200)  # always named by the caller
     user_id: str | None = None  # one of the demonstration users
     customer_id: str | None = Field(default=None, max_length=100)
     application_id: str | None = Field(default=None, max_length=100)
@@ -593,7 +591,7 @@ def bank_decide(
 @router.get("/api/mockbank/user/{user_id}/current", response_model=CurrentOut)
 def bank_current(
     user_id: str,
-    rule_id: str = DEFAULT_RULE,
+    rule_id: str,
     ctx: SessionCtx = Depends(current_session),
     store: RuleStore = Depends(get_store),
     ledger: Ledger = Depends(get_ledger),

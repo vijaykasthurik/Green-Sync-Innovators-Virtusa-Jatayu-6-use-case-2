@@ -11,7 +11,7 @@ import { EASE } from '@/lib/motion';
 import { Empty, Label, Mono, Skel, Tip } from '@/ui/kit';
 import { RulesUsed } from './RulesUsed';
 
-const PAIRS = [
+export const PAIRS = [
   { key: 'circular_vs_policy', statusKey: 'circular_vs_policy_status', label: 'Circular ↔ Policy', leftLabel: 'Circular', rightLabel: 'Policy' },
   { key: 'circular_vs_rule', statusKey: 'circular_vs_rule_status', label: 'Circular ↔ Rule', leftLabel: 'Circular', rightLabel: 'Live rule' },
   { key: 'policy_vs_rule', statusKey: 'policy_vs_rule_status', label: 'Policy ↔ Rule', leftLabel: 'Policy', rightLabel: 'Live rule' },
@@ -201,7 +201,7 @@ export function ComparisonsTab({ runId }: { runId: string }) {
                     <Mono className="text-[11px] text-ink-3">{o.id}</Mono>
                   </td>
                   {PAIRS.map((p) => {
-                    const status = String(d[p.statusKey] ?? 'compared');
+                    const status = String(d[p.statusKey] ?? 'not_recorded');
                     const diffs = (d[p.key] as DiffRow[]) ?? [];
                     return (
                       <td key={p.key} className="px-4 py-2.5">

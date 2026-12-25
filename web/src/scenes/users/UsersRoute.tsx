@@ -6,6 +6,7 @@ import { UsersPage, type DemoUserView } from './index';
 export default function UsersRoute() {
   const [selectedUser, setSelectedUser] = useState<DemoUserView | null>(null);
   const dashboard = useAdminDashboard();
+  const ruleId = dashboard.data?.rollout.value?.rule_id ?? null;
   const rolloutStage = dashboard.data?.rollout.value?.stage ?? null;
 
   return (
@@ -22,7 +23,7 @@ export default function UsersRoute() {
           />
         </div>
       ) : (
-        <UsersPage rolloutStage={rolloutStage} onReportIssue={setSelectedUser} />
+        <UsersPage ruleId={ruleId} rolloutStage={rolloutStage} onReportIssue={setSelectedUser} />
       )}
     </div>
   );

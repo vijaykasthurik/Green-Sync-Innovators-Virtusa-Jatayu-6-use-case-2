@@ -231,8 +231,8 @@ class TrackBOrchestrator:
                 ob.obligation_id,
                 diff,
                 policy_clause_id=policy_cid,
-                rule_id=matched_rule.rule_id if matched_rule else f"RULE_{ob.action.upper()}",
-                rule_version=f"v{matched_rule.version}" if matched_rule else "v3",
+                rule_id=matched_rule.rule_id if matched_rule else None,
+                rule_version=f"v{matched_rule.version}" if matched_rule else None,
                 conflicts=conflicts,
                 trace_id=tid,
             )
@@ -241,8 +241,8 @@ class TrackBOrchestrator:
                 ob.obligation_id,
                 diff,
                 policy_clause_id=policy_cid,
-                rule_id=matched_rule.rule_id if matched_rule else f"RULE_{ob.action.upper()}",
-                rule_version=f"v{matched_rule.version}" if matched_rule else "v3",
+                rule_id=matched_rule.rule_id if matched_rule else None,
+                rule_version=f"v{matched_rule.version}" if matched_rule else None,
                 conflicts=conflicts,
             )
         ob_risk = compute_risk_score(ob, diff, record)

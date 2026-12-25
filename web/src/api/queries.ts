@@ -10,6 +10,7 @@ import type {
   RequirementDetail,
   RequirementList,
   RuleDraft,
+  RuleList,
   RunList,
   RunSummary,
   Upload,
@@ -44,6 +45,11 @@ export function useRuns(params: Record<string, string | number | boolean | undef
     queryFn: () => api<RunList>(`/api/runs${s ? `?${s}` : ''}`),
     refetchInterval: poll ? 5000 : false,
   });
+}
+
+/** Every rule in the store with its live version, so no screen has to name one itself. */
+export function useRules() {
+  return useQuery({ queryKey: ['rules'], queryFn: () => api<RuleList>('/api/rules') });
 }
 
 const ready = (status: string | undefined) => status === 'succeeded';

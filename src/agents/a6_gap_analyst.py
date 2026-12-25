@@ -61,12 +61,14 @@ class A6GapAnalyst:
         report: DiffReport,
         *,
         policy_clause_id: str = "unknown-policy",
-        rule_id: str = "unknown-rule",
-        rule_version: str = "v1",
+        rule_id: str | None = None,  # None: no live rule matched, so there is none to name
+        rule_version: str | None = None,
         conflicts: list[str] | None = None,
         trace_id: str = "gap",
     ) -> list[ChangeIntent]:
-        evidence = [obligation_id, policy_clause_id, f"{rule_id}@{rule_version}"]
+        evidence = [obligation_id, policy_clause_id]
+        if rule_id is not None:
+            evidence.append(f"{rule_id}@{rule_version}" if rule_version else rule_id)
         if conflicts:
             return [
                 ChangeIntent(
@@ -105,17 +107,19 @@ class A6GapAnalyst:
             )
             assert isinstance(parsed, _GapSummary)
             first = diffs[0]
+            if target_kind == "policy":  # the rule's version says nothing about the policy
+                target = {"kind": "policy", "id": policy_clause_id}
+            else:
+                target = {"kind": "rule", "id": rule_id or "unknown-rule"}
+                if rule_version:
+                    target["version"] = rule_version
             intents.append(
                 ChangeIntent(
                     intent_id=f"ci-{obligation_id}-{gap_type}",
                     obligation_id=obligation_id,
                     gap_type=gap_type,
                     is_drift=(gap_type == "policy_vs_rule_drift"),
-                    target={
-                        "kind": target_kind,
-                        "id": policy_clause_id if target_kind == "policy" else rule_id,
-                        "version": rule_version,
-                    },
+                    target=target,
                     current_state=f"{first.field}={first.right}",
                     required_state=f"{first.field}={first.left} ({parsed.summary})",
                     direction=first.kind,

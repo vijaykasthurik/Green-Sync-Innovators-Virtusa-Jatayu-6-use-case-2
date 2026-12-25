@@ -102,3 +102,22 @@ def test_conflict_routes_to_compliance_not_draft_rule(tmp_path: Path) -> None:
     assert len(intents) == 1
     assert intents[0].gap_type == "conflict"
     assert intents[0].target["kind"] == "compliance"
+
+
+def test_a_policy_change_names_no_version_and_no_rule_that_did_not_match(tmp_path: Path) -> None:
+    def form(amount: int) -> NormalisedForm:
+        limit = ThresholdSpec(value=amount, unit="INR", comparator="<=")
+        return NormalisedForm(subject="MSE term loans", action="prohibit", threshold=limit)
+
+    llm = LLMClient(
+        "mid",
+        ModelConfig(provider="nvidia", model="m", fallback="fb"),
+        client=_StubClient("The policy has the older limit."),
+        cache_dir=tmp_path,
+        use_cache=False,
+    )
+    report = diff_forms(form(2000000), form(1000000), None)
+    [change] = A6GapAnalyst(client=llm).run("ob-1", report, policy_clause_id="KVB::9")
+    assert change.gap_type == "policy_redraft"
+    assert change.target == {"kind": "policy", "id": "KVB::9"}
+    assert change.evidence == ["ob-1", "KVB::9"]

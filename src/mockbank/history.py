@@ -30,7 +30,7 @@ from src.rules.evaluate import evaluate
 REPO_ROOT = Path(__file__).resolve().parents[2]
 HISTORY_PATH = REPO_ROOT / "data" / "history" / "decisions_12m.jsonl.gz"
 MANIFEST_PATH = REPO_ROOT / "data" / "history" / "MANIFEST.md"
-RULES_PATH = REPO_ROOT / "tests" / "fixtures" / "standalone" / "rule_repository.json"
+RULES_PATH = REPO_ROOT / "data" / "history" / "rule_repository.json"
 
 SEED = 20260701
 APPLICATIONS = 15_000  # one decision per rule per application: 45,000 rows with three rules

@@ -1,5 +1,6 @@
 // Single source of truth mapping pipeline slots/stages/events -> role labels, icons, and developer-English descriptions.
 import type { UiEvent } from '@/api/types';
+import { countOf } from './format';
 import type { LiveState, RoleKey, StageKey } from './runState';
 
 export type AgentStatus = 'pending' | 'running' | 'completed' | 'failed' | 'skipped';
@@ -133,22 +134,22 @@ export function describeAgentEvent(slot: string, s: LiveState, e: UiEvent | null
         return parts.join(' · ');
       }
       if (e.kind === 'page_ocr_started' && e.page) return `Running OCR on page ${e.page}${s.totalPages ? `/${s.totalPages}` : ''}`;
-      if (e.kind === 'read_done') return `Ingested ${s.pagesRead} pages · ${s.clauses ?? 0} clauses segmented`;
+      if (e.kind === 'read_done') return `Ingested ${s.pagesRead} pages · ${countOf(s.clauses, 'clauses segmented')}`;
       return e.message;
     }
     case 'a1': {
       if (e.kind === 'quote_checked') return `Grounding quote${clause ? ` in ${clause}` : ''} · ${d.found ? 'pass' : 'fail'}`;
-      if (e.kind === 'first_reader_done') return `Extracted ${s.firstCount ?? 0} obligations with exact quotes`;
+      if (e.kind === 'first_reader_done') return `Extracted ${countOf(s.firstCount, 'obligations with exact quotes')}`;
       return clause ? `Extracting obligations from ${clause}` : e.message;
     }
     case 'a2': {
       if (e.kind === 'quote_checked') return `Verifying quote${clause ? ` in ${clause}` : ''} independently · ${d.found ? 'pass' : 'fail'}`;
-      if (e.kind === 'second_reader_done') return `Independent read complete · ${s.secondCount ?? 0} obligations`;
+      if (e.kind === 'second_reader_done') return `Independent read complete · ${countOf(s.secondCount, 'obligations')}`;
       return clause ? `Re-reading ${clause} independently of a1` : 'Re-reading text independently of a1';
     }
     case 'C3': {
-      if (e.kind === 'readers_compared') return `Compared a1 vs a2 · ${s.agreed ?? 0} agreed`;
-      if (e.kind === 'coverage_checked') return `Coverage check complete · ${s.coverage.flagged} flagged clauses`;
+      if (e.kind === 'readers_compared') return `Compared a1 vs a2 · ${countOf(s.agreed, 'agreed')}`;
+      if (e.kind === 'coverage_checked') return `Coverage check complete · ${countOf(s.coverage.flagged, 'flagged clauses')}`;
       return ob ? `Comparing a1 vs a2 on ${ob}` : e.message;
     }
     case 'a3':

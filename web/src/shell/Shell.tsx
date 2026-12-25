@@ -104,6 +104,9 @@ function RunSwitcher() {
             </button>
           </div>
           <div role="menu" className="scroll-panel max-h-[60vh] p-1">
+            {runs.data && runs.data.total > runs.data.items.length && (
+              <div className="px-3 py-2 text-xs text-ink-3">Newest {runs.data.items.length} of {runs.data.total} runs. Older ones are not listed.</div>
+            )}
             {runs.data?.items.length === 0 && <div className="px-3 py-2 text-sm text-ink-2">No runs yet</div>}
             {runs.data?.items.map((r) => (
               <button
@@ -216,6 +219,9 @@ function Palette({
                 </Command.Group>
               )}
               <Command.Group heading="Runs" className="[&_[cmdk-group-heading]]:label [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2">
+                {runs.data && runs.data.total > runs.data.items.length && (
+                  <div className="px-3 py-2 text-xs text-ink-3">Newest {runs.data.items.length} of {runs.data.total} runs. Older ones are not listed.</div>
+                )}
                 {runs.data?.items.map((r) => (
                   <Command.Item key={r.run_id} value={`${r.display_name} ${r.check_id} ${r.run_id}`} className={item} onSelect={() => go(r.status === 'succeeded' ? `/runs/${r.run_id}` : `/runs/${r.run_id}/live`)}>
                     <span className="truncate">{r.display_name}</span>

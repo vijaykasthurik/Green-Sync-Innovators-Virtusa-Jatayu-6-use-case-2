@@ -42,7 +42,7 @@ export function GapsTab({ runId }: { runId: string }) {
       </p>
       {flagged.length === 0 && <Empty title="Coverage check flagged no missed clauses in this run." />}
       {flagged.map((f, i) => {
-        const pageNum = typeof f.page === 'number' ? f.page : Number(f.page) || 1;
+        const pageNum = typeof f.page === 'number' ? f.page : null; // null: the check did not record the page
         const clauseStr = String(f.clause ?? '');
         const kindStr = String(f.kind ?? 'missed_requirement');
         const quoteStr = String(f.quote ?? '');
@@ -57,14 +57,14 @@ export function GapsTab({ runId }: { runId: string }) {
                 <span className="text-sm font-medium text-ink" title={clauseStr}>{humanClause(clauseStr, pageNum)}</span>
                 <Mono className="text-xs text-ink-3">page {String(f.page ?? '—')}</Mono>
               </div>
-              <button
+              {pageNum !== null && <button
                 type="button"
                 onClick={() => nav(inspectorUrl(runId, pageNum))}
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-black hover:underline"
               >
                 <ScanLine className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
                 <span>Open in Page inspector</span>
-              </button>
+              </button>}
             </div>
             {quoteStr && (
               <p className="mt-3 text-sm leading-relaxed text-ink">

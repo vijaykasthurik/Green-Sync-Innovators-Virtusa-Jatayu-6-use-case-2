@@ -3,6 +3,9 @@ import { RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, isApiError } from '@/api/client';
+import type { IssueStatus } from '@/components/IssueQueue';
+import { MonitorList, MonitorsChip, type MonitorsSummary } from '@/components/MonitorList';
+import { reviewUrl } from '@/lib/routes';
 import { Scene } from '@/shell/Shell';
 import {
   Btn,
@@ -12,6 +15,7 @@ import {
   NOT_REPORTED,
   StageTrack,
   ThreeWayCompare,
+  type ComparisonStatus,
   type RolloutStageItem,
 } from '@/ui/kit';
 
@@ -43,22 +47,44 @@ export interface RolloutSummary {
 export interface IssueSummary {
   issue_id: string;
   user_id: string;
-  rule_id?: string;
-  rule_version?: number;
-  stage?: number;
+  rule_id: string;
+  rule_version: number;
+  stage: number;
   severity: 'low' | 'medium' | 'high' | 'critical';
   description: string;
-  status: string;
-  reported_at?: string;
+  status: IssueStatus;
+  reported_at: string;
 }
 
-export interface MonitorsSummary {
-  status: 'green' | 'degraded' | 'red';
-  summary?: string;
+export interface ComparisonSide {
+  value: string | null;
+  source: string | null;
+  reason: string | null;
+}
+
+export interface ComparisonPair {
+  status: ComparisonStatus;
+  reason: string | null;
+  differences: { field: string; left: string | null; right: string | null }[] | null;
+}
+
+export interface DashboardComparison {
+  run_id: string | null;
+  run_name: string | null;
+  checked_at: string | null;
+  finding_id: string | null;
+  rule_id: string | null;
+  circular: ComparisonSide;
+  policy: ComparisonSide;
+  rule: ComparisonSide;
+  pairs: Record<'circular_policy' | 'circular_rule' | 'policy_rule', ComparisonPair>;
 }
 
 export interface AdminDashboardResponse {
   pending_updates: Section<PendingUpdateItem[]>;
+  rulebook_source: Section<{ connected: boolean }>;
+  comparison: Section<DashboardComparison>;
+  stages: Section<{ stage: number; users: number }[]>;
   rollout: Section<RolloutSummary>;
   open_issues: Section<IssueSummary[]>;
   gate2: Section<{ signed_roles: string[]; required_roles: string[] }>;
@@ -72,10 +98,63 @@ export function useAdminDashboard() {
   });
 }
 
+/** The stages and how many customers each reaches, from the API. Empty when it does not say. */
+export function stageItems(data: AdminDashboardResponse | undefined): RolloutStageItem[] {
+  const blocked = data?.rollout.value?.blocked_gates;
+  return (data?.stages.value ?? []).map((s) => ({
+    stage: s.stage,
+    userCount: s.users,
+    blockedBy: blocked?.[String(s.stage)] ?? null,
+  }));
+}
+
+function ComparisonSection({ section }: { section: Section<DashboardComparison> | undefined }) {
+  const c = section?.value;
+  if (!c) return <p className="text-xs italic text-ink-3">{section?.reason ?? NOT_REPORTED}</p>;
+  const { circular_policy: cp, policy_rule: pr, circular_rule: cr } = c.pairs;
+  return (
+    <>
+      <ThreeWayCompare
+        circularValue={c.circular.value}
+        circularSource={c.circular.source}
+        circularReason={c.circular.reason}
+        policyValue={c.policy.value}
+        policySource={c.policy.source}
+        policyReason={c.policy.reason}
+        ruleValue={c.rule.value}
+        ruleSource={c.rule.source}
+        ruleReason={c.rule.reason}
+        circularVsPolicyStatus={cp.status}
+        circularVsPolicyReason={cp.reason}
+        circularVsPolicyDiffers={Boolean(cp.differences?.length)}
+        policyVsRuleStatus={pr.status}
+        policyVsRuleReason={pr.reason}
+        policyVsRuleDiffers={Boolean(pr.differences?.length)}
+      />
+      <p data-pair="circular-rule" className="text-xs text-ink-2">
+        <span className="font-medium text-black">Circular ↔ Live rule:</span>{' '}
+        {cr.status !== 'compared'
+          ? cr.reason
+          : cr.differences?.length
+            ? `differs in ${cr.differences.map((d) => d.field.replace(/_/g, ' ')).join(', ')}`
+            : 'aligned'}
+      </p>
+      {c.run_id && (
+        <p className="text-xs text-ink-3">
+          From{' '}
+          <Link className="underline" to={reviewUrl(c.run_id, 'comparisons')}>
+            {c.run_name ?? c.run_id}
+          </Link>
+          , finding <Mono>{c.finding_id ?? 'not recorded'}</Mono>. This is one requirement; the check has the rest.
+        </p>
+      )}
+    </>
+  );
+}
+
 export default function DemoDashboard() {
   const qc = useQueryClient();
   const q = useAdminDashboard();
-  const [stageOverride, setStageOverride] = useState<number | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
 
   useEffect(() => {
@@ -94,18 +173,12 @@ export default function DemoDashboard() {
   const pending = data?.pending_updates.value ?? null;
   const hasCritical = Boolean(issues?.some((i) => i.severity === 'critical' && i.status === 'open'));
 
-  const currentStage = rollout?.stage ?? stageOverride ?? null;
-  const stages: RolloutStageItem[] = [
-    { stage: 5, userCount: 1, blockedBy: rollout?.blocked_gates?.['5'] ?? null },
-    { stage: 25, userCount: 2, blockedBy: rollout?.blocked_gates?.['25'] ?? null },
-    { stage: 50, userCount: 3, blockedBy: rollout?.blocked_gates?.['50'] ?? null },
-    { stage: 100, userCount: 5, blockedBy: rollout?.blocked_gates?.['100'] ?? null },
-  ];
+  const stages = stageItems(data);
 
   const handleStageSelect = async (next: number) => {
     setRefusal(null);
     if (!rollout) {
-      setRefusal(data?.rollout.reason ?? 'not available — rollout service is not connected yet');
+      setRefusal(data?.rollout.reason ?? NOT_REPORTED);
       return;
     }
     try {
@@ -113,7 +186,6 @@ export default function DemoDashboard() {
         method: 'PATCH',
         json: { stage: next, reason: 'dashboard stage update' },
       });
-      setStageOverride(next);
       void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
     } catch (err) {
       setRefusal(isApiError(err) ? err.message : String(err));
@@ -127,7 +199,7 @@ export default function DemoDashboard() {
           <div>
             <Label>Demo Project · Rollout Dashboard</Label>
             <h1 className="mt-1 font-display text-3xl text-black">
-              {rollout ? `${rollout.rule_id} · v${rollout.version}` : 'RULE-MSE-COLLATERAL-01'}
+              {rollout ? `${rollout.rule_id} · v${rollout.version}` : 'No rule in rollout'}
             </h1>
             <p className="mt-1 text-sm text-ink-2">
               {rollout
@@ -164,28 +236,23 @@ export default function DemoDashboard() {
                 Advancing a rollout moves along one connected track (520ms transition). Blocked stages name their gate in the tooltip.
               </p>
             </div>
-            <Chip s={monitors?.status === 'green' ? 'ok' : monitors?.status === 'red' ? 'bad' : 'idle'} dashed={!monitors}>
-              {monitors ? `Monitors: ${monitors.status}` : `Monitors: ${data?.monitors.reason ? 'not available' : NOT_REPORTED}`}
-            </Chip>
+            <MonitorsChip monitors={monitors} />
           </div>
 
-          <StageTrack stages={stages} currentStage={currentStage} onSelectStage={(s) => void handleStageSelect(s)} />
+          <StageTrack stages={stages} currentStage={rollout?.stage ?? null} onSelectStage={(s) => void handleStageSelect(s)} />
+
+          {stages.length === 0 && <p className="text-xs italic text-ink-3">{data?.stages.reason ?? NOT_REPORTED}</p>}
+          <MonitorList monitors={monitors} reason={data?.monitors.reason} />
 
           {!rollout && data?.rollout.reason && (
             <p className="mt-3 text-xs italic text-ink-3">{data.rollout.reason}</p>
           )}
         </section>
 
-        {/* Three-way comparison — honest missing-input reporting */}
+        {/* Three-way comparison: every side, status and reason comes from the API */}
         <section className="space-y-3">
           <Label>Three-Way Comparison (Circular · Policy · Live Rule)</Label>
-          <ThreeWayCompare
-            circularValue={pending?.[0] ? `Rulebook rev ${pending[0].to_revision}` : null}
-            policyValue={null}
-            ruleValue={rollout ? `v${rollout.version} (${rollout.stage}%)` : null}
-            circularVsPolicyStatus="not_compared_missing_policy"
-            policyVsRuleStatus={rollout ? 'not_compared_missing_policy' : 'not_compared_missing_both'}
-          />
+          <ComparisonSection section={data?.comparison} />
         </section>
 
         {/* Summary grid: Pending updates · Gate 2 · Open issues */}

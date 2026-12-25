@@ -10,6 +10,8 @@ export const DEMO_USERS_QUERY_KEY = ['demo-users'] as const;
 export interface UsersPageProps {
   /** Current rollout stage, used to invalidate queries when the admin acts. */
   rolloutStage?: number | null;
+  /** The rule whose decisions are shown. The API never assumes one. */
+  ruleId?: string | null;
   /** Called when a user clicks "Report an issue" on their card. */
   onReportIssue?: (user: DemoUserView) => void;
   /** Optional overrides for isolated tests. */
@@ -19,6 +21,7 @@ export interface UsersPageProps {
 
 export function UsersPage({
   rolloutStage,
+  ruleId,
   onReportIssue,
   initialUsers,
   initialDecisions,
@@ -40,8 +43,12 @@ export function UsersPage({
 
   const decisionQueries = useQueries({
     queries: summaries.map((u) => ({
-      queryKey: ['mockbank-current', u.user_id] as const,
-      queryFn: () => api<CurrentOut>(`/api/mockbank/user/${encodeURIComponent(u.user_id)}/current`),
+      queryKey: ['mockbank-current', ruleId, u.user_id] as const,
+      queryFn: () =>
+        api<CurrentOut>(
+          `/api/mockbank/user/${encodeURIComponent(u.user_id)}/current?rule_id=${encodeURIComponent(ruleId ?? '')}`,
+        ),
+      enabled: Boolean(ruleId),
       initialData: initialDecisions?.[u.user_id],
     })),
   });
@@ -144,12 +151,12 @@ export function UsersPage({
           <p className="mt-1 text-sm text-ink-2">
             {knownStage !== null ? (
               <>
-                Five borrower accounts side by side. Stage <Mono>{knownStage}%</Mono> places{' '}
+                <Mono>{users.length}</Mono> borrower accounts side by side. Stage <Mono>{knownStage}%</Mono> places{' '}
                 <Mono>{inCohortCount}</Mono> of <Mono>{users.length}</Mono> accounts in cohort.
               </>
             ) : (
               <>
-                Five borrower accounts side by side. <Mono>stage not known</Mono> —{' '}
+                <Mono>{users.length}</Mono> borrower accounts side by side. <Mono>stage not known</Mono> —{' '}
                 <Mono>{inCohortCount}</Mono> of <Mono>{users.length}</Mono> accounts in cohort.
               </>
             )}

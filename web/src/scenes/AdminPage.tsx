@@ -3,7 +3,8 @@ import { RefreshCw, ShieldAlert } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { api, isApiError } from '@/api/client';
 import { BankPoliciesPanel } from '@/components/BankPoliciesPanel';
-import { IssueQueue, sendIssueAction, type IssueAction, type IssueRecord, type IssueStatus } from '@/components/IssueQueue';
+import { IssueQueue, sendIssueAction, type IssueAction } from '@/components/IssueQueue';
+import { MonitorList, MonitorsChip } from '@/components/MonitorList';
 import { Scene } from '@/shell/Shell';
 import {
   Btn,
@@ -13,9 +14,8 @@ import {
   Mono,
   NOT_REPORTED,
   StageTrack,
-  type RolloutStageItem,
 } from '@/ui/kit';
-import { useAdminDashboard, type IssueSummary, type PendingUpdateItem } from './DemoDashboard';
+import { stageItems, useAdminDashboard, type IssueSummary, type PendingUpdateItem } from './DemoDashboard';
 
 export default function AdminPage() {
   const qc = useQueryClient();
@@ -93,7 +93,7 @@ export default function AdminPage() {
     if (!rollout) {
       setMessage({
         tone: 'bad',
-        text: data?.rollout.reason ?? 'not available — rollout backend not connected',
+        text: data?.rollout.reason ?? NOT_REPORTED,
       });
       return;
     }
@@ -114,7 +114,7 @@ export default function AdminPage() {
     if (!rollout) {
       setMessage({
         tone: 'bad',
-        text: data?.rollout.reason ?? 'not available — rollout backend not connected',
+        text: data?.rollout.reason ?? NOT_REPORTED,
       });
       return;
     }
@@ -148,39 +148,7 @@ export default function AdminPage() {
     }
   };
 
-  const queueIssues = useMemo<IssueRecord[]>(() => {
-    return sortedIssues.map((iss) => ({
-      issue_id: iss.issue_id,
-      user_id: iss.user_id,
-      rule_id: iss.rule_id ?? rollout?.rule_id ?? '',
-      rule_version: iss.rule_version ?? rollout?.version ?? 0,
-      stage: iss.stage ?? rollout?.stage ?? 0,
-      severity:
-        iss.severity === 'critical' ||
-        iss.severity === 'high' ||
-        iss.severity === 'medium' ||
-        iss.severity === 'low'
-          ? iss.severity
-          : 'medium',
-      description: iss.description,
-      status:
-        iss.status === 'open' ||
-        iss.status === 'acknowledged' ||
-        iss.status === 'held' ||
-        iss.status === 'resolved' ||
-        iss.status === 'rolled_back'
-          ? (iss.status as IssueStatus)
-          : 'open',
-      reported_at: iss.reported_at ?? '',
-    }));
-  }, [sortedIssues, rollout]);
-
-  const stages: RolloutStageItem[] = [
-    { stage: 5, userCount: 1, blockedBy: rollout?.blocked_gates?.['5'] ?? null },
-    { stage: 25, userCount: 2, blockedBy: rollout?.blocked_gates?.['25'] ?? null },
-    { stage: 50, userCount: 3, blockedBy: rollout?.blocked_gates?.['50'] ?? null },
-    { stage: 100, userCount: 5, blockedBy: rollout?.blocked_gates?.['100'] ?? null },
-  ];
+  const stages = stageItems(data);
 
   return (
     <Scene>
@@ -207,9 +175,13 @@ export default function AdminPage() {
               placeholder="Reason for decision / audit log"
               className="h-9 w-[280px] rounded-sm border border-foam bg-white px-3 text-xs text-black placeholder:text-ink-3"
             />
-            <Btn size="sm" kind="solid" icon={RefreshCw} onClick={() => void fetchRulebook()}>
-              Fetch Rulebook
-            </Btn>
+            {data?.rulebook_source.value ? (
+              <Btn size="sm" kind="solid" icon={RefreshCw} onClick={() => void fetchRulebook()}>
+                Fetch Rulebook
+              </Btn>
+            ) : (
+              <p className="max-w-[240px] text-xs italic text-ink-3">{data?.rulebook_source.reason ?? NOT_REPORTED}</p>
+            )}
           </div>
         </header>
 
@@ -243,7 +215,7 @@ export default function AdminPage() {
           {pendingUpdates && pendingUpdates.length === 0 && (
             <p className="mt-2 text-xs text-ink-2">No pending Rulebook updates awaiting authorisation.</p>
           )}
-          {pendingUpdates && pendingUpdates.slice(0, 2).map((u) => (
+          {pendingUpdates?.map((u) => (
             <div key={u.update_id} className="mt-3 flex flex-wrap items-center justify-between gap-4 border-t border-foam/60 pt-3">
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -285,9 +257,7 @@ export default function AdminPage() {
               </Mono>
             </div>
             <div className="flex items-center gap-3">
-              <Chip s={monitors?.status === 'green' ? 'ok' : monitors?.status === 'red' ? 'bad' : 'idle'} dashed={!monitors}>
-                {monitors ? `Monitors: ${monitors.status}` : 'Monitors: not available'}
-              </Chip>
+              <MonitorsChip monitors={monitors} />
               <HoldButton armed={rollbackArmed} onConfirm={() => void rollback()}>
                 Roll back
               </HoldButton>
@@ -298,6 +268,8 @@ export default function AdminPage() {
             currentStage={rollout?.stage ?? null}
             onSelectStage={(s) => void setStage(s)}
           />
+          {stages.length === 0 && <p className="text-xs italic text-ink-3">{data?.stages.reason ?? NOT_REPORTED}</p>}
+          <MonitorList monitors={monitors} reason={data?.monitors.reason} />
         </section>
 
         {/* Band 3: Issues queue (critical pinned to top) */}
@@ -309,7 +281,7 @@ export default function AdminPage() {
             </p>
           </section>
         ) : (
-          <IssueQueue issues={queueIssues} onAction={actionIssue} />
+          <IssueQueue issues={sortedIssues} onAction={actionIssue} />
         )}
 
         {/* Band 4: Stored bank policies (versioned, content-hashed) */}

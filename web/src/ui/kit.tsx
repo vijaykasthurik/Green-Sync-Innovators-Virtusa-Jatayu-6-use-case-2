@@ -435,17 +435,12 @@ export interface RolloutStageItem {
 }
 
 export function StageTrack({
-  stages = [
-    { stage: 5, userCount: 1 },
-    { stage: 25, userCount: 2 },
-    { stage: 50, userCount: 3 },
-    { stage: 100, userCount: 5 },
-  ],
+  stages,
   currentStage,
   onSelectStage,
   className,
 }: {
-  stages?: RolloutStageItem[];
+  stages: RolloutStageItem[];
   currentStage: number | null;
   onSelectStage: (stage: number) => void;
   className?: string;
@@ -667,7 +662,8 @@ export type ComparisonStatus =
   | 'not_compared_missing_policy'
   | 'not_compared_missing_rule'
   | 'not_compared_missing_both'
-  | 'skipped';
+  | 'skipped'
+  | 'not_recorded';
 
 const STATUS_REASON: Record<ComparisonStatus, string> = {
   compared: 'Compared',
@@ -676,11 +672,19 @@ const STATUS_REASON: Record<ComparisonStatus, string> = {
   not_compared_missing_rule: 'not compared — live rule unavailable',
   not_compared_missing_both: 'not compared — both sides unavailable',
   skipped: 'not compared — comparison skipped',
+  not_recorded: 'not compared — the check did not record it',
 };
 
 export interface ThreeWayCompareProps {
   circularValue?: string | null;
   circularSource?: string | null;
+  /** Why a side has no value, in the API's words. */
+  circularReason?: string | null;
+  policyReason?: string | null;
+  ruleReason?: string | null;
+  /** Why a comparison was not made, in the API's words. Replaces the general text. */
+  circularVsPolicyReason?: string | null;
+  policyVsRuleReason?: string | null;
   policyValue?: string | null;
   policySource?: string | null;
   ruleValue?: string | null;
@@ -695,6 +699,11 @@ export interface ThreeWayCompareProps {
 export function ThreeWayCompare({
   circularValue,
   circularSource,
+  circularReason,
+  policyReason,
+  ruleReason,
+  circularVsPolicyReason,
+  policyVsRuleReason,
   policyValue,
   policySource,
   ruleValue,
@@ -708,8 +717,8 @@ export function ThreeWayCompare({
   const driftActive = policyVsRuleStatus === 'compared' && policyVsRuleDiffers;
   const leftDiffers = circularVsPolicyStatus === 'compared' && circularVsPolicyDiffers;
 
-  const gutterLabel = (status: ComparisonStatus, differs: boolean): string => {
-    if (status !== 'compared') return STATUS_REASON[status];
+  const gutterLabel = (status: ComparisonStatus, differs: boolean, reason?: string | null): string => {
+    if (status !== 'compared') return reason ?? STATUS_REASON[status];
     return differs ? 'differs' : 'aligned';
   };
 
@@ -727,7 +736,7 @@ export function ThreeWayCompare({
       {/* Column 1: CIRCULAR */}
       <div className="flex flex-col justify-between p-4">
         <div className="label mb-2">Circular</div>
-        <div className="mono text-sm text-black">{circularValue ?? <span className="italic text-ink-3">{NOT_REPORTED}</span>}</div>
+        <div className="mono text-sm text-black">{circularValue ?? <span className="italic text-ink-3">{circularReason ?? NOT_REPORTED}</span>}</div>
         {circularSource && <div className="mono mt-2 text-xs text-ink-3">{circularSource}</div>}
       </div>
 
@@ -745,14 +754,14 @@ export function ThreeWayCompare({
       >
         <span className="label !text-[10px]">Δ</span>
         <span className="mt-1 text-[11px] font-medium leading-tight">
-          {gutterLabel(circularVsPolicyStatus, leftDiffers)}
+          {gutterLabel(circularVsPolicyStatus, leftDiffers, circularVsPolicyReason)}
         </span>
       </div>
 
       {/* Column 2: POLICY */}
       <div className="flex flex-col justify-between p-4">
         <div className="label mb-2">Policy</div>
-        <div className="mono text-sm text-black">{policyValue ?? <span className="italic text-ink-3">{NOT_REPORTED}</span>}</div>
+        <div className="mono text-sm text-black">{policyValue ?? <span className="italic text-ink-3">{policyReason ?? NOT_REPORTED}</span>}</div>
         {policySource && <div className="mono mt-2 text-xs text-ink-3">{policySource}</div>}
       </div>
 
@@ -785,14 +794,14 @@ export function ThreeWayCompare({
           {driftActive ? 'Drift' : 'Δ'}
         </span>
         <span className="mt-1 text-[11px] font-semibold leading-tight">
-          {gutterLabel(policyVsRuleStatus, driftActive)}
+          {gutterLabel(policyVsRuleStatus, driftActive, policyVsRuleReason)}
         </span>
       </div>
 
       {/* Column 3: LIVE RULE */}
       <div className="flex flex-col justify-between p-4">
         <div className="label mb-2">Live Rule</div>
-        <div className="mono text-sm text-black">{ruleValue ?? <span className="italic text-ink-3">{NOT_REPORTED}</span>}</div>
+        <div className="mono text-sm text-black">{ruleValue ?? <span className="italic text-ink-3">{ruleReason ?? NOT_REPORTED}</span>}</div>
         {ruleSource && <div className="mono mt-2 text-xs text-ink-3">{ruleSource}</div>}
       </div>
     </div>

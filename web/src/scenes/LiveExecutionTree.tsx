@@ -5,6 +5,7 @@ import { Check, Cpu, FileText, GitBranch, Minus, Plus, RotateCcw, ShieldCheck, X
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Metrics, RunSummary, UiEvent } from '@/api/types';
 import type { AgentRecord, AgentStatus } from '@/lib/agentRegistry';
+import { countOf } from '@/lib/format';
 import { EASE } from '@/lib/motion';
 import type { LiveState } from '@/lib/runState';
 import { PALETTE } from '@/theme/palette';
@@ -60,9 +61,13 @@ function buildDag(
 
   const nativeCount = s.pages.filter((p) => p.kind === 'digital').length;
   const ocrCount = s.pages.filter((p) => p.kind === 'scanned' || p.kind === 'mixed').length;
-  const verifiedN = m?.verified ?? s.agreed ?? 0;
+  const verifiedKnown = m?.verified ?? s.agreed;
+  const verifiedN = verifiedKnown ?? 0;
   const disputedN = m?.disputed ?? s.needsReview.length;
   const quarantinedN = m?.quarantined ?? s.setAside;
+
+  const flagged = s.coverage.flagged ?? 0; // for the colour; a missing number is written out as missing
+  const gapTone = flagged > 0 ? 'disputed' : s.coverage.flagged === null ? 'skipped' : 'ok';
 
   const nodes: DagNodeData[] = [];
   const edges: DagEdgeData[] = [];
@@ -115,8 +120,8 @@ function buildDag(
     source: 'ingest',
     target: 'clauses',
     tone: 'brand',
-    flowLabel: `${s.clauses ?? 0} clauses · text + offsets`,
-    count: s.clauses ?? 0,
+    flowLabel: `${countOf(s.clauses, 'clauses')} · text + offsets`,
+    count: s.clauses ?? undefined,
     fields: ['clause_id', 'text', 'char_start', 'char_end'],
   });
 
@@ -135,8 +140,8 @@ function buildDag(
     source: 'clauses',
     target: 'a1',
     tone: 'brand',
-    flowLabel: `${s.clauses ?? 0} clauses · text + offsets`,
-    count: s.clauses ?? 0,
+    flowLabel: `${countOf(s.clauses, 'clauses')} · text + offsets`,
+    count: s.clauses ?? undefined,
     fields: ['clause_id', 'text', 'offsets'],
   });
 
@@ -155,15 +160,15 @@ function buildDag(
     source: 'clauses',
     target: 'a2',
     tone: 'brand',
-    flowLabel: `${s.clauses ?? 0} clauses · independent`,
-    count: s.clauses ?? 0,
+    flowLabel: `${countOf(s.clauses, 'clauses')} · independent`,
+    count: s.clauses ?? undefined,
     fields: ['clause_id', 'text', 'offsets'],
   });
 
   addNode({
     id: 'mid',
     label: 'mid Gap Analyst',
-    sub: s.coverage.done ? `${s.coverage.flagged} flags` : undefined,
+    sub: s.coverage.done ? countOf(s.coverage.flagged, 'flags') : undefined,
     slot: 'mid',
     role: 'Gap Analyst (A6)',
     status: stOf('mid'),
@@ -175,26 +180,26 @@ function buildDag(
     source: 'clauses',
     target: 'mid',
     tone: 'brand',
-    flowLabel: `${s.clauses ?? 0} clauses · gap scan`,
-    count: s.clauses ?? 0,
+    flowLabel: `${countOf(s.clauses, 'clauses')} · gap scan`,
+    count: s.clauses ?? undefined,
     fields: ['clause_id', 'text'],
   });
 
   addNode({
     id: 'gaps',
     label: 'Review (gap flags)',
-    sub: s.coverage.done ? `${s.coverage.flagged} flagged` : '0',
-    status: s.coverage.flagged > 0 ? 'disputed' : 'completed',
-    tone: s.coverage.flagged > 0 ? 'disputed' : 'ok',
+    sub: s.coverage.done ? countOf(s.coverage.flagged, 'flagged') : 'not checked yet',
+    status: flagged > 0 ? 'disputed' : s.coverage.flagged === null ? 'pending' : 'completed',
+    tone: gapTone,
     detail: { flagged_clauses: s.coverage.flagged },
   });
   edges.push({
     id: 'e-mid-gaps',
     source: 'mid',
     target: 'gaps',
-    tone: s.coverage.flagged > 0 ? 'disputed' : 'ok',
-    flowLabel: `${s.coverage.flagged} flagged clauses`,
-    count: s.coverage.flagged,
+    tone: gapTone,
+    flowLabel: s.coverage.done ? countOf(s.coverage.flagged, 'flagged clauses') : 'not checked yet',
+    count: s.coverage.flagged ?? undefined,
     fields: ['clause_id', 'status', 'reason'],
   });
 
@@ -212,8 +217,8 @@ function buildDag(
     source: 'a1',
     target: 'C3',
     tone: 'brand',
-    flowLabel: `${s.firstCount ?? 0} obligations · quote, action, threshold`,
-    count: s.firstCount ?? 0,
+    flowLabel: `${countOf(s.firstCount, 'obligations')} · quote, action, threshold`,
+    count: s.firstCount ?? undefined,
     fields: ['quote', 'action', 'subject', 'threshold'],
     sample: s.requirements.filter((q) => q.first).slice(0, 3).map((q) => ({ clause: q.clause, quote: q.quote.slice(0, 60), grounded: q.found })),
   });
@@ -222,8 +227,8 @@ function buildDag(
     source: 'a2',
     target: 'C3',
     tone: 'brand',
-    flowLabel: `${s.secondCount ?? 0} obligations · quote, action, threshold`,
-    count: s.secondCount ?? 0,
+    flowLabel: `${countOf(s.secondCount, 'obligations')} · quote, action, threshold`,
+    count: s.secondCount ?? undefined,
     fields: ['quote', 'action', 'subject', 'threshold'],
     sample: s.requirements.filter((q) => q.second).slice(0, 3).map((q) => ({ clause: q.clause, quote: q.quote.slice(0, 60), grounded: q.found })),
   });
@@ -241,7 +246,7 @@ function buildDag(
     addNode({
       id: 'verified',
       label: 'VERIFIED',
-      sub: String(verifiedN),
+      sub: verifiedKnown === null ? 'not counted yet' : String(verifiedN),
       status: 'completed',
       tone: 'ok',
       detail: { count: verifiedN },

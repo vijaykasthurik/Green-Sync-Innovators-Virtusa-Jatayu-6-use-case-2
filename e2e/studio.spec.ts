@@ -137,7 +137,7 @@ test('Run review → accept a change as a second user → audit shows the decisi
   await expect(page.getByText('verify_chain() = true')).toBeVisible();
   await expect(page.getByText(new RegExp(`${cid}: approved`))).toBeVisible();
   await page.getByRole('tab', { name: /Comparisons/ }).click();
-  await expect(page.getByText('No policy uploaded').first()).toBeVisible();
+  await expect(page.getByText('No policy clause to compare').first()).toBeVisible();
   await axe(page);
 });
 
