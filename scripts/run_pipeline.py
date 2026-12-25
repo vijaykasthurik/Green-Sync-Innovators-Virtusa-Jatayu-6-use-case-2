@@ -37,6 +37,7 @@ from src.docintel.api import process_document, run_layer2_pipeline, track_a_audi
 from src.knowledge.embed import OllamaLocalEmbedder
 from src.knowledge.index import HybridIndex
 from src.knowledge.loader import extract_policy_forms, load_active_obligations, load_policy
+from src.knowledge.policy_store import PolicyStore, sha256_file
 from src.knowledge.profile import BankProfile
 from src.orchestrator.escalation import Escalation, EvidenceBundle, compute_sla_status
 from src.orchestrator.machine import C3_RETRY_CEILING
@@ -107,6 +108,7 @@ def run_end_to_end(
     *,
     doc_type: DocType = DocType.CIRCULAR,
     policy_pdf_path: str | Path | None = None,
+    policy_store_dir: str | Path | None = None,
     rules_path: str | Path | None = None,
     active_obligations_path: str | Path | None = None,
     out_path: str | Path | None = None,
@@ -165,15 +167,59 @@ def run_end_to_end(
     policy_forms: dict[str, NormalisedForm] = {}
     policy_record_dict: dict[str, Any] | None = None
     policy_quarantined: list[QuarantinedObligation] = []
+    policy_sha256: str | None = None
+    policy_cache_hit = False
+    policy_clause_count: int | None = None
+    policy_model_calls = 0
+    policy_elapsed_ms: float | None = None
     if policy_pdf_path is not None:
-        pol_rec, pol_reg = load_policy(str(policy_pdf_path), audit_log=audit, trace_id=trace_id)
+        import time as _time
+
+        t_pol0 = _time.perf_counter()
+        pol_file = Path(policy_pdf_path)
+        policy_sha256 = sha256_file(pol_file)
+        pstore_root = (
+            Path(policy_store_dir)
+            if policy_store_dir is not None
+            else (settings.storage_dir / "policy_store")
+        )
+        pstore = PolicyStore(pstore_root)
+        pstore.register_local_file(pol_file, uploaded_by="pipeline", make_active=False)
+        embedder = _load_embedder_from_config()
+
+        if pstore.has_cached_parse(policy_sha256):
+            pol_rec, pol_reg = pstore.load_parse(policy_sha256)
+            try:
+                policy_index = HybridIndex(
+                    db_path=pstore.index_path(policy_sha256), embedder=embedder
+                )
+                policy_cache_hit = True
+            except ValueError:
+                policy_index = HybridIndex(
+                    db_path=pstore.index_path(policy_sha256), embedder=embedder, rebuild=True
+                )
+                policy_index.add(pol_reg, DocType.POLICY)
+                policy_cache_hit = False
+        else:
+            pol_rec, pol_reg = load_policy(str(pol_file), audit_log=audit, trace_id=trace_id)
+            policy_index = HybridIndex(
+                db_path=pstore.index_path(policy_sha256), embedder=embedder, rebuild=True
+            )
+            policy_index.add(pol_reg, DocType.POLICY)
+            pstore.save_parse(
+                policy_sha256,
+                pol_rec,
+                pol_reg,
+                embedding_backend=policy_index.embedding_backend,
+            )
+            policy_cache_hit = False
+
         policy_record_dict = pol_rec.model_dump(mode="json")
-        policy_index = HybridIndex(embedder=_load_embedder_from_config())
-        policy_index.add(pol_reg, DocType.POLICY)
-        target_pol_reg = pol_reg
+        policy_clause_count = len(pol_reg.clauses)
+
+        # Select candidate policy clauses relevant to the incoming circular.
+        target_clauses: list[Clause] = list(pol_reg.clauses)
         if len(pol_reg.clauses) > 16:
-            # Index locally first, then run A1 policy extraction on top candidate policy clauses
-            # relevant to the incoming circular so multi-page policy annexures never stall NIM.
             seen_cids: set[str] = set()
             cand_clauses: list[Clause] = []
             for circ_clause in registry.clauses:
@@ -185,17 +231,58 @@ def run_end_to_end(
                             seen_cids.add(h.clause_id)
                             cand_clauses.append(c_obj)
             if cand_clauses:
-                target_pol_reg = ClauseRegistry(
-                    document_id=pol_reg.document_id,
-                    clauses=cand_clauses,
-                    full_text="\n".join(c.text for c in cand_clauses),
-                )
-        policy_forms, _ = extract_policy_forms(
-            target_pol_reg,
-            a1,
-            audit_log=audit,
-            trace_id=trace_id,
-            quarantined_out=policy_quarantined,
+                target_clauses = cand_clauses
+
+        # Reuse cached A1 policy forms keyed by content hash + clause_id so identical
+        # policy bytes produce identical forms without repeated model calls.
+        cached_forms = pstore.load_cached_forms(policy_sha256)
+        policy_forms = {
+            c.clause_id: cached_forms[c.clause_id]
+            for c in target_clauses
+            if c.clause_id in cached_forms
+        }
+        missing_clauses = [c for c in target_clauses if c.clause_id not in cached_forms]
+        llm_before = len(llm_records)
+        if missing_clauses:
+            missing_reg = ClauseRegistry(
+                document_id=pol_reg.document_id,
+                clauses=missing_clauses,
+                full_text="\n".join(c.text for c in missing_clauses),
+            )
+            new_forms, _ = extract_policy_forms(
+                missing_reg,
+                a1,
+                audit_log=audit,
+                trace_id=trace_id,
+                quarantined_out=policy_quarantined,
+            )
+            policy_forms.update(new_forms)
+            merged_forms = {**cached_forms, **new_forms}
+            if new_forms:
+                pstore.save_cached_forms(policy_sha256, merged_forms)
+        policy_model_calls = len(llm_records) - llm_before
+        policy_elapsed_ms = round((_time.perf_counter() - t_pol0) * 1000, 2)
+
+        from src.audit.c6 import AuditEvent
+
+        audit.append(
+            AuditEvent(
+                trace_id=trace_id,
+                span_id="policy_cache",
+                actor="PolicyStore",
+                action="policy_cache_hit" if policy_cache_hit else "policy_cache_stored",
+                outcome="reused" if policy_cache_hit else "stored",
+                payload={
+                    "policy_sha256": policy_sha256,
+                    "clause_count": policy_clause_count,
+                    "cached_forms_reused": sum(
+                        1 for c in target_clauses if c.clause_id in cached_forms
+                    ),
+                    "missing_clauses_extracted": len(missing_clauses),
+                    "policy_model_calls": policy_model_calls,
+                    "policy_elapsed_ms": policy_elapsed_ms,
+                },
+            )
         )
 
     rule_forms: dict[str, NormalisedForm] = {}
@@ -340,6 +427,11 @@ def run_end_to_end(
         "pdf_path": str(pdf),
         "profile_path": str(prof_file),
         "policy_pdf_path": str(policy_pdf_path) if policy_pdf_path else None,
+        "policy_sha256": policy_sha256,
+        "policy_cache_hit": policy_cache_hit,
+        "policy_clause_count": policy_clause_count,
+        "policy_model_calls": policy_model_calls,
+        "policy_elapsed_ms": policy_elapsed_ms,
         "rules_path": str(rules_path) if rules_path else None,
         "document_record": record.model_dump(mode="json"),
         "ocr_backend": layer2.ocr_backend,

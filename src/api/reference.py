@@ -40,12 +40,39 @@ def embed_service_up() -> bool:
     return ok
 
 
+def _effective_policy_path() -> tuple[Path | None, str | None]:
+    """Return (policy_pdf_path, unavailable_reason).
+
+    Once any policy has been stored in PolicyStore, never fall back silently to the
+    test fixture — if all stored policies are withdrawn, return (None, reason).
+    """
+    from src.knowledge.policy_store import PolicyStore
+
+    s = get_settings()
+    pstore_dir = s.data_dir / "policy_store"
+    if (pstore_dir / "policies.sqlite3").is_file():
+        pstore = PolicyStore(pstore_dir)
+        if pstore.has_any():
+            active = pstore.get_active()
+            if active is None:
+                return None, "no active bank policy is stored (all policies withdrawn)"
+            pdf = pstore.pdf_path(active.sha256)
+            if not pdf.is_file():
+                return None, "the active stored bank policy file is missing"
+            return pdf, None
+    return s.reference_policy_pdf, None
+
+
 def policy_decision() -> tuple[bool, str | None]:
     """Whether this run includes the policy, and the plain reason if not."""
     s = get_settings()
-    pol = s.reference_policy_pdf
-    if s.policy_mode == "off" or pol is None:
+    if s.policy_mode == "off":
         return False, "the bank policy is switched off in settings"
+    pol, store_reason = _effective_policy_path()
+    if store_reason is not None:
+        return False, store_reason
+    if pol is None:
+        return False, "not compared, no policy"
     if not pol.is_file():
         return False, "the stored bank policy file is missing"
     if s.policy_mode == "required":
@@ -59,6 +86,7 @@ def snapshot_for_run() -> dict[str, Any]:
     """What the run will use. Stored in job.json so Reference can show which runs used what."""
     s = get_settings()
     include_policy, reason = policy_decision()
+    pol_path, _ = _effective_policy_path()
     rules_ok = s.reference_rules is not None and s.reference_rules.is_file()
     act_ok = s.reference_active_obligations is not None and s.reference_active_obligations.is_file()
     profile_name = None
@@ -73,7 +101,8 @@ def snapshot_for_run() -> dict[str, Any]:
         "profile_name": profile_name,
         "policy_included": include_policy,
         "policy_reason": reason,
-        "policy_sha": _sha(s.reference_policy_pdf) if include_policy else None,
+        "policy_sha": _sha(pol_path) if include_policy else None,
+        "policy_pdf": str(pol_path) if include_policy and pol_path is not None else None,
         "rules_included": rules_ok,
         "rules_sha": _sha(s.reference_rules) if rules_ok else None,
         "active_included": act_ok,
@@ -85,13 +114,17 @@ def worker_config(snap: dict[str, Any]) -> dict[str, Any]:
     s = get_settings()
     from src.api.config import REPO_ROOT
 
+    pol_path = snap.get("policy_pdf") or (
+        str(s.reference_policy_pdf) if s.reference_policy_pdf is not None else None
+    )
     return {
         "repo_root": str(REPO_ROOT),
         "llm_cache_dir": str(s.llm_cache_dir),
         "ocr_cache_dir": str(s.ocr_cache_dir),
         "ingestion_db": str(s.ingestion_db),
         "profile": str(s.reference_profile),
-        "policy_pdf": str(s.reference_policy_pdf) if snap["policy_included"] else None,
+        "policy_pdf": pol_path if snap["policy_included"] else None,
+        "policy_store_dir": str(s.data_dir / "policy_store"),
         "rules": str(s.reference_rules) if snap["rules_included"] else None,
         "active_obligations": (
             str(s.reference_active_obligations) if snap["active_included"] else None
