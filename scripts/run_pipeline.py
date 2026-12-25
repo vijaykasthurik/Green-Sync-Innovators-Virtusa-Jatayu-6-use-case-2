@@ -38,7 +38,7 @@ from src.checks.c5_diff import NormalisedForm, RuleRecord, load_rule_repository
 from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.enums import DocType
 from src.docintel.api import process_document, run_layer2_pipeline, track_a_audit_context
-from src.knowledge.embed import OllamaLocalEmbedder
+from src.knowledge.embed import CloudEmbedderChain, load_embed_chain
 from src.knowledge.index import HybridIndex
 from src.knowledge.loader import extract_policy_forms, load_active_obligations, load_policy
 from src.knowledge.policy_store import PolicyStore, sha256_file
@@ -49,19 +49,9 @@ from src.orchestrator.pipeline import TrackBOrchestrator
 from src.report.store import RunStore, resolve_execution_mode, resolve_model_ids
 
 
-def _load_embedder_from_config(config_path: Path | None = None) -> OllamaLocalEmbedder:
-    """Instantiate the local embedder from [embed] in config/models.toml."""
-    path = config_path or (Path(__file__).resolve().parents[1] / "config" / "models.toml")
-    with path.open("rb") as fh:
-        cfg = tomllib.load(fh)
-    embed_cfg = cfg.get("embed") or {}
-    provider = str(embed_cfg.get("provider", "local")).strip().lower()
-    raw_model = str(embed_cfg.get("model", "bge-m3")).strip()
-    if provider != "local":
-        raise ValueError(f"Unsupported [embed].provider '{provider}' in {path}; expected 'local'.")
-    # Ollama registers the HuggingFace repo basename (e.g. 'BAAI/bge-m3' -> 'bge-m3').
-    ollama_model = raw_model.rsplit("/", 1)[-1] or "bge-m3"
-    return OllamaLocalEmbedder(ollama_model)
+def _load_embedder_from_config(config_path: Path | None = None) -> CloudEmbedderChain:
+    """Instantiate the cloud embedding chain from [embed] in config/models.toml."""
+    return CloudEmbedderChain(load_embed_chain(config_path))
 
 
 def _fragment_trace_payload(
