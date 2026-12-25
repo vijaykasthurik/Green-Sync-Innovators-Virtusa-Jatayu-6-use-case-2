@@ -50,7 +50,38 @@
   - `tests/test_agents/test_bedrock_chain.py::test_b_alias_masks_bedrock_ids_hosts_and_key_names` **passed**.
   - However, scanning the full raw artefact JSON (`storage/runs/bedrock_3p_phase1_live.json`) against `_STATIC_TERMS` found: **1 hit each** for 6 family/vendor terms (`nemotron`, `minimax`, `openai`, `mistral`, `qwen`, `moonshot`) plus **135 hits each** for the local OCR engine name (`ocria-nano` / `ocria`). Zero AWS hostnames, zero env var names, zero raw key strings leaked.
 
-## 5. Run-Control Switches & Rollback
+## 5. Full Suite Comparison (`feat/bedrock-provider-chain` vs `main` @ `96d445d`)
+- **`feat/bedrock-provider-chain` full run:** **`17 failed, 620 passed, 2 skipped` (`27m13s`)**
+  - Skipped: `test_knowledge/test_embedders.py:112` and `test_knowledge/test_loader_b6.py:207` (Ollama not running).
+- **`main` comparison on the same 17 failing node IDs:** **`6 failed, 11 passed` (`38.8s`)**
+
+| Node ID | Fails On |
+| --- | --- |
+| `tests/test_api/test_api.py::test_upload_valid_with_tamil_name_and_classification` | `both` |
+| `tests/test_api/test_api.py::test_upload_token_is_per_user` | `both` |
+| `tests/test_api/test_api.py::test_duplicate_start_needs_confirmation_and_queue` | `both` |
+| `tests/test_docintel/test_api_and_pack.py::test_fix_h_retains_low_confidence_fragment_marks_clause_review_and_blocks_grounding` | `both` |
+| `tests/test_docintel/test_ocr.py::test_kvb_page_25_recovers_4x60_table` | `both` |
+| `tests/test_e2e/test_track_b_round3_fixes.py::test_layer5_policy_topic_guard_prevents_prepayment_mismatch` | `both` |
+| `tests/test_agents/test_client.py::test_models_toml_loads_and_enforces_different_families` | `this branch only` (old config expectation) |
+| `tests/test_agents/test_rate_limiter_b11.py::test_all_six_agents_share_single_account_limiter` | `this branch only` (rotated keys intentionally use per-key limiters) |
+| `tests/test_checks/test_c4_and_debate.py::test_a5_config_prioritizes_ultra_over_nano` | `this branch only` (old `a5` model layout) |
+| `tests/test_checks/test_c4_and_debate.py::test_a5_ultra_runs_first_and_nano_not_called_on_success` | `this branch only` (old `a5` model layout) |
+| `tests/test_checks/test_c4_and_debate.py::test_a5_uncertain_ultra_ruling_does_not_trigger_nano` | `this branch only` (old `a5` model layout) |
+| `tests/test_checks/test_c4_and_debate.py::test_a5_falls_back_to_nano_on_operational_failure` | `this branch only` (old `a5` model layout) |
+| `tests/test_checks/test_c4_and_debate.py::test_a5_both_models_failing_raises_controlled_error_and_logs` | `this branch only` (old `a5` model layout) |
+| `tests/test_docintel/test_ocr_default_flip.py::test_p191_default_config_weights_present_sets_ocr_backend_ocria_nano` | `this branch only` (OCR engine masked to `ocr_engine` in `alias.py`) |
+| `tests/test_e2e/test_track_b_round2_fixes.py::test_b1_a3_and_a4_use_different_model_families_and_validator_enforces` | `this branch only` (old config expectation) |
+| `tests/test_e2e/test_track_b_round3_fixes.py::test_a5_slot_uses_bounded_timeout_and_max_tokens` | `this branch only` (old `a5` timeout/layout expectation) |
+| `tests/test_orchestrator/test_offline_and_fallback_b11.py::test_every_slot_fallback_works_when_primary_fails` | `this branch only` (old fallback expectation) |
+
+## 6. Leak Fix Verification (`run-20261225T104932Z`)
+- Masked `$.models.<slot>.all_families[*]` as `family-<hash6>` and OCR engine identifiers as `ocr_engine` in `src/audit/alias.py` (`708c5f6`).
+- `scripts/run_pipeline.py` now auto-loads `.env` (`c58ef5e`).
+- Re-run `run-20261225T104932Z` (`1m16s`, `14` findings, `audit_verified = True`): **`NO-LEAK SCAN: PASS (0 hits)`**.
+- Independence values: **`a1_a2_same_family = False`**, **`a3_a4_same_family = False`**, `ocr_backend = ocr_engine`.
+
+## 7. Run-Control Switches & Rollback
 - **Single key only (no code change):** set `BEDROCK_KEYS_ENABLED=1` in `.env` (or any comma list such as `1,2,3`).
 - **Per-run caps (no code change):** `MAX_CALLS_PER_RUN=<int>` and `MAX_COST_PER_RUN_USD=<float>` in `.env`. When hit, raises `CapReachedError` with `stopped_cap_reached`.
 - **Revert to old chain:** check out `config/models.toml` from `main` (`git checkout main -- config/models.toml`).
