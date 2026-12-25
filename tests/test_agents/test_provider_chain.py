@@ -1,3 +1,4 @@
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -576,3 +577,24 @@ def test_c3_retry_ceiling_zero_and_honesty_telemetry(tmp_path: Path) -> None:
     )
     assert len(f.regulatory_conflicts) == 0
     assert len(f.l3_disagreements) == 1
+
+
+def test_family_guard_lets_only_one_of_two_paired_slots_claim_a_family_at_once() -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    for _ in range(50):
+        guard = FamilyGuard()
+        ready = threading.Barrier(2)
+
+        def claim(slot: str, paired: str, guard=guard, ready=ready) -> str | None:
+            ready.wait(5)
+            return guard.claim(
+                slot=slot, paired_with=paired, candidate_model="minimaxai/m", is_fallback=True
+            )
+
+        with ThreadPoolExecutor(2) as pool:
+            reasons = [
+                f.result() for f in (pool.submit(claim, "a1", "a2"), pool.submit(claim, "a2", "a1"))
+            ]
+        assert reasons.count(None) == 1
+        assert len(guard.blocked_events) == 1

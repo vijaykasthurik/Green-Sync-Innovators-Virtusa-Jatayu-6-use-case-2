@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -48,6 +49,7 @@ from src.contracts.obligation import Obligation
 from src.knowledge.index import HybridIndex
 from src.knowledge.profile import BankProfile
 from src.orchestrator.escalation import Escalation, EvidenceBundle, compute_sla_status
+from src.orchestrator.lanes import Lane, run_lanes
 from src.orchestrator.machine import C3_RETRY_CEILING, PipelineMachine
 from src.report.findings import assemble_findings
 from src.report.risk import score as compute_risk_score
@@ -118,6 +120,7 @@ class TrackBOrchestrator:
             if hasattr(ag, "audit_log") and getattr(ag, "audit_log", None) is None:
                 ag.audit_log = audit_log
         self.run_store = run_store
+        self._index_lock = threading.Lock()
         self.machine = PipelineMachine(
             a1,
             a2,
@@ -128,6 +131,7 @@ class TrackBOrchestrator:
 
     def _run_layer5_core(
         self,
+        lane: Lane,
         ob: Obligation,
         *,
         clause: Any,
@@ -150,11 +154,12 @@ class TrackBOrchestrator:
         policy_cid = "unmatched-policy"
         if policy_index is not None:
             search_query = f"{ob.subject} {ob.condition or ''} {ob.quote}".strip()
-            hits = policy_index.search(search_query, k=5, kind=DocType.POLICY)
+            with self._index_lock:  # one SQLite connection and one embedder
+                hits = policy_index.search(search_query, k=5, kind=DocType.POLICY)
             policy_cid = select_best_policy_hit(ob, hits, policy_forms=policy_forms)
 
         conflicts = check_conflicts(ob, active_obligations or [])
-        self.audit_log.append(
+        lane.audit.append(
             AuditEvent(
                 trace_id=tid,
                 span_id=ob.obligation_id,
@@ -199,7 +204,7 @@ class TrackBOrchestrator:
         rule_form, matched_rule, rule_res = resolve_rule_for_obligation(
             ob, policy_cid, rule_forms, rule_records
         )
-        self.audit_log.append(
+        lane.audit.append(
             AuditEvent(
                 trace_id=tid,
                 span_id=ob.obligation_id,
@@ -211,7 +216,7 @@ class TrackBOrchestrator:
         )
         diff = diff_forms(circ_form, pol_form, rule_form)
         diff = drop_met_differences(diff, circ_form, pol_form, matched_rule)
-        self.audit_log.append(
+        lane.audit.append(
             AuditEvent(
                 trace_id=tid,
                 span_id=ob.obligation_id,
@@ -229,7 +234,7 @@ class TrackBOrchestrator:
             )
         )
         try:
-            raw_intents = self.a6.run(
+            raw_intents = lane.a6.run(
                 ob.obligation_id,
                 diff,
                 policy_clause_id=policy_cid,
@@ -241,7 +246,7 @@ class TrackBOrchestrator:
                 trace_id=tid,
             )
         except TypeError:
-            raw_intents = self.a6.run(
+            raw_intents = lane.a6.run(
                 ob.obligation_id,
                 diff,
                 policy_clause_id=policy_cid,
@@ -272,7 +277,7 @@ class TrackBOrchestrator:
             )
             for ci in raw_intents
         ]
-        self.audit_log.append(
+        lane.audit.append(
             AuditEvent(
                 trace_id=tid,
                 span_id=ob.obligation_id,
@@ -458,13 +463,14 @@ class TrackBOrchestrator:
         high_impact = high_impact_clauses or set()
 
         verified_entries = l3.verified_registry.all_latest()
-        for reg_entry in verified_entries:
+
+        def _work_verified(reg_entry: Any, lane: Lane) -> None:
             ob = reg_entry.obligation
             clause = registry.get(ob.clause_id)
 
             # C2 numeric threshold double-read check before downstream drafting
             c2 = double_read_threshold(ob)
-            self.audit_log.append(
+            lane.audit.append(
                 AuditEvent(
                     trace_id=tid,
                     span_id=ob.obligation_id,
@@ -485,7 +491,7 @@ class TrackBOrchestrator:
             )
             if not c2.agreed:
                 ob = ob.model_copy(update={"requires_review": True})
-                escalations.append(
+                lane.escalations.append(
                     Escalation(
                         span_id=ob.obligation_id,
                         trace_id=tid,
@@ -512,7 +518,7 @@ class TrackBOrchestrator:
                 ob, profile, document_context=registry.full_text
             )
             app = evaluate(pred, profile)
-            self.audit_log.append(
+            lane.audit.append(
                 AuditEvent(
                     trace_id=tid,
                     span_id=ob.obligation_id,
@@ -529,7 +535,7 @@ class TrackBOrchestrator:
 
             # Enforce OCR/scanned, review flags, and C4 applicability gate in code
             if not can_auto_pass(ob, record, applicability=app, clause=clause):
-                self.audit_log.append(
+                lane.audit.append(
                     AuditEvent(
                         trace_id=tid,
                         span_id=ob.obligation_id,
@@ -555,7 +561,7 @@ class TrackBOrchestrator:
                 "has_l3_disagreement": False,
             }
             triggered = should_trigger_debate(ob, app.value, is_high_impact=is_hi)
-            self.audit_log.append(
+            lane.audit.append(
                 AuditEvent(
                     trace_id=tid,
                     span_id=ob.obligation_id,
@@ -573,13 +579,13 @@ class TrackBOrchestrator:
                     ob,
                     registry,
                     app.evaluated_with,
-                    self.a3,
-                    self.a4,
-                    self.a5,
+                    lane.a3,
+                    lane.a4,
+                    lane.a5,
                     trace_id=tid,
                 )
-                debates[ob.obligation_id] = debate_res
-                self.audit_log.append(
+                lane.debates[ob.obligation_id] = debate_res
+                lane.audit.append(
                     AuditEvent(
                         trace_id=tid,
                         span_id=ob.obligation_id,
@@ -597,7 +603,7 @@ class TrackBOrchestrator:
 
             # Missing profile data -> UNKNOWN escalation; do NOT proceed to draft/auto-pass
             if app.value == "UNKNOWN" and app.missing_fields:
-                escalations.append(
+                lane.escalations.append(
                     Escalation(
                         span_id=ob.obligation_id,
                         trace_id=tid,
@@ -619,11 +625,11 @@ class TrackBOrchestrator:
                         sla_status=compute_sla_status(ob.effective_date),
                     )
                 )
-                continue
+                return
 
             # FALSE applicability routes to Compliance sign-off & Findings (no ChangeIntent)
             if app.value == "FALSE":
-                finding_inputs.append(
+                lane.findings.append(
                     {
                         "obligation": ob,
                         "diff": DiffReport(
@@ -637,13 +643,13 @@ class TrackBOrchestrator:
                         "debate": debate_res,
                     }
                 )
-                continue
+                return
 
             # Stage 5 rule: clauses intersecting failed_pages must never produce ChangeIntents
             touched_failed = clause_on_failed_page(clause, record)
             if touched_failed:
                 frag = clause.fragments[0] if clause and clause.fragments else None
-                escalations.append(
+                lane.escalations.append(
                     Escalation(
                         span_id=ob.obligation_id,
                         trace_id=tid,
@@ -667,7 +673,7 @@ class TrackBOrchestrator:
                         sla_status=compute_sla_status(ob.effective_date),
                     )
                 )
-                self.audit_log.append(
+                lane.audit.append(
                     AuditEvent(
                         trace_id=tid,
                         span_id=ob.obligation_id,
@@ -677,7 +683,7 @@ class TrackBOrchestrator:
                         payload={"failed_pages": touched_failed, "clause_id": ob.clause_id},
                     )
                 )
-                finding_inputs.append(
+                lane.findings.append(
                     {
                         "obligation": ob,
                         "diff": DiffReport(
@@ -695,10 +701,11 @@ class TrackBOrchestrator:
                         "debate": debate_res,
                     }
                 )
-                continue
+                return
 
-            finding_inputs.append(
+            lane.findings.append(
                 self._run_layer5_core(
+                    lane,
                     ob,
                     clause=clause,
                     record=record,
@@ -717,7 +724,7 @@ class TrackBOrchestrator:
         # Fix B: Route unresolved L3 disagreements through A3 -> A4 -> A5 debate,
         # admitting `ruling == "applies"` to Layer 5 while closing `does_not_apply`
         # and keeping `cannot_determine` out of Layer 5 with explicit escalation.
-        for d_ob in l3.disputed_obligations:
+        def _work_disputed(d_ob: Obligation, lane: Lane) -> None:
             d_ob = d_ob.model_copy(update={"requires_review": True})
             clause = registry.get(d_ob.clause_id)
             dispute_detail = dict(l3.dispute_details.get(d_ob.obligation_id) or {})
@@ -727,7 +734,7 @@ class TrackBOrchestrator:
                 d_ob, profile, document_context=registry.full_text
             )
             app = evaluate(pred, profile)
-            self.audit_log.append(
+            lane.audit.append(
                 AuditEvent(
                     trace_id=tid,
                     span_id=d_ob.obligation_id,
@@ -742,7 +749,7 @@ class TrackBOrchestrator:
                 )
             )
             if not can_auto_pass(d_ob, record, applicability=app, clause=clause):
-                self.audit_log.append(
+                lane.audit.append(
                     AuditEvent(
                         trace_id=tid,
                         span_id=d_ob.obligation_id,
@@ -764,7 +771,7 @@ class TrackBOrchestrator:
                 "len(exceptions)>=2": len(d_ob.exceptions) >= 2,
                 "has_l3_disagreement": True,
             }
-            self.audit_log.append(
+            lane.audit.append(
                 AuditEvent(
                     trace_id=tid,
                     span_id=d_ob.obligation_id,
@@ -781,13 +788,13 @@ class TrackBOrchestrator:
                 d_ob,
                 registry,
                 app.evaluated_with,
-                self.a3,
-                self.a4,
-                self.a5,
+                lane.a3,
+                lane.a4,
+                lane.a5,
                 trace_id=tid,
             )
-            debates[d_ob.obligation_id] = debate_res
-            self.audit_log.append(
+            lane.debates[d_ob.obligation_id] = debate_res
+            lane.audit.append(
                 AuditEvent(
                     trace_id=tid,
                     span_id=d_ob.obligation_id,
@@ -807,7 +814,7 @@ class TrackBOrchestrator:
             dispute_detail["a5_confidence"] = debate_res.confidence
 
             if debate_res.ruling == "does_not_apply":
-                self.audit_log.append(
+                lane.audit.append(
                     AuditEvent(
                         trace_id=tid,
                         span_id=d_ob.obligation_id,
@@ -820,7 +827,7 @@ class TrackBOrchestrator:
                         },
                     )
                 )
-                finding_inputs.append(
+                lane.findings.append(
                     {
                         "obligation": d_ob,
                         "diff": DiffReport(
@@ -844,11 +851,11 @@ class TrackBOrchestrator:
                         "l3_dispute_detail": dispute_detail,
                     }
                 )
-                continue
+                return
 
             if debate_res.ruling != "applies":
                 frag = clause.fragments[0] if clause and clause.fragments else None
-                escalations.append(
+                lane.escalations.append(
                     Escalation(
                         span_id=d_ob.obligation_id,
                         trace_id=tid,
@@ -878,7 +885,7 @@ class TrackBOrchestrator:
                         sla_status=compute_sla_status(d_ob.effective_date),
                     )
                 )
-                finding_inputs.append(
+                lane.findings.append(
                     {
                         "obligation": d_ob,
                         "diff": DiffReport(
@@ -902,10 +909,10 @@ class TrackBOrchestrator:
                         "l3_dispute_detail": dispute_detail,
                     }
                 )
-                continue
+                return
 
             # debate_res.ruling == "applies" -> eligible for Layer 5 with review gate locked
-            self.audit_log.append(
+            lane.audit.append(
                 AuditEvent(
                     trace_id=tid,
                     span_id=d_ob.obligation_id,
@@ -920,7 +927,7 @@ class TrackBOrchestrator:
                 )
             )
             c2 = double_read_threshold(d_ob)
-            self.audit_log.append(
+            lane.audit.append(
                 AuditEvent(
                     trace_id=tid,
                     span_id=d_ob.obligation_id,
@@ -940,7 +947,7 @@ class TrackBOrchestrator:
                 )
             )
             if not c2.agreed:
-                escalations.append(
+                lane.escalations.append(
                     Escalation(
                         span_id=d_ob.obligation_id,
                         trace_id=tid,
@@ -964,7 +971,7 @@ class TrackBOrchestrator:
                 )
 
             if app.value == "UNKNOWN" and app.missing_fields:
-                escalations.append(
+                lane.escalations.append(
                     Escalation(
                         span_id=d_ob.obligation_id,
                         trace_id=tid,
@@ -986,10 +993,10 @@ class TrackBOrchestrator:
                         sla_status=compute_sla_status(d_ob.effective_date),
                     )
                 )
-                continue
+                return
 
             if app.value == "FALSE":
-                finding_inputs.append(
+                lane.findings.append(
                     {
                         "obligation": d_ob,
                         "diff": DiffReport(
@@ -1013,12 +1020,12 @@ class TrackBOrchestrator:
                         "l3_dispute_detail": dispute_detail,
                     }
                 )
-                continue
+                return
 
             touched_failed = clause_on_failed_page(clause, record)
             if touched_failed:
                 frag = clause.fragments[0] if clause and clause.fragments else None
-                escalations.append(
+                lane.escalations.append(
                     Escalation(
                         span_id=d_ob.obligation_id,
                         trace_id=tid,
@@ -1042,7 +1049,7 @@ class TrackBOrchestrator:
                         sla_status=compute_sla_status(d_ob.effective_date),
                     )
                 )
-                self.audit_log.append(
+                lane.audit.append(
                     AuditEvent(
                         trace_id=tid,
                         span_id=d_ob.obligation_id,
@@ -1052,7 +1059,7 @@ class TrackBOrchestrator:
                         payload={"failed_pages": touched_failed, "clause_id": d_ob.clause_id},
                     )
                 )
-                finding_inputs.append(
+                lane.findings.append(
                     {
                         "obligation": d_ob,
                         "diff": DiffReport(
@@ -1076,10 +1083,11 @@ class TrackBOrchestrator:
                         "l3_dispute_detail": dispute_detail,
                     }
                 )
-                continue
+                return
 
-            finding_inputs.append(
+            lane.findings.append(
                 self._run_layer5_core(
+                    lane,
                     d_ob,
                     clause=clause,
                     record=record,
@@ -1097,6 +1105,20 @@ class TrackBOrchestrator:
                     extra_review_reasons=["l3_disputed_a5_applies"],
                 )
             )
+
+        for work, items in (
+            (_work_verified, verified_entries),
+            (_work_disputed, l3.disputed_obligations),
+        ):
+            for lane in run_lanes(
+                items,
+                work,
+                audit_log=self.audit_log,
+                agents=(self.a3, self.a4, self.a5, self.a6),
+            ):
+                escalations.extend(lane.escalations)
+                debates.update(lane.debates)
+                finding_inputs.extend(lane.findings)
 
         findings = assemble_findings(finding_inputs, registry, record=record)
         self.audit_log.append(

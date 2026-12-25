@@ -351,18 +351,19 @@ function apply(s: LiveState, e: UiEvent) {
       s.preparingPolicy = false;
       startStage(s, 'find', ts);
       role(s, 'first', 'working', e.message);
+      // Both readers start together (machine.run_layer3). Only the first one's answer is recorded first.
+      role(s, 'second', 'working', 'Reading the same text separately');
       break;
     case 'first_reader_done':
       setStage(s, 'find', 'done', ts);
       s.firstCount = num(d.count);
       role(s, 'first', 'done', e.message);
-      // The backend always runs the second reader next (machine.run_layer3).
       startStage(s, 'check', ts);
-      role(s, 'second', 'working', 'Reading the same text separately');
       break;
     case 'first_reader_failed':
       setStage(s, 'find', 'failed', ts, e.message);
       role(s, 'first', 'failed', e.message);
+      if (s.roles.second.state === 'working') role(s, 'second', 'failed', 'Stopped, its answer was not used');
       break;
     case 'quote_checked': {
       const reader = str(d.reader);
