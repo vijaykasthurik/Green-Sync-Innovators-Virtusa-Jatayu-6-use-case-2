@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import type {
+  UiEvent,
   AuditOut,
   ChangeRows,
   ChangesOut,
@@ -53,6 +54,15 @@ export function useRuns(params: Record<string, string | number | boolean | undef
 }
 
 /** Every rule in the store with its live version, so no screen has to name one itself. */
+/** The run's recorded events: what happened, and when. */
+export function useRunHistory(id: string | undefined) {
+  return useQuery({
+    queryKey: ['run-events', id],
+    queryFn: () => api<UiEvent[]>(`/api/studio/runs/${enc(id ?? '')}/events`),
+    enabled: !!id,
+  });
+}
+
 export function useRules() {
   return useQuery({ queryKey: ['rules'], queryFn: () => api<RuleList>('/api/rules') });
 }

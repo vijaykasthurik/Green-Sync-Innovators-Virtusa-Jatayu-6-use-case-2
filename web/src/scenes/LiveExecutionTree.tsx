@@ -8,9 +8,9 @@ import type { AgentRecord, AgentStatus } from '@/lib/agentRegistry';
 import { countOf } from '@/lib/format';
 import { EASE } from '@/lib/motion';
 import type { LiveState } from '@/lib/runState';
-import { STATE_OF } from '@/lib/liveBranches';
+import { liveFacts, liveLink, STATE_OF } from '@/lib/liveBranches';
 import { PALETTE } from '@/theme/palette';
-import { BRANCH_STATE, BranchMark, branchPath, edgeLine, type BranchState } from '@/ui/Branches';
+import { BRANCH_STATE, BranchMark, branchPath, edgeLine, Facts, type BranchState } from '@/ui/Branches';
 import { Btn, Chip, Label, Mono } from '@/ui/kit';
 import { EdgeHoverTooltip } from './EdgeHoverTooltip';
 
@@ -777,6 +777,12 @@ export function LiveExecutionTree({
                     </Chip>
                     {selectedNode.sub && <Mono className="text-xs text-ink-2">{selectedNode.sub}</Mono>}
                   </div>
+                  {selectedNode.slot && (
+                    <Facts
+                      facts={liveFacts(selectedNode.slot, agents, state)}
+                      link={run && liveLink(selectedNode.slot, run.run_id, run.status === 'succeeded')}
+                    />
+                  )}
                   {selectedNode.detail && (
                     <pre className="mono overflow-x-auto rounded-card border border-line bg-surface-subtle p-3 text-xs text-ink-2">
                       {JSON.stringify(selectedNode.detail, null, 2)}

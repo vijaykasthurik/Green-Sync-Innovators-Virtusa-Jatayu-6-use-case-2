@@ -362,7 +362,7 @@ function ObligationDetail({
         )}
 
         {subTab === 'debate' &&
-          (o.debate ? <DisputeBranches o={o} /> : <Empty title="No debate recorded for this obligation." />)}
+          (o.debate ? <DisputeBranches o={o} runId={runId} /> : <Empty title="No debate recorded for this obligation." />)}
 
         {subTab === 'technical' && (
           <div>

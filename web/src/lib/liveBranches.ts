@@ -1,7 +1,9 @@
 // The live run as branches: which step feeds which, and what each one has produced so far.
-import type { BranchEdge, BranchNode, BranchState } from '@/ui/Branches';
+import type { BranchEdge, BranchNode, BranchState, StepFacts, StepLink } from '@/ui/Branches';
 import { AGENT_BY_SLOT, type AgentRecord, type AgentStatus } from './agentRegistry';
+import { inspectorUrl, reviewUrl } from './routes';
 import type { LiveState } from './runState';
+import { between } from './stepTimes';
 
 export const STATE_OF: Record<AgentStatus, BranchState> = {
   pending: 'waiting',
@@ -61,6 +63,33 @@ export function produced(slot: string, s: LiveState): { text: string; count: num
     default:
       return null;
   }
+}
+
+/** What a step of a live run was given, what it has made, and how long it took. */
+export function liveFacts(slot: string, agents: AgentRecord[], s: LiveState): StepFacts | undefined {
+  const a = agents.find((x) => x.slot === slot);
+  if (!a || a.status === 'pending' || a.status === 'skipped') return undefined;
+  const given = EDGES.filter(([, to]) => to === slot).map(([from]) => {
+    const what = produced(from, s)?.text;
+    const who = PLACE[from]?.[2] ?? from;
+    return what ? `${who}: ${what}` : `${who}: nothing recorded`;
+  });
+  const span = between(a.startedAt, a.endedAt);
+  return {
+    received: slot === 'ingest' ? 'The uploaded circular' : given.join('; ') || null,
+    produced: a.status === 'failed' ? 'Nothing: the step failed' : (produced(slot, s)?.text ?? (a.status === 'running' ? 'Not finished' : 'Nothing recorded')),
+    took: a.status === 'running' ? 'Still working' : (span ?? 'Not recorded'),
+  };
+}
+
+/** The screen that shows what a step made, once the run has results to show. */
+export function liveLink(slot: string, runId: string, finished: boolean): StepLink | undefined {
+  if (!finished) return undefined;
+  if (slot === 'ingest') return { to: inspectorUrl(runId), label: 'See the pages as they were read' };
+  if (slot === 'compare') return { to: reviewUrl(runId, 'comparisons'), label: 'Open the comparisons' };
+  if (slot === 'mid' || slot === 'intents') return { to: reviewUrl(runId, 'changes'), label: 'Open the suggested changes' };
+  if (['a1', 'a2', 'C3', 'a3', 'a4', 'a5'].includes(slot)) return { to: reviewUrl(runId, 'obligations'), label: 'Open the requirements' };
+  return undefined;
 }
 
 export function liveBranches(agents: AgentRecord[], s?: LiveState): { nodes: BranchNode[]; edges: BranchEdge[] } {

@@ -136,7 +136,7 @@ export function ComparisonsTab({ runId }: { runId: string }) {
               {rows.map((o) => <option key={o.id} value={o.id}>{o.id}: {o.subject ?? o.quote}</option>)}
             </select>
           </div>
-          <ComparisonBranches key={shown.id} o={shown} />
+          <ComparisonBranches key={shown.id} o={shown} runId={runId} />
         </section>
       )}
       {/* 3 Summary Cards */}

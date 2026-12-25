@@ -65,6 +65,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+/** For a drawing that can stand on its own: without a signed-in person it simply offers no links. */
+export function useAuthIfAny(): AuthValue | null {
+  return useContext(Ctx);
+}
+
 export function useAuth(): AuthValue {
   const v = useContext(Ctx);
   if (!v) throw new Error('useAuth outside AuthProvider');
