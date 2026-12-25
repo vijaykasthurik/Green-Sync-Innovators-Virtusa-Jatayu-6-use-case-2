@@ -207,13 +207,12 @@ def decide_update(
     ctx: SessionCtx = Depends(require("admin")),
 ):
     _, store, draft_creator, _ = get_rulebook_services()
-    actor = body.actor.strip() if body.actor and body.actor.strip() else ctx.user.id
     try:
         updated, draft = store.decide_update(
             update_id=update_id,
             decision=body.decision,
             reason=body.reason,
-            actor=actor,
+            actor=ctx.user.id,
             draft_creator=draft_creator if body.decision == "approved" else None,
         )
     except KeyError:
