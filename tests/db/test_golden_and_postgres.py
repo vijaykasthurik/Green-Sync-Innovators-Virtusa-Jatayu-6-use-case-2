@@ -33,14 +33,52 @@ def _make_test_client() -> TestClient:
     return TestClient(app)
 
 
+GOLDEN_FILE_RUN_IDS = (
+    "r-768e97cbf70384ec",
+    "r-2a1cb20a9d9ee989",
+    "r-7ab0f81fd063b98a",
+    "r-089b92f6998de204",
+)
+
+
+@pytest.fixture(scope="session")
+def isolated_golden_data_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Copy only the 4 golden runs + metadata into tmp_path so live runs never break tests."""
+    import shutil
+
+    src_root = REPO_ROOT / "storage" / "api"
+    dst_root = tmp_path_factory.mktemp("golden_api")
+    (dst_root / "runs").mkdir(parents=True, exist_ok=True)
+    for rid in GOLDEN_FILE_RUN_IDS:
+        src_run = src_root / "runs" / rid
+        if src_run.is_dir():
+            shutil.copytree(src_run, dst_root / "runs" / rid)
+    for fname in ("decisions.jsonl", "user_actions.jsonl", "users.json", "reviews.jsonl"):
+        src_f = src_root / fname
+        if src_f.is_file():
+            shutil.copy2(src_f, dst_root / fname)
+    return dst_root
+
+
 @pytest.mark.parametrize("golden_file", _load_golden_files(), ids=lambda p: p.stem)
-def test_golden_file_backend(golden_file: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_golden_file_backend(
+    golden_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_golden_data_dir: Path,
+) -> None:
+    from src.api.config import get_settings
+
     monkeypatch.setenv("DATABASE_URL", "sqlite:///storage/pipeline.db")
-    expected = json.loads(golden_file.read_text(encoding="utf-8"))
-    with _make_test_client() as client:
-        resp = client.get(expected["url"])
-    assert resp.status_code == expected["status"]
-    assert resp.json() == expected["body"]
+    monkeypatch.setenv("API_DATA_DIR", str(isolated_golden_data_dir))
+    get_settings.cache_clear()
+    try:
+        expected = json.loads(golden_file.read_text(encoding="utf-8"))
+        with _make_test_client() as client:
+            resp = client.get(expected["url"])
+        assert resp.status_code == expected["status"]
+        assert resp.json() == expected["body"]
+    finally:
+        get_settings.cache_clear()
 
 
 GOLDEN_RUN_IDS = ("r-089b92f6998de204", "r-2a1cb20a9d9ee989")
