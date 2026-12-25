@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
+import pytest
 from openai import RateLimitError
 
 from scripts.track_b_e2e import _StrictTrackingClient, _TestControlledOpenAI
@@ -28,10 +29,15 @@ from src.knowledge.profile import synthetic_kvb_profile
 from src.orchestrator.pipeline import TrackBOrchestrator
 
 
+@pytest.mark.live_ollama
 def test_layer5_policy_topic_guard_prevents_prepayment_mismatch() -> None:
     reg_kvb = ClauseRegistry.model_validate_json(
         Path("tests/fixtures/standalone/registry_kvb_policy.json").read_text(encoding="utf-8")
     )
+    try:  # like the other tests of the local embedder: without it, skipped and said so
+        httpx.get("http://localhost:11434/api/tags", timeout=2.0)
+    except httpx.HTTPError:
+        pytest.skip("Local Ollama server not reachable in this environment")
     idx = HybridIndex(embedder=OllamaLocalEmbedder("bge-m3"))
     idx.add(reg_kvb, DocType.POLICY)
 
