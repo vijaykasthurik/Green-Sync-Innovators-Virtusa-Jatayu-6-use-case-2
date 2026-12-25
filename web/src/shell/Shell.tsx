@@ -294,6 +294,8 @@ function UserMenu() {
 export function TopBar() {
   const nav = useNavigate();
   const loc = useLocation();
+  const { user, can } = useAuth();
+  const isSigner = user?.role === 'compliance' || user?.role === 'risk' || user?.role === 'it';
   const [palette, setPalette] = useState(false);
   const [keys, setKeys] = useState(false);
   const searchBtnRef = useRef<HTMLButtonElement>(null);
@@ -338,50 +340,63 @@ export function TopBar() {
           <PageTitle />
         </div>
 
-        {/* Centre: Run switcher + Search/⌘K button */}
-        <div className="flex shrink-0 items-center gap-3">
-          <RunSwitcher />
-          <button
-            ref={searchBtnRef}
-            type="button"
-            onClick={() => setPalette(true)}
-            className="flex h-10 items-center gap-2 rounded-sm border border-ink-500 bg-ink-800 px-3 text-sm text-ivory-light transition-colors hover:bg-ink-700"
-            aria-label="Open command palette"
-          >
-            <Search className="h-4 w-4 shrink-0 text-foam" strokeWidth={1.5} aria-hidden />
-            <span className="mono rounded border border-ink-500 bg-ink-700 px-1.5 py-0.5 text-[11px] text-ivory-light">⌘K</span>
-          </button>
-        </div>
+        {/* Centre: Run switcher + Search/⌘K button (hidden for Gate 2 signers per flow.md) */}
+        {!isSigner && (
+          <div className="flex shrink-0 items-center gap-3">
+            <RunSwitcher />
+            <button
+              ref={searchBtnRef}
+              type="button"
+              onClick={() => setPalette(true)}
+              className="flex h-10 items-center gap-2 rounded-sm border border-ink-500 bg-ink-800 px-3 text-sm text-ivory-light transition-colors hover:bg-ink-700"
+              aria-label="Open command palette"
+            >
+              <Search className="h-4 w-4 shrink-0 text-foam" strokeWidth={1.5} aria-hidden />
+              <span className="mono rounded border border-ink-500 bg-ink-700 px-1.5 py-0.5 text-[11px] text-ivory-light">⌘K</span>
+            </button>
+          </div>
+        )}
 
-        {/* Right: Demo links + New analysis + User chip */}
+        {/* Right: Role-appropriate links + User chip (API stays the only enforcer) */}
         <div className="flex shrink-0 items-center gap-3">
-          <Link
-            to="/dashboard"
-            className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light lg:inline-flex"
-          >
-            Dashboard
-          </Link>
-          <Link
-            to="/users"
-            className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light lg:inline-flex"
-          >
-            Users
-          </Link>
-          <Link
-            to="/admin"
-            className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light lg:inline-flex"
-          >
-            Admin
-          </Link>
-          <Link
-            to="/design"
-            className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light xl:inline-flex"
-          >
-            Design
-          </Link>
-          <Btn kind="solid" className="!border-ink-500 !bg-ink-800 !text-ivory-light hover:!bg-ink-700" icon={Plus} onClick={() => nav('/new')}>
-            <span className="max-xl:sr-only">New analysis</span>
-          </Btn>
+          {isSigner ? (
+            <Link
+              to="/"
+              className="rounded-sm px-2.5 py-1.5 text-xs font-medium text-foam transition-colors hover:text-ivory-light"
+            >
+              Home
+            </Link>
+          ) : (
+            <>
+              <Link
+                to="/dashboard"
+                className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light lg:inline-flex"
+              >
+                Dashboard
+              </Link>
+              {can('report_issue') && (
+                <Link
+                  to="/users"
+                  className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light lg:inline-flex"
+                >
+                  Users
+                </Link>
+              )}
+              {can('move_rollout') && (
+                <Link
+                  to="/admin"
+                  className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light lg:inline-flex"
+                >
+                  Admin
+                </Link>
+              )}
+              {can('start_run') && (
+                <Btn kind="solid" className="!border-ink-500 !bg-ink-800 !text-ivory-light hover:!bg-ink-700" icon={Plus} onClick={() => nav('/new')}>
+                  <span className="max-xl:sr-only">New analysis</span>
+                </Btn>
+              )}
+            </>
+          )}
           <UserMenu />
         </div>
       </div>
