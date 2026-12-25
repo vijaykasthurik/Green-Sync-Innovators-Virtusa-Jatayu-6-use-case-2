@@ -92,7 +92,9 @@ def main(run_dir: str) -> int:
     os.environ["STORAGE_DIR"] = str(root / "backend")
     os.environ["LLM_CACHE_DIR"] = cfg["llm_cache_dir"]
     os.environ["OCR_CACHE_DIR"] = cfg["ocr_cache_dir"]
-    os.environ["DATABASE_URL"] = "sqlite:///" + cfg["ingestion_db"].replace("\\", "/")
+    cur_db = os.environ.get("DATABASE_URL", "").strip().lower()
+    if not cur_db or cur_db.startswith("sqlite:"):
+        os.environ["DATABASE_URL"] = "sqlite:///" + cfg["ingestion_db"].replace("\\", "/")
     os.chdir(cfg["repo_root"])  # backend reads .env and relative config from the repo root
     sys.path.insert(0, cfg["repo_root"])
 
