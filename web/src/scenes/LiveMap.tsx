@@ -36,7 +36,7 @@ export function LiveMap({
           Backend is quiet. Nothing has been reported yet.
         </p>
       )}
-      <div className="scroll-panel -m-1 min-h-0 flex-1 p-1">
+      <div tabIndex={0} role="group" aria-label="Live steps" className="scroll-panel -m-1 min-h-0 flex-1 p-1">
         <Branches
           label="The steps of this check"
           size="compact"
