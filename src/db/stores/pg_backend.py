@@ -38,6 +38,8 @@ def _parse_vec(raw: Any) -> list[float]:
 class PgRunStore:
     def __init__(self, url: str | None = None) -> None:
         self._url = url
+        self._art_cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
+        self._job_cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
 
     def _connect(self) -> Any:
         return connect_postgres_with_retry(_pg_url(self._url))
@@ -135,7 +137,7 @@ class PgRunStore:
                      AND f->'l3_dispute_detail' NOT IN (
                        'null'::jsonb, '{}'::jsonb, '[]'::jsonb, '""'::jsonb, 'false'::jsonb
                      ))
-                    OR COALESCE(f->>'obligation_id', '') LIKE '%::disputed-%'
+                    OR COALESCE(f->>'obligation_id', '') LIKE '%%::disputed-%%'
                   )
                 ),
                 'findings_disputed', (
@@ -148,7 +150,7 @@ class PgRunStore:
                      AND f->'l3_dispute_detail' NOT IN (
                        'null'::jsonb, '{}'::jsonb, '[]'::jsonb, '""'::jsonb, 'false'::jsonb
                      ))
-                    OR COALESCE(f->>'obligation_id', '') LIKE '%::disputed-%'
+                    OR COALESCE(f->>'obligation_id', '') LIKE '%%::disputed-%%'
                   )
                 ),
                 'extra_disputes', (
@@ -241,6 +243,10 @@ class PgRunStore:
         return items, events_by_run
 
     def get_artifact(self, run_id: str) -> dict[str, Any] | None:
+        now = time.monotonic()
+        cached = self._art_cache.get(run_id)
+        if cached and now - cached[0] < 30.0:
+            return cached[1]
         with self._connect() as con:
             row = con.execute("SELECT artifact FROM runs WHERE run_id = %s", (run_id,)).fetchone()
         if not row or row[0] is None:
@@ -258,9 +264,11 @@ class PgRunStore:
                     ),
                 )
             )
+        self._art_cache[run_id] = (now, art)
         return art
 
     def put_artifact(self, run_id: str, artifact: dict[str, Any]) -> None:
+        self._art_cache.pop(run_id, None)
         with self._connect() as con:
             con.execute(
                 """
