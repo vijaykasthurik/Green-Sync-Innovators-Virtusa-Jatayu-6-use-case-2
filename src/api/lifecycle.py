@@ -215,6 +215,80 @@ def _gate2_out(state: Gate2State) -> Gate2Out:
     return Gate2Out(**state.model_dump(), blocked_by_text=state.blocked_by)
 
 
+class Gate2WaitingItem(BaseModel):
+    rule_id: str
+    version: int
+    status: str
+    dsl: str
+    live_dsl: str | None = None
+    live_version: int | None = None
+    action: str | None = None
+    subject: str | None = None
+    source_circular: str | None = None
+    source_quote: str | None = None
+    change_intent: str | None = None
+    created_at: str
+    created_by: str
+    has_backtest: bool
+    backtest_summary: dict[str, Any] | None = None
+    gate2: Gate2Out
+
+
+class Gate2WaitingOut(BaseModel):
+    items: list[Gate2WaitingItem]
+
+
+@router.get("/api/gate2/waiting", response_model=Gate2WaitingOut)
+def get_gate2_waiting(
+    ctx: SessionCtx = Depends(current_session),
+    store: RuleStore = Depends(get_store),
+    ledger: Ledger = Depends(get_ledger),
+):
+    """Read-only list of draft and shadow rule versions whose Gate 2 is still open."""
+    from src.contracts.rule import RuleStatus
+
+    with _errors():
+        versions = store.list_by_status(RuleStatus.DRAFT, RuleStatus.SHADOW)
+        items: list[Gate2WaitingItem] = []
+        for rv in versions:
+            state = gate2_state(ledger, rv.rule_id, rv.version)
+            if state.status == "passed":
+                continue
+            live = store.get_live(rv.rule_id)
+            bt = (
+                ledger.latest_backtest(rv.rule_id, rv.version)
+                if hasattr(ledger, "latest_backtest")
+                else None
+            )
+            if bt is not None and hasattr(bt, "model_dump"):
+                bt_dict: dict[str, Any] | None = bt.model_dump(mode="json")
+            elif isinstance(bt, dict):
+                bt_dict = bt
+            else:
+                bt_dict = None
+            items.append(
+                Gate2WaitingItem(
+                    rule_id=rv.rule_id,
+                    version=rv.version,
+                    status=rv.status.value,
+                    dsl=rv.dsl,
+                    live_dsl=live.dsl if live is not None else None,
+                    live_version=live.version if live is not None else None,
+                    action=rv.action,
+                    subject=rv.subject,
+                    source_circular=rv.source_circular,
+                    source_quote=rv.source_quote,
+                    change_intent=rv.change_intent,
+                    created_at=str(rv.created_at),
+                    created_by=rv.created_by,
+                    has_backtest=bt_dict is not None,
+                    backtest_summary=bt_dict,
+                    gate2=_gate2_out(state),
+                )
+            )
+        return Gate2WaitingOut(items=items)
+
+
 @router.get("/api/gate2/{rule_id}/{version}", response_model=Gate2Out)
 def get_gate2(
     rule_id: str,
