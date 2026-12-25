@@ -77,11 +77,13 @@
 
 - **Post-fix verification:** All **11 / 11** previously branch-only failures + all **8 / 8** `test_bedrock_chain.py` tests pass (**0 branch-only failures**).
 
-## 6. Leak Fix Verification (`run-20261225T104932Z`)
-- Masked `$.models.<slot>.all_families[*]` as `family-<hash6>` and OCR engine identifiers as `ocr_engine` in `src/audit/alias.py` (`708c5f6`).
-- `scripts/run_pipeline.py` now auto-loads `.env` (`c58ef5e`).
-- Re-run `run-20261225T104932Z` (`1m16s`, `14` findings, `audit_verified = True`): **`NO-LEAK SCAN: PASS (0 hits)`**.
-- Independence values: **`a1_a2_same_family = False`**, **`a3_a4_same_family = False`**, `ocr_backend = ocr_engine`.
+## 6. Output Boundary & Timeout Verification
+- **Internal vs output boundary (`0623733`):** `src/audit/alias.py` preserves real `ocr_backend`, `all_families`, and `primary_family` values in stored artefacts for internal logic/metrics/tests (`test_p191` passes); `src/api/sanitize.py` masks them at the API output boundary only. Covered by `test_b_output_boundary_masks_ocr_engine_while_internal_preserves_it`.
+- **`a5` timeout reverted (`0623733`):** `timeout_s = 45.0` was not justified by measured latency (`service-c-5` median **`2.36s`** across 11 live calls; `a5` preflight median **`0.47s`**, max `0.48s`). Reverted back to **`30.0s`** in `config/models.toml` and `test_a5_slot_uses_bounded_timeout_and_max_tokens`.
+- **Targeted suite verification:** **`30 passed in 15.10s`** (`0` branch-only failures across `test_bedrock_chain.py`, `test_audit_alias.py`, `test_provider_chain.py`, and all 11 previously failing node IDs).
+- **API no-leak scan (10 real endpoints on `r-2a1cb20a9d9ee989`):** **`PASS (0 leaks across all 10 endpoints)`** (`/api/runs`, summary, requirements, comparisons, changes, audit, studio metrics, pages, page 1, obligations).
+- **Live browser UI upload & screenshots:** **Not run** — requires signing in as `admin@example.com` (password not stored in chat/repo). Production build `web/dist` is present and ready.
+- **Full 639-test pytest re-run:** Not re-run end-to-end after `0623733` (targeted 30/30 passed in `15.10s`; previous full run was `17 failed, 620 passed, 2 skipped` where all 11 branch-only failures are now verified passing).
 
 ## 7. Run-Control Switches & Rollback
 - **Single key only (no code change):** set `BEDROCK_KEYS_ENABLED=1` in `.env` (or any comma list such as `1,2,3`).
