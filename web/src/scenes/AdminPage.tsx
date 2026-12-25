@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw, ShieldAlert } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { api, isApiError } from '@/api/client';
+import { BankPoliciesPanel } from '@/components/BankPoliciesPanel';
 import { IssueQueue, sendIssueAction, type IssueAction, type IssueRecord, type IssueStatus } from '@/components/IssueQueue';
 import { Scene } from '@/shell/Shell';
 import {
@@ -308,6 +309,9 @@ export default function AdminPage() {
         ) : (
           <IssueQueue issues={queueIssues} onAction={actionIssue} />
         )}
+
+        {/* Band 4: Stored bank policies (versioned, content-hashed) */}
+        <BankPoliciesPanel />
       </div>
     </Scene>
   );

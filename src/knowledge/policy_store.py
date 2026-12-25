@@ -1,0 +1,385 @@
+"""Content-hashed bank policy store and parse/index/form cache.
+
+Every uploaded policy PDF is stored in an immutable directory keyed by its full
+SHA-256 content hash:
+
+    <store_dir>/
+      policies.sqlite3          metadata + version history (active/superseded/withdrawn)
+      <sha256>/
+        policy.pdf              exact original PDF bytes
+        record.json             parsed DocumentRecord
+        clauses.json            parsed ClauseRegistry (with character offsets + fragments)
+        index.sqlite3           persisted HybridIndex (FTS5 + embeddings)
+        forms.json              cached A1 NormalisedForm dict keyed by clause_id
+        events.jsonl            real parse/index progress events for SSE streaming
+
+Policies are never overwritten or hard-deleted once stored. Uploading a new PDF
+creates the next version and marks the previous active version ``superseded``.
+Withdrawing marks ``status = "withdrawn"`` while keeping all evidence intact.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+import threading
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from src.checks.c5_diff import NormalisedForm
+from src.contracts.clause import ClauseRegistry
+from src.contracts.document import DocumentRecord
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_file(path: str | Path) -> str:
+    h = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+@dataclass(frozen=True)
+class PolicyEntry:
+    sha256: str
+    short_sha: str
+    name: str
+    filename: str
+    version: int
+    status: str  # "active" | "superseded" | "withdrawn"
+    uploaded_at: str
+    uploaded_by: str
+    page_count: int | None = None
+    clause_count: int | None = None
+    parsed_at: str | None = None
+    embedding_backend: str | None = None
+    error: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+class PolicyStore:
+    """SQLite + filesystem content-addressed store for bank policies."""
+
+    def __init__(self, store_dir: str | Path) -> None:
+        self.root = Path(store_dir)
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.db_path = self.root / "policies.sqlite3"
+        self._lock = threading.Lock()
+        self._init_schema()
+
+    def _connect(self) -> sqlite3.Connection:
+        con = sqlite3.connect(str(self.db_path), timeout=30.0, check_same_thread=False)
+        con.row_factory = sqlite3.Row
+        return con
+
+    def _init_schema(self) -> None:
+        with self._connect() as con:
+            con.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS policies (
+                    sha256 TEXT PRIMARY KEY,
+                    short_sha TEXT NOT NULL,
+                    name TEXT NOT NULL,
+                    filename TEXT NOT NULL,
+                    version INTEGER NOT NULL,
+                    status TEXT NOT NULL,
+                    uploaded_at TEXT NOT NULL,
+                    uploaded_by TEXT NOT NULL,
+                    page_count INTEGER,
+                    clause_count INTEGER,
+                    parsed_at TEXT,
+                    embedding_backend TEXT,
+                    error TEXT
+                );
+                CREATE INDEX IF NOT EXISTS idx_policies_status ON policies(status);
+                CREATE INDEX IF NOT EXISTS idx_policies_version ON policies(version DESC);
+                """
+            )
+            con.commit()
+
+    def policy_dir(self, sha256: str) -> Path:
+        return self.root / sha256
+
+    def pdf_path(self, sha256: str) -> Path:
+        return self.policy_dir(sha256) / "policy.pdf"
+
+    def record_path(self, sha256: str) -> Path:
+        return self.policy_dir(sha256) / "record.json"
+
+    def clauses_path(self, sha256: str) -> Path:
+        return self.policy_dir(sha256) / "clauses.json"
+
+    def index_path(self, sha256: str) -> Path:
+        return self.policy_dir(sha256) / "index.sqlite3"
+
+    def forms_path(self, sha256: str) -> Path:
+        return self.policy_dir(sha256) / "forms.json"
+
+    def events_path(self, sha256: str) -> Path:
+        return self.policy_dir(sha256) / "events.jsonl"
+
+    @staticmethod
+    def _row_to_entry(row: sqlite3.Row) -> PolicyEntry:
+        return PolicyEntry(
+            sha256=str(row["sha256"]),
+            short_sha=str(row["short_sha"]),
+            name=str(row["name"]),
+            filename=str(row["filename"]),
+            version=int(row["version"]),
+            status=str(row["status"]),
+            uploaded_at=str(row["uploaded_at"]),
+            uploaded_by=str(row["uploaded_by"]),
+            page_count=int(row["page_count"]) if row["page_count"] is not None else None,
+            clause_count=int(row["clause_count"]) if row["clause_count"] is not None else None,
+            parsed_at=str(row["parsed_at"]) if row["parsed_at"] is not None else None,
+            embedding_backend=(
+                str(row["embedding_backend"]) if row["embedding_backend"] is not None else None
+            ),
+            error=str(row["error"]) if row["error"] is not None else None,
+        )
+
+    def has_any(self) -> bool:
+        with self._connect() as con:
+            row = con.execute("SELECT 1 FROM policies LIMIT 1").fetchone()
+            return row is not None
+
+    def get(self, sha256: str) -> PolicyEntry | None:
+        with self._connect() as con:
+            row = con.execute(
+                "SELECT * FROM policies WHERE sha256 = ? OR short_sha = ? LIMIT 1",
+                (sha256, sha256),
+            ).fetchone()
+            return self._row_to_entry(row) if row is not None else None
+
+    def get_active(self) -> PolicyEntry | None:
+        with self._connect() as con:
+            row = con.execute(
+                "SELECT * FROM policies WHERE status = 'active' ORDER BY version DESC LIMIT 1"
+            ).fetchone()
+            return self._row_to_entry(row) if row is not None else None
+
+    def list_policies(self) -> list[PolicyEntry]:
+        with self._connect() as con:
+            rows = con.execute("SELECT * FROM policies ORDER BY version DESC").fetchall()
+            return [self._row_to_entry(r) for r in rows]
+
+    def register_upload(
+        self,
+        pdf_bytes: bytes,
+        *,
+        name: str,
+        filename: str,
+        uploaded_by: str,
+        make_active: bool = True,
+    ) -> tuple[PolicyEntry, bool]:
+        """Store PDF bytes keyed by SHA-256. Returns (entry, is_new)."""
+        digest = sha256_bytes(pdf_bytes)
+        pdir = self.policy_dir(digest)
+        pdir.mkdir(parents=True, exist_ok=True)
+        pdf_dest = self.pdf_path(digest)
+        if not pdf_dest.is_file():
+            pdf_dest.write_bytes(pdf_bytes)
+
+        with self._lock, self._connect() as con:
+            existing = con.execute(
+                "SELECT * FROM policies WHERE sha256 = ?", (digest,)
+            ).fetchone()
+            if existing is not None:
+                entry = self._row_to_entry(existing)
+                if make_active and entry.status != "active":
+                    con.execute(
+                        "UPDATE policies SET status = 'superseded' WHERE status = 'active'"
+                    )
+                    con.execute(
+                        "UPDATE policies SET status = 'active' WHERE sha256 = ?", (digest,)
+                    )
+                    con.commit()
+                    row = con.execute(
+                        "SELECT * FROM policies WHERE sha256 = ?", (digest,)
+                    ).fetchone()
+                    return self._row_to_entry(row), False
+                return entry, False
+
+            max_ver = con.execute("SELECT COALESCE(MAX(version), 0) FROM policies").fetchone()[0]
+            version = int(max_ver) + 1
+            if make_active:
+                con.execute("UPDATE policies SET status = 'superseded' WHERE status = 'active'")
+            status = "active" if make_active else "superseded"
+            con.execute(
+                """
+                INSERT INTO policies
+                (sha256, short_sha, name, filename, version, status, uploaded_at, uploaded_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    digest,
+                    digest[:12],
+                    name.strip() or filename,
+                    filename,
+                    version,
+                    status,
+                    _now_iso(),
+                    uploaded_by,
+                ),
+            )
+            con.commit()
+            row = con.execute("SELECT * FROM policies WHERE sha256 = ?", (digest,)).fetchone()
+            return self._row_to_entry(row), True
+
+    def register_local_file(
+        self,
+        pdf_path: str | Path,
+        *,
+        name: str | None = None,
+        uploaded_by: str = "pipeline",
+        make_active: bool = False,
+    ) -> tuple[PolicyEntry, bool]:
+        p = Path(pdf_path)
+        return self.register_upload(
+            p.read_bytes(),
+            name=name or p.stem.replace("_", " ").upper(),
+            filename=p.name,
+            uploaded_by=uploaded_by,
+            make_active=make_active,
+        )
+
+    def has_cached_parse(self, sha256: str) -> bool:
+        return (
+            self.record_path(sha256).is_file()
+            and self.clauses_path(sha256).is_file()
+            and self.index_path(sha256).is_file()
+        )
+
+    def save_parse(
+        self,
+        sha256: str,
+        record: DocumentRecord,
+        registry: ClauseRegistry,
+        *,
+        embedding_backend: str | None = None,
+    ) -> None:
+        pdir = self.policy_dir(sha256)
+        pdir.mkdir(parents=True, exist_ok=True)
+        self.record_path(sha256).write_text(
+            record.model_dump_json(indent=2), encoding="utf-8"
+        )
+        self.clauses_path(sha256).write_text(
+            registry.model_dump_json(indent=2), encoding="utf-8"
+        )
+        with self._lock, self._connect() as con:
+            con.execute(
+                """
+                UPDATE policies
+                SET page_count = ?, clause_count = ?, parsed_at = ?,
+                    embedding_backend = ?, error = NULL
+                WHERE sha256 = ?
+                """,
+                (
+                    record.page_count,
+                    len(registry.clauses),
+                    _now_iso(),
+                    embedding_backend,
+                    sha256,
+                ),
+            )
+            con.commit()
+
+    def mark_parse_error(self, sha256: str, error: str) -> None:
+        with self._lock, self._connect() as con:
+            con.execute(
+                "UPDATE policies SET error = ? WHERE sha256 = ?",
+                (error[:500], sha256),
+            )
+            con.commit()
+
+    def load_parse(self, sha256: str) -> tuple[DocumentRecord, ClauseRegistry]:
+        rec = DocumentRecord.model_validate_json(
+            self.record_path(sha256).read_text(encoding="utf-8")
+        )
+        reg = ClauseRegistry.model_validate_json(
+            self.clauses_path(sha256).read_text(encoding="utf-8")
+        )
+        return rec, reg
+
+    def load_cached_forms(self, sha256: str) -> dict[str, NormalisedForm]:
+        fp = self.forms_path(sha256)
+        if not fp.is_file():
+            return {}
+        raw = json.loads(fp.read_text(encoding="utf-8"))
+        out: dict[str, NormalisedForm] = {}
+        for cid, data in raw.items():
+            out[cid] = NormalisedForm.model_validate(data)
+        return out
+
+    def save_cached_forms(self, sha256: str, forms: dict[str, NormalisedForm]) -> None:
+        pdir = self.policy_dir(sha256)
+        pdir.mkdir(parents=True, exist_ok=True)
+        payload = {cid: form.model_dump(mode="json") for cid, form in forms.items()}
+        self.forms_path(sha256).write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+
+    def append_event(self, sha256: str, event: dict[str, Any]) -> None:
+        pdir = self.policy_dir(sha256)
+        pdir.mkdir(parents=True, exist_ok=True)
+        ev_file = self.events_path(sha256)
+        line = json.dumps({"ts": _now_iso(), **event}, ensure_ascii=False)
+        with self._lock, ev_file.open("a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+
+    def read_events(self, sha256: str) -> list[dict[str, Any]]:
+        ev_file = self.events_path(sha256)
+        if not ev_file.is_file():
+            return []
+        out: list[dict[str, Any]] = []
+        for line in ev_file.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                try:
+                    out.append(json.loads(line))
+                except json.JSONDecodeError:
+                    pass
+        return out
+
+    def withdraw(self, sha256: str) -> PolicyEntry | None:
+        """Mark a policy withdrawn without deleting its bytes or parsed snapshot."""
+        with self._lock, self._connect() as con:
+            row = con.execute(
+                "SELECT * FROM policies WHERE sha256 = ? OR short_sha = ? LIMIT 1",
+                (sha256, sha256),
+            ).fetchone()
+            if row is None:
+                return None
+            full_sha = str(row["sha256"])
+            con.execute(
+                "UPDATE policies SET status = 'withdrawn' WHERE sha256 = ?", (full_sha,)
+            )
+            con.commit()
+            updated = con.execute(
+                "SELECT * FROM policies WHERE sha256 = ?", (full_sha,)
+            ).fetchone()
+            return self._row_to_entry(updated) if updated is not None else None
+
+    @staticmethod
+    def referencing_runs(sha256: str, jobs: list[dict[str, Any]]) -> list[str]:
+        """Return run_ids whose job.json references this policy (full or short hash)."""
+        short = sha256[:12]
+        out: list[str] = []
+        for j in jobs:
+            ref = j.get("reference") or {}
+            pol_sha = str(ref.get("policy_sha") or "")
+            if pol_sha and (pol_sha == sha256 or pol_sha == short or sha256.startswith(pol_sha)):
+                out.append(str(j["run_id"]))
+        return out
