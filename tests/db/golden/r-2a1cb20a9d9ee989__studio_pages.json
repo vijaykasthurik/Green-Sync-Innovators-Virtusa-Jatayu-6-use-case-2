@@ -1,0 +1,71 @@
+{
+  "url": "/api/studio/runs/r-2a1cb20a9d9ee989/pages",
+  "status": 200,
+  "body": {
+    "ready": true,
+    "done": 2,
+    "total": 2,
+    "rows": [
+      {
+        "page": 1,
+        "width_pt": 595.28,
+        "height_pt": 841.89,
+        "bucket": "OCR_NEEDED",
+        "reason": "image-only page",
+        "signals": {
+          "char_count": 0,
+          "text_coverage": 0.0,
+          "image_count": 1,
+          "image_coverage": 0.999898965157478,
+          "garble_ratio": 0.0,
+          "alnum_ratio": 0.0,
+          "thin_vector_count": 0,
+          "native_table_count": 0,
+          "rotation": 0
+        },
+        "ocr_regions": [
+          [
+            0.0,
+            0.04254150390625,
+            595.2745971679688,
+            841.8486328125
+          ]
+        ],
+        "fragments": 25,
+        "clauses": 6,
+        "min_confidence": 0.9338,
+        "reviewed": false
+      },
+      {
+        "page": 2,
+        "width_pt": 595.28,
+        "height_pt": 841.89,
+        "bucket": "OCR_NEEDED",
+        "reason": "image-only page",
+        "signals": {
+          "char_count": 0,
+          "text_coverage": 0.0,
+          "image_count": 1,
+          "image_coverage": 0.999898965157478,
+          "garble_ratio": 0.0,
+          "alnum_ratio": 0.0,
+          "thin_vector_count": 0,
+          "native_table_count": 0,
+          "rotation": 0
+        },
+        "ocr_regions": [
+          [
+            0.0,
+            0.04254150390625,
+            595.2745971679688,
+            841.8486328125
+          ]
+        ],
+        "fragments": 12,
+        "clauses": 4,
+        "min_confidence": 0.9682,
+        "reviewed": false
+      }
+    ]
+  }
+}

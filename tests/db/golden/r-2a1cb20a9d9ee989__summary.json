@@ -1,0 +1,127 @@
+{
+  "url": "/api/runs/r-2a1cb20a9d9ee989",
+  "status": 200,
+  "body": {
+    "run_id": "r-2a1cb20a9d9ee989",
+    "check_id": "run-20261223T052209Z",
+    "display_name": "synthetic_rbi_msme_amendment_2p_scanned.pdf",
+    "status": "succeeded",
+    "status_label": "Done",
+    "created_at": "2026-12-23T05:21:42.528643+00:00",
+    "started_at": "2026-12-23T05:21:43.516329+00:00",
+    "finished_at": "2026-12-23T05:27:58.938671+00:00",
+    "duration_s": 375.4,
+    "created_by": "Admin",
+    "created_by_me": false,
+    "queue_position": null,
+    "pages": 2,
+    "page_counts": {
+      "digital": 0,
+      "scanned": 2,
+      "mixed": 0,
+      "empty": 0
+    },
+    "counts": {
+      "requirements": 17,
+      "confirmed": 0,
+      "needs_review": 4,
+      "set_aside": 13,
+      "changes": 2,
+      "changes_pending": 2,
+      "mismatches": 0,
+      "flagged_clauses": 3
+    },
+    "stage_timings": [
+      {
+        "stage": "read",
+        "label": "Read",
+        "status": "done",
+        "started_at": "2026-12-23T05:22:09.143861+00:00",
+        "finished_at": "2026-12-23T05:25:22.676589+00:00",
+        "duration_s": 193.5
+      },
+      {
+        "stage": "find",
+        "label": "Find requirements",
+        "status": "done",
+        "started_at": "2026-12-23T05:26:15.521552+00:00",
+        "finished_at": "2026-12-23T05:26:15.732677+00:00",
+        "duration_s": 0.2
+      },
+      {
+        "stage": "check",
+        "label": "Check independently",
+        "status": "done",
+        "started_at": "2026-12-23T05:26:15.884000+00:00",
+        "finished_at": "2026-12-23T05:26:15.884000+00:00",
+        "duration_s": 0.0
+      },
+      {
+        "stage": "readers",
+        "label": "Compare readers",
+        "status": "done",
+        "started_at": "2026-12-23T05:26:15.909542+00:00",
+        "finished_at": "2026-12-23T05:26:15.909542+00:00",
+        "duration_s": 0.0
+      },
+      {
+        "stage": "opinion",
+        "label": "Second opinion",
+        "status": "done",
+        "started_at": "2026-12-23T05:26:15.930317+00:00",
+        "finished_at": "2026-12-23T05:27:58.910962+00:00",
+        "duration_s": 103.0
+      },
+      {
+        "stage": "compare",
+        "label": "Compare circular \u00b7 policy \u00b7 rule",
+        "status": "done",
+        "started_at": "2026-12-23T05:26:32.717520+00:00",
+        "finished_at": "2026-12-23T05:27:58.910962+00:00",
+        "duration_s": 86.2
+      },
+      {
+        "stage": "changes",
+        "label": "Suggested changes",
+        "status": "done",
+        "started_at": "2026-12-23T05:26:35.390093+00:00",
+        "finished_at": "2026-12-23T05:27:58.910962+00:00",
+        "duration_s": 83.5
+      }
+    ],
+    "error": null,
+    "health_flags": [
+      {
+        "code": "readers_same_family",
+        "message": "Both readers use the same kind of AI \u2014 agreement is weaker evidence"
+      },
+      {
+        "code": "debate_same_family",
+        "message": "Advocate and Challenger use the same kind of AI \u2014 the second opinion is weaker evidence"
+      },
+      {
+        "code": "ocr_backup",
+        "message": "Some scanned pages were read with the backup reader \u2014 please double-check them."
+      },
+      {
+        "code": "ai_backup",
+        "message": "Some AI steps were answered over a backup connection."
+      }
+    ],
+    "reference": {
+      "policy_included": true,
+      "policy_reason": null,
+      "rules_included": true,
+      "profile_name": "Karur Vysya Bank"
+    },
+    "events_seq": 242,
+    "rule_versions": [],
+    "backtest": null,
+    "impact": null,
+    "gate2": null,
+    "shadow": null,
+    "rollout": null,
+    "issues": [],
+    "rulebook_update": null
+  }
+}
