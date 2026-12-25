@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Role } from '@/auth/access';
 import { AuthProvider } from '@/auth/AuthContext';
+import DraftsPage from '@/scenes/DraftsPage';
 import SignGate2Page from '@/scenes/SignGate2Page';
 import ViewerHome from '@/scenes/ViewerHome';
 
@@ -89,6 +90,12 @@ describe('the signing screen', () => {
     const seen = waiting([], {}, { has_backtest: false, backtest_summary: null, ...over });
     open('risk', <SignGate2Page />, seen, '/sign/R/9');
     expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it('tells the author who rejected a draft, and why', async () => {
+    open('analyst', <DraftsPage />, { ...waiting([signature('risk', 'Rohan', 'reject')], { status: 'rejected' }), '/api/rules': { items: [] } }, '/drafts');
+    expect(await screen.findByText('rejected')).toBeInTheDocument();
+    expect(screen.getByText(/Rejected by Rohan \(risk\): “read it”/)).toBeInTheDocument();
   });
 
   it('takes the controls away once the leg is signed', async () => {
