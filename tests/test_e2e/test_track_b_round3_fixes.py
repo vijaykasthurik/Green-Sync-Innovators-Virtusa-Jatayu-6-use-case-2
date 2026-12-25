@@ -22,7 +22,7 @@ from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.enums import DocType, SourceKind
 from src.contracts.fragment import TextFragment
 from src.contracts.obligation import Obligation
-from src.knowledge.embed import OllamaLocalEmbedder
+from src.knowledge.embed import CloudEmbedderChain
 from src.knowledge.index import HybridIndex
 from src.knowledge.profile import synthetic_kvb_profile
 from src.orchestrator.pipeline import TrackBOrchestrator
@@ -32,7 +32,7 @@ def test_layer5_policy_topic_guard_prevents_prepayment_mismatch() -> None:
     reg_kvb = ClauseRegistry.model_validate_json(
         Path("tests/fixtures/standalone/registry_kvb_policy.json").read_text(encoding="utf-8")
     )
-    idx = HybridIndex(embedder=OllamaLocalEmbedder("bge-m3"))
+    idx = HybridIndex(embedder=CloudEmbedderChain())
     idx.add(reg_kvb, DocType.POLICY)
 
     ob_pmegp = Obligation(

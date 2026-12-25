@@ -387,8 +387,10 @@ def test_run_pipeline_embedder_matches_models_toml():
     from scripts.run_pipeline import _load_embedder_from_config
 
     embedder = _load_embedder_from_config()
-    assert embedder.model_name == "bge-m3"
-    assert embedder.backend_id == "ollama:bge-m3"
+    assert [e.alias for e in embedder.chain] == ["embed_primary", "embed_secondary"]
+    assert embedder.active_alias == "embed_primary"
+    assert embedder.active_dim == 1024
+    assert embedder.backend_id == "cloud:embed_primary:dim=1024"
 
 
 def test_rule_audit_hash_chain_detects_tampering(tmp_path: Path):
