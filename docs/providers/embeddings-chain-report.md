@@ -24,16 +24,12 @@
 - If every provider in the chain fails, raises `EmbeddingUnavailableError` with status `not_compared_embedding_unavailable`.
 
 ## 4. Test Results
-- **`tests/test_knowledge/test_embed_cloud_chain.py`:** **`7 passed in 2.04s`**
-  - chain order & `1024`-dim check
-  - mid-batch failover re-encodes **both** texts with `embed_secondary` (no mixed vectors)
-  - cache hit keyed by `(text_hash, model_alias)`
-  - dimension mismatch fails loudly (never pads/truncates)
-  - `HTTP 403` disables `key#2`/`key#3` and logs masked
-  - all-fail raises `not_compared_embedding_unavailable`
-  - no-leak check masks embedding vendor names at output boundary
+- **`tests/test_knowledge/test_embed_cloud_chain.py` + `test_embedders.py` + `test_loader_b6.py` + `test_e2e/test_track_b_round3_fixes.py`:** **`25 passed, 0 failed, 0 skipped` in `1m 54s`**
+  - Fixed 3 stale `OllamaLocalEmbedder`/`LocalBGEEmbedder` collection errors (`bdcaeb2`).
+  - `test_live_cloud_embed_hybrid_index_persistence_and_retrieval` and `test_g_live_cloud_loader_to_hybrid_index` **both passed live** against cloud embeddings (`0` skips).
+  - `test_layer5_policy_topic_guard_prevents_prepayment_mismatch` (previously failing on `main` when Ollama was off) **now passes** using cloud embeddings.
 - **Zero `11434` check:** `git grep -n "11434" src/ config/ scripts/ .env.example` returned **`0` hits**.
-- **Full 639-test pytest suite on this branch:** Not re-run in this pass (baseline on parent `feat/bedrock-provider-chain` @ `88d6622` was `632 passed, 6 known both failures, 2 skipped without Ollama`).
+- **Pending:** Rerun Bedrock embed preflight on `key#1` and `key#4` after user enables model access. Full 639-test pytest suite can be re-run cleanly after that (no collection errors remain).
 
 ## 5. Real Run Results (With Bank Policy PDF, Zero Ollama)
 - **Circular:** `test-data/synthetic_rbi_msme_amendment_3p.pdf` (SHA-256 `8a7eef59…`)
