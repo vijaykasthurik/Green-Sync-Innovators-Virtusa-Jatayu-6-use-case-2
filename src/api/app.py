@@ -20,6 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.api import (
+    a2a,
     admin,
     auth,
     decisions,
@@ -753,6 +754,7 @@ def create_app() -> FastAPI:
     app.include_router(overview.router)
     app.include_router(users_demo.router)
     app.include_router(issues.router)
+    app.include_router(a2a.router)
 
     # ------------------------------------------------------------------ SPA
 
