@@ -43,8 +43,9 @@ WORK_ORDER_C_BASELINES: list[tuple[str, str, DocType, str, int]] = [
         "rbi_msme_amendment_2026",
         "tests/fixtures/track_a/pdfs/rbi_msme_amendment_2026.pdf",
         DocType.CIRCULAR,
-        "647f1c9c1f66a9c5a24a9c888438491ae18d0cdda5c332675459c12ffa0cac59",
-        29723,
+        # Updated for PR #54 (splits untitled sequential para ::4; full_text byte-identical)
+        "9ac86ba30ca47c6f649a644d197e3c9d7363e550ac85e2e178a363d04e3d0b30",
+        30128,
     ),
     (
         "rbi_ucb_credit_facilities_2026",
