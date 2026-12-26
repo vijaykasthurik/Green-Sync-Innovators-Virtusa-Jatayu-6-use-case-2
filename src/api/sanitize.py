@@ -206,16 +206,43 @@ _DROP_KEYS = {
 }
 
 
-def clean_obj(obj: Any) -> Any:
-    """Recursively drop model/provider fields and scrub strings."""
+_ALIASED_MODEL_RE = re.compile(
+    r"^(?:a[1-5]|mid|local-service(?:/model-[0-9a-f]{6})?"
+    r"|service-[a-z0-9-]+(?:/model-[0-9a-f]{6})?|model-[0-9a-f]{6})$"
+)
+
+
+def _is_safe_aliased_models_list(value: Any) -> bool:
+    return (
+        isinstance(value, list)
+        and len(value) > 0
+        and all(isinstance(item, str) and bool(_ALIASED_MODEL_RE.match(item)) for item in value)
+    )
+
+
+def clean_obj(obj: Any, *, _parent_key: str = "", _in_telemetry: bool = False) -> Any:
+    """Recursively drop model/provider fields and scrub strings.
+
+    Exception: inside ``metadata.telemetry`` (and its ``agents[]`` entries),
+    ``models_used`` is preserved *only* when every element is an already-aliased
+    label (never raw model or provider names).
+    """
     if isinstance(obj, dict):
-        return {
-            str(k): clean_obj(v)
-            for k, v in obj.items()
-            if str(k).lower() not in _DROP_KEYS and not str(k).lower().endswith("_model")
-        }
+        out: dict[str, Any] = {}
+        for k, v in obj.items():
+            ks = str(k)
+            kl = ks.lower()
+            next_in_tel = _in_telemetry or (kl == "telemetry" and _parent_key == "metadata")
+            if kl == "models_used":
+                if _in_telemetry and _is_safe_aliased_models_list(v):
+                    out[ks] = list(v)
+                continue
+            if kl in _DROP_KEYS or kl.endswith("_model"):
+                continue
+            out[ks] = clean_obj(v, _parent_key=kl, _in_telemetry=next_in_tel)
+        return out
     if isinstance(obj, list | tuple):
-        return [clean_obj(v) for v in obj]
+        return [clean_obj(v, _parent_key=_parent_key, _in_telemetry=_in_telemetry) for v in obj]
     if isinstance(obj, str):
         return clean_text(obj)
     return obj

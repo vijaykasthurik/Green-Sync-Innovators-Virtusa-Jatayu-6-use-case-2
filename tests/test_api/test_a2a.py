@@ -430,3 +430,83 @@ def test_a2a_telemetry_uses_aliases_by_default(monkeypatch):
     monkeypatch.setenv("A2A_EXPOSE_MODEL_NAMES", "1")
     tel_raw = a2a._build_telemetry(0.0, run_id="r-1", include_run_llm=True)
     assert tel_raw["models_used"] == ["openai.gpt-oss-120b"]
+
+
+def test_telemetry_emits_total_tokens_without_split(monkeypatch):
+    from src.api import a2a, readmodels
+
+    monkeypatch.setattr(
+        readmodels,
+        "load_artifact",
+        lambda _rid: {
+            "elapsed_ms": 36500,
+            "llm_records": [
+                {
+                    "slot": "a1",
+                    "tokens": 2187,
+                    "latency_ms": 1716.12,
+                    "estimated_cost_usd": 0.0010935,
+                },
+                {
+                    "slot": "a2",
+                    "tokens": 1000,
+                    "latency_ms": 950.0,
+                    "estimated_cost_usd": 0.0005,
+                },
+            ],
+        },
+    )
+    tel = a2a._build_telemetry(0.0, run_id="r-tok", include_run_llm=True)
+    assert tel["total_tokens"] == 3187
+    assert "input_tokens" not in tel
+    assert "output_tokens" not in tel
+    assert tel["duration_ms"] == 36500
+    assert tel["agents"][0]["total_tokens"] == 2187
+    assert "input_tokens" not in tel["agents"][0]
+    assert "output_tokens" not in tel["agents"][0]
+    assert tel["models_used"] == ["a1", "a2"]
+
+
+def test_telemetry_task_omits_duration_when_unmeasured(monkeypatch):
+    from src.api import a2a, jobs, readmodels
+
+    monkeypatch.setattr(readmodels, "load_artifact", lambda _rid: {"llm_records": []})
+    monkeypatch.setattr(jobs, "load_job", lambda _rid: {"run_id": _rid, "status": "succeeded"})
+    tel = a2a._build_telemetry(0.0, run_id="r-nodur", include_run_llm=True)
+    assert "duration_ms" not in tel
+
+
+def test_sanitize_models_used_aliased_only_in_telemetry():
+    from src.api.sanitize import clean_obj
+
+    # Aliased models_used inside metadata.telemetry (top-level & agents[]) survives.
+    safe = clean_obj(
+        {
+            "metadata": {
+                "telemetry": {
+                    "models_used": ["service-c/model-abc123", "a1"],
+                    "agents": [{"name": "a1", "models_used": ["a1"]}],
+                }
+            }
+        }
+    )
+    assert safe["metadata"]["telemetry"]["models_used"] == ["service-c/model-abc123", "a1"]
+    assert safe["metadata"]["telemetry"]["agents"][0]["models_used"] == ["a1"]
+
+    # Raw model name inside metadata.telemetry is still dropped.
+    raw_inside = clean_obj(
+        {
+            "metadata": {
+                "telemetry": {
+                    "models_used": ["openai.gpt-oss-120b"],
+                    "agents": [{"name": "a1", "models_used": ["service-c/model-abc123", "gpt-4o"]}],
+                }
+            }
+        }
+    )
+    assert "models_used" not in raw_inside["metadata"]["telemetry"]
+    assert "models_used" not in raw_inside["metadata"]["telemetry"]["agents"][0]
+
+    # Even aliased models_used outside metadata.telemetry is still dropped.
+    outside = clean_obj({"result": {"models_used": ["service-c/model-abc123"]}})
+    assert "models_used" not in outside["result"]

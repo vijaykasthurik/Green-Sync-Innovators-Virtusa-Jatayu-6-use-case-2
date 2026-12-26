@@ -396,6 +396,26 @@ def _alias_model_name(raw_model: str | None, raw_provider: str | None = None) ->
     return None
 
 
+def _task_elapsed_ms(art: dict[str, Any] | None, run_id: str) -> int | None:
+    """Return the task's actual measured elapsed execution time in ms, or None."""
+    raw = (art or {}).get("elapsed_ms")
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw > 0:
+        return int(round(raw))
+    job = jobs.load_job(run_id) or {}
+    started = job.get("started_at")
+    finished = job.get("finished_at")
+    if isinstance(started, str) and isinstance(finished, str):
+        try:
+            t0 = datetime.fromisoformat(started.replace("Z", "+00:00"))
+            t1 = datetime.fromisoformat(finished.replace("Z", "+00:00"))
+            ms = round((t1 - t0).total_seconds() * 1000)
+            if ms > 0:
+                return int(ms)
+        except ValueError:
+            pass
+    return None
+
+
 def _build_telemetry(
     started_mono: float,
     *,
@@ -404,26 +424,34 @@ def _build_telemetry(
 ) -> dict[str, Any]:
     """Build per-request telemetry adhering to mentor's omit-unavailable rule.
 
-    - Always includes real measured ``duration_ms`` for this request.
-    - Only includes token / cost / model / agent breakdown fields when real
-      per-run ``llm_records`` exist for the requested ``run_id``.
+    - For direct read-only queries, emits real measured HTTP request ``duration_ms``.
+    - For task responses (``include_run_llm=True``), emits the task's own elapsed
+      execution time (from ``artifact.elapsed_ms`` or ``finished_at - started_at``),
+      or omits ``duration_ms`` if unavailable (never emitting an artificial ``0``).
+    - Reads combined ``tokens`` when split ``input_tokens``/``output_tokens`` are
+      absent so ``total_tokens`` is reported without inventing a split.
     - Never emits artificial zeros for unmeasured fields.
     """
-    elapsed_ms = max(0, round((time.monotonic() - started_mono) * 1000))
-    tel: dict[str, Any] = {"duration_ms": elapsed_ms}
-
     if not (include_run_llm and run_id):
-        return tel
+        elapsed_ms = max(0, round((time.monotonic() - started_mono) * 1000))
+        return {"duration_ms": elapsed_ms}
 
     art = readmodels.load_artifact(run_id)
+    tel: dict[str, Any] = {}
+    task_ms = _task_elapsed_ms(art, run_id)
+    if task_ms is not None:
+        tel["duration_ms"] = task_ms
+
     records = (art or {}).get("llm_records") or []
     if not isinstance(records, list) or not records:
         return tel
 
     in_tok = 0
     out_tok = 0
+    total_tok = 0
     has_in = False
     has_out = False
+    has_total = False
     has_cost = False
     cost_sum = 0.0
     models_seen: list[str] = []
@@ -434,12 +462,24 @@ def _build_telemetry(
             continue
         it = rec.get("input_tokens") or rec.get("prompt_tokens")
         ot = rec.get("output_tokens") or rec.get("completion_tokens")
+        tt = rec.get("tokens") if not (it or ot) else rec.get("total_tokens")
         if isinstance(it, (int, float)) and not isinstance(it, bool):
             in_tok += int(it)
             has_in = True
         if isinstance(ot, (int, float)) and not isinstance(ot, bool):
             out_tok += int(ot)
             has_out = True
+        if isinstance(tt, (int, float)) and not isinstance(tt, bool):
+            total_tok += int(tt)
+            has_total = True
+        elif (
+            isinstance(it, (int, float))
+            and not isinstance(it, bool)
+            and isinstance(ot, (int, float))
+            and not isinstance(ot, bool)
+        ):
+            total_tok += int(it) + int(ot)
+            has_total = True
         c = rec.get("estimated_cost_usd")
         if isinstance(c, (int, float)) and not isinstance(c, bool):
             cost_sum += float(c)
@@ -459,8 +499,10 @@ def _build_telemetry(
                 "llm_calls": 0,
                 "_in": 0,
                 "_out": 0,
+                "_total": 0,
                 "_has_in": False,
                 "_has_out": False,
+                "_has_total": False,
                 "_cost": 0.0,
                 "_has_cost": False,
                 "_dur": 0,
@@ -475,6 +517,17 @@ def _build_telemetry(
         if isinstance(ot, (int, float)) and not isinstance(ot, bool):
             slot["_out"] += int(ot)
             slot["_has_out"] = True
+        if isinstance(tt, (int, float)) and not isinstance(tt, bool):
+            slot["_total"] += int(tt)
+            slot["_has_total"] = True
+        elif (
+            isinstance(it, (int, float))
+            and not isinstance(it, bool)
+            and isinstance(ot, (int, float))
+            and not isinstance(ot, bool)
+        ):
+            slot["_total"] += int(it) + int(ot)
+            slot["_has_total"] = True
         if isinstance(c, (int, float)) and not isinstance(c, bool):
             slot["_cost"] += float(c)
             slot["_has_cost"] = True
@@ -490,8 +543,8 @@ def _build_telemetry(
         tel["input_tokens"] = in_tok
     if has_out:
         tel["output_tokens"] = out_tok
-    if has_in and has_out:
-        tel["total_tokens"] = in_tok + out_tok
+    if has_total:
+        tel["total_tokens"] = total_tok
     if has_cost:
         tel["estimated_cost_usd"] = round(cost_sum, 6)
     if models_seen:
@@ -504,8 +557,8 @@ def _build_telemetry(
                 entry["input_tokens"] = slot["_in"]
             if slot["_has_out"]:
                 entry["output_tokens"] = slot["_out"]
-            if slot["_has_in"] and slot["_has_out"]:
-                entry["total_tokens"] = slot["_in"] + slot["_out"]
+            if slot["_has_total"]:
+                entry["total_tokens"] = slot["_total"]
             if slot["_models"]:
                 entry["models_used"] = slot["_models"]
             if slot["_has_cost"]:
