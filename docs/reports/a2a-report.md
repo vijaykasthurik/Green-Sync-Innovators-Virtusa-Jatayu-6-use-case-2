@@ -1,0 +1,58 @@
+# A2A Agent Card & JSON-RPC Endpoint Report
+
+**Branch:** `feat/a2a`  
+**Repository:** `https://github.com/vijaykasthurik/Green-Sync-Innovators-Virtusa-Jatayu-6-use-case-2.git`
+
+## 1. What the Live A2A Spec Says (`https://a2a-protocol.org/`)
+- **Well-known discovery path:** `GET /.well-known/agent-card.json` (unauthenticated, JSON).
+- **Current `protocolVersion`:** `"1.0"` (nested inside `supportedInterfaces[]` rather than root-level in v1.0).
+  - *Difference from prompt:* Earlier A2A v0.3 drafts placed `protocolVersion`, `url`, and `preferredTransport` at root level; A2A v1.0 §4.4.1 moved them into `supportedInterfaces: [{ url, protocolBinding: "JSONRPC", protocolVersion: "1.0" }]`. We followed the live v1.0 spec.
+- **Required Agent Card fields (v1.0 §4.4.1):** `name`, `description`, `supportedInterfaces`, `version`, `capabilities`, `defaultInputModes`, `defaultOutputModes`, `skills`.
+- **JSON-RPC methods:** `message/send`, `tasks/get`, `tasks/cancel`.
+- **Task states:** `submitted`, `working`, `completed`, `canceled` (single `l`), `failed` (plus `input-required`, `auth-required`, `rejected`, which this pipeline has no equivalent for — not invented).
+
+## 2. Files Created / Changed
+- **Created:** `src/api/a2a.py` — public `/.well-known/agent-card.json` route + authenticated `POST /a2a` JSON-RPC 2.0 router (`message/send`, `tasks/get`, `tasks/cancel`).
+- **Changed (2 lines):** `src/api/app.py` — imported `a2a` and added `app.include_router(a2a.router)` right next to `studio.router` (before the SPA catch-all).
+- **Created:** `tests/test_api/test_a2a.py` — 6 API tests including schema, auth, JSON-RPC error codes, `message/send` → `tasks/get`, and forbidden-terms leak test.
+- **Created:** `docs/reports/a2a-report.md` — this report.
+- **Touched nothing else** in `feat/a2a`.
+
+## 3. Auth Option Chosen
+**Option (a) — existing session cookie + CSRF header (`current_session`).**
+- Reuses `src/api/auth.py` (`cc_session` HttpOnly cookie + `x-csrf-token` header on `POST /a2a`) without weakening `current_session` for any route.
+- Declared explicitly in `securitySchemes.sessionCookie` on the Agent Card.
+- **Trade-off:** Demo-safe and minimal change — an operator with an active session drives calls. True machine-to-machine agent-to-agent calling without cookies/CSRF requires option (b) (a narrowly scoped environment-configured bearer token).
+
+## 4. Real Live Verification Output
+```text
+GET /.well-known/agent-card.json -> HTTP 200 Content-Type: application/json
+skills count: 8 streaming: False
+POST /a2a (unauth) -> HTTP 401 {"code":"signed_out","message":"Please sign in."}
+POST /a2a (auth, audit_chain_verification) -> HTTP 200
+  id: r-768e97cbf70384ec state: completed history: 50 artifact: audit_chain_verification
+```
+- Confirmed `Content-Type: application/json` (NOT `text/html` — SPA catch-all does not swallow `/.well-known/agent-card.json`).
+- Confirmed unauthenticated `POST /a2a` returns `401`.
+- Confirmed authenticated `POST /a2a` returns `200` with `state: completed`, `history`, and `audit_chain_verification` artifact.
+
+## 5. Test & Lint Results
+- `ruff check src/api/a2a.py src/api/app.py tests/test_api/test_a2a.py`: **All checks passed!**
+- `pytest tests/test_api/test_a2a.py -q`: **6 passed** (0 failed).
+  - Public card returns `200`, `application/json`, all v1.0 required fields present, 8 unique skills, `streaming: false`.
+  - Forbidden-terms leak test (`src.api.sanitize.forbidden_terms()`) passed — zero model/provider/library names or secrets leaked.
+  - Unauthenticated `POST /a2a` returns `401`.
+  - Malformed JSON returns `-32700`; invalid JSON-RPC request returns `-32600`.
+  - Unknown `tasks/get` id returns JSON-RPC error `-32001` (not `500`).
+  - Authenticated `message/send` starts a run and returns `task.id` (`r-...`) with state `submitted`, and `tasks/get` returns it with history.
+
+## 6. What Was NOT Implemented (and Why)
+- **`message/stream` (SSE streaming):** Not wired in this thin facade; therefore `capabilities.streaming` is honestly set to **`false`**.
+- **Push notifications / webhooks:** No webhook infrastructure exists in the repo; `capabilities.pushNotifications` is honestly set to **`false`**.
+- **`input-required` / `auth-required` / `rejected` task states:** Pipeline statuses map strictly to `submitted`, `working`, `completed`, `canceled`, `failed`.
+- **Option (b) bearer token machine auth:** Not implemented in favor of option (a) to keep the change minimal and avoid weakening session security.
+
+## 7. Notes / Uncertainty Check
+- All 8 skill descriptions are grounded directly in `src/api/app.py`, `src/api/readmodels.py`, `src/api/reference.py`, and `src/api/studio.py` and run through `src.api.sanitize.clean_obj()`.
+- `policy_and_rule_comparison` explicitly states that unavailable bank policies report `not-compared` with a plain reason via `reference.snapshot_for_run()` (`policy_included`, `policy_reason`).
+- `stateTransitionHistory: true` is truthfully backed by `jobs.read_events(run_id, after=0)` (last 50 events returned in `history`).
