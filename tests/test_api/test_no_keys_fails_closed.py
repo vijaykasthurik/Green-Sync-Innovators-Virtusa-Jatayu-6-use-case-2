@@ -13,6 +13,7 @@ from src.api import worker
 def test_worker_fails_closed_when_no_reader_available(
     tmp_path: Path, monkeypatch: Any
 ) -> None:
+    monkeypatch.chdir(tmp_path)
     run_dir = tmp_path / "r-nokeys01"
     run_dir.mkdir(parents=True, exist_ok=True)
     upload = run_dir / "upload.pdf"
