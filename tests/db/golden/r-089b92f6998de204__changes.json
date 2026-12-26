@@ -8,7 +8,7 @@
         "type": "policy",
         "type_label": "Update bank policy",
         "title": "Update bank policy: KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::9-concessions-to-msmes::d",
-        "target": "Bank policy KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::9-concessions-to-msmes::d (v3)",
+        "target": "Bank policy KVB-MSME-POLICY-f10c4a56::part-a-policy-of-msme-credit::9-concessions-to-msmes::d",
         "before": "What must be done: Must not do",
         "after": "What must be done: Must disclose",
         "why": "The policy redraft shifts from disclosing loan terms to outright prohibiting certain actions above INR 20 lakh, creating stricter compliance requirements for borrowers and systems. The removal of an effective date implies immediate applicability, increasing urgency for operational alignment; borrowers must now avoid threshold-exceeding activities entirely, while systems must enforce real-time checks against the new prohibition and updated thresholds.",
