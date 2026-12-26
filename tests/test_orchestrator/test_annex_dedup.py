@@ -106,3 +106,48 @@ def test_merge_annex_change_intents_preserves_board_review_from_annex() -> None:
     )
     assert dup == []
     assert len(finding_inputs[0]["change_intents"]) == 1
+
+
+def test_merge_annex_skips_contradicting_action_and_extracts_effective_date() -> None:
+    from src.agents.a6_gap_analyst import ChangeIntent
+    from src.orchestrator.pipeline import (
+        extract_circular_effective_date,
+        merge_annex_change_intents,
+    )
+
+    body_ob = SimpleNamespace(
+        obligation_id="ob-1",
+        clause_id="DOC::3",
+        action="prohibit",
+        subject="collateral security",
+        quote="Banks shall not accept collateral security",
+        threshold={"value": 2000000, "unit": "INR"},
+    )
+    fi = [{"obligation": body_ob, "change_intents": []}]
+    bad_annex_ci = ChangeIntent(
+        intent_id="ci-annex-bad",
+        obligation_id="disputed-9",
+        gap_type="policy_redraft",
+        target={"kind": "policy", "id": "POLICY::9d", "version": "v3"},
+        current_state="action=prohibit",
+        required_state="action=require (Change action from prohibit to require (action_differs).)",
+        direction="action_differs",
+    )
+    assert (
+        merge_annex_change_intents(
+            fi,
+            body_obligation_id="ob-1",
+            annex_obligation_id="disputed-9",
+            annex_intents=[bad_annex_ci],
+        )
+        == []
+    )
+    assert fi[0]["change_intents"] == []
+
+    txt = (
+        "RESERVE BANK OF INDIA December 21, 2026 "
+        "8. Effective date. These Directions shall come into force with immediate effect "
+        "and shall apply to all loans sanctioned on or after the date of this circular."
+    )
+    assert extract_circular_effective_date(txt) == "2026-12-21"
+    assert extract_circular_effective_date("No effective date stated here.") is None
