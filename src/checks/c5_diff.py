@@ -737,7 +737,8 @@ def resolve_rule_for_obligation(
         if nf is None:
             continue
         rule_text = f"{rec.subject or ''} {rec.description} {' '.join(rec.keywords)} {rec.dsl}"
-        rule_topics = _topic_tokens_from_text(rule_text)
+        rule_topic_text = f"{rec.subject or ''} {rec.description} {' '.join(rec.keywords)}"
+        rule_topics = _topic_tokens_from_text(rule_topic_text)
         rule_substantive, rule_segments = _rule_match_tokens(rule_text)
         # Keep explicit domain cross-topic traps so prepayment/collateral/turnaround never collide
         if "prepayment" in rule_topics and "prepayment" not in ob_topics:
@@ -788,10 +789,11 @@ def resolve_rule_for_obligation(
         # (1) Require >= MIN_POLICY_TOPIC_OVERLAP substantive non-generic shared tokens.
         if len(overlap) < MIN_POLICY_TOPIC_OVERLAP:
             continue
-        # (3) Same topic family: require topic Jaccard >= MIN_POLICY_TOPIC_JACCARD (same as policy rule).
+        # (3) Same topic family: require topic Jaccard strictly above MIN_POLICY_TOPIC_JACCARD
+        #     (computed without DSL syntax tokens so code identifiers don't dilute the ratio).
         topic_union = ob_topics | rule_topics
         topic_jacc = (len(ob_topics & rule_topics) / len(topic_union)) if topic_union else 0.0
-        if topic_jacc < MIN_POLICY_TOPIC_JACCARD:
+        if topic_jacc <= MIN_POLICY_TOPIC_JACCARD:
             continue
         jacc = len(overlap) / len(ob_substantive | rule_substantive)
         kw_tokens, _ = _rule_match_tokens(" ".join(rec.keywords))

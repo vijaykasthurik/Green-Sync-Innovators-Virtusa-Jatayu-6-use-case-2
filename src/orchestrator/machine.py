@@ -605,7 +605,42 @@ class PipelineMachine:
                     )
             a2_grounded_obs = [ob for ob, _ in a2_grounded]
 
-            cmp_res = compare(grounded_obs, a2_grounded_obs)
+            import re as _re
+            from datetime import datetime as _dt
+
+            _doc_eff_date = None
+            _ft = registry.full_text or ""
+            _low = _ft.lower()
+            _months = (
+                r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+            )
+            _date_re = rf"(?:{_months}\s+\d{{1,2}},\s*\d{{4}}|\d{{1,2}}\s+{_months}\s+\d{{4}}|\d{{4}}-\d{{2}}-\d{{2}})"
+            for _pat in (
+                rf"\bwith effect from\s+({_date_re})\b",
+                rf"\bshall come into force on\s+({_date_re})\b",
+                rf"\beffective\s+(?:from\s+|on\s+)?({_date_re})\b",
+            ):
+                _m = _re.search(_pat, _ft, flags=_re.IGNORECASE)
+                if _m:
+                    for _fmt in ("%B %d, %Y", "%d %B %Y", "%Y-%m-%d"):
+                        try:
+                            _doc_eff_date = _dt.strptime(" ".join(_m.group(1).split()), _fmt).date()
+                            break
+                        except ValueError:
+                            continue
+                if _doc_eff_date is not None:
+                    break
+            if _doc_eff_date is None and ("immediate effect" in _low or "date of this circular" in _low):
+                _m = _re.search(rf"\b({_date_re})\b", _ft)
+                if _m:
+                    for _fmt in ("%B %d, %Y", "%d %B %Y", "%Y-%m-%d"):
+                        try:
+                            _doc_eff_date = _dt.strptime(" ".join(_m.group(1).split()), _fmt).date()
+                            break
+                        except ValueError:
+                            continue
+
+            cmp_res = compare(grounded_obs, a2_grounded_obs, doc_effective_date=_doc_eff_date)
             conflicted_here = {fc.a1_index for fc in cmp_res.field_conflicts}
             agreed_here = {i for i, _j in cmp_res.matched if i not in conflicted_here}
             self._emit(
