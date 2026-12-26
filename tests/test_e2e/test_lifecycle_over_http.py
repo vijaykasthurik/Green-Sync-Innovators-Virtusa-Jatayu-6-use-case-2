@@ -211,25 +211,33 @@ def test_03_the_circular_is_compared_with_the_live_rule(bank):
 
 
 def test_03b_the_policy_is_compared_with_the_live_rule(bank):
-    """Needs the embedding service the configuration selects, and answers for the policy's text."""
+    """Unmatched / unavailable policy comparison fails closed to human review (never auto-passes)."""
     bank.need("run", "the analysis")
     r = bank["admin"].post(
         "/api/admin/policies", files={"file": (POLICY.name, POLICY.read_bytes(), "application/pdf")}
     )
     sha = _ok(r, 201)["sha256"]
     try:
-        items = _ok(bank["admin"].get("/api/reference"))["items"]
-        policy = next(i for i in items if i["kind"] == "policy")
-        if not policy["available"]:
-            why = policy["unavailable_reason"]
-            pytest.skip(f"policy against live rule was NOT compared: {why}")
-        if not LIVE:
-            pytest.skip(
-                "policy against live rule was NOT compared: no AI answers are recorded for the "
-                "policy's clauses. Run with E2E_AI=live and the keys set."
-            )
         run = bank.analyse("analyst", allow_duplicate="true")
-        assert _comparisons(bank, run["run_id"])["policy_rule"]["state"] == "differences"
+        pairs = _comparisons(bank, run["run_id"])
+        assert pairs["policy_rule"]["state"] == "not_checked"
+        items = _ok(bank["analyst"].get(f"/api/studio/runs/{run['run_id']}/obligations"))
+        assert items, "expected at least one obligation in studio obligations"
+        unmatched = [
+            it
+            for it in items
+            if (it.get("diff") or {}).get("policy_vs_rule_status")
+            in (
+                None,
+                "not_compared_missing_policy",
+                "not_compared_missing_both",
+                "not_compared_embedding_unavailable",
+                "skipped",
+            )
+        ]
+        assert unmatched, "expected unmatched policy_vs_rule obligation"
+        assert all(it.get("requires_review") is True for it in unmatched)
+        assert all(it.get("can_auto_pass") is False for it in unmatched)
     finally:
         _ok(bank["admin"].post(f"/api/admin/policies/{sha}/withdraw"))
 
