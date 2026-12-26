@@ -124,8 +124,8 @@ chain = [
 provider = "cloud_chain"
 dim      = 1024
 chain = [
-  { alias = "embed_primary",   provider = "bedrock", model = "cohere.embed-multilingual-v3", kind = "cohere_invoke", dim = 1024, keys = [2, 3, 5, 1, 4], timeout_s = 15.0 },
-  { alias = "embed_secondary", provider = "bedrock", model = "amazon.titan-embed-text-v2:0", kind = "titan_invoke",  dim = 1024, keys = [2, 3, 5, 1, 4], timeout_s = 15.0 },
+  { alias = "embed_primary",   provider = "bedrock", model = "cohere.embed-multilingual-v3", kind = "cohere_invoke", dim = 1024, keys = [2, 3, 5, 4], timeout_s = 15.0 },
+  { alias = "embed_secondary", provider = "bedrock", model = "amazon.titan-embed-text-v2:0", kind = "titan_invoke",  dim = 1024, keys = [2, 3, 5, 4], timeout_s = 15.0 },
 ]
 
 [pricing]
