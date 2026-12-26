@@ -432,3 +432,27 @@ def test_policy_store_keys_index_by_backend_and_dim(tmp_path: Path) -> None:
     assert p_primary != p_default
     assert "embed_primary" in p_primary.name and "1024" in p_primary.name
     assert "embed_secondary" in p_secondary.name and "1024" in p_secondary.name
+
+
+def test_hybrid_index_writes_through_to_pg_embedding_store(monkeypatch, tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    captured: list[tuple] = []
+
+    class _FakeEmbStore:
+        def upsert(self, source_type, source_id, text_hash, embedding, model_alias) -> None:
+            captured.append((source_type, source_id, text_hash, len(embedding), model_alias))
+
+    import src.db.stores.factory as fac
+
+    monkeypatch.setattr(
+        fac,
+        "get_stores",
+        lambda: SimpleNamespace(backend="postgres", embeddings=_FakeEmbStore()),
+    )
+    pol_reg = load_registry("kvb_msme_policy_synthetic")
+    idx = HybridIndex(db_path=tmp_path / "pg_wt.sqlite", embedder=DeterministicTestEmbedder())
+    idx.add(pol_reg, DocType.POLICY)
+    idx.close()
+    assert len(captured) == len(pol_reg.clauses)
+    assert all(row[0] == "policy" for row in captured)

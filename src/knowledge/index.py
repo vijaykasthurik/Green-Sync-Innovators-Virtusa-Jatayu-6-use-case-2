@@ -116,6 +116,20 @@ class HybridIndex:
                 (clause.clause_id, kind.value, clause.text),
             )
         self._conn.commit()
+        # Write-through to Postgres pgvector when DATABASE_URL is Postgres (Phase 6g).
+        try:
+            import hashlib
+
+            from src.db.stores.factory import get_stores
+
+            stores = get_stores()
+            if stores.backend == "postgres":
+                alias = self.embedding_backend.split(":")[1] if ":" in self.embedding_backend else self.embedding_backend
+                for clause, vec in zip(registry.clauses, embeddings, strict=True):
+                    th = hashlib.sha256(clause.text.encode("utf-8")).hexdigest()
+                    stores.embeddings.upsert(kind.value, clause.clause_id, th, vec, alias)
+        except Exception:
+            pass
 
     def search(
         self,
