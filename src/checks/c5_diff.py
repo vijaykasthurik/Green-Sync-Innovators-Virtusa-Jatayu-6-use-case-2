@@ -828,18 +828,21 @@ def resolve_rule_for_obligation(
             continue
         # (3) Same 3-zone Jaccard margin band (computed without DSL syntax tokens):
         #     - < 0.15: reject
-        #     - [0.15, 0.25]: accept only with a confirming second signal (kw_hit >= 2 with heading/id)
-        #     - > 0.25: accept (e.g. ::3 at 0.333 > 0.25; ::7 at 0.200 without second signal abstains)
+        #     - [0.15, 0.25]: accept ONLY when >= 2 rule keywords appear directly in the
+        #       obligation's own subject (::7 'loan application' has 0 -> abstains;
+        #       real MSE collateral rules with 'collateral security' in subject pass).
+        #     - > 0.25: accept (e.g. ::3 at 0.333 > 0.25)
         topic_union = ob_topics | rule_topics
         topic_jacc = (len(ob_topics & rule_topics) / len(topic_union)) if topic_union else 0.0
-        if topic_jacc < MIN_POLICY_TOPIC_JACCARD_LOW:
-            continue
-        if topic_jacc <= MIN_POLICY_TOPIC_JACCARD_HIGH:
-            # No heading/embed confirmation available on rules; abstain inside margin band.
-            continue
-        jacc = len(overlap) / len(ob_substantive | rule_substantive)
         kw_tokens, _ = _rule_match_tokens(" ".join(rec.keywords))
         kw_hit = len(ob_substantive & kw_tokens)
+        ob_subj_toks, _ = _rule_match_tokens(ob.subject or "")
+        subj_kw_confirms = len(ob_subj_toks & kw_tokens) >= 2
+        if topic_jacc < MIN_POLICY_TOPIC_JACCARD_LOW:
+            continue
+        if topic_jacc <= MIN_POLICY_TOPIC_JACCARD_HIGH and not subj_kw_confirms:
+            continue
+        jacc = len(overlap) / len(ob_substantive | rule_substantive)
         candidate = (len(overlap) + kw_hit, round(jacc, 4), rec.rule_id)
         if candidate > best_score:
             best_score = candidate

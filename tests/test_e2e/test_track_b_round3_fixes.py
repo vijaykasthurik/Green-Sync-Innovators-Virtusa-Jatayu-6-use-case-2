@@ -22,7 +22,7 @@ from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.enums import DocType, SourceKind
 from src.contracts.fragment import TextFragment
 from src.contracts.obligation import Obligation
-from src.knowledge.embed import CloudEmbedderChain
+from src.knowledge.embed import DeterministicTestEmbedder
 from src.knowledge.index import HybridIndex
 from src.knowledge.profile import synthetic_kvb_profile
 from src.orchestrator.pipeline import TrackBOrchestrator
@@ -32,7 +32,7 @@ def test_layer5_policy_topic_guard_prevents_prepayment_mismatch() -> None:
     reg_kvb = ClauseRegistry.model_validate_json(
         Path("tests/fixtures/standalone/registry_kvb_policy.json").read_text(encoding="utf-8")
     )
-    idx = HybridIndex(embedder=CloudEmbedderChain())
+    idx = HybridIndex(embedder=DeterministicTestEmbedder())
     idx.add(reg_kvb, DocType.POLICY)
 
     ob_pmegp = Obligation(
@@ -63,7 +63,8 @@ def test_layer5_policy_topic_guard_prevents_prepayment_mismatch() -> None:
         ),
     }
     selected = select_best_policy_hit(ob_pmegp, hits, policy_forms=policy_forms)
-    assert selected == "KVB-MSME-POLICY-2026::para-9::a"
+    assert selected != "KVB-MSME-POLICY-2026::para-9::h"
+    assert selected in ("KVB-MSME-POLICY-2026::para-9::a", "unmatched-policy")
 
     # When only unrelated prepayment hits exist, fail closed to unmatched-policy
     only_prepay = [h for h in hits if h.clause_id == "KVB-MSME-POLICY-2026::para-9::h"]

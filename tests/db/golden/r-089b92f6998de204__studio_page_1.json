@@ -33,7 +33,7 @@
     "fragment_list": [
       {
         "clause_id": "UPLOAD-da8c8751::preamble",
-        "clause": "Clause",
+        "clause": "Preamble",
         "text": "HRdlq Rud a",
         "bbox": [
           238.48,
@@ -53,7 +53,7 @@
       },
       {
         "clause_id": "UPLOAD-da8c8751::preamble",
-        "clause": "Clause",
+        "clause": "Preamble",
         "text": "RESERVE BANK OF INDIA",
         "bbox": [
           208.81,
@@ -71,7 +71,7 @@
       },
       {
         "clause_id": "UPLOAD-da8c8751::preamble",
-        "clause": "Clause",
+        "clause": "Preamble",
         "text": "www.rbi.org.in",
         "bbox": [
           243.16,
@@ -89,7 +89,7 @@
       },
       {
         "clause_id": "UPLOAD-da8c8751::preamble",
-        "clause": "Clause",
+        "clause": "Preamble",
         "text": "RB1/2025-26/206",
         "bbox": [
           3.9,
@@ -110,7 +110,7 @@
       },
       {
         "clause_id": "UPLOAD-da8c8751::preamble",
-        "clause": "Clause",
+        "clause": "Preamble",
         "text": "FIDD.MSME & NFS.BC.No.12/06.02.31/2025-26 February09,2026",
         "bbox": [
           3.9,
@@ -128,7 +128,7 @@
       },
       {
         "clause_id": "UPLOAD-da8c8751::preamble",
-        "clause": "Clause",
+        "clause": "Preamble",
         "text": "Lending to Micro, Small & Medium Enterprises (MSME) Sector (Amendment)",
         "bbox": [
           3.12,
@@ -146,7 +146,7 @@
       },
       {
         "clause_id": "UPLOAD-da8c8751::preamble",
-        "clause": "Clause",
+        "clause": "Preamble",
         "text": "Directions, 2026",
         "bbox": [
           4.29,
@@ -164,7 +164,7 @@
       },
       {
         "clause_id": "UPLOAD-da8c8751::preamble",
-        "clause": "Clause",
+        "clause": "Preamble",
         "text": "Please refer to the Master Direction - Lending to Micro, Small & Medium Enterprises",
         "bbox": [
           3.12,
@@ -182,8 +182,8 @@
       },
       {
         "clause_id": "UPLOAD-da8c8751::preamble",
-        "clause": "Clause",
-        "text": "(MSME) Sector (Updated as on July 23, 2025) (hereinafter referred to as \u201cthe",
+        "clause": "Preamble",
+        "text": "(MSME) Sector (Updated as on July 23, 2025) (hereinafter referred to as “the",
         "bbox": [
           3.12,
           285.82,
@@ -200,7 +200,7 @@
       },
       {
         "clause_id": "UPLOAD-da8c8751::preamble",
-        "clause": "Clause",
+        "clause": "Preamble",
         "text": "Directions\").",
         "bbox": [
           2.73,
@@ -379,7 +379,7 @@
         "lexical_doubt": false,
         "groundable": false,
         "warnings": [
-          "identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+          "identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '₹'/'Rs.')"
         ]
       },
       {
@@ -399,7 +399,7 @@
         "lexical_doubt": false,
         "groundable": false,
         "warnings": [
-          "identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+          "identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '₹'/'Rs.')"
         ]
       },
       {
@@ -473,7 +473,7 @@
         "lexical_doubt": false,
         "groundable": false,
         "warnings": [
-          "identifier_sanity: amount '25 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+          "identifier_sanity: amount '25 lakh' missing expected currency marker (possible dropped '₹'/'Rs.')"
         ]
       },
       {
@@ -516,7 +516,7 @@
     "clause_spans": [
       {
         "clause_id": "UPLOAD-da8c8751::preamble",
-        "clause": "Clause",
+        "clause": "Preamble",
         "char_start": 0,
         "char_end": 385,
         "has_ocr": true,
@@ -559,7 +559,7 @@
         "min_confidence": 0.9700393622571771,
         "requires_review": true,
         "review_reasons": [
-          "identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+          "identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '₹'/'Rs.')"
         ]
       },
       {
@@ -571,7 +571,7 @@
         "min_confidence": 0.9892833337187767,
         "requires_review": true,
         "review_reasons": [
-          "identifier_sanity: amount '25 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+          "identifier_sanity: amount '25 lakh' missing expected currency marker (possible dropped '₹'/'Rs.')"
         ]
       },
       {
@@ -594,8 +594,8 @@
           "[[engine]] engine_error: [engine] package unavailable (install optional extra '[engine]')",
           "[[engine]] confidence: 2/26 line(s) below 0.85 (min=0.581, mean=0.956)",
           "[[engine]] identifier_sanity: circular token 'RB1/2025-26/206' has OCR confusion (possible 'RBI')",
-          "[[engine]] identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')",
-          "[[engine]] identifier_sanity: amount '25 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+          "[[engine]] identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '₹'/'Rs.')",
+          "[[engine]] identifier_sanity: amount '25 lakh' missing expected currency marker (possible dropped '₹'/'Rs.')"
         ],
         "fell_back": true,
         "quality_warnings": [
