@@ -99,3 +99,44 @@ def test_studio_calls_masks_raw_fallback_reason_and_zero_leaks(monkeypatch) -> N
         "openai", "ocria", "liteparse", "rapidocr", "doctr", "bge-m3", "scb10x", "absk",
     ):
         assert term not in blob, f"Leaked term {term!r} in studio response"
+
+
+def test_studio_costs_uses_config_pricing_and_no_leaks(monkeypatch) -> None:
+    from src.agents.client import estimate_call_cost_usd, load_slot_pricing
+
+    pricing = load_slot_pricing()
+    assert set(("a1", "a2", "a3", "a4", "a5", "mid")).issubset(pricing.keys())
+    assert estimate_call_cost_usd("a1", 2000, cached=False, pricing=pricing) == round(
+        (2000 / 1_000_000.0) * pricing["a1"], 8
+    )
+    assert estimate_call_cost_usd("a1", 2000, cached=True, pricing=pricing) == 0.0
+
+    monkeypatch.setattr(
+        studio,
+        "_job",
+        lambda rid: {"run_id": rid, "status": "succeeded", "display_name": "test.pdf", "created_at": "2026-12-26T00:00:00+00:00"},
+    )
+    monkeypatch.setattr(
+        studio.readmodels,
+        "load_artifact",
+        lambda rid: {
+            "llm_records": [
+                {"slot": "a1", "tokens": 2000, "cached": False},
+                {"slot": "a2", "tokens": 1000, "cached": True},
+            ]
+        },
+    )
+    app = create_app()
+    admin = User(id="u-test", email="t@test.local", name="T", role="admin")
+    app.dependency_overrides[current_session] = lambda: SessionCtx(user=admin, csrf="csrf")
+    with TestClient(app) as client:
+        resp = client.get("/api/studio/runs/r-0123456789abcdef/costs")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["calls_total"] == 2
+    assert body["calls_with_cost"] == 2
+    assert body["total_cost_usd"] > 0
+    assert body["by_slot"]["a2"]["estimated_cost_usd"] == 0.0
+    blob = resp.text.lower()
+    for term in ("bedrock", "typhoon", "nvidia", "ollama", "openai", "qwen", "mistral", "minimax", "moonshot"):
+        assert term not in blob, f"Leaked term {term!r} in costs response"
