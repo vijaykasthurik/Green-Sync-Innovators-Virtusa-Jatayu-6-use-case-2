@@ -102,3 +102,112 @@ def test_find_quote_maps_offset_back_when_whitespace_collapsed() -> None:
     assert c.text[off:].startswith("bank\nshall not  levy")
     assert reg.find_quote("") == []
     assert reg.find_quote("   ") == []
+
+
+def test_untitled_sequential_numbered_paragraphs_split_into_own_clauses() -> None:
+    """Phase 5(a): untitled paragraphs (4., 5., 6., 9., 10.) must not merge into ::3 or ::8."""
+    from src.docintel.layout import FragmentStyle
+
+    def _f(text: str, y: float, bold: bool = False) -> tuple[TextFragment, FragmentStyle]:
+        bbox = (50.0, y, 550.0, y + 14.0)
+        frag = TextFragment(
+            text=text,
+            page=1,
+            bbox=bbox,
+            source=SourceKind.NATIVE,
+            confidence=1.0,
+            ocr_engine=None,
+            block_index=int(y),
+        )
+        style = FragmentStyle(is_bold=bold, font_size=12.0, page_median_size=12.0)
+        return frag, style
+
+    items = [
+        _f("3. Collateral-free loans. Banks shall not accept collateral security in the case of loans up to Rs. 20 lakh.", 100.0, bold=True),
+        _f("4. Banks may, on the basis of the good track record, increase the limit up to Rs. 50 lakh.", 120.0),
+        _f("5. Banks shall cover all eligible collateral-free loans under the Credit Guarantee scheme.", 140.0),
+        _f("6. Where collateral security has been obtained, banks shall release documents within 30 days.", 160.0),
+        _f("7. Rejection of applications. Banks shall communicate reasons within 7 working days.", 180.0, bold=True),
+        _f("8. Effective date. These Directions shall come into force with immediate effect.", 200.0, bold=True),
+        _f("9. Banks shall review their MSE lending policy and place it before their Board within three months.", 220.0),
+        _f("10. All other instructions in the Master Direction remain unchanged.", 240.0),
+    ]
+    frags = [f for f, _ in items]
+    styles = {(f.page, f.bbox): st for f, st in items}
+    reg = segment(frags, "TEST-AMD3", styles=styles)
+    ids = [c.clause_id for c in reg.clauses]
+    for n in range(3, 11):
+        assert f"TEST-AMD3::{n}" in ids, f"Missing clause TEST-AMD3::{n} in {ids}"
+    for c in reg.clauses:
+        assert reg.full_text[c.char_start : c.char_end] == c.text
+
+
+def test_numbered_list_inside_paragraph_does_not_split_level2_clause() -> None:
+    """An embedded non-sequential '1.' item inside paragraph 5 must NOT create a new level-2 clause."""
+    from src.docintel.layout import FragmentStyle
+
+    def _f(text: str, y: float, bold: bool = False) -> tuple[TextFragment, FragmentStyle]:
+        bbox = (50.0, y, 550.0, y + 14.0)
+        frag = TextFragment(
+            text=text,
+            page=1,
+            bbox=bbox,
+            source=SourceKind.NATIVE,
+            confidence=1.0,
+            ocr_engine=None,
+            block_index=int(y),
+        )
+        style = FragmentStyle(is_bold=bold, font_size=12.0, page_median_size=12.0)
+        return frag, style
+
+    items = [
+        _f("5. Record keeping. Banks shall retain the following documents:", 100.0, bold=True),
+        _f("1. Copy of the signed sanction letter.", 120.0),
+        _f("2. Proof of collateral release.", 140.0),
+    ]
+    frags = [f for f, _ in items]
+    styles = {(f.page, f.bbox): st for f, st in items}
+    reg = segment(frags, "TEST-LIST", styles=styles)
+    ids = [c.clause_id for c in reg.clauses]
+    # Neither "1." nor "2." may split out as a top-level clause inside paragraph 5.
+    assert ids == ["TEST-LIST::5-record-keeping-banks-shall-retain-the"]
+    assert "Copy of the signed sanction letter." in reg.clauses[0].text
+    assert "Proof of collateral release." in reg.clauses[0].text
+
+
+def test_sequential_rule_skips_annex_table_form_blank_and_short_lines() -> None:
+    """Table rows, form fields, blank signature lines, and short labels must NOT become clauses."""
+    from src.docintel.layout import FragmentStyle
+
+    def _f(text: str, y: float, bold: bool = False) -> tuple[TextFragment, FragmentStyle]:
+        bbox = (50.0, y, 550.0, y + 14.0)
+        frag = TextFragment(
+            text=text,
+            page=1,
+            bbox=bbox,
+            source=SourceKind.NATIVE,
+            confidence=1.0,
+            ocr_engine=None,
+            block_index=int(y),
+        )
+        style = FragmentStyle(is_bold=bold, font_size=12.0, page_median_size=12.0)
+        return frag, style
+
+    items = [
+        _f("ANNEX - II Rates at a quick glance", 80.0, bold=True),
+        _f("3. Vehicle Loan", 100.0, bold=True),
+        _f("4. Educational Up to Rs. 4.00 lakhs Rs. 4.00 lakhs up to Rs. 20 lakhs Inward = Outward =", 120.0),
+        _f("5. Present Monthly Income/ Salary", 140.0),
+        _f("6. _______________________________", 160.0),
+        _f("Part B Framework for Revival", 200.0, bold=True),
+        _f("8. Restructuring conditions.", 220.0, bold=True),
+        _f("9. If the lenders' sacrifice is not fully compensated by way of issuance of equities, the right of recompense clause may be incorporated.", 240.0),
+    ]
+    frags = [f for f, _ in items]
+    styles = {(f.page, f.bbox): st for f, st in items}
+    reg = segment(frags, "TEST-GUARD", styles=styles)
+    ids = [c.clause_id for c in reg.clauses]
+    # None of the annex table/form/blank lines split out
+    assert not any("::4" in cid or "::5" in cid or "::6" in cid for cid in ids), ids
+    # Real untitled prose paragraph outside Annex DOES split out
+    assert any(cid.endswith("::9") for cid in ids), ids
