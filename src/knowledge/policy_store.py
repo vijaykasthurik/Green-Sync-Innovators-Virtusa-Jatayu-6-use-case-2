@@ -410,6 +410,20 @@ class PolicyStore:
             return {}
         return dict(json.loads(fp.read_text(encoding="utf-8")))
 
+    @staticmethod
+    def segmenter_version() -> str:
+        """Hash of src/docintel/segment.py so segmentation changes invalidate cached parses."""
+        seg_path = Path(__file__).resolve().parents[1] / "docintel" / "segment.py"
+        if seg_path.is_file():
+            return sha256_file(seg_path)[:12]
+        return "unknown"
+
+    def parse_cache_key(self, sha256: str, *, embedding_backend: str | None = None) -> str:
+        """Composite cache key: policy SHA + segmenter version + embedding backend."""
+        seg_v = self.segmenter_version()
+        eb = embedding_backend or "default"
+        return f"{sha256}:seg={seg_v}:emb={eb}"
+
     def _save_forms_raw(self, sha256: str, payload: dict[str, Any]) -> None:
         pg = self._pg()
         if pg is not None:
