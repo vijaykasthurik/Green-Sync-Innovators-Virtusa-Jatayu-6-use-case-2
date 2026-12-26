@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 import threading
 from dataclasses import asdict, dataclass
@@ -122,8 +123,11 @@ class PolicyStore:
     def clauses_path(self, sha256: str) -> Path:
         return self.policy_dir(sha256) / "clauses.json"
 
-    def index_path(self, sha256: str) -> Path:
-        return self.policy_dir(sha256) / "index.sqlite3"
+    def index_path(self, sha256: str, embedding_backend: str | None = None) -> Path:
+        if not embedding_backend:
+            return self.policy_dir(sha256) / "index.sqlite3"
+        slug = re.sub(r"[^a-zA-Z0-9._-]+", "-", embedding_backend.strip()).strip("-")
+        return self.policy_dir(sha256) / f"index.{slug}.sqlite3"
 
     def forms_path(self, sha256: str) -> Path:
         return self.policy_dir(sha256) / "forms.json"
