@@ -509,9 +509,22 @@ MIN_POLICY_TOPIC_OVERLAP = 2
 MIN_POLICY_TOPIC_JACCARD_LOW = 0.15
 MIN_POLICY_TOPIC_JACCARD_HIGH = 0.25
 MIN_POLICY_TOPIC_JACCARD = 0.20  # legacy alias
-# Calibrated from apples-to-apples embed_primary cosine scores:
-#   correct pairs: [0.7363, 0.7844] | wrong pairs: [0.5043, 0.6646] | gap = +0.072 -> floor = 0.70
+# Calibrated from real apples-to-apples cosine scores per embedding backend:
+#   - embed_primary:   correct [0.7363, 0.7844] | wrong [0.5043, 0.6646] | gap +0.072 -> 0.70
+#   - embed_secondary: correct [0.5923, 0.6226] | wrong [0.2171, 0.5092] | gap +0.083 -> 0.55
 MIN_POLICY_EMBED_SCORE = 0.70
+MIN_POLICY_EMBED_SCORE_BY_BACKEND: dict[str, float] = {
+    "embed_primary": 0.70,
+    "embed_secondary": 0.55,
+}
+
+
+def _embed_floor_for_hit(hit: Any, default_floor: float) -> float:
+    backend = str(getattr(hit, "embedding_backend", "") or "")
+    for alias, floor in MIN_POLICY_EMBED_SCORE_BY_BACKEND.items():
+        if alias in backend:
+            return floor
+    return default_floor
 
 
 _HEADING_STOPWORDS = frozenset(
@@ -626,7 +639,8 @@ def select_best_policy_hit(
         jacc = (len(overlap) / len(ob_topics | hit_topics)) if (ob_topics and hit_topics) else 0.0
         cos_score = getattr(hit, "cosine_score", None)
         raw_score = cos_score if isinstance(cos_score, (int, float)) else getattr(hit, "score", None)
-        embed_ok = isinstance(raw_score, (int, float)) and float(raw_score) >= min_embed_score
+        eff_embed_floor = _embed_floor_for_hit(hit, min_embed_score)
+        embed_ok = isinstance(raw_score, (int, float)) and float(raw_score) >= eff_embed_floor
         h_terms = _heading_key_terms(cid)
         heading_ok = len(h_terms) >= min_topic_overlap and h_terms <= ob_topics
         in_margin_band = MIN_POLICY_TOPIC_JACCARD_LOW <= jacc <= MIN_POLICY_TOPIC_JACCARD_HIGH
