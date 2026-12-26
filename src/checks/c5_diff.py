@@ -505,17 +505,50 @@ def _clean_rule_subject(raw: str | None) -> str:
     return " ".join(w for w in norm.split() if not _SUBJECT_NOISE_RE.fullmatch(w))
 
 
+MIN_POLICY_TOPIC_OVERLAP = 2
+MIN_POLICY_TOPIC_JACCARD = 0.20
+MIN_POLICY_EMBED_SCORE = 0.65
+
+
+def _unit_family(thr: Any) -> str | None:
+    """Map a threshold dict's unit to a coarse family: money, time, percent, or None."""
+    if not isinstance(thr, dict):
+        return None
+    u = str(thr.get("unit") or "").lower().replace("_", " ").strip()
+    if not u:
+        return None
+    if any(k in u for k in ("inr", "rs", "rupee", "lakh", "crore", "usd", "eur")):
+        return "money"
+    if any(k in u for k in ("day", "month", "year", "week", "hour")):
+        return "time"
+    if "%" in u or "percent" in u or "bps" in u:
+        return "percent"
+    return u
+
+
 def select_best_policy_hit(
     ob: Obligation,
     hits: list[Any],
     *,
     policy_forms: dict[str, NormalisedForm] | None = None,
+    min_topic_overlap: int = MIN_POLICY_TOPIC_OVERLAP,
+    min_topic_jaccard: float = MIN_POLICY_TOPIC_JACCARD,
+    min_embed_score: float = MIN_POLICY_EMBED_SCORE,
 ) -> str:
-    """Pick the highest-scoring policy clause whose domain topic actually aligns with ob."""
+    """Accept a policy clause match only when ALL general criteria hold:
+
+    1. Key-term/topic overlap >= ``min_topic_overlap`` (default 2).
+    2. Compatible threshold unit family when both sides carry a threshold.
+    3. Topic Jaccard >= ``min_topic_jaccard`` (default 0.20) OR embedding score >=
+       ``min_embed_score`` (default 0.65), with at least one core subject/condition match.
+
+    Otherwise returns ``"unmatched-policy"`` (fail-closed: no confident match).
+    """
     if not hits:
         return "unmatched-policy"
     ob_topics = _topic_tokens(ob)
     ob_core_topics = _topic_tokens_from_text(f"{ob.subject} {ob.condition or ''}")
+    ob_unit = _unit_family(getattr(ob, "threshold", None))
     ob_subj_tokens = set(_normalise_domain_text(ob.subject).split()) - {
         "the",
         "a",
@@ -533,10 +566,16 @@ def select_best_policy_hit(
         p_form = (policy_forms or {}).get(cid)
         p_subj = p_form.subject if p_form else ""
         p_cond = (p_form.condition or "") if p_form else ""
+        p_unit = _unit_family(getattr(p_form, "threshold", None)) if p_form else None
+
+        # (2) Compatible threshold unit family when both sides specify a threshold.
+        if ob_unit is not None and p_unit is not None and ob_unit != p_unit:
+            continue
+
         hit_text = f"{getattr(hit, 'text', '')} {p_subj} {p_cond}"
         hit_topics = _topic_tokens_from_text(hit_text)
 
-        # Reject distinct cross-topic traps (e.g. collateral/PMEGP vs pre-payment penalty)
+        # Keep existing domain cross-topic traps for prepayment/collateral.
         if "prepayment" in hit_topics and "prepayment" not in ob_topics:
             continue
         if (
@@ -547,27 +586,20 @@ def select_best_policy_hit(
             continue
         if "collateral" in ob_topics and not ({"collateral", "composite", "security"} & hit_topics):
             continue
-        # Reject loan-rejection obligations binding to collateral-limit or disbursement clauses
-        # that never mention rejection.
-        ob_raw_low = f"{ob.subject} {ob.condition or ''} {ob.quote}".lower()
-        hit_raw_low = f"{cid} {hit_text}".lower()
-        if ("reject" in ob_raw_low or "rejection" in ob_raw_low) and (
-            "reject" not in hit_raw_low and "rejection" not in hit_raw_low
-        ):
-            continue
-        # Reject generic governance "Board" mentions matching Banking Codes & Standards Board (BCSBI).
-        if (
-            "banking codes and standards board" in hit_raw_low
-            and "bcsbi" not in ob_raw_low
-            and "banking codes" not in ob_raw_low
-        ):
-            continue
 
         overlap = ob_topics & hit_topics
         subj_overlap = ob_subj_tokens & set(_normalise_domain_text(hit_text).split())
-        if not overlap and len(subj_overlap) < 2:
+        # (1) Require key-term overlap above floor.
+        if len(overlap) < min_topic_overlap and len(subj_overlap) < min_topic_overlap:
             continue
+
         jacc = (len(overlap) / len(ob_topics | hit_topics)) if (ob_topics and hit_topics) else 0.0
+        raw_score = getattr(hit, "score", None)
+        embed_ok = isinstance(raw_score, (int, float)) and float(raw_score) >= min_embed_score
+        # (3) Same topic family by Jaccard OR embedding score above floor.
+        if jacc < min_topic_jaccard and not embed_ok:
+            continue
+
         candidate_score = (len(overlap), jacc, -rank)
         if candidate_score > best_score:
             best_score = candidate_score
@@ -701,12 +733,10 @@ def resolve_rule_for_obligation(
             {"collateral", "composite", "security"} & ob_topics
         ):
             continue
-        # Reject loan-rejection obligations binding to non-rejection rules (e.g. collateral limit).
-        ob_raw_low = f"{ob.subject} {ob.condition or ''} {ob.quote}".lower()
-        rule_raw_low = rule_text.lower()
-        if ("reject" in ob_raw_low or "rejection" in ob_raw_low) and (
-            "reject" not in rule_raw_low and "rejection" not in rule_raw_low
-        ):
+        # Compatible threshold unit family when both sides specify a threshold.
+        ob_unit = _unit_family(getattr(ob, "threshold", None))
+        r_unit = _unit_family(getattr(nf, "threshold", None))
+        if ob_unit is not None and r_unit is not None and ob_unit != r_unit:
             continue
         # Never allow bare generic 'sanction' to bind a turnaround-time / TAT SLA rule.
         if ("turnaround" in rule_topics or "tat" in rule_topics) and not (
