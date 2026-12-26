@@ -186,4 +186,5 @@ def test_not_compared_policy_sets_requires_review_and_blocks_auto_pass() -> None
     src = open("src/orchestrator/pipeline.py", encoding="utf-8").read()
     assert "not_compared_no_confident_match" in src
     assert 'Policy comparison not_compared: no confident match' in src
+    assert "policy_index=None,  # inherit body's match" in src
     assert TrackBOrchestrator is not None

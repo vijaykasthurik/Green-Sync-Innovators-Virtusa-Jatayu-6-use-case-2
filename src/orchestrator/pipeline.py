@@ -1354,7 +1354,21 @@ class TrackBOrchestrator:
         # Never lose a change intent when linking an annex summary row to a body obligation:
         # run deterministic Layer 5 diff/intent check on each linked annex row and attach any
         # gap_type the body obligation does not already carry, marked "from annex".
+        # Linked annex rows INHERIT the body obligation's matched policy section and rule:
+        # no separate policy_index.search() for linked annex rows. If the body obligation is
+        # not_compared/skipped, the annex row produces NO intent on its own (prevents tiny
+        # summary cells like "Release documents / 30 days" matching unrelated policy clauses).
+        _body_fi_by_id = {
+            getattr(fi.get("obligation"), "obligation_id", None): fi for fi in finding_inputs
+        }
         for a_ob, body_ob_id in linked_annex_pairs:
+            body_fi = _body_fi_by_id.get(body_ob_id)
+            if body_fi is None:
+                continue
+            body_diff = body_fi.get("diff")
+            body_cvp = str(getattr(body_diff, "circular_vs_policy_status", "") or "")
+            if not body_cvp or body_cvp.startswith("not_compared") or body_cvp == "skipped":
+                continue
             a_clause = registry.get(a_ob.clause_id)
             a_pred = predicates.get(a_ob.clause_id) or build_predicate(
                 a_ob, profile, document_context=registry.full_text
@@ -1367,7 +1381,7 @@ class TrackBOrchestrator:
                 pred=a_pred,
                 app=a_app,
                 debate_res=None,
-                policy_index=policy_index,
+                policy_index=None,  # inherit body's match — never run a separate search!
                 policy_forms=policy_forms,
                 rule_forms=rule_forms,
                 rule_records=rule_records,
