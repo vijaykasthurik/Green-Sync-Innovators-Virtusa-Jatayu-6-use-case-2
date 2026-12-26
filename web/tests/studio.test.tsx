@@ -74,6 +74,14 @@ describe('live pipeline graph on REAL recorded streams', () => {
     expect(a1 && nodeState(a1, failed).st).toBe('failed');
   });
 
+  it('C3 settles done once analysisDone is true even if its stage stayed active', () => {
+    const c3 = NODES.find((n) => n.k === 'c3')!;
+    const stuck = initialState();
+    stuck.analysisDone = true;
+    stuck.stages.readers = { ...stuck.stages.readers, status: 'active' };
+    expect(nodeState(c3, stuck).st).toBe('done');
+  });
+
   it('particles come only from real event kinds, routed by reader', () => {
     const q = (reader: string, found = true) => ({ seq: 1, ts: '', stage: 'find', kind: 'quote_checked', status: 'progress', message: '', detail: { reader, found } }) as UiEvent;
     expect(particlesFor(q('first'))).toEqual([{ from: 'a1', to: 'c3', tone: 'g' }]);
