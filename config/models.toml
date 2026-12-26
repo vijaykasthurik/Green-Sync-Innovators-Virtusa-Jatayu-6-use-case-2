@@ -21,7 +21,7 @@ keys      = ["TYPHOON_API_KEY_1", "TYPHOON_API_KEY_2", "TYPHOON_API_KEY_3", "TYP
 
 [providers.nim]
 base_url  = "https://integrate.api.nvidia.com/v1"
-timeout_s = 65.0
+timeout_s = 25.0
 keys      = ["NVIDIA_API_KEY"]
 
 [slots.a1]
