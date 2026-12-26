@@ -35,17 +35,50 @@ class _GapSummary(BaseModel):
     summary: str
 
 
+def _human_value(val) -> str:
+    """Format a structured diff value for humans (no raw Python dicts)."""
+    if isinstance(val, dict) and "value" in val and "unit" in val:
+        comp_raw = str(val.get("comparator") or "").strip()
+        comp_map = {"<=": "≤ ", ">=": "≥ ", "<": "< ", ">": "> ", "==": "", "=": ""}
+        comp = comp_map.get(comp_raw, f"{comp_raw} " if comp_raw else "")
+        num = val["value"]
+        unit = str(val["unit"]).strip()
+        if unit.upper() == "INR" and isinstance(num, (int, float)):
+            if num >= 10_000_000:
+                cr = num / 10_000_000
+                fmt = f"{int(cr)}" if cr == int(cr) else f"{cr:.2f}".rstrip("0").rstrip(".")
+                return f"{comp}₹{fmt} crore"
+            if num >= 100_000:
+                lakh = num / 100_000
+                fmt = f"{int(lakh)}" if lakh == int(lakh) else f"{lakh:.2f}".rstrip("0").rstrip(".")
+                return f"{comp}₹{fmt} lakh"
+            return f"{comp}₹{int(num):,}"
+        unit_label = unit.replace("_", " ")
+        return f"{comp}{num} {unit_label}".strip()
+    return str(val)
+
+
 def _structured_narrative(diff) -> str:
     """Build a deterministic change narrative straight from the structured diff.
 
     Prevents free-text LLM summaries from reversing current_state (right) and
-    required_state (left), and avoids saying 'from None' / 'to None'.
+    required_state (left), avoids saying 'from None' / 'to None', and formats
+    thresholds as human-readable values (no raw dicts).
     """
     if diff.right is None and diff.left is not None:
-        return f"Circular requires {diff.field}={diff.left}; policy has no value ({diff.kind})."
+        return (
+            f"Circular requires {diff.field} {_human_value(diff.left)}; "
+            f"policy has no value ({diff.kind})."
+        )
     if diff.left is None and diff.right is not None:
-        return f"Policy has {diff.field}={diff.right}; circular sets no value ({diff.kind})."
-    return f"Change {diff.field} from {diff.right} to {diff.left} ({diff.kind})."
+        return (
+            f"Policy has {diff.field} {_human_value(diff.right)}; "
+            f"circular sets no value ({diff.kind})."
+        )
+    return (
+        f"Change {diff.field} from {_human_value(diff.right)} "
+        f"to {_human_value(diff.left)} ({diff.kind})."
+    )
 
 
 class A6GapAnalyst:
@@ -129,8 +162,16 @@ class A6GapAnalyst:
                         "id": policy_clause_id if target_kind == "policy" else rule_id,
                         "version": rule_version,
                     },
-                    current_state=f"{first.field}={first.right}",
-                    required_state=f"{first.field}={first.left} ({_structured_narrative(first)})",
+                    current_state=(
+                        f"{first.field}={_human_value(first.right)}"
+                        if first.right is not None
+                        else f"{first.field}=None"
+                    ),
+                    required_state=(
+                        f"{first.field}={_human_value(first.left)} ({_structured_narrative(first)})"
+                        if first.left is not None
+                        else f"{first.field}=None ({_structured_narrative(first)})"
+                    ),
                     direction=first.kind,
                     evidence=evidence,
                     model_used=usage.model or self.client.config.model,
