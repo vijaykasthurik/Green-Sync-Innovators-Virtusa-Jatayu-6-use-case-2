@@ -1,4 +1,4 @@
-"""Tests for Phase 5(c): ChangeIntent narrative is built deterministically from the structured diff."""
+"""Tests for ChangeIntent narratives built deterministically from structured diffs."""
 
 from __future__ import annotations
 
@@ -66,3 +66,30 @@ def test_narrative_when_circular_sets_no_value_never_says_to_none() -> None:
     assert "{" not in ci.required_state
     assert "to None" not in ci.required_state
     assert "from None" not in ci.required_state
+
+
+def test_multiple_diffs_all_appear_and_direction_is_mixed() -> None:
+    report = DiffReport(
+        circular_vs_rule=[
+            Difference(
+                field="action",
+                kind="action_differs",
+                left="prohibit",
+                right="require",
+            ),
+            Difference(
+                field="threshold",
+                kind="threshold_moved",
+                left={"value": 2000000, "unit": "INR", "comparator": "<="},
+                right={"value": 500000, "unit": "INR", "comparator": ">"},
+            ),
+        ],
+        circular_vs_rule_status="compared",
+    )
+    analyst = A6GapAnalyst(client=_ReversedSummaryClient())
+    ci = analyst.run("ob-1", report, rule_id="RULE-MSE-COLLATERAL-01", rule_version="7")[0]
+    assert "action=require" in ci.current_state
+    assert "threshold=> ₹5 lakh" in ci.current_state
+    assert "action=prohibit" in ci.required_state
+    assert "threshold=≤ ₹20 lakh" in ci.required_state
+    assert ci.direction == "mixed"
