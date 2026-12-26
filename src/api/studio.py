@@ -1041,7 +1041,17 @@ def calls(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noqa: B00
             cached=bool(r.get("cached")),
             http_429_retries=int(r.get("http_429_retries") or 0),
             used_fallback=bool(r.get("used_fallback")),
-            fallback_reason=clean_text(str(r.get("fallback_reason")))
+            fallback_reason=(
+                "timeout"
+                if any(k in str(r.get("fallback_reason")).lower() for k in ("timeout", "timed out"))
+                else "rate_limited"
+                if any(k in str(r.get("fallback_reason")).lower() for k in ("429", "rate", "throttl"))
+                else "auth_error"
+                if any(k in str(r.get("fallback_reason")).lower() for k in ("401", "403", "auth", "denied"))
+                else "bad_response"
+                if any(k in str(r.get("fallback_reason")).lower() for k in ("json", "parse", "schema", "invalid", "bad"))
+                else "provider_error"
+            )
             if r.get("fallback_reason")
             else None,
             model_id=str(r.get("model")) if show and r.get("model") else None,
