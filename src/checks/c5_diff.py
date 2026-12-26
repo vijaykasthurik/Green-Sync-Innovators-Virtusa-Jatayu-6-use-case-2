@@ -509,7 +509,9 @@ MIN_POLICY_TOPIC_OVERLAP = 2
 MIN_POLICY_TOPIC_JACCARD_LOW = 0.15
 MIN_POLICY_TOPIC_JACCARD_HIGH = 0.25
 MIN_POLICY_TOPIC_JACCARD = 0.20  # legacy alias
-MIN_POLICY_EMBED_SCORE = 0.65
+# Calibrated from apples-to-apples embed_primary cosine scores:
+#   correct pairs: [0.7363, 0.7844] | wrong pairs: [0.5043, 0.6646] | gap = +0.072 -> floor = 0.70
+MIN_POLICY_EMBED_SCORE = 0.70
 
 
 _HEADING_STOPWORDS = frozenset(
@@ -627,14 +629,18 @@ def select_best_policy_hit(
         embed_ok = isinstance(raw_score, (int, float)) and float(raw_score) >= min_embed_score
         h_terms = _heading_key_terms(cid)
         heading_ok = len(h_terms) >= min_topic_overlap and h_terms <= ob_topics
-        second_signal = embed_ok or heading_ok or len(subj_overlap) >= 2
-        # (3) 3-zone Jaccard margin band:
+        in_margin_band = MIN_POLICY_TOPIC_JACCARD_LOW <= jacc <= MIN_POLICY_TOPIC_JACCARD_HIGH
+        # (3) 3-zone Jaccard decision:
         #     - > 0.25: accept
-        #     - [0.15, 0.25]: accept only with a confirming second signal
-        #       (heading match, embed >= 0.65, or >= 2 direct subject-term matches)
-        #     - < 0.15: reject unless heading match or high embed confirms
-        if jacc <= MIN_POLICY_TOPIC_JACCARD_HIGH and not second_signal:
-            continue
+        #     - [0.15, 0.25]: accept ONLY with a confirming second signal
+        #       (heading match, calibrated embed >= 0.70, or >= 2 direct subject matches)
+        #     - < 0.15: embed NEVER rescues; only an exact heading match may rescue.
+        if jacc < MIN_POLICY_TOPIC_JACCARD_LOW:
+            if not heading_ok:
+                continue
+        elif in_margin_band:
+            if not (embed_ok or heading_ok or len(subj_overlap) >= 2):
+                continue
 
         candidate_score = (len(overlap) + (2 if heading_ok else 0), jacc, -rank)
         if candidate_score > best_score:
