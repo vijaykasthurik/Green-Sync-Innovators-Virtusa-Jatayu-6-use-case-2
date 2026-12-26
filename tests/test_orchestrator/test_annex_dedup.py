@@ -152,4 +152,16 @@ def test_merge_annex_skips_contradicting_action_and_extracts_effective_date() ->
     from datetime import date
 
     assert extract_circular_effective_date(txt) == date(2026, 12, 21)
+    assert (
+        extract_circular_effective_date("These instructions apply with effect from April 1, 2027.")
+        == date(2027, 4, 1)
+    )
+    assert (
+        extract_circular_effective_date("This circular shall come into force on 15 January 2027.")
+        == date(2027, 1, 15)
+    )
+    assert (
+        extract_circular_effective_date("Revised norms are effective 2027-07-01 for all SCBs.")
+        == date(2027, 7, 1)
+    )
     assert extract_circular_effective_date("No effective date stated here.") is None
