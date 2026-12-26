@@ -62,7 +62,8 @@ def clause_label(clause_id: str | None) -> str | None:
         elif re.match(r"^para-(\d+(?:\.\d+)*)", seg):
             bits.append(re.match(r"^para-(\d+(?:\.\d+)*)", seg).group(1))  # type: ignore[union-attr]
     if not bits:
-        return "Clause"
+        last = parts[-1].replace("-", " ").replace("_", " ").strip()
+        return last.capitalize() if last else "Clause"
     out = bits[0]
     for b in bits[1:]:
         out += b if b.startswith("(") else f".{b}"
