@@ -130,7 +130,9 @@ chain = [
 
 [pricing]
 # Estimated blended USD per 1M tokens, keyed strictly by slot alias (no model/provider names).
-# Cached calls are billed as 0.0 USD.
+# STATUS: PLACEHOLDER ESTIMATE as of 2026-12-26 — official per-provider price sheets are NOT
+# yet cited for these aliases, so the API marks all computed totals with is_estimate=true
+# and label="estimate". Cached calls are billed as 0.0 USD.
 a1  = 0.50
 a2  = 0.50
 a3  = 0.50

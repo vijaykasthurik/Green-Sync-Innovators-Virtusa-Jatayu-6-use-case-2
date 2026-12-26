@@ -136,6 +136,8 @@ def test_studio_costs_uses_config_pricing_and_no_leaks(monkeypatch) -> None:
     assert body["calls_total"] == 2
     assert body["calls_with_cost"] == 2
     assert body["total_cost_usd"] > 0
+    assert body["is_estimate"] is True
+    assert body["label"] == "estimate"
     assert body["by_slot"]["a2"]["estimated_cost_usd"] == 0.0
     blob = resp.text.lower()
     for term in ("bedrock", "typhoon", "nvidia", "ollama", "openai", "qwen", "mistral", "minimax", "moonshot"):
