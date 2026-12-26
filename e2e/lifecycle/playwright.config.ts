@@ -8,7 +8,11 @@ const repo = resolve(__dirname, '..', '..');
 const py = process.env.PYTHON ?? resolve(repo, process.platform === 'win32' ? '.venv/Scripts/python.exe' : '.venv/bin/python');
 const data = resolve(repo, 'storage', 'e2e-lifecycle');
 const port = Number(process.env.E2E_PORT ?? 8011);
-const noKeys = Object.fromEntries(['TYPHOON_API_KEY_1', 'TYPHOON_API_KEY_2', 'TYPHOON_API_KEY_3', 'TYPHOON_API_KEY_4', 'NVIDIA_API_KEY'].map((k) => [k, '']));
+const noKeys = Object.fromEntries([
+  'TYPHOON_API_KEY_1', 'TYPHOON_API_KEY_2', 'TYPHOON_API_KEY_3', 'TYPHOON_API_KEY_4',
+  'BEDROCK_API_KEY_1', 'BEDROCK_API_KEY_2', 'BEDROCK_API_KEY_3', 'BEDROCK_API_KEY_4', 'BEDROCK_API_KEY_5',
+  'NVIDIA_API_KEY',
+].map((k) => [k, '']));
 
 export default defineConfig({
   ...base,
@@ -24,6 +28,8 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       ...noKeys, // empty on purpose: an answer that was not recorded fails, and nothing is sent out
+      DATABASE_URL: `sqlite:///${resolve(data, 'pipeline.db')}`,
+      LLM_CACHE: '1',
       API_DATA_DIR: resolve(data, 'api'),
       API_LLM_CACHE_DIR: resolve(data, 'ai'),
       API_INGESTION_DB: resolve(data, 'pipeline.db'),

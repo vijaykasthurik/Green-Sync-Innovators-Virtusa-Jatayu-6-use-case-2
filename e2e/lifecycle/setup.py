@@ -26,6 +26,7 @@ def main(data_dir: str, answers: str = "tests/fixtures/test_circular/ai_answers"
         shutil.rmtree(data)
     data.mkdir(parents=True)
     os.environ["API_DATA_DIR"] = str(data / "api")
+    os.environ.setdefault("DATABASE_URL", f"sqlite:///{data / 'pipeline.db'}")
 
     from src.api.users import add_user
     from src.mockbank.seed import import_baseline

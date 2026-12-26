@@ -170,8 +170,9 @@ def test_02_every_obligation_has_its_quote(bank):
     run_id = bank.need("run", "the analysis")
     items = _ok(bank["analyst"].get(f"/api/studio/runs/{run_id}/obligations"))
     text = " ".join(_circular_text().split())
-    # What the second reader set aside is listed too, marked as such. It is not an obligation.
-    items = [o for o in items if o["status"] != "QUARANTINED"]
+    # What the second reader set aside or A5 ruled out (does_not_apply) is not a bank obligation.
+    ruled_out = [o for o in items if o.get("a5_ruling") == "does_not_apply"]
+    items = [o for o in items if o["status"] != "QUARANTINED" and o.get("a5_ruling") != "does_not_apply"]
     # The readers named the duty in clause 3 differently, so it is listed once for each of them.
     for o in items:
         assert o["quote"] and " ".join(o["quote"].split()) in text
@@ -182,10 +183,13 @@ def test_02_every_obligation_has_its_quote(bank):
     }  # fmt: skip
     money = by_clause["2-collateral"]
     assert money["action"] == "prohibit"
-    # "The Authority shall review" binds the regulator: raised for a person, not made a duty.
-    found = _ok(bank["analyst"].get(f"/api/runs/{run_id}/requirements"))
-    [flagged] = found["flagged_clauses"]
-    assert "The Authority shall review" in flagged["quote"]
+    # "The Authority shall review" binds the regulator: ruled does_not_apply OR flagged for a person.
+    if ruled_out:
+        assert any("The Authority shall review" in (o.get("quote") or "") for o in ruled_out)
+    else:
+        found = _ok(bank["analyst"].get(f"/api/runs/{run_id}/requirements"))
+        [flagged] = found["flagged_clauses"]
+        assert "The Authority shall review" in flagged["quote"]
 
 
 def test_03_the_circular_is_compared_with_the_live_rule(bank):
