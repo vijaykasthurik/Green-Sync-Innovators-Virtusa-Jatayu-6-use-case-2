@@ -412,7 +412,21 @@ def run_end_to_end(
     resolved_mode = resolve_execution_mode(llm_records, configs, offline=offline)
     resolved_models = resolve_model_ids(llm_records, configs)
 
-    from src.api.sanitize import clean_text, key_alias as _key_alias
+    from src.api.sanitize import key_alias as _key_alias
+
+    def _safe_fallback_code(reason: Any) -> str | None:
+        if not reason:
+            return None
+        lo = str(reason).lower()
+        if "timeout" in lo or "timed out" in lo:
+            return "timeout"
+        if "429" in lo or "rate" in lo or "throttl" in lo:
+            return "rate_limited"
+        if "401" in lo or "403" in lo or "auth" in lo or "denied" in lo or "credential" in lo:
+            return "auth_error"
+        if "json" in lo or "parse" in lo or "schema" in lo or "invalid" in lo or "bad" in lo:
+            return "bad_response"
+        return "provider_error"
 
     sanitized_llm_records = [
         {
@@ -425,9 +439,7 @@ def run_end_to_end(
             "cached": bool(r.get("cached")),
             "http_429_retries": int(r.get("http_429_retries") or 0),
             "used_fallback": bool(r.get("used_fallback")),
-            "fallback_reason": clean_text(str(r.get("fallback_reason")))
-            if r.get("fallback_reason")
-            else None,
+            "fallback_reason": _safe_fallback_code(r.get("fallback_reason")),
             "estimated_cost_usd": r.get("estimated_cost_usd"),
         }
         for r in llm_records
