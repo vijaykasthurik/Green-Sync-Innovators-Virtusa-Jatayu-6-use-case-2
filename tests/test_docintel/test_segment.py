@@ -173,3 +173,41 @@ def test_numbered_list_inside_paragraph_does_not_split_level2_clause() -> None:
     assert ids == ["TEST-LIST::5-record-keeping-banks-shall-retain-the"]
     assert "Copy of the signed sanction letter." in reg.clauses[0].text
     assert "Proof of collateral release." in reg.clauses[0].text
+
+
+def test_sequential_rule_skips_annex_table_form_blank_and_short_lines() -> None:
+    """Table rows, form fields, blank signature lines, and short labels must NOT become clauses."""
+    from src.docintel.layout import FragmentStyle
+
+    def _f(text: str, y: float, bold: bool = False) -> tuple[TextFragment, FragmentStyle]:
+        bbox = (50.0, y, 550.0, y + 14.0)
+        frag = TextFragment(
+            text=text,
+            page=1,
+            bbox=bbox,
+            source=SourceKind.NATIVE,
+            confidence=1.0,
+            ocr_engine=None,
+            block_index=int(y),
+        )
+        style = FragmentStyle(is_bold=bold, font_size=12.0, page_median_size=12.0)
+        return frag, style
+
+    items = [
+        _f("ANNEX - II Rates at a quick glance", 80.0, bold=True),
+        _f("3. Vehicle Loan", 100.0, bold=True),
+        _f("4. Educational Up to Rs. 4.00 lakhs Rs. 4.00 lakhs up to Rs. 20 lakhs Inward = Outward =", 120.0),
+        _f("5. Present Monthly Income/ Salary", 140.0),
+        _f("6. _______________________________", 160.0),
+        _f("Part B Framework for Revival", 200.0, bold=True),
+        _f("8. Restructuring conditions.", 220.0, bold=True),
+        _f("9. If the lenders' sacrifice is not fully compensated by way of issuance of equities, the right of recompense clause may be incorporated.", 240.0),
+    ]
+    frags = [f for f, _ in items]
+    styles = {(f.page, f.bbox): st for f, st in items}
+    reg = segment(frags, "TEST-GUARD", styles=styles)
+    ids = [c.clause_id for c in reg.clauses]
+    # None of the annex table/form/blank lines split out
+    assert not any("::4" in cid or "::5" in cid or "::6" in cid for cid in ids), ids
+    # Real untitled prose paragraph outside Annex DOES split out
+    assert any(cid.endswith("::9") for cid in ids), ids
