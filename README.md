@@ -25,3 +25,7 @@ pip install -e ".[dev,ocr,ocria]"
   python -m scripts.run_pipeline <pdf_path> --profile <profile.json>
   ```
 - See [docs/REPO_GUIDE.md](docs/REPO_GUIDE.md), [docs/INTERFACE_CONTRACT.md](docs/INTERFACE_CONTRACT.md), [docs/ocria-engine-report.md](docs/ocria-engine-report.md), and [PROJECT_RECORD_UC2.md](PROJECT_RECORD_UC2.md).
+
+## Multi-worker Deployment
+
+When running with more than 1 worker (`WEB_CONCURRENCY > 1` or `UVICORN_WORKERS > 1`), `API_SESSION_SECRET` **must** be set so every worker shares the same session HMAC key. The API refuses to start otherwise.
