@@ -38,19 +38,29 @@ def _parse_vec(raw: Any) -> list[float]:
 class PgRunStore:
     def __init__(self, url: str | None = None) -> None:
         self._url = url
+        self._art_cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
+        self._job_cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
 
     def _connect(self) -> Any:
         return connect_postgres_with_retry(_pg_url(self._url))
 
     def get_job(self, run_id: str) -> dict[str, Any] | None:
+        now = time.monotonic()
+        cached = self._job_cache.get(run_id)
+        if cached and now - cached[0] < 30.0:
+            return dict(cached[1]) if cached[1] is not None else None
         with self._connect() as con:
             row = con.execute("SELECT job_meta FROM runs WHERE run_id = %s", (run_id,)).fetchone()
         if not row or row[0] is None:
             return None
-        return dict(row[0]) if isinstance(row[0], dict) else json.loads(row[0])
+        job = dict(row[0]) if isinstance(row[0], dict) else json.loads(row[0])
+        if job.get("status") in ("succeeded", "failed", "cancelled"):
+            self._job_cache[run_id] = (now, job)
+        return dict(job)
 
     def save_job(self, job: dict[str, Any]) -> None:
         run_id = job["run_id"]
+        self._job_cache.pop(run_id, None)
         with self._connect() as con:
             con.execute(
                 """
@@ -92,8 +102,11 @@ class PgRunStore:
         out.sort(key=lambda j: j.get("created_at", ""), reverse=True)
         return out
 
-    def list_summary_rows(self) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
+    def list_summary_rows(
+        self, run_id: str | None = None
+    ) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
         """Batch-fetch run jobs, SQL-aggregated artifact summaries, and slim events in 2 queries."""
+        run_id_filter = run_id
         summary_sql = """
             SELECT
               r.run_id,
@@ -132,7 +145,7 @@ class PgRunStore:
                      AND f->'l3_dispute_detail' NOT IN (
                        'null'::jsonb, '{}'::jsonb, '[]'::jsonb, '""'::jsonb, 'false'::jsonb
                      ))
-                    OR COALESCE(f->>'obligation_id', '') LIKE '%::disputed-%'
+                    OR COALESCE(f->>'obligation_id', '') LIKE '%%::disputed-%%'
                   )
                 ),
                 'findings_disputed', (
@@ -145,7 +158,7 @@ class PgRunStore:
                      AND f->'l3_dispute_detail' NOT IN (
                        'null'::jsonb, '{}'::jsonb, '[]'::jsonb, '""'::jsonb, 'false'::jsonb
                      ))
-                    OR COALESCE(f->>'obligation_id', '') LIKE '%::disputed-%'
+                    OR COALESCE(f->>'obligation_id', '') LIKE '%%::disputed-%%'
                   )
                 ),
                 'extra_disputes', (
@@ -208,16 +221,18 @@ class PgRunStore:
               ) END AS summary_meta
             FROM runs r
             WHERE r.job_meta IS NOT NULL
+              AND (%s::text IS NULL OR r.run_id = %s::text)
             ORDER BY COALESCE(r.created_at, '') DESC
         """
         events_sql = """
             SELECT run_id, payload->>'stage', payload->>'kind', payload->>'status', payload->>'ts'
             FROM events
+            WHERE (%s::text IS NULL OR run_id = %s::text)
             ORDER BY run_id, seq ASC
         """
         with self._connect() as con:
-            run_rows = con.execute(summary_sql).fetchall()
-            ev_rows = con.execute(events_sql).fetchall()
+            run_rows = con.execute(summary_sql, (run_id_filter, run_id_filter)).fetchall()
+            ev_rows = con.execute(events_sql, (run_id_filter, run_id_filter)).fetchall()
         items: list[dict[str, Any]] = []
         for run_id, job_meta, has_artifact, summary_meta in run_rows:
             job = dict(job_meta) if isinstance(job_meta, dict) else json.loads(job_meta)
@@ -236,11 +251,18 @@ class PgRunStore:
         return items, events_by_run
 
     def get_artifact(self, run_id: str) -> dict[str, Any] | None:
+        now = time.monotonic()
+        cached = self._art_cache.get(run_id)
+        if cached and now - cached[0] < 30.0:
+            return cached[1]
         with self._connect() as con:
-            row = con.execute("SELECT artifact FROM runs WHERE run_id = %s", (run_id,)).fetchone()
-        if not row or row[0] is None:
+            row = con.execute(
+                "SELECT status, artifact FROM runs WHERE run_id = %s", (run_id,)
+            ).fetchone()
+        if not row or row[1] is None:
             return None
-        art = dict(row[0]) if isinstance(row[0], dict) else json.loads(row[0])
+        status, raw_art = row[0], row[1]
+        art = dict(raw_art) if isinstance(raw_art, dict) else json.loads(raw_art)
         # JSONB does not preserve object key insertion order; restore document order for clauses.
         if isinstance(art.get("clauses"), dict):
             art["clauses"] = dict(
@@ -253,9 +275,13 @@ class PgRunStore:
                     ),
                 )
             )
+        # Only cache terminal, non-None artifacts so worker writes are visible immediately.
+        if status in ("succeeded", "failed", "cancelled"):
+            self._art_cache[run_id] = (now, art)
         return art
 
     def put_artifact(self, run_id: str, artifact: dict[str, Any]) -> None:
+        self._art_cache.pop(run_id, None)
         with self._connect() as con:
             con.execute(
                 """
@@ -317,11 +343,13 @@ class PgAuditStore:
 
     def __init__(self, url: str | None = None) -> None:
         self._url = url
+        self._events_cache: dict[tuple[str | None, int, int], tuple[float, list[dict[str, Any]]]] = {}
 
     def _connect(self) -> Any:
         return connect_postgres_with_retry(_pg_url(self._url))
 
     def append(self, event: AuditEvent) -> str:
+        self._events_cache.clear()
         event = event.model_copy(update={"payload": alias_names(event.payload)})
         with self._connect() as con:
             con.execute(
@@ -362,6 +390,12 @@ class PgAuditStore:
     def list_events(
         self, trace_id: str | None = None, after_seq: int = 0, limit: int = 1_000_000
     ) -> list[dict[str, Any]]:
+        ck = (trace_id, after_seq, limit)
+        now = time.monotonic()
+        if trace_id is not None:
+            cached = self._events_cache.get(ck)
+            if cached and now - cached[0] < 30.0:
+                return list(cached[1])
         with self._connect() as con:
             if trace_id:
                 rows = con.execute(
@@ -398,10 +432,12 @@ class PgAuditStore:
                     "event_hash": r[9],
                 }
             )
+        if trace_id is not None and len(out) > 0:
+            self._events_cache[ck] = (now, out)
         return out
 
-    def verify_chain(self, trace_id: str | None = None) -> dict[str, Any]:
-        events = self.list_events(trace_id=trace_id, after_seq=0, limit=1_000_000)
+    @staticmethod
+    def verify_events(events: list[dict[str, Any]]) -> dict[str, Any]:
         result: dict[str, Any] = {
             "verified": True,
             "event_count": len(events),
@@ -438,6 +474,10 @@ class PgAuditStore:
                 return result
             expected_prev = e["event_hash"]
         return result
+
+    def verify_chain(self, trace_id: str | None = None) -> dict[str, Any]:
+        events = self.list_events(trace_id=trace_id, after_seq=0, limit=1_000_000)
+        return self.verify_events(events)
 
 
 class PgAuthStore:
@@ -524,11 +564,12 @@ class PgAuthStore:
         self, sid_hash: str, user_id: str, csrf: str, created: float, expires: float
     ) -> None:
         with self._connect() as con:
-            con.execute("DELETE FROM sessions WHERE expires < %s", (time.time(),))
+            # Combine expired-session prune and insert into one round-trip.
             con.execute(
+                "WITH pruned AS (DELETE FROM sessions WHERE expires < %s) "
                 "INSERT INTO sessions (sid_hash, user_id, csrf, created, expires) "
                 "VALUES (%s,%s,%s,%s,%s)",
-                (sid_hash, user_id, csrf, created, expires),
+                (time.time(), sid_hash, user_id, csrf, created, expires),
             )
             con.commit()
 
@@ -654,3 +695,255 @@ class PgEmbeddingStore:
             }
             for r in rows
         ]
+
+    def model_aliases_for_sources(
+        self,
+        source_type: str,
+        source_ids: list[str],
+    ) -> dict[str, int]:
+        """Return {model_alias: count_of_matching_source_ids} present in pgvector."""
+        if not source_ids:
+            return {}
+        with self._connect() as con:
+            rows = con.execute(
+                """
+                SELECT model_alias, COUNT(DISTINCT source_id)
+                FROM embeddings
+                WHERE source_type = %s AND source_id = ANY(%s)
+                GROUP BY model_alias
+                ORDER BY COUNT(DISTINCT source_id) DESC
+                """,
+                (source_type, source_ids),
+            ).fetchall()
+        return {str(r[0]): int(r[1]) for r in rows}
+
+
+class PgPolicyStore:
+    """Postgres-backed policy metadata + parse/forms cache (policies + policy_cache)."""
+
+    def __init__(self, url: str | None = None) -> None:
+        self._url = url
+
+    def _connect(self) -> Any:
+        return connect_postgres_with_retry(_pg_url(self._url))
+
+    @staticmethod
+    def _row_to_dict(row: tuple[Any, ...]) -> dict[str, Any]:
+        return {
+            "sha256": str(row[0]),
+            "short_sha": str(row[1]),
+            "name": str(row[2]),
+            "filename": str(row[3]),
+            "version": int(row[4]),
+            "status": str(row[5]),
+            "uploaded_at": str(row[6]),
+            "uploaded_by": str(row[7]),
+            "page_count": int(row[8]) if row[8] is not None else None,
+            "clause_count": int(row[9]) if row[9] is not None else None,
+            "parsed_at": str(row[10]) if row[10] is not None else None,
+            "embedding_backend": str(row[11]) if row[11] is not None else None,
+            "error": str(row[12]) if row[12] is not None else None,
+        }
+
+    _SELECT_COLS = (
+        "sha256, short_sha, name, filename, version, status, uploaded_at, "
+        "uploaded_by, page_count, clause_count, parsed_at, embedding_backend, error"
+    )
+
+    def has_any(self) -> bool:
+        with self._connect() as con:
+            row = con.execute("SELECT 1 FROM policies LIMIT 1").fetchone()
+            return row is not None
+
+    def get(self, sha256: str) -> dict[str, Any] | None:
+        with self._connect() as con:
+            row = con.execute(
+                f"SELECT {self._SELECT_COLS} FROM policies "
+                "WHERE sha256 = %s OR short_sha = %s LIMIT 1",
+                (sha256, sha256),
+            ).fetchone()
+        return self._row_to_dict(row) if row is not None else None
+
+    def get_active(self) -> dict[str, Any] | None:
+        with self._connect() as con:
+            row = con.execute(
+                f"SELECT {self._SELECT_COLS} FROM policies "
+                "WHERE status = 'active' ORDER BY version DESC LIMIT 1"
+            ).fetchone()
+        return self._row_to_dict(row) if row is not None else None
+
+    def list_policies(self) -> list[dict[str, Any]]:
+        with self._connect() as con:
+            rows = con.execute(
+                f"SELECT {self._SELECT_COLS} FROM policies ORDER BY version DESC"
+            ).fetchall()
+        return [self._row_to_dict(r) for r in rows]
+
+    def register(
+        self,
+        *,
+        sha256: str,
+        name: str,
+        filename: str,
+        uploaded_by: str,
+        make_active: bool = True,
+        uploaded_at: str | None = None,
+    ) -> tuple[dict[str, Any], bool]:
+        ts = uploaded_at or datetime.now(UTC).isoformat()
+        with self._connect() as con:
+            con.execute("SELECT pg_advisory_xact_lock(hashtext('policies'))")
+            existing = con.execute(
+                f"SELECT {self._SELECT_COLS} FROM policies WHERE sha256 = %s",
+                (sha256,),
+            ).fetchone()
+            if existing is not None:
+                entry = self._row_to_dict(existing)
+                if make_active and entry["status"] != "active":
+                    con.execute("UPDATE policies SET status = 'superseded' WHERE status = 'active'")
+                    con.execute("UPDATE policies SET status = 'active' WHERE sha256 = %s", (sha256,))
+                    con.commit()
+                    row = con.execute(
+                        f"SELECT {self._SELECT_COLS} FROM policies WHERE sha256 = %s",
+                        (sha256,),
+                    ).fetchone()
+                    return self._row_to_dict(row), False
+                return entry, False
+
+            max_ver = con.execute("SELECT COALESCE(MAX(version), 0) FROM policies").fetchone()[0]
+            version = int(max_ver) + 1
+            if make_active:
+                con.execute("UPDATE policies SET status = 'superseded' WHERE status = 'active'")
+            status = "active" if make_active else "superseded"
+            con.execute(
+                """
+                INSERT INTO policies
+                (sha256, short_sha, name, filename, version, status, uploaded_at, uploaded_by)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    sha256,
+                    sha256[:12],
+                    name.strip() or filename,
+                    filename,
+                    version,
+                    status,
+                    ts,
+                    uploaded_by,
+                ),
+            )
+            con.commit()
+            row = con.execute(
+                f"SELECT {self._SELECT_COLS} FROM policies WHERE sha256 = %s",
+                (sha256,),
+            ).fetchone()
+            return self._row_to_dict(row), True
+
+    def save_parse(
+        self,
+        sha256: str,
+        *,
+        page_count: int,
+        clause_count: int,
+        record_json: str,
+        clauses_json: str,
+        embedding_backend: str | None = None,
+        parsed_at: str | None = None,
+    ) -> None:
+        ts = parsed_at or datetime.now(UTC).isoformat()
+        with self._connect() as con:
+            con.execute(
+                """
+                UPDATE policies
+                SET page_count = %s, clause_count = %s, parsed_at = %s,
+                    embedding_backend = COALESCE(%s, embedding_backend), error = NULL
+                WHERE sha256 = %s
+                """,
+                (page_count, clause_count, ts, embedding_backend, sha256),
+            )
+            con.execute(
+                """
+                INSERT INTO policy_cache (sha256, record_json, clauses_json, updated_at)
+                VALUES (%s, %s::jsonb, %s::jsonb, now())
+                ON CONFLICT (sha256) DO UPDATE
+                SET record_json = EXCLUDED.record_json,
+                    clauses_json = EXCLUDED.clauses_json,
+                    updated_at = now()
+                """,
+                (sha256, record_json, clauses_json),
+            )
+            con.commit()
+
+    def has_parse(self, sha256: str) -> bool:
+        with self._connect() as con:
+            row = con.execute(
+                "SELECT 1 FROM policy_cache "
+                "WHERE sha256 = %s AND record_json IS NOT NULL AND clauses_json IS NOT NULL",
+                (sha256,),
+            ).fetchone()
+        return row is not None
+
+    def load_parse(self, sha256: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        with self._connect() as con:
+            row = con.execute(
+                "SELECT record_json, clauses_json FROM policy_cache WHERE sha256 = %s",
+                (sha256,),
+            ).fetchone()
+        if row is None or row[0] is None or row[1] is None:
+            return None
+        rec = row[0] if isinstance(row[0], dict) else json.loads(row[0])
+        reg = row[1] if isinstance(row[1], dict) else json.loads(row[1])
+        return rec, reg
+
+    def save_forms(self, sha256: str, forms_payload: dict[str, Any]) -> None:
+        raw = json.dumps(forms_payload, ensure_ascii=False)
+        with self._connect() as con:
+            con.execute(
+                """
+                INSERT INTO policy_cache (sha256, forms_json, updated_at)
+                VALUES (%s, %s::jsonb, now())
+                ON CONFLICT (sha256) DO UPDATE
+                SET forms_json = EXCLUDED.forms_json,
+                    updated_at = now()
+                """,
+                (sha256, raw),
+            )
+            con.commit()
+
+    def load_forms(self, sha256: str) -> dict[str, Any] | None:
+        with self._connect() as con:
+            row = con.execute(
+                "SELECT forms_json FROM policy_cache WHERE sha256 = %s",
+                (sha256,),
+            ).fetchone()
+        if row is None or row[0] is None:
+            return None
+        return row[0] if isinstance(row[0], dict) else json.loads(row[0])
+
+    def mark_parse_error(self, sha256: str, error: str) -> None:
+        with self._connect() as con:
+            con.execute(
+                "UPDATE policies SET error = %s WHERE sha256 = %s",
+                (error[:500], sha256),
+            )
+            con.commit()
+
+    def withdraw(self, sha256: str) -> dict[str, Any] | None:
+        with self._connect() as con:
+            row = con.execute(
+                f"SELECT {self._SELECT_COLS} FROM policies "
+                "WHERE sha256 = %s OR short_sha = %s LIMIT 1",
+                (sha256, sha256),
+            ).fetchone()
+            if row is None:
+                return None
+            full_sha = str(row[0])
+            con.execute(
+                "UPDATE policies SET status = 'withdrawn' WHERE sha256 = %s",
+                (full_sha,),
+            )
+            con.commit()
+            updated = con.execute(
+                f"SELECT {self._SELECT_COLS} FROM policies WHERE sha256 = %s",
+                (full_sha,),
+            ).fetchone()
+        return self._row_to_dict(updated) if updated is not None else None

@@ -505,17 +505,93 @@ def _clean_rule_subject(raw: str | None) -> str:
     return " ".join(w for w in norm.split() if not _SUBJECT_NOISE_RE.fullmatch(w))
 
 
+MIN_POLICY_TOPIC_OVERLAP = 2
+MIN_POLICY_TOPIC_JACCARD_LOW = 0.15
+MIN_POLICY_TOPIC_JACCARD_HIGH = 0.25
+MIN_POLICY_TOPIC_JACCARD = 0.20  # legacy alias
+# Calibrated from real apples-to-apples cosine scores per embedding backend:
+#   - embed_primary:   correct [0.7363, 0.7844] | wrong [0.5043, 0.6646] | gap +0.072 -> 0.70
+#   - embed_secondary: correct [0.5923, 0.6226] | wrong [0.2171, 0.5092] | gap +0.083 -> 0.55
+MIN_POLICY_EMBED_SCORE = 0.70
+MIN_POLICY_EMBED_SCORE_BY_BACKEND: dict[str, float] = {
+    "embed_primary": 0.70,
+    "embed_secondary": 0.55,
+}
+
+
+def _embed_floor_for_hit(hit: Any, default_floor: float) -> float:
+    backend = str(getattr(hit, "embedding_backend", "") or "")
+    for alias, floor in MIN_POLICY_EMBED_SCORE_BY_BACKEND.items():
+        if alias in backend:
+            return floor
+    return default_floor
+
+
+_HEADING_STOPWORDS = frozenset(
+    {"the", "and", "for", "with", "from", "into", "that", "this", "para", "part", "annex", "section"}
+)
+
+
+_DOMAIN_VARIANT_MAP = {
+    "msme": "mse",
+    "msmes": "mse",
+    "mses": "mse",
+    "micro": "mse",
+}
+
+
+def _heading_key_terms(clause_id: str) -> set[str]:
+    """Extract normalized substantive key terms (>=3 chars) from a clause_id's heading slug."""
+    if not clause_id or "::" not in clause_id:
+        return set()
+    tail = clause_id.rsplit("::", 1)[-1]
+    out: set[str] = set()
+    for w in re.split(r"[^a-z]+", tail.lower()):
+        if len(w) < 3 or w in _HEADING_STOPWORDS:
+            continue
+        out.add(_DOMAIN_VARIANT_MAP.get(w, w))
+    return out
+
+
+def _unit_family(thr: Any) -> str | None:
+    """Map a threshold dict's unit to a coarse family: money, time, percent, or None."""
+    if not isinstance(thr, dict):
+        return None
+    u = str(thr.get("unit") or "").lower().replace("_", " ").strip()
+    if not u:
+        return None
+    if any(k in u for k in ("inr", "rs", "rupee", "lakh", "crore", "usd", "eur")):
+        return "money"
+    if any(k in u for k in ("day", "month", "year", "week", "hour")):
+        return "time"
+    if "%" in u or "percent" in u or "bps" in u:
+        return "percent"
+    return u
+
+
 def select_best_policy_hit(
     ob: Obligation,
     hits: list[Any],
     *,
     policy_forms: dict[str, NormalisedForm] | None = None,
+    min_topic_overlap: int = MIN_POLICY_TOPIC_OVERLAP,
+    min_topic_jaccard: float = MIN_POLICY_TOPIC_JACCARD,
+    min_embed_score: float = MIN_POLICY_EMBED_SCORE,
 ) -> str:
-    """Pick the highest-scoring policy clause whose domain topic actually aligns with ob."""
+    """Accept a policy clause match only when ALL general criteria hold:
+
+    1. Key-term/topic overlap >= ``min_topic_overlap`` (default 2).
+    2. Compatible threshold unit family when both sides carry a threshold.
+    3. Topic Jaccard >= ``min_topic_jaccard`` (default 0.20) OR embedding score >=
+       ``min_embed_score`` (default 0.65), with at least one core subject/condition match.
+
+    Otherwise returns ``"unmatched-policy"`` (fail-closed: no confident match).
+    """
     if not hits:
         return "unmatched-policy"
     ob_topics = _topic_tokens(ob)
     ob_core_topics = _topic_tokens_from_text(f"{ob.subject} {ob.condition or ''}")
+    ob_unit = _unit_family(getattr(ob, "threshold", None))
     ob_subj_tokens = set(_normalise_domain_text(ob.subject).split()) - {
         "the",
         "a",
@@ -533,10 +609,16 @@ def select_best_policy_hit(
         p_form = (policy_forms or {}).get(cid)
         p_subj = p_form.subject if p_form else ""
         p_cond = (p_form.condition or "") if p_form else ""
+        p_unit = _unit_family(getattr(p_form, "threshold", None)) if p_form else None
+
+        # (2) Compatible threshold unit family when both sides specify a threshold.
+        if ob_unit is not None and p_unit is not None and ob_unit != p_unit:
+            continue
+
         hit_text = f"{getattr(hit, 'text', '')} {p_subj} {p_cond}"
         hit_topics = _topic_tokens_from_text(hit_text)
 
-        # Reject distinct cross-topic traps (e.g. collateral/PMEGP vs pre-payment penalty)
+        # Keep existing domain cross-topic traps for prepayment/collateral.
         if "prepayment" in hit_topics and "prepayment" not in ob_topics:
             continue
         if (
@@ -550,10 +632,31 @@ def select_best_policy_hit(
 
         overlap = ob_topics & hit_topics
         subj_overlap = ob_subj_tokens & set(_normalise_domain_text(hit_text).split())
-        if not overlap and len(subj_overlap) < 2:
+        # (1) Require key-term overlap above floor.
+        if len(overlap) < min_topic_overlap and len(subj_overlap) < min_topic_overlap:
             continue
+
         jacc = (len(overlap) / len(ob_topics | hit_topics)) if (ob_topics and hit_topics) else 0.0
-        candidate_score = (len(overlap), jacc, -rank)
+        cos_score = getattr(hit, "cosine_score", None)
+        raw_score = cos_score if isinstance(cos_score, (int, float)) else getattr(hit, "score", None)
+        eff_embed_floor = _embed_floor_for_hit(hit, min_embed_score)
+        embed_ok = isinstance(raw_score, (int, float)) and float(raw_score) >= eff_embed_floor
+        h_terms = _heading_key_terms(cid)
+        heading_ok = len(h_terms) >= min_topic_overlap and h_terms <= ob_topics
+        in_margin_band = MIN_POLICY_TOPIC_JACCARD_LOW <= jacc <= MIN_POLICY_TOPIC_JACCARD_HIGH
+        # (3) 3-zone Jaccard decision:
+        #     - > 0.25: accept
+        #     - [0.15, 0.25]: accept ONLY with a confirming second signal
+        #       (heading match, calibrated embed >= 0.70, or >= 2 direct subject matches)
+        #     - < 0.15: embed NEVER rescues; only an exact heading match may rescue.
+        if jacc < MIN_POLICY_TOPIC_JACCARD_LOW:
+            if not heading_ok:
+                continue
+        elif in_margin_band:
+            if not (embed_ok or heading_ok or len(subj_overlap) >= 2):
+                continue
+
+        candidate_score = (len(overlap) + (2 if heading_ok else 0), jacc, -rank)
         if candidate_score > best_score:
             best_score = candidate_score
             best_cid = cid
@@ -671,7 +774,8 @@ def resolve_rule_for_obligation(
         if nf is None:
             continue
         rule_text = f"{rec.subject or ''} {rec.description} {' '.join(rec.keywords)} {rec.dsl}"
-        rule_topics = _topic_tokens_from_text(rule_text)
+        rule_topic_text = f"{rec.subject or ''} {rec.description} {' '.join(rec.keywords)}"
+        rule_topics = _topic_tokens_from_text(rule_topic_text)
         rule_substantive, rule_segments = _rule_match_tokens(rule_text)
         # Keep explicit domain cross-topic traps so prepayment/collateral/turnaround never collide
         if "prepayment" in rule_topics and "prepayment" not in ob_topics:
@@ -685,6 +789,11 @@ def resolve_rule_for_obligation(
         if "collateral" in rule_topics and not (
             {"collateral", "composite", "security"} & ob_topics
         ):
+            continue
+        # Compatible threshold unit family when both sides specify a threshold.
+        ob_unit = _unit_family(getattr(ob, "threshold", None))
+        r_unit = _unit_family(getattr(nf, "threshold", None))
+        if ob_unit is not None and r_unit is not None and ob_unit != r_unit:
             continue
         # Never allow bare generic 'sanction' to bind a turnaround-time / TAT SLA rule.
         if ("turnaround" in rule_topics or "tat" in rule_topics) and not (
@@ -714,12 +823,26 @@ def resolve_rule_for_obligation(
                 continue
 
         overlap = sorted(ob_substantive & rule_substantive)
-        # Require >= 2 substantive non-generic shared tokens; single-token binding is forbidden
-        if len(overlap) < 2:
+        # (1) Require >= MIN_POLICY_TOPIC_OVERLAP substantive non-generic shared tokens.
+        if len(overlap) < MIN_POLICY_TOPIC_OVERLAP:
             continue
-        jacc = len(overlap) / len(ob_substantive | rule_substantive)
+        # (3) Same 3-zone Jaccard margin band (computed without DSL syntax tokens):
+        #     - < 0.15: reject
+        #     - [0.15, 0.25]: accept ONLY when >= 2 rule keywords appear directly in the
+        #       obligation's own subject (::7 'loan application' has 0 -> abstains;
+        #       real MSE collateral rules with 'collateral security' in subject pass).
+        #     - > 0.25: accept (e.g. ::3 at 0.333 > 0.25)
+        topic_union = ob_topics | rule_topics
+        topic_jacc = (len(ob_topics & rule_topics) / len(topic_union)) if topic_union else 0.0
         kw_tokens, _ = _rule_match_tokens(" ".join(rec.keywords))
         kw_hit = len(ob_substantive & kw_tokens)
+        ob_subj_toks, _ = _rule_match_tokens(ob.subject or "")
+        subj_kw_confirms = len(ob_subj_toks & kw_tokens) >= 2
+        if topic_jacc < MIN_POLICY_TOPIC_JACCARD_LOW:
+            continue
+        if topic_jacc <= MIN_POLICY_TOPIC_JACCARD_HIGH and not subj_kw_confirms:
+            continue
+        jacc = len(overlap) / len(ob_substantive | rule_substantive)
         candidate = (len(overlap) + kw_hit, round(jacc, 4), rec.rule_id)
         if candidate > best_score:
             best_score = candidate

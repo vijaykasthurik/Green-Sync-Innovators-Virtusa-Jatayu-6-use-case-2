@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -87,6 +88,216 @@ def compute_input_fingerprint(
         json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
     return f"tr-{digest[:12]}"
+
+
+def _is_annex_summary_clause(clause_id: str | None) -> bool:
+    if not clause_id:
+        return False
+    tail = clause_id.split("::", 1)[-1].lower()
+    return "annex" in tail and "summary" in tail
+
+
+def _content_tokens(text: str) -> set[str]:
+    import re
+
+    stop = {
+        "the", "and", "for", "with", "that", "from", "shall", "will", "not",
+        "are", "any", "all", "per", "may", "into", "upon", "under", "within",
+    }
+    return {t for t in re.findall(r"[a-z0-9]{3,}", text.lower()) if t not in stop}
+
+
+def _norm_threshold_key(thr: Any) -> tuple[float, str] | None:
+    if not thr:
+        return None
+    if isinstance(thr, dict):
+        val, unit = thr.get("value"), thr.get("unit")
+    else:
+        val, unit = getattr(thr, "value", None), getattr(thr, "unit", None)
+    if val is None:
+        return None
+    try:
+        fval = round(float(val), 4)
+    except (TypeError, ValueError):
+        return None
+    norm_u = str(unit or "").strip().lower().replace("_", " ")
+    return (fval, norm_u)
+
+
+MIN_TOKEN_ONLY_OVERLAP = 4
+
+
+def filter_annex_summary_duplicates(
+    obligations: list[Any],
+    *,
+    body_reference: list[Any] | None = None,
+    min_token_only_overlap: int = MIN_TOKEN_ONLY_OVERLAP,
+) -> tuple[list[Any], list[dict[str, str]]]:
+    """Link annex summary-of-changes obligations to matching body clauses.
+
+    Requires matching normalized threshold (if the annex row carries one) and positive
+    token overlap; for token-only matches (no threshold), requires at least
+    ``min_token_only_overlap`` shared content tokens (4, grounded in the 7 verified pairs:
+    token overlaps [4, 5, 7, 5, 4, 5, 5], min=4, median=5). Any annex row below threshold
+    or with an unmatched numeric requirement is kept as its own obligation.
+    """
+    body_pool = list(body_reference or []) + [
+        ob for ob in obligations if not _is_annex_summary_clause(getattr(ob, "clause_id", None))
+    ]
+    if not body_pool:
+        return list(obligations), []
+
+    body_info = [
+        (
+            ob.obligation_id,
+            ob.clause_id,
+            _norm_threshold_key(getattr(ob, "threshold", None)),
+            _content_tokens(f"{getattr(ob, 'subject', '')} {getattr(ob, 'quote', '')}"),
+        )
+        for ob in body_pool
+    ]
+    kept: list[Any] = []
+    links: list[dict[str, str]] = []
+    for ob in obligations:
+        cid = getattr(ob, "clause_id", None)
+        if not _is_annex_summary_clause(cid):
+            kept.append(ob)
+            continue
+        o_thr = _norm_threshold_key(getattr(ob, "threshold", None))
+        otoks = _content_tokens(f"{getattr(ob, 'subject', '')} {getattr(ob, 'quote', '')}")
+        best_score = -1
+        best_match: tuple[str, str] | None = None
+        for boid, bcid, b_thr, btoks in body_info:
+            # If the annex row specifies a numeric threshold, never link to a body row with a different one.
+            if o_thr is not None and b_thr != o_thr:
+                continue
+            overlap = len(otoks & btoks)
+            if o_thr is None and overlap < min_token_only_overlap:
+                continue
+            score = overlap + (10 if (o_thr is not None and b_thr == o_thr) else 0)
+            if score > best_score:
+                best_score = score
+                best_match = (str(boid), str(bcid))
+        if best_match is None:
+            # Annex row carries a threshold/requirement not found in body — keep it!
+            kept.append(ob)
+            continue
+        links.append(
+            {
+                "annex_obligation_id": str(getattr(ob, "obligation_id", "")),
+                "annex_clause_id": str(cid),
+                "linked_body_obligation_id": best_match[0],
+                "linked_body_clause_id": best_match[1],
+                "subject": str(getattr(ob, "subject", "")),
+                "match_method": "threshold+tokens" if o_thr is not None else "tokens",
+                "match_score": str(best_score),
+            }
+        )
+    return kept, links
+
+
+_MONTHS_RE = (
+    r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+)
+_DATE_BODY_RE = rf"(?:{_MONTHS_RE}\s+\d{{1,2}},\s*\d{{4}}|\d{{1,2}}\s+{_MONTHS_RE}\s+\d{{4}}|\d{{4}}-\d{{2}}-\d{{2}})"
+
+
+def _parse_date_token(tok: str) -> Any:
+    from datetime import datetime
+
+    s = " ".join(tok.strip().split())
+    for fmt in ("%B %d, %Y", "%d %B %Y", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(s, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def extract_circular_effective_date(full_text: str | None) -> Any:
+    """Return datetime.date from explicit effective-date wording or immediate-effect header date."""
+    if not full_text:
+        return None
+    for pat in (
+        rf"\bwith effect from\s+({_DATE_BODY_RE})\b",
+        rf"\bshall come into force on\s+({_DATE_BODY_RE})\b",
+        rf"\beffective\s+(?:from\s+|on\s+)?({_DATE_BODY_RE})\b",
+    ):
+        m = re.search(pat, full_text, flags=re.IGNORECASE)
+        if m:
+            dt = _parse_date_token(m.group(1))
+            if dt is not None:
+                return dt
+    low = full_text.lower()
+    if "immediate effect" not in low and "date of this circular" not in low:
+        return None
+    m_hdr = re.search(rf"\b({_DATE_BODY_RE})\b", full_text)
+    return _parse_date_token(m_hdr.group(1)) if m_hdr else None
+
+
+def merge_annex_change_intents(
+    finding_inputs: list[dict[str, Any]],
+    *,
+    body_obligation_id: str,
+    annex_obligation_id: str,
+    annex_intents: list[Any],
+) -> list[dict[str, str]]:
+    """Attach any annex-only change intent to its linked body obligation, marked 'from annex'.
+
+    Skips annex action_differs intents whose required action contradicts the linked body
+    obligation's own extracted action (prevents fake prohibit <-> require flips from summaries).
+    """
+    if not annex_intents:
+        return []
+    target = next(
+        (
+            fi
+            for fi in finding_inputs
+            if getattr(fi.get("obligation"), "obligation_id", None) == body_obligation_id
+        ),
+        None,
+    )
+    if target is None:
+        return []
+    body_action = getattr(target.get("obligation"), "action", None)
+    existing = list(target.get("change_intents") or [])
+    existing_types = {getattr(ci, "gap_type", None) for ci in existing}
+    merged: list[dict[str, str]] = []
+    for ci in annex_intents:
+        gtype = getattr(ci, "gap_type", None)
+        if gtype in existing_types:
+            continue
+        if getattr(ci, "direction", None) == "action_differs" and body_action:
+            m_act = re.match(r"^action=([a-z_]+)", str(getattr(ci, "required_state", "")))
+            if m_act and m_act.group(1) != str(body_action):
+                continue
+        reasons = list(getattr(ci, "review_reasons", None) or [])
+        if "from annex" not in reasons:
+            reasons.append("from annex")
+        ev = list(getattr(ci, "evidence", None) or [])
+        note = f"from annex ({annex_obligation_id})"
+        if note not in ev:
+            ev.append(note)
+        attached = ci.model_copy(
+            update={
+                "obligation_id": body_obligation_id,
+                "review_reasons": reasons,
+                "evidence": ev,
+            }
+        )
+        existing.append(attached)
+        existing_types.add(gtype)
+        merged.append(
+            {
+                "body_obligation_id": body_obligation_id,
+                "annex_obligation_id": annex_obligation_id,
+                "gap_type": str(gtype or ""),
+                "origin": "from annex",
+            }
+        )
+    if merged:
+        target["change_intents"] = existing
+    return merged
 
 
 class TrackBOrchestrator:
@@ -278,6 +489,14 @@ class TrackBOrchestrator:
                 payload={"intents": [ci.gap_type for ci in intents]},
             )
         )
+        _not_cmp_policy = str(getattr(diff, "circular_vs_policy_status", "") or "").startswith(
+            "not_compared"
+        )
+        if _not_cmp_policy:
+            base_meta["requires_review"] = True
+            base_meta["can_auto_pass"] = False
+            if "not_compared_no_confident_match" not in review_reasons:
+                review_reasons.append("not_compared_no_confident_match")
         return {
             **base_meta,
             "diff": diff,
@@ -285,7 +504,9 @@ class TrackBOrchestrator:
             "conflicts": [],
             "regulatory_conflicts": [],
             "l3_disagreements": l3_msgs,
-            "gate_blocks": [],
+            "gate_blocks": (
+                ["Policy comparison not_compared: no confident match"] if _not_cmp_policy else []
+            ),
             "rule_resolution": rule_res,
         }
 
@@ -713,16 +934,89 @@ class TrackBOrchestrator:
         # Fix B: Route unresolved L3 disagreements through A3 -> A4 -> A5 debate,
         # admitting `ruling == "applies"` to Layer 5 while closing `does_not_apply`
         # and keeping `cannot_determine` out of Layer 5 with explicit escalation.
-        for d_ob in l3.disputed_obligations:
-            d_ob = d_ob.model_copy(update={"requires_review": True})
+        # Dedup BOTH verified and disputed annex summary obligations against ALL body obligations
+        # (prevents verified annex rows like ob-6/ob-7/ob-8 from escaping deduplication).
+        _all_l3_obs = [re.obligation for re in verified_entries] + list(l3.disputed_obligations)
+        _all_body_obs = [
+            ob for ob in _all_l3_obs if not _is_annex_summary_clause(getattr(ob, "clause_id", None))
+        ]
+        _kept_all, annex_links = filter_annex_summary_duplicates(
+            _all_l3_obs, body_reference=_all_body_obs
+        )
+        _linked_annex_ids = {lnk["annex_obligation_id"] for lnk in annex_links}
+        # Remove any verified annex rows that were linked to a body obligation from finding_inputs.
+        finding_inputs = [
+            fi
+            for fi in finding_inputs
+            if getattr(fi.get("obligation"), "obligation_id", None) not in _linked_annex_ids
+        ]
+        filtered_disputed = [
+            ob for ob in l3.disputed_obligations if ob.obligation_id not in _linked_annex_ids
+        ]
+        for link in annex_links:
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=tid,
+                    span_id=link["annex_obligation_id"],
+                    actor="Layer4",
+                    action="annex_summary_deduplicated",
+                    outcome="linked_to_body",
+                    payload=link,
+                )
+            )
+        _annex_ob_by_id = {ob.obligation_id: ob for ob in _all_l3_obs}
+        linked_annex_pairs = [
+            (_annex_ob_by_id[lnk["annex_obligation_id"]], lnk["linked_body_obligation_id"])
+            for lnk in annex_links
+            if lnk["annex_obligation_id"] in _annex_ob_by_id
+        ]
+        # Debates across independent disputed obligations run concurrently (max 4 workers);
+        # audit events and findings are still appended strictly in deterministic original order.
+        disputed_prep: list[tuple[Any, Any, dict[str, Any], Any, Any]] = []
+        for raw_d_ob in filtered_disputed:
+            d_ob = raw_d_ob.model_copy(update={"requires_review": True})
             clause = registry.get(d_ob.clause_id)
             dispute_detail = dict(l3.dispute_details.get(d_ob.obligation_id) or {})
-            l3_msg = "Layer 3 A1 vs A2 disagreement exceeded retry ceiling"
-
             pred = predicates.get(d_ob.clause_id) or build_predicate(
                 d_ob, profile, document_context=registry.full_text
             )
             app = evaluate(pred, profile)
+            disputed_prep.append((d_ob, clause, dispute_detail, pred, app))
+
+        debate_results: dict[str, DebateResult] = {}
+        if len(disputed_prep) == 1:
+            d_ob0, _c0, _dd0, _p0, app0 = disputed_prep[0]
+            debate_results[d_ob0.obligation_id] = run_debate(
+                d_ob0,
+                registry,
+                app0.evaluated_with,
+                self.a3,
+                self.a4,
+                self.a5,
+                trace_id=tid,
+            )
+        elif disputed_prep:
+            from concurrent.futures import ThreadPoolExecutor
+
+            def _run_one_debate(item: tuple[Any, Any, dict[str, Any], Any, Any]) -> tuple[str, DebateResult]:
+                d_ob_i, _c_i, _dd_i, _p_i, app_i = item
+                res_i = run_debate(
+                    d_ob_i,
+                    registry,
+                    app_i.evaluated_with,
+                    self.a3,
+                    self.a4,
+                    self.a5,
+                    trace_id=tid,
+                )
+                return d_ob_i.obligation_id, res_i
+
+            with ThreadPoolExecutor(max_workers=min(4, len(disputed_prep))) as deb_pool:
+                for ob_id_res, deb_res in deb_pool.map(_run_one_debate, disputed_prep):
+                    debate_results[ob_id_res] = deb_res
+
+        for d_ob, clause, dispute_detail, pred, app in disputed_prep:
+            l3_msg = "Layer 3 A1 vs A2 disagreement exceeded retry ceiling"
             self.audit_log.append(
                 AuditEvent(
                     trace_id=tid,
@@ -773,15 +1067,7 @@ class TrackBOrchestrator:
                     },
                 )
             )
-            debate_res = run_debate(
-                d_ob,
-                registry,
-                app.evaluated_with,
-                self.a3,
-                self.a4,
-                self.a5,
-                trace_id=tid,
-            )
+            debate_res = debate_results[d_ob.obligation_id]
             debates[d_ob.obligation_id] = debate_res
             self.audit_log.append(
                 AuditEvent(
@@ -1094,6 +1380,99 @@ class TrackBOrchestrator:
                 )
             )
 
+        # Never lose a change intent when linking an annex summary row to a body obligation:
+        # run deterministic Layer 5 diff/intent check on each linked annex row and attach any
+        # gap_type the body obligation does not already carry, marked "from annex".
+        # Linked annex rows INHERIT the body obligation's matched policy section and rule:
+        # no separate policy_index.search() for linked annex rows. If the body obligation is
+        # not_compared/skipped, the annex row produces NO intent on its own (prevents tiny
+        # summary cells like "Release documents / 30 days" matching unrelated policy clauses).
+        _body_fi_by_id = {
+            getattr(fi.get("obligation"), "obligation_id", None): fi for fi in finding_inputs
+        }
+        for a_ob, body_ob_id in linked_annex_pairs:
+            body_fi = _body_fi_by_id.get(body_ob_id)
+            if body_fi is None:
+                continue
+            body_diff = body_fi.get("diff")
+            body_cvp = str(getattr(body_diff, "circular_vs_policy_status", "") or "")
+            if not body_cvp or body_cvp.startswith("not_compared") or body_cvp == "skipped":
+                continue
+            a_clause = registry.get(a_ob.clause_id)
+            a_pred = predicates.get(a_ob.clause_id) or build_predicate(
+                a_ob, profile, document_context=registry.full_text
+            )
+            a_app = evaluate(a_pred, profile)
+            a_res = self._run_layer5_core(
+                a_ob,
+                clause=a_clause,
+                record=record,
+                pred=a_pred,
+                app=a_app,
+                debate_res=None,
+                policy_index=None,  # inherit body's match — never run a separate search!
+                policy_forms=policy_forms,
+                rule_forms=rule_forms,
+                rule_records=rule_records,
+                active_obligations=active_obligations,
+                tid=tid,
+                extra_review_reasons=["from annex"],
+            )
+            merged_cis = merge_annex_change_intents(
+                finding_inputs,
+                body_obligation_id=body_ob_id,
+                annex_obligation_id=a_ob.obligation_id,
+                annex_intents=a_res.get("change_intents") or [],
+            )
+            for m in merged_cis:
+                self.audit_log.append(
+                    AuditEvent(
+                        trace_id=tid,
+                        span_id=body_ob_id,
+                        actor="Layer5",
+                        action="annex_change_intent_merged",
+                        outcome="attached_to_body",
+                        payload=m,
+                    )
+                )
+
+        # Drop same-clause generic-actor duplicate extractions (e.g. subject='banks' duplicating
+        # a specific-subject obligation with the exact same normalized threshold in the same clause).
+        _GENERIC_ACTORS = frozenset({"bank", "banks", "scb", "scbs", "lender", "lenders", "institution", "institutions"})
+        _specific_keys = {
+            (str(getattr(fi.get("obligation"), "clause_id", "")), _norm_threshold_key(getattr(fi.get("obligation"), "threshold", None)))
+            for fi in finding_inputs
+            if _norm_threshold_key(getattr(fi.get("obligation"), "threshold", None)) is not None
+            and str(getattr(fi.get("obligation"), "subject", "")).strip().lower() not in _GENERIC_ACTORS
+        }
+        finding_inputs = [
+            fi
+            for fi in finding_inputs
+            if not (
+                str(getattr(fi.get("obligation"), "subject", "")).strip().lower() in _GENERIC_ACTORS
+                and (
+                    str(getattr(fi.get("obligation"), "clause_id", "")),
+                    _norm_threshold_key(getattr(fi.get("obligation"), "threshold", None)),
+                )
+                in _specific_keys
+            )
+        ]
+
+        _circ_eff_date = extract_circular_effective_date(registry.full_text)
+        if _circ_eff_date:
+            for fi in finding_inputs:
+                _ob = fi.get("obligation")
+                if _ob is not None and not getattr(_ob, "effective_date", None):
+                    _new_ob = _ob.model_copy(update={"effective_date": _circ_eff_date})
+                    fi["obligation"] = _new_ob
+                    _diff = fi.get("diff")
+                    if _diff is not None and fi.get("change_intents"):
+                        _new_risk = compute_risk_score(_new_ob, _diff, record)
+                        fi["change_intents"] = [
+                            ci.model_copy(update={"risk_score": _new_risk})
+                            for ci in fi["change_intents"]
+                        ]
+
         findings = assemble_findings(finding_inputs, registry, record=record)
         self.audit_log.append(
             AuditEvent(
@@ -1165,6 +1544,7 @@ class TrackBOrchestrator:
             disagreed_clauses=l3.disagreed_clauses,
             dispute_details=l3.dispute_details,
             quarantined_obligations=quar_dump,
+            annex_summary_links=annex_links,
             blocked=False,
             findings=findings,
             pdf_path=str(pdf_path) if pdf_path else None,

@@ -85,20 +85,32 @@ def _effective_policy_path() -> tuple[Path | None, str | None]:
     Once any policy has been stored in PolicyStore, never fall back silently to the
     test fixture — if all stored policies are withdrawn, return (None, reason).
     """
+    from src.db.stores.factory import get_stores
     from src.knowledge.policy_store import PolicyStore
 
     s = get_settings()
     pstore_dir = s.data_dir / "policy_store"
-    if (pstore_dir / "policies.sqlite3").is_file():
+    is_pg = get_stores().backend == "postgres"
+    if is_pg or (pstore_dir / "policies.sqlite3").is_file():
         pstore = PolicyStore(pstore_dir)
         if pstore.has_any():
             active = pstore.get_active()
             if active is None:
                 return None, "no active bank policy is stored (all policies withdrawn)"
             pdf = pstore.pdf_path(active.sha256)
-            if not pdf.is_file():
-                return None, "the active stored bank policy file is missing"
-            return pdf, None
+            if pdf.is_file():
+                return pdf, None
+            # When local policy_store was wiped on Postgres, allow reference_policy_pdf
+            # ONLY if its SHA-256 matches the active policy recorded in Postgres.
+            if (
+                is_pg
+                and s.reference_policy_pdf is not None
+                and s.reference_policy_pdf.is_file()
+            ):
+                ref_sha = hashlib.sha256(s.reference_policy_pdf.read_bytes()).hexdigest()
+                if ref_sha == active.sha256:
+                    return s.reference_policy_pdf, None
+            return None, "the active stored bank policy file is missing"
     return s.reference_policy_pdf, None
 
 

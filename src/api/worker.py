@@ -129,19 +129,19 @@ def _sync_audit_db_to_postgres(audit_db_path: str | None, trace_id: str | None) 
         ).fetchone()[0]
         if existing >= len(rows):
             return int(existing)
-        for idx, r in enumerate(rows, start=1):
-            if idx <= existing:
-                continue
-            con.execute(
-                """
-                INSERT INTO audit_events (
-                  trace_id, span_id, actor, action, outcome,
-                  payload_json, created_at, prev_event_hash, event_hash, chain_seq
-                ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                ON CONFLICT (trace_id, chain_seq) DO NOTHING
-                """,
-                (*r, idx),
-            )
+        rows_to_insert = [(*r, idx) for idx, r in enumerate(rows, start=1) if idx > existing]
+        if rows_to_insert:
+            with con.cursor() as cur:
+                cur.executemany(
+                    """
+                    INSERT INTO audit_events (
+                      trace_id, span_id, actor, action, outcome,
+                      payload_json, created_at, prev_event_hash, event_hash, chain_seq
+                    ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                    ON CONFLICT (trace_id, chain_seq) DO NOTHING
+                    """,
+                    rows_to_insert,
+                )
         con.commit()
     return len(rows)
 

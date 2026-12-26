@@ -127,3 +127,15 @@ chain = [
   { alias = "embed_primary",   provider = "bedrock", model = "cohere.embed-multilingual-v3", kind = "cohere_invoke", dim = 1024, keys = [2, 3, 5, 1, 4], timeout_s = 15.0 },
   { alias = "embed_secondary", provider = "bedrock", model = "amazon.titan-embed-text-v2:0", kind = "titan_invoke",  dim = 1024, keys = [2, 3, 5, 1, 4], timeout_s = 15.0 },
 ]
+
+[pricing]
+# Estimated blended USD per 1M tokens, keyed strictly by slot alias (no model/provider names).
+# STATUS: PLACEHOLDER ESTIMATE as of 2026-12-26 — official per-provider price sheets are NOT
+# yet cited for these aliases, so the API marks all computed totals with is_estimate=true
+# and label="estimate". Cached calls are billed as 0.0 USD.
+a1  = 0.50
+a2  = 0.50
+a3  = 0.50
+a4  = 0.50
+a5  = 0.50
+mid = 0.50

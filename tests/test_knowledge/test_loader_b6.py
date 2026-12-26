@@ -387,3 +387,72 @@ def test_b6_loader_to_pipeline_c5_drift_and_change_intent(
     assert f0.page == circ_reg.clauses[0].page_start
     assert f0.bbox is not None
     assert audit.verify_chain() is True
+
+
+def test_hybrid_index_vector_space_guard_detects_and_rebuilds(tmp_path: Path) -> None:
+    import json
+
+    import pytest
+
+    pol_reg = load_registry("kvb_msme_policy_synthetic")
+    db = tmp_path / "kb.sqlite"
+    emb = DeterministicTestEmbedder()
+    idx = HybridIndex(db_path=db, embedder=emb)
+    idx.add(pol_reg, DocType.POLICY)
+
+    # Healthy index passes with self-cosine ~ 1.0
+    assert idx.ensure_vector_space(probe_cosine_min=0.99, rebuild=False) >= 0.99
+
+    # Poison stored vector to simulate stale mismatched-model cache stamped with same alias
+    row = idx._conn.execute("SELECT clause_id, embedding_json FROM kb_clauses LIMIT 1").fetchone()
+    bad_vec = [-x for x in json.loads(row[1])]
+    idx._conn.execute("UPDATE kb_clauses SET embedding_json = ? WHERE clause_id = ?", (json.dumps(bad_vec), row[0]))
+    idx._conn.execute("UPDATE kb_clauses SET embedding_json = ?", (json.dumps(bad_vec),))
+    idx._conn.commit()
+
+    # Must refuse without rebuild=True
+    with pytest.raises(ValueError, match="vector-space mismatch"):
+        idx.ensure_vector_space(probe_cosine_min=0.99, rebuild=False)
+
+    # Must rebuild cleanly with rebuild=True and restore self-cosine >= 0.99
+    idx.ensure_vector_space(probe_cosine_min=0.99, rebuild=True)
+    assert idx.ensure_vector_space(probe_cosine_min=0.99, rebuild=False) >= 0.99
+    idx.close()
+
+
+def test_policy_store_keys_index_by_backend_and_dim(tmp_path: Path) -> None:
+    from src.knowledge.policy_store import PolicyStore
+
+    ps = PolicyStore(tmp_path / "pstore")
+    p_default = ps.index_path("abc123")
+    p_primary = ps.index_path("abc123", embedding_backend="cloud:embed_primary:dim=1024")
+    p_secondary = ps.index_path("abc123", embedding_backend="cloud:embed_secondary:dim=1024")
+    assert p_default.name == "index.sqlite3"
+    assert p_primary != p_secondary
+    assert p_primary != p_default
+    assert "embed_primary" in p_primary.name and "1024" in p_primary.name
+    assert "embed_secondary" in p_secondary.name and "1024" in p_secondary.name
+
+
+def test_hybrid_index_writes_through_to_pg_embedding_store(monkeypatch, tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    captured: list[tuple] = []
+
+    class _FakeEmbStore:
+        def upsert(self, source_type, source_id, text_hash, embedding, model_alias) -> None:
+            captured.append((source_type, source_id, text_hash, len(embedding), model_alias))
+
+    import src.db.stores.factory as fac
+
+    monkeypatch.setattr(
+        fac,
+        "get_stores",
+        lambda: SimpleNamespace(backend="postgres", embeddings=_FakeEmbStore()),
+    )
+    pol_reg = load_registry("kvb_msme_policy_synthetic")
+    idx = HybridIndex(db_path=tmp_path / "pg_wt.sqlite", embedder=DeterministicTestEmbedder())
+    idx.add(pol_reg, DocType.POLICY)
+    idx.close()
+    assert len(captured) == len(pol_reg.clauses)
+    assert all(row[0] == "policy" for row in captured)
