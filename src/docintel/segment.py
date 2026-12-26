@@ -65,11 +65,34 @@ def _clean_heading_label(text: str) -> str:
     return text.strip().rstrip(":").strip()
 
 
+_ANNEX_L1_RE = re.compile(r"^annex(?:ure)?\b", flags=re.IGNORECASE)
+
+
+def _is_prose_sequential_paragraph(norm: str, body: str, l1_heading: str | None) -> bool:
+    """True only for real prose untitled paragraphs, never table rows, forms, or blank lines."""
+    if l1_heading and _ANNEX_L1_RE.match(l1_heading.strip()):
+        return False
+    if "___" in norm or norm.count("_") >= 3:
+        return False
+    if len(body) < 50:
+        return False
+    if norm.count("=") >= 2:
+        return False
+    non_ws = [ch for ch in body if not ch.isspace()]
+    if not non_ws:
+        return False
+    alpha = sum(ch.isalpha() for ch in non_ws)
+    if (alpha / len(non_ws)) < 0.65:
+        return False
+    return True
+
+
 def _detect_heading_level(
     text: str,
     style: FragmentStyle | None,
     in_toc: bool,
     prev_para_num: int | None = None,
+    l1_heading: str | None = None,
 ) -> tuple[int, str, str | None] | None:
     """Return (level, heading_title, sub_label) when text opens a structural unit."""
     norm = normalise_for_match(text)
@@ -98,6 +121,7 @@ def _detect_heading_level(
             num_part.isdigit()
             and prev_para_num is not None
             and int(num_part) == prev_para_num + 1
+            and _is_prose_sequential_paragraph(norm, body, l1_heading)
         )
         # Require bold, larger font, dotted subsection, colon heading, or the next
         # sequential paragraph number so arbitrary list items do not split a section.
@@ -183,7 +207,11 @@ def segment(
                 in_toc = False
 
         detected = _detect_heading_level(
-            frag.text, style=style, in_toc=in_toc, prev_para_num=last_para_num
+            frag.text,
+            style=style,
+            in_toc=in_toc,
+            prev_para_num=last_para_num,
+            l1_heading=l1_heading,
         )
         if detected is not None:
             level, title, sub_label = detected
