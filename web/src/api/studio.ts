@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
-import type { AuditOut, CallRecord, ChangesOut, Metrics, Obligation, PageDetail, PagesTable, RequirementList, ReviewState, TrendPoint } from './types';
+import type { AnnexSummaryLink, AuditOut, CallRecord, ChangesOut, Metrics, Obligation, PageDetail, PagesTable, RequirementList, ReviewState, TrendPoint } from './types';
 
 const enc = encodeURIComponent;
 const done = (s?: string) => s === 'succeeded';
@@ -39,6 +39,14 @@ export function useObligations(id: string | undefined, status: string | undefine
   return useQuery({
     queryKey: ['obligations', id],
     queryFn: () => api<Obligation[]>(`/api/studio/runs/${enc(id ?? '')}/obligations`),
+    enabled: !!id && done(status),
+  });
+}
+
+export function useAnnexLinks(id: string | undefined, status: string | undefined) {
+  return useQuery({
+    queryKey: ['annex-links', id],
+    queryFn: () => api<AnnexSummaryLink[]>(`/api/studio/runs/${enc(id ?? '')}/annex-links`),
     enabled: !!id && done(status),
   });
 }
