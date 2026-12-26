@@ -734,7 +734,9 @@ class PipelineMachine:
                 self.queue.mark_in_progress(retry_env.span_id)
                 try:
                     a1_obs, a1_retry_q = _run_batch_calls_with_quarantine(
-                        lambda b, hint=summary: self.a1.run(b, disagreement_hint=hint),
+                        lambda b, hint=summary: self.a1.run(
+                            b, disagreement_hint=hint, use_cache=False
+                        ),
                         non_empty_batches,
                         quarantine_owner=self.a1,
                     )

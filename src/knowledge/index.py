@@ -43,6 +43,7 @@ class HybridIndex:
         self.embedding_backend = self._embedder.backend_id
         self._use_pgvector = False
         self.last_search_backend = "sqlite"
+        self._query_vec_cache: dict[str, list[float]] = {}
         self._init_schema(rebuild=rebuild)
 
     def _init_schema(self, *, rebuild: bool = False) -> None:
@@ -172,6 +173,15 @@ class HybridIndex:
             )
         self._conn.commit()
 
+    def prefetch_queries(self, queries: list[str]) -> None:
+        """Batch-encode queries once and cache vectors in memory for subsequent search() calls."""
+        missing = list(dict.fromkeys(q for q in queries if q and q not in self._query_vec_cache))
+        if not missing:
+            return
+        vecs = self._embedder.encode(missing)
+        for q, vec in zip(missing, vecs, strict=True):
+            self._query_vec_cache[q] = vec
+
     def search(
         self,
         query: str,
@@ -200,7 +210,10 @@ class HybridIndex:
                 fts_ranks[cid] = rank
 
         # 2. Vector similarity ranking (pgvector HNSW when hydrated on Postgres, else SQLite)
-        q_vec = self._embedder.encode([query])[0]
+        q_vec = self._query_vec_cache.get(query)
+        if q_vec is None:
+            q_vec = self._embedder.encode([query])[0]
+            self._query_vec_cache[query] = q_vec
         if kind is not None:
             all_rows = cur.execute(
                 "SELECT clause_id, document_id, doc_type, text, clause_json, embedding_json "

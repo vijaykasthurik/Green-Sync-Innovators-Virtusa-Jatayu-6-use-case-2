@@ -198,6 +198,7 @@ class A1Extractor:
         clauses: list[Clause],
         *,
         disagreement_hint: str | None = None,
+        use_cache: bool | None = None,
     ) -> list[ExtractedObligation]:
         if not clauses:
             self.last_quarantined = []
@@ -215,6 +216,7 @@ class A1Extractor:
             self._system_prompt,
             user_msg,
             schema=_RawExtractionEnvelope,
+            use_cache=use_cache,
         )
         assert isinstance(parsed, _RawExtractionEnvelope)
         resolved_model = usage.model or self.client.config.model
