@@ -82,7 +82,7 @@ export function IssueQueue({ issues, onAction }: IssueQueueProps) {
   });
 
   const openCriticalCount = issues.filter(
-    (i) => i.severity === 'critical' && i.status === 'open',
+    (i) => i.severity === 'critical' && ARMED_STATUSES.has(i.status),
   ).length;
   const rollbackArmed = openCriticalCount > 0;
 
