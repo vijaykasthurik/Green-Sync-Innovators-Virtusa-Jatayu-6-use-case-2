@@ -120,3 +120,29 @@ def test_only_those_who_start_checks_see_the_stored_policies(client):
     login(client, "viewer")
     assert client.get("/api/analysis/policies").status_code == 403
     assert client.get("/api/analysis/plan").status_code == 403
+
+
+def test_upload_from_url_stages_pdf_and_rejects_errors(ready, monkeypatch):
+    from src.api import url_fetch
+
+    def fake_ok(url: str):
+        assert url == "https://example.org/circular.pdf"
+        return url_fetch.FetchedPdf(
+            data=CIRCULAR,
+            filename="circular.pdf",
+            final_url=url,
+        )
+
+    monkeypatch.setattr(url_fetch, "fetch_public_pdf", fake_ok)
+    r = ready.post("/api/uploads/from-url", json={"url": "https://example.org/circular.pdf"})
+    assert r.status_code == 200, r.text
+    assert r.json()["display_name"] == "circular.pdf"
+    assert r.json()["token"]
+
+    def fake_fail(url: str):
+        raise url_fetch.UrlFetchError("Only https:// URLs are allowed.")
+
+    monkeypatch.setattr(url_fetch, "fetch_public_pdf", fake_fail)
+    r2 = ready.post("/api/uploads/from-url", json={"url": "http://example.org/c.pdf"})
+    assert r2.status_code == 422
+    assert r2.json()["code"] == "url_fetch_failed"

@@ -831,10 +831,10 @@ export function ThreeWayCompare({
       )}
     >
       {/* Column 1: CIRCULAR */}
-      <div className="flex flex-col justify-between p-4">
+      <div className="flex min-w-0 flex-col justify-between overflow-hidden p-4">
         <div className="label mb-2">Circular</div>
-        <div className="mono text-sm text-black">{circularValue ?? <span className="italic text-ink-3">{circularReason ?? NOT_REPORTED}</span>}</div>
-        {circularSource && <div className="mono mt-2 text-xs text-ink-3">{circularSource}</div>}
+        <div className="mono break-words text-sm text-black">{circularValue ?? <span className="italic text-ink-3">{circularReason ?? NOT_REPORTED}</span>}</div>
+        {circularSource && <div className="mono mt-2 break-all text-xs text-ink-3">{circularSource}</div>}
       </div>
 
       {/* Gutter 1: Circular <-> Policy */}
@@ -856,10 +856,10 @@ export function ThreeWayCompare({
       </div>
 
       {/* Column 2: POLICY */}
-      <div className="flex flex-col justify-between p-4">
+      <div className="flex min-w-0 flex-col justify-between overflow-hidden p-4">
         <div className="label mb-2">Policy</div>
-        <div className="mono text-sm text-black">{policyValue ?? <span className="italic text-ink-3">{policyReason ?? NOT_REPORTED}</span>}</div>
-        {policySource && <div className="mono mt-2 text-xs text-ink-3">{policySource}</div>}
+        <div className="mono break-words text-sm text-black">{policyValue ?? <span className="italic text-ink-3">{policyReason ?? NOT_REPORTED}</span>}</div>
+        {policySource && <div className="mono mt-2 break-all text-xs text-ink-3">{policySource}</div>}
       </div>
 
       {/* Gutter 2: Drift gutter (Policy <-> Live Rule) */}
@@ -896,10 +896,10 @@ export function ThreeWayCompare({
       </div>
 
       {/* Column 3: LIVE RULE */}
-      <div className="flex flex-col justify-between p-4">
+      <div className="flex min-w-0 flex-col justify-between overflow-hidden p-4">
         <div className="label mb-2">Live Rule</div>
-        <div className="mono text-sm text-black">{ruleValue ?? <span className="italic text-ink-3">{ruleReason ?? NOT_REPORTED}</span>}</div>
-        {ruleSource && <div className="mono mt-2 text-xs text-ink-3">{ruleSource}</div>}
+        <div className="mono break-words text-sm text-black">{ruleValue ?? <span className="italic text-ink-3">{ruleReason ?? NOT_REPORTED}</span>}</div>
+        {ruleSource && <div className="mono mt-2 break-all text-xs text-ink-3">{ruleSource}</div>}
       </div>
     </div>
   );
