@@ -464,7 +464,32 @@ def test_telemetry_emits_total_tokens_without_split(monkeypatch):
     assert tel["agents"][0]["total_tokens"] == 2187
     assert "input_tokens" not in tel["agents"][0]
     assert "output_tokens" not in tel["agents"][0]
-    assert tel["models_used"] == ["a1", "a2"]
+    # No artifact['models'] map and no rec['model'] -> omit models_used (never emit slot names).
+    assert "models_used" not in tel
+
+
+def test_telemetry_resolves_models_from_artifact_models_map(monkeypatch):
+    from src.api import a2a, readmodels
+
+    monkeypatch.setattr(
+        readmodels,
+        "load_artifact",
+        lambda _rid: {
+            "elapsed_ms": 12000,
+            "models": {
+                "a1": {"provider": "service-c", "all_resolved": ["model-1ea3cd"]},
+                "a2": {"provider": "service-c", "all_resolved": ["model-bd606a"]},
+            },
+            "llm_records": [
+                {"slot": "a1", "tokens": 500, "latency_ms": 1000},
+                {"slot": "a2", "tokens": 400, "latency_ms": 900},
+            ],
+        },
+    )
+    tel = a2a._build_telemetry(0.0, run_id="r-m", include_run_llm=True)
+    assert tel["models_used"] == ["service-c/model-1ea3cd", "service-c/model-bd606a"]
+    assert tel["agents"][0]["models_used"] == ["service-c/model-1ea3cd"]
+    assert tel["agents"][1]["models_used"] == ["service-c/model-bd606a"]
 
 
 def test_telemetry_task_omits_duration_when_unmeasured(monkeypatch):
@@ -484,21 +509,26 @@ def test_sanitize_models_used_aliased_only_in_telemetry():
         {
             "metadata": {
                 "telemetry": {
-                    "models_used": ["service-c/model-abc123", "a1"],
-                    "agents": [{"name": "a1", "models_used": ["a1"]}],
+                    "models_used": ["service-c/model-abc123", "service-a/model-def456"],
+                    "agents": [{"name": "a1", "models_used": ["service-c/model-abc123"]}],
                 }
             }
         }
     )
-    assert safe["metadata"]["telemetry"]["models_used"] == ["service-c/model-abc123", "a1"]
-    assert safe["metadata"]["telemetry"]["agents"][0]["models_used"] == ["a1"]
+    assert safe["metadata"]["telemetry"]["models_used"] == [
+        "service-c/model-abc123",
+        "service-a/model-def456",
+    ]
+    assert safe["metadata"]["telemetry"]["agents"][0]["models_used"] == [
+        "service-c/model-abc123"
+    ]
 
-    # Raw model name inside metadata.telemetry is still dropped.
+    # Bare slot name or raw model name inside metadata.telemetry is still dropped.
     raw_inside = clean_obj(
         {
             "metadata": {
                 "telemetry": {
-                    "models_used": ["openai.gpt-oss-120b"],
+                    "models_used": ["a1"],
                     "agents": [{"name": "a1", "models_used": ["service-c/model-abc123", "gpt-4o"]}],
                 }
             }
