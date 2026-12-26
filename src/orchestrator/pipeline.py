@@ -196,25 +196,43 @@ def filter_annex_summary_duplicates(
     return kept, links
 
 
+_MONTHS_RE = (
+    r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+)
+_DATE_BODY_RE = rf"(?:{_MONTHS_RE}\s+\d{{1,2}},\s*\d{{4}}|\d{{1,2}}\s+{_MONTHS_RE}\s+\d{{4}}|\d{{4}}-\d{{2}}-\d{{2}})"
+
+
+def _parse_date_token(tok: str) -> Any:
+    from datetime import datetime
+
+    s = " ".join(tok.strip().split())
+    for fmt in ("%B %d, %Y", "%d %B %Y", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(s, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
 def extract_circular_effective_date(full_text: str | None) -> Any:
-    """Return datetime.date when circular states immediate effect + header date verbatim."""
+    """Return datetime.date from explicit effective-date wording or immediate-effect header date."""
     if not full_text:
         return None
+    for pat in (
+        rf"\bwith effect from\s+({_DATE_BODY_RE})\b",
+        rf"\bshall come into force on\s+({_DATE_BODY_RE})\b",
+        rf"\beffective\s+(?:from\s+|on\s+)?({_DATE_BODY_RE})\b",
+    ):
+        m = re.search(pat, full_text, flags=re.IGNORECASE)
+        if m:
+            dt = _parse_date_token(m.group(1))
+            if dt is not None:
+                return dt
     low = full_text.lower()
     if "immediate effect" not in low and "date of this circular" not in low:
         return None
-    from datetime import datetime
-
-    m = re.search(
-        r"\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*(\d{4})\b",
-        full_text,
-    )
-    if m:
-        try:
-            return datetime.strptime(m.group(0), "%B %d, %Y").date()
-        except ValueError:
-            return None
-    return None
+    m_hdr = re.search(rf"\b({_DATE_BODY_RE})\b", full_text)
+    return _parse_date_token(m_hdr.group(1)) if m_hdr else None
 
 
 def merge_annex_change_intents(
