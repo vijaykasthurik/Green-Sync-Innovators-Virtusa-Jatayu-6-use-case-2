@@ -8,13 +8,14 @@ from src.api import rulebook as rulebook_api
 from src.audit.c6 import AuditLog
 from src.rulebook import LocalRulebookSource, RulebookStore, fetch_updates
 from src.store.rules import RuleStore
+from tests.rulebook_helpers import ENTRIES
 from tests.test_api.conftest import login
 
 
 def test_rulebook_api_creates_real_draft_in_rule_store_and_status_codes(client, tmp_path: Path):
     audit = AuditLog(tmp_path / "audit.db")
     store = RulebookStore(tmp_path / "rulebook.db", audit_log=audit)
-    source = LocalRulebookSource()
+    source = LocalRulebookSource(ENTRIES)
     assert fetch_updates(source, store) == []
 
     # Use the REAL RuleStore adapter writing to the API's own rules.sqlite3.

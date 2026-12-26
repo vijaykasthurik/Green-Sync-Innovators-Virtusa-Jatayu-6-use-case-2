@@ -103,6 +103,11 @@ def main(data_dir: str) -> None:
         "Banks are mandated not to accept collateral security "
         "in the case of loans up to \u20b920 lakh"
     )
+    quote_25 = (
+        "Banks may, on the basis of good track record and financial position of the MSE units, "
+        "increase the limit to dispense with the collateral requirement for loans up to "
+        "\u20b925 lakh as per their internal policy."
+    )
 
     def _login(tc: TestClient, email: str) -> str:
         r = tc.post("/api/auth/login", json={"email": email, "password": pw})
@@ -186,6 +191,28 @@ def main(data_dir: str) -> None:
             json={"stage": 5, "reason": "e2e seed active rollout"},
         )
         assert r_st.status_code == 200, r_st.text
+
+        # 6) One more draft, backtested and signed by nobody: work waiting for every signer
+        csrf = _login(tc, "analyst@e2e.test")
+        r_open = tc.post(
+            f"/api/rules/{rule_id}/versions",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "version": 9,
+                "dsl": (
+                    "IF borrower_class == 'MSE' AND facility_amount > 2500000 "
+                    "THEN require_collateral = TRUE"
+                ),
+                "action": "require",
+                "subject": "Collateral requirement for MSE credit facilities",
+                "parent_version": 8,
+                "source_circular": circular_id,
+                "source_quote": quote_25,
+            },
+        )
+        assert r_open.status_code == 201, r_open.text
+        r_bt = tc.post(f"/api/backtest/{rule_id}/9", headers={"X-CSRF-Token": csrf})
+        assert r_bt.status_code == 200, r_bt.text
     print(f"seeded {data}")
 
 

@@ -4,7 +4,7 @@
   "body": [
     {
       "slot": "a1",
-      "alias": "Service A \u00b7 key 3",
+      "alias": "Service A · key 3",
       "attempt": 2,
       "http_status": 200,
       "latency_ms": 0.0,
@@ -12,12 +12,12 @@
       "cached": true,
       "http_429_retries": 0,
       "used_fallback": true,
-      "fallback_reason": "[engine] failed (APITimeoutError): Request timed out.",
+      "fallback_reason": "timeout",
       "model_id": null
     },
     {
       "slot": "a1",
-      "alias": "Service A \u00b7 key 1",
+      "alias": "Service A · key 1",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 0.0,
@@ -30,7 +30,7 @@
     },
     {
       "slot": "a1",
-      "alias": "Service A \u00b7 key 1",
+      "alias": "Service A · key 1",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 0.0,
@@ -43,7 +43,7 @@
     },
     {
       "slot": "a1",
-      "alias": "Service A \u00b7 key 4",
+      "alias": "Service A · key 4",
       "attempt": 3,
       "http_status": 200,
       "latency_ms": 0.0,
@@ -51,12 +51,12 @@
       "cached": true,
       "http_429_retries": 0,
       "used_fallback": true,
-      "fallback_reason": "[engine] failed (APITimeoutError): Request timed out.",
+      "fallback_reason": "timeout",
       "model_id": null
     },
     {
       "slot": "a1",
-      "alias": "Service A \u00b7 key 1",
+      "alias": "Service A · key 1",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 0.0,
@@ -69,7 +69,7 @@
     },
     {
       "slot": "a1",
-      "alias": "Service A \u00b7 key 1",
+      "alias": "Service A · key 1",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 0.0,
@@ -82,7 +82,7 @@
     },
     {
       "slot": "a1",
-      "alias": "Service A \u00b7 key 1",
+      "alias": "Service A · key 1",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 0.0,
@@ -95,7 +95,7 @@
     },
     {
       "slot": "a1",
-      "alias": "Service A \u00b7 key 1",
+      "alias": "Service A · key 1",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 0.0,
@@ -108,7 +108,7 @@
     },
     {
       "slot": "a1",
-      "alias": "Service A \u00b7 key 1",
+      "alias": "Service A · key 1",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 0.0,
@@ -121,7 +121,7 @@
     },
     {
       "slot": "a2",
-      "alias": "Service A \u00b7 key 2",
+      "alias": "Service A · key 2",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 0.0,
@@ -134,7 +134,7 @@
     },
     {
       "slot": "a2",
-      "alias": "Service A \u00b7 key 2",
+      "alias": "Service A · key 2",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 0.0,
@@ -147,7 +147,7 @@
     },
     {
       "slot": "a2",
-      "alias": "Service A \u00b7 key 2",
+      "alias": "Service A · key 2",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 0.0,
@@ -160,7 +160,7 @@
     },
     {
       "slot": "a3",
-      "alias": "Service A \u00b7 key 3",
+      "alias": "Service A · key 3",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 3767.79,
@@ -173,7 +173,7 @@
     },
     {
       "slot": "a4",
-      "alias": "Service A \u00b7 key 4",
+      "alias": "Service A · key 4",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 2688.78,
@@ -186,7 +186,7 @@
     },
     {
       "slot": "a5",
-      "alias": "Service A \u00b7 key 1",
+      "alias": "Service A · key 1",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 9862.03,
@@ -199,7 +199,7 @@
     },
     {
       "slot": "a3",
-      "alias": "Service A \u00b7 key 3",
+      "alias": "Service A · key 3",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 6075.82,
@@ -212,7 +212,7 @@
     },
     {
       "slot": "a4",
-      "alias": "Service A \u00b7 key 4",
+      "alias": "Service A · key 4",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 6572.79,
@@ -225,7 +225,7 @@
     },
     {
       "slot": "a5",
-      "alias": "Service A \u00b7 key 1",
+      "alias": "Service A · key 1",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 13529.98,
@@ -238,7 +238,7 @@
     },
     {
       "slot": "a3",
-      "alias": "Service A \u00b7 key 3",
+      "alias": "Service A · key 3",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 6619.09,
@@ -251,7 +251,7 @@
     },
     {
       "slot": "a4",
-      "alias": "Service A \u00b7 key 4",
+      "alias": "Service A · key 4",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 5384.3,
@@ -264,7 +264,7 @@
     },
     {
       "slot": "a5",
-      "alias": "Service A \u00b7 key 1",
+      "alias": "Service A · key 1",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 10837.12,
@@ -277,7 +277,7 @@
     },
     {
       "slot": "mid",
-      "alias": "Service A \u00b7 key 2",
+      "alias": "Service A · key 2",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 0.0,
@@ -290,7 +290,7 @@
     },
     {
       "slot": "a3",
-      "alias": "Service A \u00b7 key 3",
+      "alias": "Service A · key 3",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 17983.08,
@@ -303,7 +303,7 @@
     },
     {
       "slot": "a4",
-      "alias": "Service A \u00b7 key 4",
+      "alias": "Service A · key 4",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 4682.46,
@@ -316,7 +316,7 @@
     },
     {
       "slot": "a5",
-      "alias": "Service A \u00b7 key 1",
+      "alias": "Service A · key 1",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 6888.39,
@@ -329,7 +329,7 @@
     },
     {
       "slot": "mid",
-      "alias": "Service A \u00b7 key 2",
+      "alias": "Service A · key 2",
       "attempt": 1,
       "http_status": 200,
       "latency_ms": 0.0,

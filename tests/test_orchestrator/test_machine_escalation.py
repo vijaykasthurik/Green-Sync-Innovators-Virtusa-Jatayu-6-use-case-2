@@ -1,3 +1,5 @@
+import threading
+from contextlib import closing
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -16,7 +18,13 @@ from tests.fixtures import load_registry
 
 
 class _AlwaysFailA1:
-    def run(self, clauses: list[Clause], *, disagreement_hint: str | None = None):
+    def run(
+        self,
+        clauses: list[Clause],
+        *,
+        disagreement_hint: str | None = None,
+        use_cache: bool | None = None,
+    ):
         raise AgentError("a1", 1, "HTTP 500 from primary and fallback")
 
 
@@ -24,7 +32,13 @@ class _FixedA1:
     def __init__(self, threshold_val: int) -> None:
         self.threshold_val = threshold_val
 
-    def run(self, clauses: list[Clause], *, disagreement_hint: str | None = None):
+    def run(
+        self,
+        clauses: list[Clause],
+        *,
+        disagreement_hint: str | None = None,
+        use_cache: bool | None = None,
+    ):
         return [
             ExtractedObligation(
                 quote=clauses[0].text,
@@ -131,7 +145,13 @@ class _FixedListA1:
     def __init__(self, obligations: list[ExtractedObligation]) -> None:
         self._obligations = obligations
 
-    def run(self, clauses: list[Clause], *, disagreement_hint: str | None = None):
+    def run(
+        self,
+        clauses: list[Clause],
+        *,
+        disagreement_hint: str | None = None,
+        use_cache: bool | None = None,
+    ):
         return list(self._obligations)
 
 
@@ -335,3 +355,27 @@ def test_verified_obligation_registry_human_resolution_and_versioning(tmp_path: 
     assert res.verified_registry.get(human_ob.obligation_id, version=2) is not None
     assert len(res.verified_registry.get_versions(human_ob.obligation_id)) == 2
     audit.close()
+
+
+def test_the_blind_reader_starts_without_waiting_for_the_first(tmp_path: Path) -> None:
+    second_started = threading.Event()
+
+    class FirstWaits(_FixedA1):
+        def run(self, clauses: list[Clause], *, disagreement_hint: str | None = None):
+            assert second_started.wait(10), "the second reader waited for the first"
+            return super().run(clauses, disagreement_hint=disagreement_hint)
+
+    class SecondReports(_FixedA2):
+        def run(self, pack: ContextPack):
+            second_started.set()
+            return super().run(pack)
+
+    reg = load_registry("rbi_prepayment_charges_synthetic")
+    with closing(AuditLog(db_path=tmp_path / "audit.db")) as audit:
+        machine = PipelineMachine(FirstWaits(5000000), SecondReports(5000000), audit_log=audit)  # type: ignore[arg-type]
+        res = machine.run_layer3(reg, trace_id="tr-together")
+        assert not res.blocked_spans
+        # What they found is still recorded first reader first.
+        read = [e["actor"] for e in audit.list_events() if e["actor"] in ("A1", "A2")]
+        assert read == sorted(read) and set(read) == {"A1", "A2"}
+        assert audit.verify_chain()

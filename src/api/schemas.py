@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 RunStatus = Literal["queued", "starting", "running", "succeeded", "failed", "cancelled"]
 ReqStatus = Literal["confirmed", "needs_review", "set_aside"]
@@ -53,6 +53,36 @@ class RunRef(BaseModel):
     status: RunStatus
 
 
+class StoredPolicy(BaseModel):
+    """A bank policy the store holds. It is known by its content, so it is never read twice."""
+
+    sha256: str
+    name: str
+    version: int
+    status: Literal["active", "superseded", "withdrawn"]
+    uploaded_at: str
+    uploaded_by: str
+    already_read: bool
+    pages: int | None = None  # None: not read yet
+    pages_needing_ocr: int | None = None
+    clauses: int | None = None
+    error: str | None = None  # why it could not be read
+
+
+class StoredPolicies(BaseModel):
+    items: list[StoredPolicy]
+
+
+class PlannedPair(BaseModel):
+    will_run: bool
+    reason: str | None = None
+
+
+class ComparisonPlan(BaseModel):
+    policy_included: bool
+    pairs: dict[Literal["circular_policy", "circular_rule", "policy_rule"], PlannedPair]
+
+
 class UploadOut(BaseModel):
     token: str
     display_name: str
@@ -63,7 +93,8 @@ class UploadOut(BaseModel):
     counts: PageCounts
     classify_done: bool
     classify_error: str | None = None
-    duplicate_of: RunRef | None = None
+    duplicate_of: RunRef | None = None  # an earlier check of this same circular
+    stored_policy: StoredPolicy | None = None  # the policy store already holds this file
 
 
 class StartRunIn(BaseModel):
@@ -101,10 +132,20 @@ class RunError(BaseModel):
     technical: str | None = None
 
 
+class RuleUsed(BaseModel):
+    rule_id: str
+    version: int
+    share: int | None = None  # percent of customers it was live for; None means everyone
+
+
 class ReferenceUse(BaseModel):
     policy_included: bool
     policy_reason: str | None = None
+    policy_name: str | None = None
     rules_included: bool
+    rules_reason: str | None = None
+    # The live versions this check compared with. None: the check did not record them.
+    rules_used: list[RuleUsed] | None = None
     profile_name: str | None = None
 
 
@@ -309,6 +350,39 @@ class ChangesOut(BaseModel):
 class DecisionIn(BaseModel):
     decision: Literal["approve", "reject"]
     note: str = Field(default="", max_length=2000)
+
+
+class RuleDraftOut(BaseModel):
+    """Whether an accepted change can become a draft rule version, and which one."""
+
+    change_id: str
+    finding_id: str
+    # refused: the writer looked and cannot do it safely. unavailable: it could not look.
+    state: Literal["not_accepted", "offered", "refused", "unavailable", "created"]
+    reason_code: str | None = None
+    reason: str | None = None
+    note: str | None = None
+    rule_id: str | None = None
+    version: int | None = None
+    dsl: str | None = None
+    parent_version: int | None = None
+    parent_dsl: str | None = None
+    source_circular: str | None = None
+    source_quote: str | None = None
+    rule_status: str | None = None
+    created_at: str | None = None
+    created_by: str | None = None
+    can_create: bool = False
+    cannot_create_reason: str | None = None
+
+
+class RuleDraftConfirmIn(BaseModel):
+    """The rule the person read and confirms. The server refuses if it has changed since."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    dsl: str = Field(max_length=4000)
+    parent_version: int
 
 
 class AuditEventOut(BaseModel):

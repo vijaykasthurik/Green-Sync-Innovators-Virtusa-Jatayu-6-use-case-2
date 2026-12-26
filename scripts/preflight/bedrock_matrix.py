@@ -233,7 +233,11 @@ def main() -> int:
         flush=True,
     )
     for alias, _m in _SLOTS:
-        lats = [results[(kl, alias)]["ms"] for kl, _kv, _a in keys if results.get((kl, alias), {}).get("ok")]
+        lats = [
+            results[(kl, alias)]["ms"]
+            for kl, _kv, _a in keys
+            if results.get((kl, alias), {}).get("ok")
+        ]
         med = int(statistics.median(lats)) if lats else None
         print(f"ALIAS {alias}: {len(lats)}/5 keys OK | median_ms={med}", flush=True)
     # Exit cleanly even if a daemon thread is still blocked in a hung TLS/socket read.

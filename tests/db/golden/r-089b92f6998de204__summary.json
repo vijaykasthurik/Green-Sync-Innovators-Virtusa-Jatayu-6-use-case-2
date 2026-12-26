@@ -74,7 +74,7 @@
       },
       {
         "stage": "compare",
-        "label": "Compare circular \u00b7 policy \u00b7 rule",
+        "label": "Compare circular · policy · rule",
         "status": "done",
         "started_at": "2026-12-22T17:52:26.977497+00:00",
         "finished_at": "2026-12-22T17:53:10.757102+00:00",
@@ -93,15 +93,15 @@
     "health_flags": [
       {
         "code": "readers_same_family",
-        "message": "Both readers use the same kind of AI \u2014 agreement is weaker evidence"
+        "message": "Both readers use the same kind of AI — agreement is weaker evidence"
       },
       {
         "code": "debate_same_family",
-        "message": "Advocate and Challenger use the same kind of AI \u2014 the second opinion is weaker evidence"
+        "message": "Advocate and Challenger use the same kind of AI — the second opinion is weaker evidence"
       },
       {
         "code": "ocr_backup",
-        "message": "Some scanned pages were read with the backup reader \u2014 please double-check them."
+        "message": "Some scanned pages were read with the backup reader — please double-check them."
       },
       {
         "code": "ai_backup",
@@ -111,7 +111,10 @@
     "reference": {
       "policy_included": true,
       "policy_reason": null,
+      "policy_name": null,
       "rules_included": true,
+      "rules_reason": null,
+      "rules_used": null,
       "profile_name": "Karur Vysya Bank"
     },
     "events_seq": 227,

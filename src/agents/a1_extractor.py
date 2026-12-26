@@ -1,6 +1,6 @@
 import re
 import threading
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -55,6 +55,21 @@ class ExtractedObligation(BaseModel):
     exceptions: list[str] = Field(default_factory=list)
     effective_date: date | None = None
     model_used: str = ""
+
+
+def date_written_as_threshold(quote: str, threshold: ThresholdSpec | None) -> date | None:
+    """The day, when a reader put a calendar date where a limit belongs (20270401 "days")."""
+    value = threshold.value if threshold is not None else None
+    if not isinstance(value, (int, float)) or value != int(value):
+        return None
+    digits = str(int(value))
+    if len(digits) != 8 or digits in quote.replace(",", ""):  # the text itself states the number
+        return None
+    try:
+        day = datetime.strptime(digits, "%Y%m%d").date()
+    except ValueError:
+        return None
+    return day if 1990 <= day.year <= 2100 else None
 
 
 class _RawObligationItem(BaseModel):
@@ -153,6 +168,9 @@ def validate_extraction_items(
             if normalise_thresholds
             else item.threshold
         )
+        day = date_written_as_threshold(item.quote, thresh)
+        if day is not None:
+            thresh = None
         results.append(
             ExtractedObligation(
                 quote=item.quote,
@@ -162,7 +180,7 @@ def validate_extraction_items(
                 condition=item.condition,
                 threshold=thresh,
                 exceptions=item.exceptions,
-                effective_date=item.effective_date,
+                effective_date=item.effective_date or day,
                 model_used=resolved_model,
             )
         )
@@ -198,6 +216,7 @@ class A1Extractor:
         clauses: list[Clause],
         *,
         disagreement_hint: str | None = None,
+        use_cache: bool | None = None,
     ) -> list[ExtractedObligation]:
         if not clauses:
             self.last_quarantined = []
@@ -215,6 +234,7 @@ class A1Extractor:
             self._system_prompt,
             user_msg,
             schema=_RawExtractionEnvelope,
+            use_cache=use_cache,
         )
         assert isinstance(parsed, _RawExtractionEnvelope)
         resolved_model = usage.model or self.client.config.model

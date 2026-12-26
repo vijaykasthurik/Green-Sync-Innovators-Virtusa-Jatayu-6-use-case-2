@@ -16,6 +16,7 @@ from src.rulebook import (
     fetch_updates,
 )
 from src.rulebook.store import MissingSourceQuoteError, StandaloneDraftStandIn
+from tests.rulebook_helpers import ENTRIES
 
 
 class FailingDraftCreator:
@@ -28,7 +29,7 @@ class FailingDraftCreator:
 def _make_store(tmp_path: Path):
     audit = AuditLog(tmp_path / "audit.db")
     store = RulebookStore(tmp_path / "rulebook.db", audit_log=audit)
-    source = LocalRulebookSource()
+    source = LocalRulebookSource(ENTRIES)
     assert fetch_updates(source, store) == []
     return source, store, audit
 

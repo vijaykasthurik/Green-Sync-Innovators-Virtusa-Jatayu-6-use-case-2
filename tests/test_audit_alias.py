@@ -76,7 +76,7 @@ def test_the_ui_still_names_the_key():
 def test_source_text_with_nova_titan_amazon_aws_is_unchanged_and_c1_grounds():
     from src.checks.c1_grounding import ground
     from src.contracts.clause import Clause, ClauseRegistry
-    from src.contracts.enums import DocType, SourceKind
+    from src.contracts.enums import SourceKind
     from src.contracts.fragment import TextFragment
 
     quote = "Vendor Nova Titan Amazon AWS cloud infrastructure disclosures apply."

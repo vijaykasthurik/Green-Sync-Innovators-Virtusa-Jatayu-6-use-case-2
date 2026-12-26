@@ -20,7 +20,7 @@ from openai import (
     RateLimitError,
 )
 from pydantic import BaseModel, ValidationError
-from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
+from tenacity import retry, retry_if_exception, stop_after_attempt
 
 from config.settings import settings
 from src.agents.base import ChainEntry, ModelConfig, Usage, model_family
@@ -80,7 +80,7 @@ class FamilyGuard:
     """Tracks resolved model families per run so paired fallback slots never collapse families."""
 
     def __init__(self) -> None:
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._families: dict[str, set[str]] = {}
         self.blocked_events: list[dict[str, str]] = []
 
@@ -88,6 +88,32 @@ class FamilyGuard:
         fam = model_family(model_id)
         with self._lock:
             self._families.setdefault(slot, set()).add(fam)
+
+    def claim(
+        self,
+        *,
+        slot: str,
+        paired_with: str | None,
+        candidate_model: str,
+        is_fallback: bool,
+        shared_primary_family: str | None = None,
+    ) -> str | None:
+        """Check and record in one step; return the block reason, or None once claimed.
+
+        Paired slots may call at the same time. Checking and recording separately would let
+        both pass the check before either is recorded, and so share a family.
+        """
+        with self._lock:
+            reason = self.is_blocked(
+                slot=slot,
+                paired_with=paired_with,
+                candidate_model=candidate_model,
+                is_fallback=is_fallback,
+                shared_primary_family=shared_primary_family,
+            )
+            if reason is None:
+                self.record(slot, candidate_model)
+            return reason
 
     def families_for(self, slot: str) -> set[str]:
         with self._lock:
@@ -224,7 +250,8 @@ def _resolve_base_url(entry: ChainEntry) -> str:
     if entry.base_url:
         return entry.base_url
     if entry.provider == "bedrock":
-        region = os.environ.get("BEDROCK_REGION", "ap-south-1").strip() or "ap-south-1"
+        per_key = os.environ.get(f"BEDROCK_REGION_{entry.key}", "").strip() if entry.key else ""
+        region = per_key or os.environ.get("BEDROCK_REGION", "ap-south-1").strip() or "ap-south-1"
         return f"https://bedrock-mantle.{region}.api.aws/v1"
     if entry.provider == "typhoon":
         return os.environ.get("TYPHOON_BASE_URL") or settings.typhoon_base_url
@@ -287,11 +314,44 @@ def _check_and_increment_cap(slot: str) -> None:
         _RUN_CALL_COUNT += 1
 
 
-def _record_est_cost(total_tokens: int) -> None:
+def load_slot_pricing(config_path: Path | None = None) -> dict[str, float]:
+    """Load estimated blended USD per 1M tokens by slot alias from config/models.toml."""
+    import tomllib
+
+    path = config_path or (Path(__file__).resolve().parents[2] / "config" / "models.toml")
+    if not path.is_file():
+        return {}
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    raw = data.get("pricing") or {}
+    return {str(k): float(v) for k, v in raw.items() if isinstance(v, (int, float))}
+
+
+def estimate_call_cost_usd(
+    slot: str,
+    tokens: int | None,
+    *,
+    cached: bool = False,
+    pricing: dict[str, float] | None = None,
+) -> float | None:
+    """Compute estimated USD cost for a single call from tokens × alias rate in config."""
+    if cached:
+        return 0.0
+    if tokens is None or int(tokens) <= 0:
+        return None
+    rates = pricing if pricing is not None else load_slot_pricing()
+    rate = rates.get(str(slot))
+    if rate is None:
+        return None
+    return round((int(tokens) / 1_000_000.0) * float(rate), 8)
+
+
+def _record_est_cost(total_tokens: int, slot: str = "a1") -> None:
     global _RUN_EST_COST_USD
-    # Conservative blended placeholder rate ($0.50 / 1M tokens) for cap enforcement.
+    cost = estimate_call_cost_usd(slot, total_tokens, cached=False)
+    if cost is None:
+        return
     with _RUN_CAP_LOCK:
-        _RUN_EST_COST_USD += (max(0, total_tokens) / 1_000_000.0) * 0.50
+        _RUN_EST_COST_USD += cost
 
 
 def _mask_key_label(entry: ChainEntry) -> str:
@@ -484,7 +544,7 @@ class LLMClient:
                 http_status=200,
                 http_429_retries=retries_429,
             )
-            _record_est_cost(usage.total_tokens)
+            _record_est_cost(usage.total_tokens, slot=self.slot)
             return content, usage
 
         try:
@@ -531,7 +591,11 @@ class LLMClient:
 
         enabled_br = _enabled_bedrock_keys()
         for idx, entry in enumerate(chain):
-            if entry.provider == "bedrock" and enabled_br is not None and entry.key not in enabled_br:
+            if (
+                entry.provider == "bedrock"
+                and enabled_br is not None
+                and entry.key not in enabled_br
+            ):
                 continue
             with _RUN_CAP_LOCK:
                 is_disabled = entry.key_alias in self._disabled_keys
@@ -539,7 +603,7 @@ class LLMClient:
                 failures.append(f"{_mask_key_label(entry)} skipped (disabled)")
                 continue
             is_fb = idx > 0
-            guard_reason = self._family_guard.is_blocked(
+            guard_reason = self._family_guard.claim(
                 slot=self.slot,
                 paired_with=self.config.paired_with,
                 candidate_model=entry.model,
@@ -565,7 +629,6 @@ class LLMClient:
                     first_failure_reason = guard_reason
                 continue
 
-            self._family_guard.record(self.slot, entry.model)
             try:
                 content, usage = self._call_entry(entry, idx + 1, system, user)
                 attempt_history.append(
@@ -642,15 +705,17 @@ class LLMClient:
         *,
         schema: type[T] | None = None,
         idempotency_key: str | None = None,
+        use_cache: bool | None = None,
     ) -> tuple[T | str, Usage]:
         """Call the slot's model chain, returning a validated schema or text plus Usage."""
         del idempotency_key
+        effective_cache = self._use_cache if use_cache is None else bool(use_cache)
         self.last_used_fallback = False
         self.last_fallback_reason = None
         chain = self.config.effective_chain()
         primary = chain[0]
         cache_key = self._cache_key(primary.model, system, user, schema, provider=primary.provider)
-        cached = self._read_cache(cache_key)
+        cached = self._read_cache(cache_key) if effective_cache else None
         if cached is not None:
             usage = Usage.model_validate(cached["usage"]).model_copy(
                 update={"cached": True, "latency_ms": 0.0}
@@ -667,17 +732,19 @@ class LLMClient:
             if schema is None:
                 return raw_text, usage
             return schema.model_validate_json(_strip_json_fences(raw_text)), usage
-        if self._replay_only:
+        if self._replay_only and effective_cache:
             raise RuntimeError(f"CACHE MISS in replay mode: slot={self.slot} key={cache_key}")
 
         raw_text, usage = self._call_with_fallback(system, user)
         if schema is None:
-            self._write_cache(cache_key, raw_text, usage)
+            if effective_cache:
+                self._write_cache(cache_key, raw_text, usage)
             return raw_text, usage
 
         try:
             parsed = schema.model_validate_json(_strip_json_fences(raw_text))
-            self._write_cache(cache_key, raw_text, usage)
+            if effective_cache:
+                self._write_cache(cache_key, raw_text, usage)
             return parsed, usage
         except (ValidationError, ValueError) as first_err:
             repair_user = (

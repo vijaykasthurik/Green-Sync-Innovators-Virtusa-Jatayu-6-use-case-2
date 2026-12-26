@@ -268,7 +268,13 @@ def test_scenario_f_retry_agent_error_and_partial_progression(tmp_path: Path) ->
     calls = {"a1": 0}
 
     class _FailOnRetryA1:
-        def run(self, clauses: list[Clause], *, disagreement_hint: str | None = None):
+        def run(
+            self,
+            clauses: list[Clause],
+            *,
+            disagreement_hint: str | None = None,
+            use_cache: bool | None = None,
+        ):
             calls["a1"] += 1
             if disagreement_hint is not None:
                 raise AgentError("a1", 1, "Request timed out on retry")
@@ -305,7 +311,13 @@ def test_scenario_f_retry_agent_error_and_partial_progression(tmp_path: Path) ->
 
     # Partial progression: 1 agreed obligation + 1 disputed obligation
     class _PartialA1:
-        def run(self, clauses: list[Clause], *, disagreement_hint: str | None = None):
+        def run(
+            self,
+            clauses: list[Clause],
+            *,
+            disagreement_hint: str | None = None,
+            use_cache: bool | None = None,
+        ):
             return [
                 ExtractedObligation(
                     quote=clauses[0].text,

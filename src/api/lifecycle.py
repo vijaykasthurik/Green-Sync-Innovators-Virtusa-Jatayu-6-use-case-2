@@ -20,7 +20,7 @@ from src.api import jobs
 from src.api.admin import publish_admin_event
 from src.api.auth import PROVIDER, SessionCtx, current_session, require
 from src.api.lifecycle_artifact import ArtifactCopy, publish
-from src.api.storage import RunPaths, data_path, read_json
+from src.api.storage import ChainedLog, RunPaths, data_path, read_json
 from src.backtest.service import (
     NotScorable,
     Scoring,
@@ -215,6 +215,23 @@ def _gate2_out(state: Gate2State) -> Gate2Out:
     return Gate2Out(**state.model_dump(), blocked_by_text=state.blocked_by)
 
 
+class BacktestSummary(BaseModel):
+    """What a signer has to know about the backtest. The changed cases are not repeated here."""
+
+    compared_with: int
+    rows: int
+    changed: int
+    changed_pct: float
+    indeterminate: int
+    affected_customers: int
+    affected_applications: int
+    stricter: int
+    looser: int
+    unclassified: int
+    ran_at: str
+    blocked_by: list[str]  # why this version may not go to shadow yet; empty when it may
+
+
 class Gate2WaitingItem(BaseModel):
     rule_id: str
     version: int
@@ -227,15 +244,31 @@ class Gate2WaitingItem(BaseModel):
     source_circular: str | None = None
     source_quote: str | None = None
     change_intent: str | None = None
+    finding_id: str | None = None
+    source_run: str | None = None
     created_at: str
     created_by: str
     has_backtest: bool
-    backtest_summary: dict[str, Any] | None = None
+    backtest_summary: BacktestSummary | None = None
+    backtest_refused: str | None = None  # it was run and gave no result, and this is why
     gate2: Gate2Out
 
 
 class Gate2WaitingOut(BaseModel):
     items: list[Gate2WaitingItem]
+
+
+def _backtest_summary(scoring: Scoring | None) -> BacktestSummary | None:
+    if scoring is None or scoring.backtest is None:
+        return None
+    bt = scoring.backtest
+    return BacktestSummary(
+        **bt.model_dump(include=set(BacktestSummary.model_fields)),
+        stricter=bt.direction.stricter,
+        looser=bt.direction.looser,
+        unclassified=bt.direction.unclassified,
+        blocked_by=[why for why in scoring.gates().values() if why],
+    )
 
 
 @router.get("/api/gate2/waiting", response_model=Gate2WaitingOut)
@@ -255,17 +288,7 @@ def get_gate2_waiting(
             if state.status == "passed":
                 continue
             live = store.get_live(rv.rule_id)
-            bt = (
-                ledger.latest_backtest(rv.rule_id, rv.version)
-                if hasattr(ledger, "latest_backtest")
-                else None
-            )
-            if bt is not None and hasattr(bt, "model_dump"):
-                bt_dict: dict[str, Any] | None = bt.model_dump(mode="json")
-            elif isinstance(bt, dict):
-                bt_dict = bt
-            else:
-                bt_dict = None
+            scoring = latest_scoring(ledger, rv.rule_id, rv.version)
             items.append(
                 Gate2WaitingItem(
                     rule_id=rv.rule_id,
@@ -279,13 +302,20 @@ def get_gate2_waiting(
                     source_circular=rv.source_circular,
                     source_quote=rv.source_quote,
                     change_intent=rv.change_intent,
+                    finding_id=rv.finding_id,
+                    source_run=rv.source_run,
                     created_at=str(rv.created_at),
                     created_by=rv.created_by,
-                    has_backtest=bt_dict is not None,
-                    backtest_summary=bt_dict,
+                    has_backtest=scoring is not None and scoring.backtest is not None,
+                    backtest_summary=_backtest_summary(scoring),
+                    backtest_refused=(
+                        scoring.self_test.reason if scoring and scoring.backtest is None else None
+                    ),
                     gate2=_gate2_out(state),
                 )
             )
+        # Oldest first, so the version that has waited longest is the one a signer meets first.
+        items.sort(key=lambda item: item.created_at)
         return Gate2WaitingOut(items=items)
 
 
@@ -531,13 +561,70 @@ def rollback_for_issue(rule_id: str, reason: str, actor: str, issue_id: str) -> 
         ledger.close()
 
 
-# ------------------------------------------------------------------ mock bank
+# ------------------------------------------------------------------ audit
 
-DEFAULT_RULE = "RULE-MSE-COLLATERAL-01"
+
+class ChainCheck(BaseModel):
+    record: Literal["rules", "lifecycle", "issues"]
+    verified: bool | None  # None: there is no such record yet, so nothing was checked
+    events: int
+    note: str | None = None
+
+
+class LifecycleAuditOut(BaseModel):
+    verified: bool  # every record that exists is intact, and at least one exists
+    records: list[ChainCheck]
+
+
+@router.get("/api/lifecycle/audit", response_model=LifecycleAuditOut)
+def get_lifecycle_audit(ctx: SessionCtx = Depends(current_session)):
+    """Whether the sealed records after a run are intact: rules, signatures and stages, issues.
+
+    A run's own record is checked by ``/api/runs/{run_id}/audit``.
+    """
+
+    def check(record: Any, file: str, verify: Any) -> ChainCheck:
+        path = data_path(file)
+        if not path.is_file():  # looking must not create a store
+            return ChainCheck(record=record, verified=None, events=0, note="nothing recorded yet")
+        try:
+            ok, events = verify(path)
+        except sqlite3.Error:
+            return ChainCheck(record=record, verified=False, events=0, note="could not be read")
+        return ChainCheck(
+            record=record, verified=ok, events=events, note=None if ok else "has been altered"
+        )
+
+    def rules(path: Any) -> tuple[bool, int]:
+        store = RuleStore(path)
+        rule_ids = {r.rule_id for r in store.list_by_status(*RuleStatus)}
+        return store.verify_audit_chain()[0], sum(len(store.list_audit(r)) for r in rule_ids)
+
+    def lifecycle(path: Any) -> tuple[bool, int]:
+        ledger = Ledger(path)
+        try:
+            return ledger.verify_chain(), ledger.count("SELECT COUNT(*) FROM audit_events")
+        finally:
+            ledger.close()
+
+    def issues(path: Any) -> tuple[bool, int]:
+        chain = ChainedLog(path)
+        return chain.verify()[0], sum(1 for _ in chain.iter_raw())
+
+    records = [
+        check("rules", "rules.sqlite3", rules),
+        check("lifecycle", "lifecycle.db", lifecycle),
+        check("issues", "issues_chain.jsonl", issues),
+    ]
+    known = [c.verified for c in records if c.verified is not None]
+    return LifecycleAuditOut(verified=bool(known) and all(known), records=records)
+
+
+# ------------------------------------------------------------------ mock bank
 
 
 class DecideRequest(_Body):
-    rule_id: str = DEFAULT_RULE
+    rule_id: str = Field(min_length=1, max_length=200)  # always named by the caller
     user_id: str | None = None  # one of the demonstration users
     customer_id: str | None = Field(default=None, max_length=100)
     application_id: str | None = Field(default=None, max_length=100)
@@ -589,7 +676,7 @@ def bank_decide(
 @router.get("/api/mockbank/user/{user_id}/current", response_model=CurrentOut)
 def bank_current(
     user_id: str,
-    rule_id: str = DEFAULT_RULE,
+    rule_id: str,
     ctx: SessionCtx = Depends(current_session),
     store: RuleStore = Depends(get_store),
     ledger: Ledger = Depends(get_ledger),

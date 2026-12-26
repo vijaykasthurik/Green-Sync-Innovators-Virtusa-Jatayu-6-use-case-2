@@ -71,7 +71,16 @@ NOT_COMPARED = {
     "not_compared_missing_rule": "Not checked — no system rule found",
     "not_compared_missing_both": "Not checked — no bank policy or system rule found",
     "not_compared_missing_circular": "Not checked — the requirement could not be read",
-    "skipped": "Not checked — it conflicts with a requirement already in force",
+    "skipped": "Not checked — the check stopped before comparing this requirement",
+}
+
+# The check stops before comparing for several reasons. The finding records which one it was.
+STOPPED = {
+    "conflict": "Not checked — it conflicts with a requirement already in force",
+    "failed_page": "Not checked — part of the page it is on could not be read",
+    "not_a_requirement": "Not checked — the readers disagreed, and the ruling was that it does not apply",  # noqa: E501 (user-facing sentence)
+    "undecided": "Not checked — the two readers disagreed, and a person has to decide first",
+    "not_applicable": "Not checked — it does not apply to this bank",
 }
 
 CHANGE_TYPE = {

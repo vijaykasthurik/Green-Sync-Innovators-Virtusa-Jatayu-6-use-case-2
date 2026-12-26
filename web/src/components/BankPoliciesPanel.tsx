@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileUp, ShieldAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, isApiError } from '@/api/client';
-import { Btn, Chip, HoldButton, Label, Mono } from '@/ui/kit';
+import { Btn, Chip, HoldButton, Label, Loading, Mono, useWait } from '@/ui/kit';
 
 export interface PolicyItem {
   sha256: string;
@@ -50,6 +50,7 @@ export function BankPoliciesPanel() {
     queryKey: ['admin-policies'],
     queryFn: () => api<PoliciesResponse>('/api/admin/policies'),
   });
+  const wait = useWait(q.isLoading);
 
   useEffect(() => {
     if (!streamingSha || typeof EventSource === 'undefined') return;
@@ -156,7 +157,7 @@ export function BankPoliciesPanel() {
     }
   };
 
-  const policies = q.data?.policies ?? [];
+  const policies = (!wait && q.data?.policies) || [];
 
   return (
     <section
@@ -209,7 +210,7 @@ export function BankPoliciesPanel() {
       {events.length > 0 && (
         <div
           aria-label="Policy parsing stream"
-          className="mb-3 max-h-40 overflow-y-auto rounded-card border border-line bg-[#F8FAFC] p-3"
+          className="mb-3 max-h-40 overflow-y-auto rounded-card border border-line bg-ivory-light p-3"
         >
           <div className="mb-1.5 flex items-center justify-between">
             <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-ink-2">
@@ -230,11 +231,11 @@ export function BankPoliciesPanel() {
         </div>
       )}
 
-      {q.isLoading && <p className="text-xs text-ink-3">Loading stored policies…</p>}
-      {q.isError && (
+      {wait && <Loading wait={wait} label="Loading stored policies" size="small" />}
+      {!wait && q.isError && (
         <p className="text-xs text-bad-ink">Could not load stored policies.</p>
       )}
-      {!q.isLoading && !q.isError && policies.length === 0 && (
+      {!wait && !q.isError && policies.length === 0 && (
         <p className="text-xs italic text-ink-3">
           No bank policy uploaded yet. Upload a PDF above so new runs compare against a stored
           versioned policy.
@@ -279,7 +280,7 @@ export function BankPoliciesPanel() {
                             : 'idle'
                       }
                     >
-                      {p.status}
+                      {p.status === 'superseded' ? 'not active' : p.status}
                     </Chip>
                   </td>
                   <td className="py-2.5 pr-3">

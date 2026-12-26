@@ -6,7 +6,7 @@ import { useAuditS, useGaps } from '@/api/studio';
 import { fmtDateTime } from '@/lib/format';
 import { humanClause, humanLabel } from '@/lib/labels';
 import { inspectorUrl } from '@/lib/routes';
-import { Empty, Failure, Label, Mono, Skel } from '@/ui/kit';
+import { Empty, Failure, Label, Loading, Mono, useWait } from '@/ui/kit';
 
 const TRIGGER_WORDS = /\b(must|shall|shall not|must not|prohibited|required|mandated|ensure|advised)\b/gi;
 
@@ -16,7 +16,7 @@ function HighlightTriggers({ text }: { text: string }) {
     <>
       {parts.map((part, i) =>
         i % 2 === 1 ? (
-          <mark key={i} className="rounded bg-[#F8FAFC] px-1 font-medium text-ink underline decoration-warn decoration-2 underline-offset-2">
+          <mark key={i} className="rounded bg-ivory-light px-1 font-medium text-ink underline decoration-warn decoration-2 underline-offset-2">
             {part}
           </mark>
         ) : (
@@ -31,7 +31,8 @@ export function GapsTab({ runId }: { runId: string }) {
   const nav = useNavigate();
   const run = useRun(runId);
   const g = useGaps(runId, run.data?.status);
-  if (g.isLoading) return <Skel className="h-96" />;
+  const wait = useWait(g.isLoading);
+  if (wait) return <Loading wait={wait} label="Loading gaps" />;
   if (g.isError) return <Failure message={g.error.message} onRetry={() => void g.refetch()} />;
   const flagged = g.data?.flagged_clauses ?? [];
 
@@ -42,7 +43,7 @@ export function GapsTab({ runId }: { runId: string }) {
       </p>
       {flagged.length === 0 && <Empty title="Coverage check flagged no missed clauses in this run." />}
       {flagged.map((f, i) => {
-        const pageNum = typeof f.page === 'number' ? f.page : Number(f.page) || 1;
+        const pageNum = typeof f.page === 'number' ? f.page : null; // null: the check did not record the page
         const clauseStr = String(f.clause ?? '');
         const kindStr = String(f.kind ?? 'missed_requirement');
         const quoteStr = String(f.quote ?? '');
@@ -57,14 +58,14 @@ export function GapsTab({ runId }: { runId: string }) {
                 <span className="text-sm font-medium text-ink" title={clauseStr}>{humanClause(clauseStr, pageNum)}</span>
                 <Mono className="text-xs text-ink-3">page {String(f.page ?? '—')}</Mono>
               </div>
-              <button
+              {pageNum !== null && <button
                 type="button"
                 onClick={() => nav(inspectorUrl(runId, pageNum))}
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-black hover:underline"
               >
                 <ScanLine className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
                 <span>Open in Page inspector</span>
-              </button>
+              </button>}
             </div>
             {quoteStr && (
               <p className="mt-3 text-sm leading-relaxed text-ink">
@@ -102,6 +103,7 @@ export function AuditTab({ runId }: { runId: string }) {
   const [copiedSeal, setCopiedSeal] = useState<number | null>(null);
 
   const d = a.data;
+  const wait = useWait(a.isLoading);
   const t0 = useMemo(() => (d?.events[0]?.ts ? Date.parse(d.events[0].ts) : 0), [d]);
 
   const grouped = useMemo(() => {
@@ -118,7 +120,7 @@ export function AuditTab({ runId }: { runId: string }) {
     return Array.from(map.entries());
   }, [d, stageFilter, statusFilter]);
 
-  if (a.isLoading) return <Skel className="h-96" />;
+  if (wait) return <Loading wait={wait} label="Loading audit trail" />;
   if (a.isError) return <Failure message={a.error.message} onRetry={() => void a.refetch()} />;
   if (!d) return null;
 
@@ -155,7 +157,7 @@ export function AuditTab({ runId }: { runId: string }) {
                   {i > 0 && <span className="h-px w-2 bg-line-strong" aria-hidden />}
                   <span
                     title={`#${ev.seq} ${ev.seal}`}
-                    className="mono rounded-md border border-line bg-[#F8FAFC] px-1.5 py-0.5 text-[10px] text-ink-2"
+                    className="mono rounded-md border border-line bg-ivory-light px-1.5 py-0.5 text-[10px] text-ink-2"
                   >
                     {ev.seal.slice(0, 6)}
                   </span>
@@ -167,7 +169,7 @@ export function AuditTab({ runId }: { runId: string }) {
 
         {/* Filter bar + grouped table (all expanded by default, scrolls with page) */}
         <div className="rounded-[12px] border border-line bg-white">
-          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-[#F8FAFC] px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-ivory-light px-4 py-2.5">
             <select
               value={stageFilter}
               onChange={(e) => setStageFilter(e.target.value)}
@@ -198,7 +200,7 @@ export function AuditTab({ runId }: { runId: string }) {
                   <button
                     type="button"
                     onClick={() => setCollapsed((prev) => ({ ...prev, [grp]: !isCollapsed }))}
-                    className="flex w-full items-center justify-between bg-[#F8FAFC] px-4 py-2 text-left text-xs font-medium text-ink hover:bg-mist"
+                    className="flex w-full items-center justify-between bg-ivory-light px-4 py-2 text-left text-xs font-medium text-ink hover:bg-mist"
                   >
                     <span className="flex items-center gap-1.5">
                       {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}

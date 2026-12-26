@@ -62,7 +62,8 @@ def clause_label(clause_id: str | None) -> str | None:
         elif re.match(r"^para-(\d+(?:\.\d+)*)", seg):
             bits.append(re.match(r"^para-(\d+(?:\.\d+)*)", seg).group(1))  # type: ignore[union-attr]
     if not bits:
-        return "Clause"
+        last = parts[-1].replace("-", " ").replace("_", " ").strip()
+        return last.capitalize() if last else "Clause"
     out = bits[0]
     for b in bits[1:]:
         out += b if b.startswith("(") else f".{b}"
@@ -79,6 +80,21 @@ def requirement_ref(span_id: str | None) -> str | None:
     if "::" in span_id or span_id.startswith("ob-") or span_id.startswith("OB"):
         return span_id.rsplit("::", 1)[-1][-12:]
     return None
+
+
+def _compared_words(pairs: dict[str, dict[str, Any]]) -> str:
+    """Which comparisons ran. One that did not run is never described as done."""
+    names = {
+        "circular_policy": "circular with policy",
+        "circular_rule": "circular with rule",
+        "policy_rule": "policy with rule",
+    }
+    ran = [names[k] for k, v in pairs.items() if v["status"] == "compared"]
+    missed = [names[k] for k, v in pairs.items() if v["status"] != "compared"]
+    if not missed:
+        return "Circular, policy and rule compared"
+    done = f"Compared {', '.join(ran)}. " if ran else ""
+    return f"{done}Not compared: {', '.join(missed)}"
 
 
 def _route_kind(detail: str) -> str:
@@ -640,7 +656,7 @@ def normalise(raw: dict[str, Any]) -> dict[str, Any]:
             "compare",
             "compared",
             "progress",
-            "Circular, policy and rule compared",
+            _compared_words(pairs),
             role="compare",
             clause=ref,
             detail={"pairs": pairs, "drift": outcome == "DRIFT"},
@@ -698,6 +714,25 @@ def normalise(raw: dict[str, Any]) -> dict[str, Any]:
             "info",
             "A person recorded a decision",
             detail={"outcome": outcome},
+        )
+    elif action.startswith("rule_draft_"):
+        name = f"{p.get('rule_id')} v{p.get('version')}"
+        text = {
+            ("rule_draft_proposed", "offered"): f"A draft of {name} can be made from this change",
+            ("rule_draft_proposed", "created"): f"Draft {name} already exists",
+            ("rule_draft_confirmed", "confirmed"): f"A person confirmed the draft {name}",
+            ("rule_draft_created", "created"): f"Draft {name} created",
+        }.get((action, outcome), f"No rule draft was made: {p.get('reason')}")
+        ev = _ev("changes", action, "info", text, detail={"outcome": outcome})
+    elif action == "live_rules_read":
+        used = p.get("rules") or []
+        names = ", ".join(f"{r.get('rule_id')} v{r.get('version')}" for r in used)
+        ev = _ev(
+            "compare",
+            "rules_read",
+            "done" if used else "warning",
+            f"Live rules read: {names}" if used else "No live rules to compare with",
+            detail={"count": len(used)},
         )
     else:
         ev = _ev("run", "other", "info", "Technical event")
