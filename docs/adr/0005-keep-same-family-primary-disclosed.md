@@ -1,6 +1,6 @@
 # ADR 0005 — Keep Current `config/models.toml` Chains and Disclose Same-Family A1/A2
 
-**Status:** Accepted  
+**Status:** Superseded (see dated update below)  
 **Date:** 2026-12-24  
 **Author:** Akash S M (`feat/blind-read-and-deployment-status`)
 
@@ -55,3 +55,28 @@ We tested whether pointing `slots.a2` and `slots.a4` solely at the second provid
 ## Revisit When
 
 Re-evaluate once a second independent provider/model is confirmed reachable, reliable, and matches or exceeds baseline A2 recall (extracting both obligations in clause `a` and preserving `effective_date` on clause `c`) on the same circular fixture.
+
+---
+
+## Superseded — 2026-12-27 (Cross-Family Cloud Chains Live)
+
+The decision above no longer describes the running system. When the primary chains moved to the cloud provider (`config/models.toml`, PR #44 / #56), both paired slots were assigned to **distinct model families**:
+
+| Slot | Model Identifier | Family |
+| --- | --- | --- |
+| `a1` | `openai.gpt-oss-120b` | `openai` |
+| `a2` | `qwen.qwen3-next-80b-a3b-instruct` | `qwen` |
+| `a3` | `mistral.mistral-large-3-675b-instruct` | `mistral` |
+| `a4` | `minimax.minimax-m2.5` | `minimax` |
+
+### Runtime Evidence (`r-60067ef40d84dfda` / `run-20261226T193039Z`)
+- `a1_a2_same_family`: **`false`** (`['openai']` vs `['qwen']`)
+- `a3_a4_same_family`: **`false`** (`['mistral']` vs `['minimax']`)
+- `independence_note`: **`null`** (no single-family caveat triggered)
+- `family_guard_blocked_count`: **`0`**
+- `agreement_implies_independent_confirmation`: not persisted as a top-level field in `artifact.json`; computed in `src/agents/client.py:986` as `not a1_a2_same_family`, which evaluates to **`True`** for this configuration.
+- `build_independence_note()` (`src/agents/client.py:811-817`) returns: *"Extractor/Verifier and Advocate/Challenger resolved to distinct families. Cross-family separation is active for this run."*
+
+### Recall Status (Honest Note)
+- **Recall was NOT re-measured** on the `rbi_msme_amendment_2026.pdf` fixture or the held-out set for this cloud configuration.
+- The original 2026-12-24 decision was made because a cross-family trial missed an obligation (PMEGP/KVIC on clause `a`) and lost `effective_date` on clause `c`. Whether that recall gap recurs on `qwen.qwen3-next-80b-a3b-instruct` is **untested** and should be checked before claiming the recall concern is closed.
