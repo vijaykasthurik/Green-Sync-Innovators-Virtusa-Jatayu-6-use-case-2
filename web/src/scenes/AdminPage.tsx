@@ -164,7 +164,9 @@ export default function AdminPage() {
         text:
           action === 'roll_back'
             ? `Issue ${issueId} rolled back its rule and updated status.`
-            : `Issue ${issueId} action "${action}" recorded.`,
+            : action === 'resolve'
+              ? `Issue ${issueId} resolved and closed (block released).`
+              : `Issue ${issueId} action "${action}" recorded (remains open; block stays armed if critical).`,
       });
       refresh();
     } catch (err) {
@@ -181,7 +183,9 @@ export default function AdminPage() {
   const mainPath = rollout && pathOf(rollout.rule_id, rollout.version);
   // Backtested without a block and signed by all three: the shadow run is the next step.
   const ready = paths.data?.items?.filter((p) => p.status === 'draft' && p.current === 'shadow');
-  const openIssues = rawIssues?.filter((i) => i.status === 'open').length;
+  const openIssues = rawIssues?.filter(
+    (i) => i.status === 'open' || i.status === 'acknowledged' || i.status === 'held',
+  ).length;
   // Only what was read is counted; a part that could not be read says so in its own band.
   const now = [
     pendingUpdates && `${plural(pendingUpdates.length, 'rulebook update')} to decide`,

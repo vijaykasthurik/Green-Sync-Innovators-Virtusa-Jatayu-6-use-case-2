@@ -27,8 +27,11 @@ def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
+_ARMED_STATUSES = ("open", "acknowledged", "held")
+
+
 def _is_armed(severity: str, status: str) -> bool:
-    return severity == "critical" and status == "open"
+    return severity == "critical" and status in _ARMED_STATUSES
 
 
 class IssueStore:
@@ -183,7 +186,10 @@ class IssueStore:
                        actioned_by, actioned_at, action_reason
                 FROM issues WHERE status = ?
                 ORDER BY
-                    CASE WHEN severity = 'critical' AND status = 'open' THEN 0 ELSE 1 END,
+                    CASE
+                        WHEN severity = 'critical' AND status IN ('open', 'acknowledged', 'held')
+                        THEN 0 ELSE 1
+                    END,
                     reported_at DESC,
                     issue_id DESC
                 """,
@@ -197,7 +203,10 @@ class IssueStore:
                        actioned_by, actioned_at, action_reason
                 FROM issues
                 ORDER BY
-                    CASE WHEN severity = 'critical' AND status = 'open' THEN 0 ELSE 1 END,
+                    CASE
+                        WHEN severity = 'critical' AND status IN ('open', 'acknowledged', 'held')
+                        THEN 0 ELSE 1
+                    END,
                     reported_at DESC,
                     issue_id DESC
                 """
@@ -212,7 +221,7 @@ class IssueStore:
         reason: str,
         actor: str,
     ) -> Issue:
-        """Record an admin action (acknowledge, hold, roll_back) on an existing issue.
+        """Record an admin action (acknowledge, hold, resolve, roll_back) on an existing issue.
 
         Note: this records the action on the issue ledger only. Calling Sudharsan's
         rollback endpoint for ``action == 'roll_back'`` is the caller/router's job.
@@ -255,11 +264,13 @@ class IssueStore:
         return updated
 
     def find_open_critical(self, rule_id: str, version: int) -> tuple[bool, str | None]:
-        """Return ``(True, issue_id)`` if an open critical issue exists for rule_id/version."""
+        """Return ``(True, issue_id)`` if an armed critical issue exists for rule_id/version."""
         row = self._conn.execute(
             """
             SELECT issue_id FROM issues
-            WHERE rule_id = ? AND rule_version = ? AND severity = 'critical' AND status = 'open'
+            WHERE rule_id = ? AND rule_version = ?
+              AND severity = 'critical'
+              AND status IN ('open', 'acknowledged', 'held')
             ORDER BY reported_at ASC, issue_id ASC
             LIMIT 1
             """,
@@ -337,5 +348,6 @@ def list_open_issues_summary(
             "reported_at": item.reported_at,
             "armed": item.armed,
         }
-        for item in active.list(status="open")
+        for item in active.list()
+        if item.status in _ARMED_STATUSES
     ]

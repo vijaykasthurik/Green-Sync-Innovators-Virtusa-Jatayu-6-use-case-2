@@ -92,7 +92,7 @@ def test_report_issue_arms_without_auto_rollback_and_audits(issue_env):
     assert store.verify_chain() == (True, None)
 
 
-def test_acknowledge_clears_gate_and_audits_actor(issue_env):
+def test_acknowledge_keeps_gate_armed_and_audits_actor(issue_env):
     client, store, audit = issue_env
     created = client.post(
         "/api/issues",
@@ -114,8 +114,8 @@ def test_acknowledge_clears_gate_and_audits_actor(issue_env):
     body = r.json()
     assert body["status"] == "acknowledged"
     assert body["actioned_by"] == "u-admin"
-    assert body["armed"] is False
-    assert has_open_critical("RULE-MSE-COLLATERAL-01", 8) == (False, None)
+    assert body["armed"] is True
+    assert has_open_critical("RULE-MSE-COLLATERAL-01", 8) == (True, created["issue_id"])
 
     events = audit.list_events("test-issues")
     actioned = [e for e in events if e["action"] == "issue.actioned"]
@@ -279,7 +279,61 @@ def test_list_open_issues_summary_returns_open_items_and_raises_when_uninitialis
         actor="admin:me",
     )
     open_items = list_open_issues_summary()
-    assert len(open_items) == 1
-    assert open_items[0]["user_id"] == "user-1"
-    assert open_items[0]["status"] == "open"
+    assert len(open_items) == 2
+    by_user = {item["user_id"]: item for item in open_items}
+    assert by_user["user-1"]["status"] == "open"
+    assert by_user["user-2"]["status"] == "acknowledged"
+    assert by_user["user-2"]["armed"] is True
     assert set(open_items[0].keys()) >= {"issue_id", "user_id", "severity", "description", "status"}
+
+
+def test_held_critical_blocks_stage_and_resolved_releases(issue_env):
+    from src.issues.store import has_open_critical
+
+    client, store, audit = issue_env
+    set_default_store(store)
+    created = client.post(
+        "/api/issues",
+        json={
+            "user_id": "user-9",
+            "rule_id": "RULE-MSE-COLLATERAL-01",
+            "rule_version": 8,
+            "stage": 5,
+            "severity": "critical",
+            "description": "Critical issue under investigation",
+        },
+    ).json()
+    iid = created["issue_id"]
+    assert has_open_critical("RULE-MSE-COLLATERAL-01", 8) == (True, iid)
+
+    # Acknowledge keeps the critical issue armed
+    r_ack = client.patch(
+        f"/api/issues/{iid}/action",
+        json={"action": "acknowledge", "reason": "Seen, investigating"},
+    )
+    assert r_ack.status_code == 200
+    assert r_ack.json()["status"] == "acknowledged"
+    assert r_ack.json()["armed"] is True
+    assert has_open_critical("RULE-MSE-COLLATERAL-01", 8) == (True, iid)
+
+    # Hold keeps the critical issue open and armed (must NOT lift rollout block)
+    r_hold = client.patch(
+        f"/api/issues/{iid}/action",
+        json={"action": "hold", "reason": "Keeping open pending root cause"},
+    )
+    assert r_hold.status_code == 200
+    assert r_hold.json()["status"] == "held"
+    assert r_hold.json()["armed"] is True
+    assert has_open_critical("RULE-MSE-COLLATERAL-01", 8) == (True, iid)
+
+    # Resolve explicitly closes the issue and releases the rollout block
+    r_res = client.patch(
+        f"/api/issues/{iid}/action",
+        json={"action": "resolve", "reason": "Root cause fixed and verified"},
+    )
+    assert r_res.status_code == 200
+    assert r_res.json()["status"] == "resolved"
+    assert r_res.json()["armed"] is False
+    assert has_open_critical("RULE-MSE-COLLATERAL-01", 8) == (False, None)
+    assert store.verify_chain() == (True, None)
+    assert audit.verify_chain() is True
