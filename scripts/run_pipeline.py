@@ -182,6 +182,17 @@ def run_end_to_end(
         embedder = _load_embedder_from_config()
 
         idx_path = pstore.index_path(policy_sha256, embedding_backend=embedder.backend_id)
+        if not idx_path.is_file():
+            # Reuse an already-cached index for any healthy entry in the configured chain,
+            # pinning the embedder to that exact alias so policy & query vectors always match.
+            for _entry in getattr(embedder, "chain", []):
+                _cand_backend = f"cloud:{_entry.alias}:dim={_entry.dim}"
+                _cand_path = pstore.index_path(policy_sha256, embedding_backend=_cand_backend)
+                if _cand_path.is_file():
+                    embedder.active_alias = _entry.alias
+                    embedder.active_dim = _entry.dim
+                    idx_path = _cand_path
+                    break
         legacy_idx_path = pstore.index_path(policy_sha256)
         if not idx_path.is_file() and legacy_idx_path.is_file():
             # Adopt legacy index.sqlite3 only if its stored backend matches live embedder.
