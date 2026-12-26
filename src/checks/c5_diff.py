@@ -517,16 +517,25 @@ _HEADING_STOPWORDS = frozenset(
 )
 
 
+_DOMAIN_VARIANT_MAP = {
+    "msme": "mse",
+    "msmes": "mse",
+    "mses": "mse",
+    "micro": "mse",
+}
+
+
 def _heading_key_terms(clause_id: str) -> set[str]:
-    """Extract substantive key terms (>=4 chars) from a clause_id's section heading slug."""
+    """Extract normalized substantive key terms (>=3 chars) from a clause_id's heading slug."""
     if not clause_id or "::" not in clause_id:
         return set()
     tail = clause_id.rsplit("::", 1)[-1]
-    return {
-        w
-        for w in re.split(r"[^a-z]+", tail.lower())
-        if len(w) >= 4 and w not in _HEADING_STOPWORDS
-    }
+    out: set[str] = set()
+    for w in re.split(r"[^a-z]+", tail.lower()):
+        if len(w) < 3 or w in _HEADING_STOPWORDS:
+            continue
+        out.add(_DOMAIN_VARIANT_MAP.get(w, w))
+    return out
 
 
 def _unit_family(thr: Any) -> str | None:
@@ -613,14 +622,16 @@ def select_best_policy_hit(
             continue
 
         jacc = (len(overlap) / len(ob_topics | hit_topics)) if (ob_topics and hit_topics) else 0.0
-        raw_score = getattr(hit, "score", None)
+        cos_score = getattr(hit, "cosine_score", None)
+        raw_score = cos_score if isinstance(cos_score, (int, float)) else getattr(hit, "score", None)
         embed_ok = isinstance(raw_score, (int, float)) and float(raw_score) >= min_embed_score
         h_terms = _heading_key_terms(cid)
         heading_ok = len(h_terms) >= min_topic_overlap and h_terms <= ob_topics
-        second_signal = embed_ok or heading_ok
+        second_signal = embed_ok or heading_ok or len(subj_overlap) >= 2
         # (3) 3-zone Jaccard margin band:
         #     - > 0.25: accept
-        #     - [0.15, 0.25]: accept only with a confirming second signal (heading or embed)
+        #     - [0.15, 0.25]: accept only with a confirming second signal
+        #       (heading match, embed >= 0.65, or >= 2 direct subject-term matches)
         #     - < 0.15: reject unless heading match or high embed confirms
         if jacc <= MIN_POLICY_TOPIC_JACCARD_HIGH and not second_signal:
             continue
