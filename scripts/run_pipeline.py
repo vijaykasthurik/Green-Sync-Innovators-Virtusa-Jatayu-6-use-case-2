@@ -506,6 +506,7 @@ def run_end_to_end(
         "disagreed_clauses": res.disagreed_clauses,
         "dispute_details": res.dispute_details,
         "quarantined_obligations": res.quarantined_obligations,
+        "annex_summary_links": res.annex_summary_links,
         "policy_quarantined_obligations": [q.model_dump(mode="json") for q in policy_quarantined],
         "blocked": res.blocked,
         "c3_agree": res.c3_agree,
