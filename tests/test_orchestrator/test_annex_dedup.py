@@ -50,3 +50,59 @@ def test_annex_only_document_keeps_all_obligations() -> None:
     kept, links = filter_annex_summary_duplicates(only_annex)
     assert [o.obligation_id for o in kept] == ["d-1"]
     assert links == []
+
+
+def test_token_only_match_requires_minimum_overlap() -> None:
+    body = [
+        _ob("ob-3", "DOC::3", "all eligible collateral-free loans", "Banks shall cover all eligible collateral-free loans under the Credit Guarantee Fund Trust scheme."),
+    ]
+    # Overlap = 5 ("all", "cover", "credit", "eligible", "guarantee", "loans") -> linked
+    strong = _ob("d-8", "DOC::annex-summary-of-changes", "Credit guarantee cover for all eligible loans", "Mandatory for all eligible loans")
+    # Overlap = 2 ("banks", "loans") -> kept as its own obligation
+    weak = _ob("d-weak", "DOC::annex-summary-of-changes", "Annual inspection fee", "Banks charge annual fee on loans")
+    kept, links = filter_annex_summary_duplicates(body + [strong, weak])
+    assert [o.obligation_id for o in kept] == ["ob-3", "d-weak"]
+    assert [l["annex_obligation_id"] for l in links] == ["d-8"]
+    assert links[0]["match_method"] == "tokens"
+
+
+def test_merge_annex_change_intents_preserves_board_review_from_annex() -> None:
+    from src.agents.a6_gap_analyst import ChangeIntent
+    from src.orchestrator.pipeline import merge_annex_change_intents
+
+    body_ob = _ob("ob-5", "DOC::8", "MSE lending policy", "Within three months", {"value": 3, "unit": "months"})
+    finding_inputs = [{"obligation": body_ob, "change_intents": []}]
+    annex_ci = ChangeIntent(
+        intent_id="ci-annex-board",
+        obligation_id="disputed-4",
+        gap_type="policy_redraft",
+        target={"policy_clause": "POLICY::board-review"},
+        current_state="No board review deadline",
+        required_state="Within 3 months",
+        direction="tighten",
+        evidence=["Board review of MSE lending policy"],
+    )
+    merged = merge_annex_change_intents(
+        finding_inputs,
+        body_obligation_id="ob-5",
+        annex_obligation_id="disputed-4",
+        annex_intents=[annex_ci],
+    )
+    assert len(merged) == 1
+    assert merged[0]["gap_type"] == "policy_redraft"
+    assert merged[0]["origin"] == "from annex"
+    attached = finding_inputs[0]["change_intents"]
+    assert len(attached) == 1
+    assert attached[0].obligation_id == "ob-5"
+    assert "from annex" in attached[0].review_reasons
+    assert any("from annex" in e for e in attached[0].evidence)
+
+    # Second merge with same gap_type does not duplicate it.
+    dup = merge_annex_change_intents(
+        finding_inputs,
+        body_obligation_id="ob-5",
+        annex_obligation_id="disputed-9",
+        annex_intents=[annex_ci],
+    )
+    assert dup == []
+    assert len(finding_inputs[0]["change_intents"]) == 1
