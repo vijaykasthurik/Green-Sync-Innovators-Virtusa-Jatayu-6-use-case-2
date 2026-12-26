@@ -131,7 +131,20 @@ def _not_ready(job: dict[str, Any]) -> HTTPException:
 
 
 def create_app() -> FastAPI:
+    import os
+
     s = get_settings()
+    raw_workers = os.environ.get("WEB_CONCURRENCY") or os.environ.get("UVICORN_WORKERS") or "1"
+    try:
+        workers = int(str(raw_workers).strip() or "1")
+    except ValueError:
+        workers = 1
+    if workers > 1 and not s.session_secret.strip():
+        raise RuntimeError(
+            "API_SESSION_SECRET must be set when running with more than 1 worker "
+            "(WEB_CONCURRENCY / UVICORN_WORKERS > 1); otherwise each worker generates "
+            "a different session HMAC key and rejects sessions from other workers."
+        )
     app = FastAPI(
         title="Circular Check API",
         version="1.0.0",
