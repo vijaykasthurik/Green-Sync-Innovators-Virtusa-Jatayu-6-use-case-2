@@ -510,6 +510,23 @@ MIN_POLICY_TOPIC_JACCARD = 0.20
 MIN_POLICY_EMBED_SCORE = 0.65
 
 
+_HEADING_STOPWORDS = frozenset(
+    {"the", "and", "for", "with", "from", "into", "that", "this", "para", "part", "annex", "section"}
+)
+
+
+def _heading_key_terms(clause_id: str) -> set[str]:
+    """Extract substantive key terms (>=4 chars) from a clause_id's section heading slug."""
+    if not clause_id or "::" not in clause_id:
+        return set()
+    tail = clause_id.rsplit("::", 1)[-1]
+    return {
+        w
+        for w in re.split(r"[^a-z]+", tail.lower())
+        if len(w) >= 4 and w not in _HEADING_STOPWORDS
+    }
+
+
 def _unit_family(thr: Any) -> str | None:
     """Map a threshold dict's unit to a coarse family: money, time, percent, or None."""
     if not isinstance(thr, dict):
@@ -596,11 +613,13 @@ def select_best_policy_hit(
         jacc = (len(overlap) / len(ob_topics | hit_topics)) if (ob_topics and hit_topics) else 0.0
         raw_score = getattr(hit, "score", None)
         embed_ok = isinstance(raw_score, (int, float)) and float(raw_score) >= min_embed_score
-        # (3) Same topic family by Jaccard OR embedding score above floor.
-        if jacc < min_topic_jaccard and not embed_ok:
+        h_terms = _heading_key_terms(cid)
+        heading_ok = len(h_terms) >= min_topic_overlap and h_terms <= ob_topics
+        # (3) Same topic family by Jaccard OR embedding score above floor OR full heading match.
+        if jacc < min_topic_jaccard and not embed_ok and not heading_ok:
             continue
 
-        candidate_score = (len(overlap), jacc, -rank)
+        candidate_score = (len(overlap) + (2 if heading_ok else 0), jacc, -rank)
         if candidate_score > best_score:
             best_score = candidate_score
             best_cid = cid
@@ -766,8 +785,13 @@ def resolve_rule_for_obligation(
                 continue
 
         overlap = sorted(ob_substantive & rule_substantive)
-        # Require >= 2 substantive non-generic shared tokens; single-token binding is forbidden
-        if len(overlap) < 2:
+        # (1) Require >= MIN_POLICY_TOPIC_OVERLAP substantive non-generic shared tokens.
+        if len(overlap) < MIN_POLICY_TOPIC_OVERLAP:
+            continue
+        # (3) Same topic family: require topic Jaccard >= MIN_POLICY_TOPIC_JACCARD (same as policy rule).
+        topic_union = ob_topics | rule_topics
+        topic_jacc = (len(ob_topics & rule_topics) / len(topic_union)) if topic_union else 0.0
+        if topic_jacc < MIN_POLICY_TOPIC_JACCARD:
             continue
         jacc = len(overlap) / len(ob_substantive | rule_substantive)
         kw_tokens, _ = _rule_match_tokens(" ".join(rec.keywords))
