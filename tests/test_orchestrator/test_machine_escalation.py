@@ -16,7 +16,13 @@ from tests.fixtures import load_registry
 
 
 class _AlwaysFailA1:
-    def run(self, clauses: list[Clause], *, disagreement_hint: str | None = None):
+    def run(
+        self,
+        clauses: list[Clause],
+        *,
+        disagreement_hint: str | None = None,
+        use_cache: bool | None = None,
+    ):
         raise AgentError("a1", 1, "HTTP 500 from primary and fallback")
 
 
@@ -24,7 +30,13 @@ class _FixedA1:
     def __init__(self, threshold_val: int) -> None:
         self.threshold_val = threshold_val
 
-    def run(self, clauses: list[Clause], *, disagreement_hint: str | None = None):
+    def run(
+        self,
+        clauses: list[Clause],
+        *,
+        disagreement_hint: str | None = None,
+        use_cache: bool | None = None,
+    ):
         return [
             ExtractedObligation(
                 quote=clauses[0].text,
@@ -131,7 +143,13 @@ class _FixedListA1:
     def __init__(self, obligations: list[ExtractedObligation]) -> None:
         self._obligations = obligations
 
-    def run(self, clauses: list[Clause], *, disagreement_hint: str | None = None):
+    def run(
+        self,
+        clauses: list[Clause],
+        *,
+        disagreement_hint: str | None = None,
+        use_cache: bool | None = None,
+    ):
         return list(self._obligations)
 
 
