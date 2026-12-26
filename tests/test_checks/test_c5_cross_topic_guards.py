@@ -106,8 +106,54 @@ def test_single_shared_word_rejected_and_strong_policy_match_accepted() -> None:
         ),
         SimpleNamespace(
             clause_id="POLICY::22-review-of-policy",
-            text="Review of MSE lending policy by the Board",
-            score=0.78,
+            text="22. Review of Policy: The policy shall be reviewed on an annual basis or in the interim as and when there is a change in regulatory stance.",
+            score=0.45,
         ),
     ]
     assert select_best_policy_hit(ob, hits) == "POLICY::22-review-of-policy"
+
+
+def test_rule_resolver_enforces_topic_jaccard_when_one_side_has_no_threshold() -> None:
+    rec = RuleRecord(
+        rule_id="RULE-MSE-COLLATERAL-01",
+        version=1,
+        action="require",
+        subject="collateral security",
+        description="Require collateral security for MSE loans above Rs. 5 lakh",
+        keywords=["collateral", "security", "mse"],
+        dsl="collateral_required = true",
+        linked_policy_clause="POLICY::9-concessions-to-msmes::a",
+    )
+    rf = NormalisedForm(
+        action="require",
+        subject="collateral security",
+        threshold={"value": 500000, "unit": "INR", "comparator": "<="},
+    )
+    # ::7 has NO threshold, overlap=2 ('collateral','security'), but topic Jaccard=0.167 < 0.20 -> REJECT!
+    ob7 = _ob(
+        "ob-2",
+        "DOC::7",
+        "loan application of an MSE unit",
+        "Banks shall not reject a loan application of an MSE unit solely on the ground that collateral security is not available",
+        threshold=None,
+    )
+    m7, _, r7 = resolve_rule_for_obligation(
+        ob7, "unmatched-policy", {"RULE-MSE-COLLATERAL-01": rf}, {"RULE-MSE-COLLATERAL-01": rec}
+    )
+    assert m7 is None
+    assert r7.matched is False
+
+    # ::3 has compatible money threshold, overlap=2, topic Jaccard=0.250 >= 0.20 -> ACCEPT!
+    ob3 = _ob(
+        "ob-3",
+        "DOC::3",
+        "collateral security",
+        "Banks shall not accept collateral security in the case of loans up to Rs. 20 lakh extended to units in the MSE sector.",
+        threshold={"value": 2000000, "unit": "INR", "comparator": "<="},
+    )
+    m3, _, r3 = resolve_rule_for_obligation(
+        ob3, "unmatched-policy", {"RULE-MSE-COLLATERAL-01": rf}, {"RULE-MSE-COLLATERAL-01": rec}
+    )
+    assert m3 is not None
+    assert r3.matched is True
+    assert r3.rule_id == "RULE-MSE-COLLATERAL-01"
