@@ -196,8 +196,8 @@ def filter_annex_summary_duplicates(
     return kept, links
 
 
-def extract_circular_effective_date(full_text: str | None) -> str | None:
-    """Return ISO date (YYYY-MM-DD) when circular states immediate effect + header date verbatim."""
+def extract_circular_effective_date(full_text: str | None) -> Any:
+    """Return datetime.date when circular states immediate effect + header date verbatim."""
     if not full_text:
         return None
     low = full_text.lower()
@@ -211,7 +211,7 @@ def extract_circular_effective_date(full_text: str | None) -> str | None:
     )
     if m:
         try:
-            return datetime.strptime(m.group(0), "%B %d, %Y").strftime("%Y-%m-%d")
+            return datetime.strptime(m.group(0), "%B %d, %Y").date()
         except ValueError:
             return None
     return None

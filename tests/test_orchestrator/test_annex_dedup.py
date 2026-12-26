@@ -149,5 +149,7 @@ def test_merge_annex_skips_contradicting_action_and_extracts_effective_date() ->
         "8. Effective date. These Directions shall come into force with immediate effect "
         "and shall apply to all loans sanctioned on or after the date of this circular."
     )
-    assert extract_circular_effective_date(txt) == "2026-12-21"
+    from datetime import date
+
+    assert extract_circular_effective_date(txt) == date(2026, 12, 21)
     assert extract_circular_effective_date("No effective date stated here.") is None
