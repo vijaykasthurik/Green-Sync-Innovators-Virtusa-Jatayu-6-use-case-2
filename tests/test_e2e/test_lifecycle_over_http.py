@@ -107,6 +107,7 @@ def bank(tmp_path_factory):
         "API_LOG_JSON": "false",
         "API_LOGIN_RATE_PER_MINUTE": "100",
         "API_LLM_CACHE_DIR": str(answers),
+        "LLM_CACHE": "1",
         "API_OCR_CACHE_DIR": str(home / "ocr"),
         "API_INGESTION_DB": str(home / "pipeline.db"),
         "DATABASE_URL": f"sqlite:///{home / 'pipeline.db'}",
