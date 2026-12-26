@@ -142,3 +142,28 @@ def test_studio_costs_uses_config_pricing_and_no_leaks(monkeypatch) -> None:
     blob = resp.text.lower()
     for term in ("bedrock", "typhoon", "nvidia", "ollama", "openai", "qwen", "mistral", "minimax", "moonshot"):
         assert term not in blob, f"Leaked term {term!r} in costs response"
+
+
+def test_llm_client_call_entry_records_est_cost_using_self_slot(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from src.agents import client as cmod
+    from src.agents.base import ChainEntry, ModelConfig
+
+    cmod.reset_run_controls()
+    cfg = ModelConfig(provider="bedrock", model="stub-model", fallback=None)
+    lc = cmod.LLMClient(slot="a1", config=cfg, use_cache=False)
+
+    fake_resp = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content='{"ok": true}'))],
+        usage=SimpleNamespace(prompt_tokens=1000, completion_tokens=500, total_tokens=1500),
+    )
+    fake_sdk = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kw: fake_resp))
+    )
+    monkeypatch.setattr(lc, "_transport_for", lambda entry: fake_sdk)
+    entry = ChainEntry(provider="bedrock", key=1, model="stub-model")
+    content, usage = lc._call_entry(entry, 1, "sys", "user")
+    assert content == '{"ok": true}'
+    assert usage.total_tokens == 1500
+    assert cmod._RUN_EST_COST_USD > 0.0
