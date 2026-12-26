@@ -41,14 +41,19 @@ def test_agent_card_public_and_json(client):
     assert iface["url"].endswith("/a2a")
 
     skills = card["skills"]
-    assert len(skills) == 8
+    assert len(skills) == 14
     ids = [s["id"] for s in skills]
-    assert len(set(ids)) == 8
+    assert len(set(ids)) == 14
 
-    # Honesty rule: streaming is false because message/stream is not implemented
-    assert card["capabilities"]["streaming"] is False
+    # Streaming is genuinely implemented via message/stream (SSE)
+    assert card["capabilities"]["streaming"] is True
     assert card["capabilities"]["pushNotifications"] is False
     assert card["capabilities"]["stateTransitionHistory"] is True
+
+    # Both bearerAuth and sessionCookie are declared side by side
+    assert "bearerAuth" in card["securitySchemes"]
+    assert card["securitySchemes"]["bearerAuth"]["scheme"] == "bearer"
+    assert "sessionCookie" in card["securitySchemes"]
 
 
 def test_agent_card_no_forbidden_terms(client):
@@ -283,3 +288,145 @@ def test_duplicate_file_rejected_and_allow_duplicate_overrides(client):
     assert r3.status_code == 200
     assert r3.json()["result"]["id"] != first_id
 
+
+# ---------------------------------------------------------------------- Bearer auth tests
+
+
+def test_bearer_auth_good_bad_missing_and_expired(client, monkeypatch):
+    monkeypatch.setenv("A2A_BEARER_TOKEN", "test-secret-token-xyz")
+    monkeypatch.setenv("A2A_BEARER_TOKEN_EXPIRES_AT", "2027-06-30T23:59:59Z")
+    monkeypatch.setenv("A2A_BEARER_ROLE", "analyst")
+
+    # Wrong token -> 401 JSON-RPC error, never echoes secret
+    r_bad = client.post(
+        "/a2a",
+        headers={"Authorization": "Bearer wrong-token"},
+        json={"jsonrpc": "2.0", "id": 100, "method": "tasks/get", "params": {"id": "r-nope"}},
+    )
+    assert r_bad.status_code == 401
+    assert r_bad.json()["error"]["code"] == -32001
+    assert "test-secret-token-xyz" not in r_bad.text
+    assert "wrong-token" not in r_bad.text
+
+    # Malformed header -> 401 JSON-RPC error
+    r_mal = client.post(
+        "/a2a",
+        headers={"Authorization": "Basic abc123"},
+        json={"jsonrpc": "2.0", "id": 101, "method": "tasks/get", "params": {"id": "r-nope"}},
+    )
+    assert r_mal.status_code == 401
+    assert r_mal.json()["error"]["code"] == -32001
+
+    # Good token -> 200 JSON-RPC (no cookie or CSRF needed)
+    r_ok = client.post(
+        "/a2a",
+        headers={"Authorization": "Bearer test-secret-token-xyz"},
+        json={"jsonrpc": "2.0", "id": 102, "method": "tasks/get", "params": {"id": "r-nope"}},
+    )
+    assert r_ok.status_code == 200
+    assert r_ok.json()["error"]["code"] == -32001
+
+    # Expired token -> 401 JSON-RPC error
+    monkeypatch.setenv("A2A_BEARER_TOKEN_EXPIRES_AT", "2020-01-01T00:00:00Z")
+    r_exp = client.post(
+        "/a2a",
+        headers={"Authorization": "Bearer test-secret-token-xyz"},
+        json={"jsonrpc": "2.0", "id": 103, "method": "tasks/get", "params": {"id": "r-nope"}},
+    )
+    assert r_exp.status_code == 401
+    assert "expired" in r_exp.json()["error"]["message"].lower()
+
+
+def test_bearer_token_is_not_a_role(client, monkeypatch):
+    monkeypatch.setenv("A2A_BEARER_TOKEN", "viewer-token-123")
+    monkeypatch.setenv("A2A_BEARER_ROLE", "viewer")
+    r = client.post(
+        "/a2a",
+        headers={"Authorization": "Bearer viewer-token-123"},
+        json={"jsonrpc": "2.0", "id": 110, "method": "tasks/cancel", "params": {"id": "r-any"}},
+    )
+    assert r.status_code == 403
+    assert r.json()["error"]["code"] == -32003
+
+
+def test_bearer_skill_query_returns_json_and_telemetry(client, monkeypatch):
+    monkeypatch.setenv("A2A_BEARER_TOKEN", "analyst-token-456")
+    monkeypatch.setenv("A2A_BEARER_ROLE", "analyst")
+    r = client.post(
+        "/a2a",
+        headers={"Authorization": "Bearer analyst-token-456"},
+        json={
+            "jsonrpc": "2.0",
+            "id": 120,
+            "method": "message/send",
+            "params": {"skill": "rule_registry_and_drafts", "action": "list"},
+        },
+    )
+    assert r.status_code == 200
+    msg = r.json()["result"]["message"]
+    parts = {p["kind"]: p for p in msg["parts"]}
+    assert "text" in parts and "data" in parts
+    tel = msg["metadata"]["telemetry"]
+    assert isinstance(tel["duration_ms"], int) and tel["duration_ms"] >= 0
+    # No LLM ran on a read-only registry call -> unavailable fields must be omitted, not 0
+    assert "input_tokens" not in tel
+    assert "output_tokens" not in tel
+    assert "estimated_cost_usd" not in tel
+
+
+def test_a2a_message_stream_sse(client, monkeypatch):
+    monkeypatch.setenv("A2A_BEARER_TOKEN", "stream-token-789")
+    monkeypatch.setenv("A2A_BEARER_ROLE", "analyst")
+    r = client.post(
+        "/a2a",
+        headers={"Authorization": "Bearer stream-token-789"},
+        json={
+            "jsonrpc": "2.0",
+            "id": 130,
+            "method": "message/stream",
+            "params": {"skill": "rulebook_monitoring", "action": "entries"},
+        },
+    )
+    assert r.status_code == 200
+    assert "text/event-stream" in r.headers.get("content-type", "")
+    frames = [json.loads(line[6:]) for line in r.text.splitlines() if line.startswith("data: ")]
+    assert len(frames) >= 3
+    final = frames[-1]["result"]["statusUpdate"]
+    assert final["final"] is True
+    assert final["state"] == "completed"
+    assert isinstance(final["metadata"]["telemetry"]["duration_ms"], int)
+
+
+def test_a2a_telemetry_uses_aliases_by_default(monkeypatch):
+    from src.api import a2a, readmodels
+
+    monkeypatch.setattr(
+        readmodels,
+        "load_artifact",
+        lambda _rid: {
+            "llm_records": [
+                {
+                    "slot": "a1",
+                    "provider": "bedrock",
+                    "model": "openai.gpt-oss-120b",
+                    "input_tokens": 100,
+                    "output_tokens": 40,
+                    "latency_ms": 250,
+                    "estimated_cost_usd": 0.001,
+                }
+            ]
+        },
+    )
+    monkeypatch.setenv("A2A_EXPOSE_MODEL_NAMES", "0")
+    tel = a2a._build_telemetry(0.0, run_id="r-1", include_run_llm=True)
+    assert tel["input_tokens"] == 100
+    assert tel["output_tokens"] == 40
+    assert tel["total_tokens"] == 140
+    assert tel["llm_calls"] == 1
+    assert tel["agents_invoked"] == 1
+    assert all("gpt-oss" not in m and "openai" not in m for m in tel["models_used"])
+    assert tel["models_used"][0].startswith("service-c/model-")
+
+    monkeypatch.setenv("A2A_EXPOSE_MODEL_NAMES", "1")
+    tel_raw = a2a._build_telemetry(0.0, run_id="r-1", include_run_llm=True)
+    assert tel_raw["models_used"] == ["openai.gpt-oss-120b"]
