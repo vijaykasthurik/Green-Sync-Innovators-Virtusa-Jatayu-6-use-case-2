@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from src.contracts.enums import DocType, RelationKind
 
 DatePrecision = Literal["day", "month", "year"]
+_DAY_ISO_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _MONTH_ISO_RE = re.compile(r"^\d{4}-(?:0[1-9]|1[0-2])$")
 _YEAR_ISO_RE = re.compile(r"^\d{4}$")
 
@@ -48,6 +49,14 @@ class DocumentRecord(BaseModel):
             return self
         if isinstance(val, date):
             inferred: DatePrecision = "day"
+        elif _DAY_ISO_RE.match(val):
+            try:
+                self.issue_date = date.fromisoformat(val)
+            except ValueError as exc:
+                raise ValueError(
+                    f"issue_date string must be ISO date, YYYY-MM, or YYYY; got {val!r}"
+                ) from exc
+            inferred = "day"
         elif _MONTH_ISO_RE.match(val):
             inferred = "month"
         elif _YEAR_ISO_RE.match(val):
