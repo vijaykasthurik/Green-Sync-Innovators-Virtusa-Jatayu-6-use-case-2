@@ -157,3 +157,55 @@ def test_rule_resolver_enforces_topic_jaccard_when_one_side_has_no_threshold() -
     assert m3 is not None
     assert r3.matched is True
     assert r3.rule_id == "RULE-MSE-COLLATERAL-01"
+
+
+def test_real_rule_repository_matches_para3_and_rejects_para7() -> None:
+    from pathlib import Path
+
+    from src.checks.c5_diff import load_rule_repository
+
+    rf_map, rec_map = load_rule_repository(Path("tests/fixtures/standalone/rule_repository.json"))
+    ob3 = _ob(
+        "disputed-1",
+        "DOC::3",
+        "collateral security",
+        "Banks shall not accept collateral security in the case of loans up to Rs. 20 lakh extended to units in the MSE sector.",
+        threshold={"value": 2000000, "unit": "INR", "comparator": "<="},
+    )
+    m3, _, r3 = resolve_rule_for_obligation(ob3, "unmatched-policy", rf_map, rec_map)
+    assert m3 is not None and r3.matched is True and r3.rule_id == "RULE-MSE-COLLATERAL-01"
+
+    ob7 = _ob(
+        "ob-2",
+        "DOC::7",
+        "loan application of an MSE unit",
+        "Banks shall not reject a loan application of an MSE unit solely on the ground that collateral security is not available",
+        threshold=None,
+    )
+    m7, _, r7 = resolve_rule_for_obligation(ob7, "unmatched-policy", rf_map, rec_map)
+    assert m7 is None and r7.matched is False
+
+
+def test_c3_compare_doc_effective_date_resolves_none_vs_doc_date() -> None:
+    from datetime import date
+
+    from src.checks.c3_comparator import compare
+    from src.agents.a1_extractor import ExtractedObligation
+
+    def _eo(eff):
+        return ExtractedObligation(
+            clause_id="DOC::3",
+            action="prohibit",
+            subject="collateral security",
+            quote="Banks shall not accept collateral security in the case of loans up to Rs. 20 lakh.",
+            effective_date=eff,
+        )
+
+    # One says None, other says 2026-12-21 matching doc date -> NOT a disagreement
+    res_ok = compare([_eo(None)], [_eo(date(2026, 12, 21))], doc_effective_date=date(2026, 12, 21))
+    assert res_ok.field_conflicts == []
+
+    # One says None, other says wrong date 2025-01-01 != doc date -> STILL a disagreement
+    res_bad = compare([_eo(None)], [_eo(date(2025, 1, 1))], doc_effective_date=date(2026, 12, 21))
+    assert len(res_bad.field_conflicts) == 1
+    assert res_bad.field_conflicts[0].field == "effective_date"

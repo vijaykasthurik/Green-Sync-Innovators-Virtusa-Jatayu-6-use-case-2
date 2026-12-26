@@ -186,6 +186,8 @@ def _candidate_score(ob1: ExtractedObligation, ob2: ExtractedObligation) -> floa
 def compare(
     a1: list[ExtractedObligation],
     a2: list[ExtractedObligation],
+    *,
+    doc_effective_date: Any = None,
 ) -> ComparisonResult:
     """Normalise A1 and A2 obligations and diff them field by field."""
     candidates: list[tuple[float, int, int]] = []
@@ -250,7 +252,11 @@ def compare(
 
         d1 = _normalise_date(ob1.effective_date)
         d2 = _normalise_date(ob2.effective_date)
-        if d1 != d2:
+        doc_d = _normalise_date(doc_effective_date)
+        one_matches_doc = doc_d is not None and (
+            (d1 is None and d2 == doc_d) or (d2 is None and d1 == doc_d)
+        )
+        if d1 != d2 and not one_matches_doc:
             field_conflicts.append(
                 FieldConflict(
                     a1_index=i,
