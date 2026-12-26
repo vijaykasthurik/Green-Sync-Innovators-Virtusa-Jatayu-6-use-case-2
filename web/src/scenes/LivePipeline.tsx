@@ -484,10 +484,14 @@ export function nodeState(n: NodeDef, s: LiveState): { st: 'idle' | 'active' | '
   if ((n.k === 'a3' || n.k === 'a4') && s.analysisDone && !s.debates.length) return { st: 'skipped', reason: 'no disputed obligations' };
   const states = n.roles.map((r) => s.roles[r].state);
   if (states.includes('failed')) return { st: 'failed' };
-  if (states.includes('working')) return { st: 'active' };
-  if (n.stage && s.stages[n.stage].status === 'active') return { st: 'active' };
+  if (states.includes('working')) {
+    return s.analysisDone ? { st: 'idle', reason: 'no result' } : { st: 'active' };
+  }
+  if (n.stage && s.stages[n.stage].status === 'active') {
+    return s.analysisDone ? { st: 'idle', reason: 'no result' } : { st: 'active' };
+  }
   if (states.includes('done') || (n.stage && s.stages[n.stage].status === 'done')) return { st: 'done' };
-  return { st: 'idle' };
+  return { st: 'idle', reason: s.analysisDone ? 'no result' : undefined };
 }
 
 export function particlesFor(e: UiEvent): { from: NodeKey; to: NodeKey; tone: 'g' | 'amber' | 'red' }[] {

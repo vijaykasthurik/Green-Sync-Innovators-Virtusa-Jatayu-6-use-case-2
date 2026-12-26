@@ -1,6 +1,6 @@
 const EXACT_LABELS: Record<string, string> = {
   // Comparison statuses / reasons
-  not_compared_missing_policy: 'No policy uploaded',
+  not_compared_missing_policy: 'No matching policy section',
   not_compared_missing_rule: 'No matching system rule',
   not_compared_missing_both: 'No policy and no rule',
   not_compared_missing_reference: 'Reference document not included',
