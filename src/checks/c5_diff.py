@@ -647,13 +647,10 @@ def select_best_policy_hit(
         # (3) 3-zone Jaccard decision:
         #     - > 0.25: accept
         #     - [0.15, 0.25]: accept ONLY with a confirming second signal
-        #       (heading match, calibrated embed >= floor, or >= 2 direct subject matches)
-        #     - < 0.15: accept ONLY on exact heading match OR strong calibrated embed
-        #       paired with >= 3 direct subject-token matches (prevents generic text
-        #       matches while recovering long policy paragraphs like 9::c and 9::d).
-        strong_embed_subject = embed_ok and len(subj_overlap) >= 3
+        #       (heading match, calibrated embed >= 0.70, or >= 2 direct subject matches)
+        #     - < 0.15: embed NEVER rescues; only an exact heading match may rescue.
         if jacc < MIN_POLICY_TOPIC_JACCARD_LOW:
-            if not (heading_ok or strong_embed_subject):
+            if not heading_ok:
                 continue
         elif in_margin_band:
             if not (embed_ok or heading_ok or len(subj_overlap) >= 2):
