@@ -287,11 +287,44 @@ def _check_and_increment_cap(slot: str) -> None:
         _RUN_CALL_COUNT += 1
 
 
-def _record_est_cost(total_tokens: int) -> None:
+def load_slot_pricing(config_path: Path | None = None) -> dict[str, float]:
+    """Load estimated blended USD per 1M tokens by slot alias from config/models.toml."""
+    import tomllib
+
+    path = config_path or (Path(__file__).resolve().parents[2] / "config" / "models.toml")
+    if not path.is_file():
+        return {}
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    raw = data.get("pricing") or {}
+    return {str(k): float(v) for k, v in raw.items() if isinstance(v, (int, float))}
+
+
+def estimate_call_cost_usd(
+    slot: str,
+    tokens: int | None,
+    *,
+    cached: bool = False,
+    pricing: dict[str, float] | None = None,
+) -> float | None:
+    """Compute estimated USD cost for a single call from tokens × alias rate in config."""
+    if cached:
+        return 0.0
+    if tokens is None or int(tokens) <= 0:
+        return None
+    rates = pricing if pricing is not None else load_slot_pricing()
+    rate = rates.get(str(slot))
+    if rate is None:
+        return None
+    return round((int(tokens) / 1_000_000.0) * float(rate), 8)
+
+
+def _record_est_cost(total_tokens: int, slot: str = "a1") -> None:
     global _RUN_EST_COST_USD
-    # Conservative blended placeholder rate ($0.50 / 1M tokens) for cap enforcement.
+    cost = estimate_call_cost_usd(slot, total_tokens, cached=False)
+    if cost is None:
+        return
     with _RUN_CAP_LOCK:
-        _RUN_EST_COST_USD += (max(0, total_tokens) / 1_000_000.0) * 0.50
+        _RUN_EST_COST_USD += cost
 
 
 def _mask_key_label(entry: ChainEntry) -> str:
@@ -484,7 +517,7 @@ class LLMClient:
                 http_status=200,
                 http_429_retries=retries_429,
             )
-            _record_est_cost(usage.total_tokens)
+            _record_est_cost(usage.total_tokens, slot=self.config.slot)
             return content, usage
 
         try:
