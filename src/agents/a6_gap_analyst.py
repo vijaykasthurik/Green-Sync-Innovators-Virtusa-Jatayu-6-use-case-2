@@ -35,6 +35,15 @@ class _GapSummary(BaseModel):
     summary: str
 
 
+def _structured_narrative(diff) -> str:
+    """Build a deterministic change narrative straight from the structured diff.
+
+    Prevents free-text LLM summaries from reversing current_state (right) and
+    required_state (left).
+    """
+    return f"Change {diff.field} from {diff.right} to {diff.left} ({diff.kind})."
+
+
 class A6GapAnalyst:
     """Layer 5 A6 Gap Analyst: explains structural differences already detected by C5."""
 
@@ -117,7 +126,7 @@ class A6GapAnalyst:
                         "version": rule_version,
                     },
                     current_state=f"{first.field}={first.right}",
-                    required_state=f"{first.field}={first.left} ({parsed.summary})",
+                    required_state=f"{first.field}={first.left} ({_structured_narrative(first)})",
                     direction=first.kind,
                     evidence=evidence,
                     model_used=usage.model or self.client.config.model,
