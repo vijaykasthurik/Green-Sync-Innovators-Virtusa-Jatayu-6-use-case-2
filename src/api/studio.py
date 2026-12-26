@@ -1060,6 +1060,43 @@ def calls(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noqa: B00
     ]
 
 
+@router.get("/runs/{run_id}/costs")
+def run_costs(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noqa: B008
+    from src.agents.client import estimate_call_cost_usd, load_slot_pricing
+
+    _job(run_id)
+    art = readmodels.load_artifact(run_id) or {}
+    records = art.get("llm_records") or []
+    pricing = load_slot_pricing()
+    by_slot: dict[str, dict[str, Any]] = {}
+    total = 0.0
+    calls_with_cost = 0
+    for r in records:
+        slot = str(r.get("slot") or "")
+        tok = int(r["tokens"]) if r.get("tokens") else None
+        cached = bool(r.get("cached"))
+        cost = r.get("estimated_cost_usd")
+        if cost is None:
+            cost = estimate_call_cost_usd(slot, tok, cached=cached, pricing=pricing)
+        if cost is not None:
+            calls_with_cost += 1
+            total += float(cost)
+        bucket = by_slot.setdefault(slot, {"calls": 0, "tokens": 0, "estimated_cost_usd": 0.0})
+        bucket["calls"] += 1
+        bucket["tokens"] += tok or 0
+        if cost is not None:
+            bucket["estimated_cost_usd"] = round(bucket["estimated_cost_usd"] + float(cost), 8)
+    return {
+        "run_id": run_id,
+        "currency": "USD",
+        "pricing_source": "config/models.toml [pricing]",
+        "calls_total": len(records),
+        "calls_with_cost": calls_with_cost,
+        "total_cost_usd": round(total, 8) if calls_with_cost else None,
+        "by_slot": by_slot,
+    }
+
+
 @router.get("/runs/{run_id}/reviews", response_model=ReviewState)
 def get_reviews(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noqa: B008
     _job(run_id)
