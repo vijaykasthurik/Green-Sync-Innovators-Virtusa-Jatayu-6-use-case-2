@@ -183,8 +183,32 @@ def run_end_to_end(
         )
         embedder = _load_embedder_from_config()
 
+        from src.db.stores.factory import get_stores as _get_stores
+
+        _stores = _get_stores()
+        _used_pgvector = False
+        if _stores.backend == "postgres" and pstore.has_pg_parse(policy_sha256):
+            pol_rec, pol_reg = pstore.load_parse(policy_sha256)
+            cids = [c.clause_id for c in pol_reg.clauses]
+            alias_counts = _stores.embeddings.model_aliases_for_sources("policy", cids)
+            matched_entry = None
+            for _entry in getattr(embedder, "chain", []):
+                if alias_counts.get(_entry.alias, 0) >= len(cids) and cids:
+                    matched_entry = _entry
+                    break
+            if matched_entry is not None:
+                embedder.active_alias = matched_entry.alias
+                embedder.active_dim = matched_entry.dim
+                actual_backend = f"cloud:{matched_entry.alias}:dim={matched_entry.dim}"
+                policy_index = HybridIndex(db_path=":memory:", embedder=embedder)
+                policy_index.hydrate_from_registry(
+                    pol_reg, DocType.POLICY, embedding_backend=actual_backend
+                )
+                policy_cache_hit = True
+                _used_pgvector = True
+
         idx_path = pstore.index_path(policy_sha256, embedding_backend=embedder.backend_id)
-        if not idx_path.is_file():
+        if not _used_pgvector and not idx_path.is_file():
             # Reuse an already-cached index for any healthy entry in the configured chain,
             # pinning the embedder to that exact alias so policy & query vectors always match.
             for _entry in getattr(embedder, "chain", []):
@@ -196,7 +220,7 @@ def run_end_to_end(
                     idx_path = _cand_path
                     break
         legacy_idx_path = pstore.index_path(policy_sha256)
-        if not idx_path.is_file() and legacy_idx_path.is_file():
+        if not _used_pgvector and not idx_path.is_file() and legacy_idx_path.is_file():
             # Adopt legacy index.sqlite3 only if its stored backend matches live embedder.
             try:
                 _probe = HybridIndex(db_path=legacy_idx_path, embedder=embedder)
@@ -205,7 +229,9 @@ def run_end_to_end(
             except ValueError:
                 pass
 
-        if pstore.record_path(policy_sha256).is_file() and pstore.clauses_path(policy_sha256).is_file() and idx_path.is_file():
+        if _used_pgvector:
+            pass
+        elif pstore.record_path(policy_sha256).is_file() and pstore.clauses_path(policy_sha256).is_file() and idx_path.is_file():
             pol_rec, pol_reg = pstore.load_parse(policy_sha256)
             try:
                 policy_index = HybridIndex(db_path=idx_path, embedder=embedder)
@@ -309,6 +335,7 @@ def run_end_to_end(
                     "missing_clauses_extracted": len(missing_clauses),
                     "policy_model_calls": policy_model_calls,
                     "policy_elapsed_ms": policy_elapsed_ms,
+                    "policy_search_backend": getattr(policy_index, "last_search_backend", None),
                 },
             )
         )

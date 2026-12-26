@@ -18,6 +18,7 @@ from src.db.stores.pg_backend import (
     PgAuditStore,
     PgAuthStore,
     PgEmbeddingStore,
+    PgPolicyStore,
     PgRunStore,
 )
 
@@ -32,6 +33,7 @@ class StoreBundle:
     audit: Any
     auth: Any
     embeddings: Any
+    policies: Any = None
 
 
 def reset_stores() -> None:
@@ -54,6 +56,7 @@ def get_stores(database_url: str | None = None) -> StoreBundle:
                     audit=PgAuditStore(key),
                     auth=PgAuthStore(key),
                     embeddings=PgEmbeddingStore(key),
+                    policies=PgPolicyStore(key),
                 )
                 _PG_BUNDLES[key] = bundle
             return bundle
@@ -63,4 +66,5 @@ def get_stores(database_url: str | None = None) -> StoreBundle:
         audit=FileAuditStore(),
         auth=FileAuthStore(),
         embeddings=FileEmbeddingStore(),
+        policies=None,
     )

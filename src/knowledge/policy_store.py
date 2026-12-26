@@ -155,12 +155,48 @@ class PolicyStore:
             error=str(row["error"]) if row["error"] is not None else None,
         )
 
+    @staticmethod
+    def _pg() -> Any | None:
+        from src.db.stores.factory import get_stores
+
+        stores = get_stores()
+        if stores.backend == "postgres" and stores.policies is not None:
+            return stores.policies
+        return None
+
+    @staticmethod
+    def _dict_to_entry(d: dict[str, Any]) -> PolicyEntry:
+        return PolicyEntry(
+            sha256=str(d["sha256"]),
+            short_sha=str(d["short_sha"]),
+            name=str(d["name"]),
+            filename=str(d["filename"]),
+            version=int(d["version"]),
+            status=str(d["status"]),
+            uploaded_at=str(d["uploaded_at"]),
+            uploaded_by=str(d["uploaded_by"]),
+            page_count=int(d["page_count"]) if d.get("page_count") is not None else None,
+            clause_count=int(d["clause_count"]) if d.get("clause_count") is not None else None,
+            parsed_at=str(d["parsed_at"]) if d.get("parsed_at") is not None else None,
+            embedding_backend=(
+                str(d["embedding_backend"]) if d.get("embedding_backend") is not None else None
+            ),
+            error=str(d["error"]) if d.get("error") is not None else None,
+        )
+
     def has_any(self) -> bool:
+        pg = self._pg()
+        if pg is not None:
+            return bool(pg.has_any())
         with self._connect() as con:
             row = con.execute("SELECT 1 FROM policies LIMIT 1").fetchone()
             return row is not None
 
     def get(self, sha256: str) -> PolicyEntry | None:
+        pg = self._pg()
+        if pg is not None:
+            d = pg.get(sha256)
+            return self._dict_to_entry(d) if d is not None else None
         with self._connect() as con:
             row = con.execute(
                 "SELECT * FROM policies WHERE sha256 = ? OR short_sha = ? LIMIT 1",
@@ -169,6 +205,10 @@ class PolicyStore:
             return self._row_to_entry(row) if row is not None else None
 
     def get_active(self) -> PolicyEntry | None:
+        pg = self._pg()
+        if pg is not None:
+            d = pg.get_active()
+            return self._dict_to_entry(d) if d is not None else None
         with self._connect() as con:
             row = con.execute(
                 "SELECT * FROM policies WHERE status = 'active' ORDER BY version DESC LIMIT 1"
@@ -176,6 +216,9 @@ class PolicyStore:
             return self._row_to_entry(row) if row is not None else None
 
     def list_policies(self) -> list[PolicyEntry]:
+        pg = self._pg()
+        if pg is not None:
+            return [self._dict_to_entry(d) for d in pg.list_policies()]
         with self._connect() as con:
             rows = con.execute("SELECT * FROM policies ORDER BY version DESC").fetchall()
             return [self._row_to_entry(r) for r in rows]
@@ -196,6 +239,17 @@ class PolicyStore:
         pdf_dest = self.pdf_path(digest)
         if not pdf_dest.is_file():
             pdf_dest.write_bytes(pdf_bytes)
+
+        pg = self._pg()
+        if pg is not None:
+            d, is_new = pg.register(
+                sha256=digest,
+                name=name,
+                filename=filename,
+                uploaded_by=uploaded_by,
+                make_active=make_active,
+            )
+            return self._dict_to_entry(d), is_new
 
         with self._lock, self._connect() as con:
             existing = con.execute(
@@ -267,6 +321,10 @@ class PolicyStore:
             and self.index_path(sha256).is_file()
         )
 
+    def has_pg_parse(self, sha256: str) -> bool:
+        pg = self._pg()
+        return bool(pg.has_parse(sha256)) if pg is not None else False
+
     def save_parse(
         self,
         sha256: str,
@@ -275,14 +333,23 @@ class PolicyStore:
         *,
         embedding_backend: str | None = None,
     ) -> None:
+        rec_json = record.model_dump_json(indent=2)
+        reg_json = registry.model_dump_json(indent=2)
         pdir = self.policy_dir(sha256)
         pdir.mkdir(parents=True, exist_ok=True)
-        self.record_path(sha256).write_text(
-            record.model_dump_json(indent=2), encoding="utf-8"
-        )
-        self.clauses_path(sha256).write_text(
-            registry.model_dump_json(indent=2), encoding="utf-8"
-        )
+        self.record_path(sha256).write_text(rec_json, encoding="utf-8")
+        self.clauses_path(sha256).write_text(reg_json, encoding="utf-8")
+        pg = self._pg()
+        if pg is not None:
+            pg.save_parse(
+                sha256,
+                page_count=record.page_count,
+                clause_count=len(registry.clauses),
+                record_json=rec_json,
+                clauses_json=reg_json,
+                embedding_backend=embedding_backend,
+            )
+            return
         with self._lock, self._connect() as con:
             con.execute(
                 """
@@ -302,6 +369,10 @@ class PolicyStore:
             con.commit()
 
     def mark_parse_error(self, sha256: str, error: str) -> None:
+        pg = self._pg()
+        if pg is not None:
+            pg.mark_parse_error(sha256, error)
+            return
         with self._lock, self._connect() as con:
             con.execute(
                 "UPDATE policies SET error = ? WHERE sha256 = ?",
@@ -310,6 +381,15 @@ class PolicyStore:
             con.commit()
 
     def load_parse(self, sha256: str) -> tuple[DocumentRecord, ClauseRegistry]:
+        pg = self._pg()
+        if pg is not None:
+            cached = pg.load_parse(sha256)
+            if cached is not None:
+                rec_d, reg_d = cached
+                return (
+                    DocumentRecord.model_validate(rec_d),
+                    ClauseRegistry.model_validate(reg_d),
+                )
         rec = DocumentRecord.model_validate_json(
             self.record_path(sha256).read_text(encoding="utf-8")
         )
@@ -319,6 +399,11 @@ class PolicyStore:
         return rec, reg
 
     def load_cached_forms(self, sha256: str) -> dict[str, NormalisedForm]:
+        pg = self._pg()
+        if pg is not None:
+            raw_pg = pg.load_forms(sha256)
+            if raw_pg is not None:
+                return {cid: NormalisedForm.model_validate(data) for cid, data in raw_pg.items()}
         fp = self.forms_path(sha256)
         if not fp.is_file():
             return {}
@@ -335,6 +420,9 @@ class PolicyStore:
         self.forms_path(sha256).write_text(
             json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
         )
+        pg = self._pg()
+        if pg is not None:
+            pg.save_forms(sha256, payload)
 
     def append_event(self, sha256: str, event: dict[str, Any]) -> None:
         pdir = self.policy_dir(sha256)
@@ -359,6 +447,10 @@ class PolicyStore:
 
     def withdraw(self, sha256: str) -> PolicyEntry | None:
         """Mark a policy withdrawn without deleting its bytes or parsed snapshot."""
+        pg = self._pg()
+        if pg is not None:
+            d = pg.withdraw(sha256)
+            return self._dict_to_entry(d) if d is not None else None
         with self._lock, self._connect() as con:
             row = con.execute(
                 "SELECT * FROM policies WHERE sha256 = ? OR short_sha = ? LIMIT 1",

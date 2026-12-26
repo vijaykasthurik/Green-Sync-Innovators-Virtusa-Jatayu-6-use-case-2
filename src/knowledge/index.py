@@ -41,6 +41,8 @@ class HybridIndex:
         self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
         self._embedder = embedder or CloudEmbedderChain()
         self.embedding_backend = self._embedder.backend_id
+        self._use_pgvector = False
+        self.last_search_backend = "sqlite"
         self._init_schema(rebuild=rebuild)
 
     def _init_schema(self, *, rebuild: bool = False) -> None:
@@ -131,6 +133,45 @@ class HybridIndex:
         except Exception:
             pass
 
+    def hydrate_from_registry(
+        self,
+        registry: ClauseRegistry,
+        kind: DocType,
+        *,
+        embedding_backend: str,
+    ) -> None:
+        """Load clause metadata + FTS into memory without re-embedding; serve vectors from pgvector."""
+        self.embedding_backend = embedding_backend
+        self._use_pgvector = True
+        cur = self._conn.cursor()
+        cur.execute("DELETE FROM kb_clauses")
+        cur.execute("DELETE FROM kb_fts")
+        cur.execute(
+            "INSERT OR REPLACE INTO kb_meta (key, value) VALUES ('embedding_backend', ?)",
+            (self.embedding_backend,),
+        )
+        for clause in registry.clauses:
+            cur.execute(
+                """
+                INSERT OR REPLACE INTO kb_clauses
+                (clause_id, document_id, doc_type, text, clause_json, embedding_json)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    clause.clause_id,
+                    clause.document_id,
+                    kind.value,
+                    clause.text,
+                    clause.model_dump_json(),
+                    "[]",
+                ),
+            )
+            cur.execute(
+                "INSERT INTO kb_fts (clause_id, doc_type, text) VALUES (?, ?, ?)",
+                (clause.clause_id, kind.value, clause.text),
+            )
+        self._conn.commit()
+
     def search(
         self,
         query: str,
@@ -158,7 +199,7 @@ class HybridIndex:
             for rank, (cid,) in enumerate(rows, start=1):
                 fts_ranks[cid] = rank
 
-        # 2. Vector similarity ranking
+        # 2. Vector similarity ranking (pgvector HNSW when hydrated on Postgres, else SQLite)
         q_vec = self._embedder.encode([query])[0]
         if kind is not None:
             all_rows = cur.execute(
@@ -177,9 +218,43 @@ class HybridIndex:
         row_map: dict[str, tuple[str, str, str, str, str]] = {}
         for cid, doc_id, dt, text, c_json, e_json in all_rows:
             row_map[cid] = (doc_id, dt, text, c_json, e_json)
-            sim = _cosine(q_vec, json.loads(e_json))
-            vec_scored.append((cid, sim))
-            vec_sim_map[cid] = round(float(sim), 6)
+
+        used_pgvector = False
+        if self._use_pgvector:
+            from src.db.stores.factory import get_stores
+
+            stores = get_stores()
+            if stores.backend == "postgres":
+                alias = (
+                    self.embedding_backend.split(":")[1]
+                    if ":" in self.embedding_backend
+                    else self.embedding_backend
+                )
+                pg_hits = stores.embeddings.search_cosine(
+                    q_vec,
+                    model_alias=alias,
+                    source_type=kind.value if kind is not None else None,
+                    top_k=max(len(row_map), k * 3),
+                )
+                for h in pg_hits:
+                    cid = h["source_id"]
+                    if cid in row_map:
+                        sim = float(h["score"])
+                        vec_scored.append((cid, sim))
+                        vec_sim_map[cid] = round(sim, 6)
+                used_pgvector = True
+                self.last_search_backend = "pgvector"
+
+        if not used_pgvector:
+            self.last_search_backend = "sqlite"
+            for cid, (_doc_id, _dt, _text, _c_json, e_json) in row_map.items():
+                vec = json.loads(e_json)
+                if not vec:
+                    continue
+                sim = _cosine(q_vec, vec)
+                vec_scored.append((cid, sim))
+                vec_sim_map[cid] = round(float(sim), 6)
+
         vec_scored.sort(key=lambda x: x[1], reverse=True)
         vec_ranks = {cid: rank for rank, (cid, _) in enumerate(vec_scored, start=1)}
 
