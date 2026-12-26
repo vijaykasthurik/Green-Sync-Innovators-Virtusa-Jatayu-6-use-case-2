@@ -276,6 +276,7 @@ def run_end_to_end(
         # Select candidate policy clauses relevant to the incoming circular.
         target_clauses: list[Clause] = list(pol_reg.clauses)
         if len(pol_reg.clauses) > 16:
+            policy_index.prefetch_queries([c.text[:800] for c in registry.clauses])
             seen_cids: set[str] = set()
             cand_clauses: list[Clause] = []
             for circ_clause in registry.clauses:

@@ -675,15 +675,17 @@ class LLMClient:
         *,
         schema: type[T] | None = None,
         idempotency_key: str | None = None,
+        use_cache: bool | None = None,
     ) -> tuple[T | str, Usage]:
         """Call the slot's model chain, returning a validated schema or text plus Usage."""
         del idempotency_key
+        effective_cache = self._use_cache if use_cache is None else bool(use_cache)
         self.last_used_fallback = False
         self.last_fallback_reason = None
         chain = self.config.effective_chain()
         primary = chain[0]
         cache_key = self._cache_key(primary.model, system, user, schema, provider=primary.provider)
-        cached = self._read_cache(cache_key)
+        cached = self._read_cache(cache_key) if effective_cache else None
         if cached is not None:
             usage = Usage.model_validate(cached["usage"]).model_copy(
                 update={"cached": True, "latency_ms": 0.0}
@@ -700,17 +702,19 @@ class LLMClient:
             if schema is None:
                 return raw_text, usage
             return schema.model_validate_json(_strip_json_fences(raw_text)), usage
-        if self._replay_only:
+        if self._replay_only and effective_cache:
             raise RuntimeError(f"CACHE MISS in replay mode: slot={self.slot} key={cache_key}")
 
         raw_text, usage = self._call_with_fallback(system, user)
         if schema is None:
-            self._write_cache(cache_key, raw_text, usage)
+            if effective_cache:
+                self._write_cache(cache_key, raw_text, usage)
             return raw_text, usage
 
         try:
             parsed = schema.model_validate_json(_strip_json_fences(raw_text))
-            self._write_cache(cache_key, raw_text, usage)
+            if effective_cache:
+                self._write_cache(cache_key, raw_text, usage)
             return parsed, usage
         except (ValidationError, ValueError) as first_err:
             repair_user = (
