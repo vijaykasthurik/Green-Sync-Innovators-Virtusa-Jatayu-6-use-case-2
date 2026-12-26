@@ -38,19 +38,29 @@ def _parse_vec(raw: Any) -> list[float]:
 class PgRunStore:
     def __init__(self, url: str | None = None) -> None:
         self._url = url
+        self._art_cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
+        self._job_cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
 
     def _connect(self) -> Any:
         return connect_postgres_with_retry(_pg_url(self._url))
 
     def get_job(self, run_id: str) -> dict[str, Any] | None:
+        now = time.monotonic()
+        cached = self._job_cache.get(run_id)
+        if cached and now - cached[0] < 30.0:
+            return dict(cached[1]) if cached[1] is not None else None
         with self._connect() as con:
             row = con.execute("SELECT job_meta FROM runs WHERE run_id = %s", (run_id,)).fetchone()
         if not row or row[0] is None:
             return None
-        return dict(row[0]) if isinstance(row[0], dict) else json.loads(row[0])
+        job = dict(row[0]) if isinstance(row[0], dict) else json.loads(row[0])
+        if job.get("status") in ("succeeded", "failed", "cancelled"):
+            self._job_cache[run_id] = (now, job)
+        return dict(job)
 
     def save_job(self, job: dict[str, Any]) -> None:
         run_id = job["run_id"]
+        self._job_cache.pop(run_id, None)
         with self._connect() as con:
             con.execute(
                 """
@@ -92,8 +102,11 @@ class PgRunStore:
         out.sort(key=lambda j: j.get("created_at", ""), reverse=True)
         return out
 
-    def list_summary_rows(self) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
+    def list_summary_rows(
+        self, run_id: str | None = None
+    ) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
         """Batch-fetch run jobs, SQL-aggregated artifact summaries, and slim events in 2 queries."""
+        run_id_filter = run_id
         summary_sql = """
             SELECT
               r.run_id,
@@ -132,7 +145,7 @@ class PgRunStore:
                      AND f->'l3_dispute_detail' NOT IN (
                        'null'::jsonb, '{}'::jsonb, '[]'::jsonb, '""'::jsonb, 'false'::jsonb
                      ))
-                    OR COALESCE(f->>'obligation_id', '') LIKE '%::disputed-%'
+                    OR COALESCE(f->>'obligation_id', '') LIKE '%%::disputed-%%'
                   )
                 ),
                 'findings_disputed', (
@@ -145,7 +158,7 @@ class PgRunStore:
                      AND f->'l3_dispute_detail' NOT IN (
                        'null'::jsonb, '{}'::jsonb, '[]'::jsonb, '""'::jsonb, 'false'::jsonb
                      ))
-                    OR COALESCE(f->>'obligation_id', '') LIKE '%::disputed-%'
+                    OR COALESCE(f->>'obligation_id', '') LIKE '%%::disputed-%%'
                   )
                 ),
                 'extra_disputes', (
@@ -208,16 +221,18 @@ class PgRunStore:
               ) END AS summary_meta
             FROM runs r
             WHERE r.job_meta IS NOT NULL
+              AND (%s::text IS NULL OR r.run_id = %s::text)
             ORDER BY COALESCE(r.created_at, '') DESC
         """
         events_sql = """
             SELECT run_id, payload->>'stage', payload->>'kind', payload->>'status', payload->>'ts'
             FROM events
+            WHERE (%s::text IS NULL OR run_id = %s::text)
             ORDER BY run_id, seq ASC
         """
         with self._connect() as con:
-            run_rows = con.execute(summary_sql).fetchall()
-            ev_rows = con.execute(events_sql).fetchall()
+            run_rows = con.execute(summary_sql, (run_id_filter, run_id_filter)).fetchall()
+            ev_rows = con.execute(events_sql, (run_id_filter, run_id_filter)).fetchall()
         items: list[dict[str, Any]] = []
         for run_id, job_meta, has_artifact, summary_meta in run_rows:
             job = dict(job_meta) if isinstance(job_meta, dict) else json.loads(job_meta)
@@ -236,11 +251,18 @@ class PgRunStore:
         return items, events_by_run
 
     def get_artifact(self, run_id: str) -> dict[str, Any] | None:
+        now = time.monotonic()
+        cached = self._art_cache.get(run_id)
+        if cached and now - cached[0] < 30.0:
+            return cached[1]
         with self._connect() as con:
-            row = con.execute("SELECT artifact FROM runs WHERE run_id = %s", (run_id,)).fetchone()
-        if not row or row[0] is None:
+            row = con.execute(
+                "SELECT status, artifact FROM runs WHERE run_id = %s", (run_id,)
+            ).fetchone()
+        if not row or row[1] is None:
             return None
-        art = dict(row[0]) if isinstance(row[0], dict) else json.loads(row[0])
+        status, raw_art = row[0], row[1]
+        art = dict(raw_art) if isinstance(raw_art, dict) else json.loads(raw_art)
         # JSONB does not preserve object key insertion order; restore document order for clauses.
         if isinstance(art.get("clauses"), dict):
             art["clauses"] = dict(
@@ -253,9 +275,13 @@ class PgRunStore:
                     ),
                 )
             )
+        # Only cache terminal, non-None artifacts so worker writes are visible immediately.
+        if status in ("succeeded", "failed", "cancelled"):
+            self._art_cache[run_id] = (now, art)
         return art
 
     def put_artifact(self, run_id: str, artifact: dict[str, Any]) -> None:
+        self._art_cache.pop(run_id, None)
         with self._connect() as con:
             con.execute(
                 """
@@ -317,11 +343,13 @@ class PgAuditStore:
 
     def __init__(self, url: str | None = None) -> None:
         self._url = url
+        self._events_cache: dict[tuple[str | None, int, int], tuple[float, list[dict[str, Any]]]] = {}
 
     def _connect(self) -> Any:
         return connect_postgres_with_retry(_pg_url(self._url))
 
     def append(self, event: AuditEvent) -> str:
+        self._events_cache.clear()
         event = event.model_copy(update={"payload": alias_names(event.payload)})
         with self._connect() as con:
             con.execute(
@@ -362,6 +390,12 @@ class PgAuditStore:
     def list_events(
         self, trace_id: str | None = None, after_seq: int = 0, limit: int = 1_000_000
     ) -> list[dict[str, Any]]:
+        ck = (trace_id, after_seq, limit)
+        now = time.monotonic()
+        if trace_id is not None:
+            cached = self._events_cache.get(ck)
+            if cached and now - cached[0] < 30.0:
+                return list(cached[1])
         with self._connect() as con:
             if trace_id:
                 rows = con.execute(
@@ -398,10 +432,12 @@ class PgAuditStore:
                     "event_hash": r[9],
                 }
             )
+        if trace_id is not None and len(out) > 0:
+            self._events_cache[ck] = (now, out)
         return out
 
-    def verify_chain(self, trace_id: str | None = None) -> dict[str, Any]:
-        events = self.list_events(trace_id=trace_id, after_seq=0, limit=1_000_000)
+    @staticmethod
+    def verify_events(events: list[dict[str, Any]]) -> dict[str, Any]:
         result: dict[str, Any] = {
             "verified": True,
             "event_count": len(events),
@@ -438,6 +474,10 @@ class PgAuditStore:
                 return result
             expected_prev = e["event_hash"]
         return result
+
+    def verify_chain(self, trace_id: str | None = None) -> dict[str, Any]:
+        events = self.list_events(trace_id=trace_id, after_seq=0, limit=1_000_000)
+        return self.verify_events(events)
 
 
 class PgAuthStore:
@@ -524,11 +564,12 @@ class PgAuthStore:
         self, sid_hash: str, user_id: str, csrf: str, created: float, expires: float
     ) -> None:
         with self._connect() as con:
-            con.execute("DELETE FROM sessions WHERE expires < %s", (time.time(),))
+            # Combine expired-session prune and insert into one round-trip.
             con.execute(
+                "WITH pruned AS (DELETE FROM sessions WHERE expires < %s) "
                 "INSERT INTO sessions (sid_hash, user_id, csrf, created, expires) "
                 "VALUES (%s,%s,%s,%s,%s)",
-                (sid_hash, user_id, csrf, created, expires),
+                (time.time(), sid_hash, user_id, csrf, created, expires),
             )
             con.commit()
 
