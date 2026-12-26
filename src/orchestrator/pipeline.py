@@ -489,6 +489,14 @@ class TrackBOrchestrator:
                 payload={"intents": [ci.gap_type for ci in intents]},
             )
         )
+        _not_cmp_policy = str(getattr(diff, "circular_vs_policy_status", "") or "").startswith(
+            "not_compared"
+        )
+        if _not_cmp_policy:
+            base_meta["requires_review"] = True
+            base_meta["can_auto_pass"] = False
+            if "not_compared_no_confident_match" not in review_reasons:
+                review_reasons.append("not_compared_no_confident_match")
         return {
             **base_meta,
             "diff": diff,
@@ -496,7 +504,9 @@ class TrackBOrchestrator:
             "conflicts": [],
             "regulatory_conflicts": [],
             "l3_disagreements": l3_msgs,
-            "gate_blocks": [],
+            "gate_blocks": (
+                ["Policy comparison not_compared: no confident match"] if _not_cmp_policy else []
+            ),
             "rule_resolution": rule_res,
         }
 

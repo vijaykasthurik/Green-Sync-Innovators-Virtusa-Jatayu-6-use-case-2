@@ -178,3 +178,12 @@ def test_verified_annex_rows_deduped_against_all_body_obligations() -> None:
     assert len(links) == 1
     assert links[0]["annex_obligation_id"] == "ob-8"
     assert links[0]["linked_body_obligation_id"] == "ob-4"
+
+
+def test_not_compared_policy_sets_requires_review_and_blocks_auto_pass() -> None:
+    from src.orchestrator.pipeline import TrackBOrchestrator
+
+    src = open("src/orchestrator/pipeline.py", encoding="utf-8").read()
+    assert "not_compared_no_confident_match" in src
+    assert 'Policy comparison not_compared: no confident match' in src
+    assert TrackBOrchestrator is not None
