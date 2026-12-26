@@ -1089,7 +1089,9 @@ def run_costs(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noqa:
     return {
         "run_id": run_id,
         "currency": "USD",
-        "pricing_source": "config/models.toml [pricing]",
+        "is_estimate": True,
+        "label": "estimate",
+        "pricing_source": "config/models.toml [pricing] (placeholder estimate, 2026-12-26)",
         "calls_total": len(records),
         "calls_with_cost": calls_with_cost,
         "total_cost_usd": round(total, 8) if calls_with_cost else None,
