@@ -39,8 +39,12 @@ def _structured_narrative(diff) -> str:
     """Build a deterministic change narrative straight from the structured diff.
 
     Prevents free-text LLM summaries from reversing current_state (right) and
-    required_state (left).
+    required_state (left), and avoids saying 'from None' / 'to None'.
     """
+    if diff.right is None and diff.left is not None:
+        return f"Circular requires {diff.field}={diff.left}; policy has no value ({diff.kind})."
+    if diff.left is None and diff.right is not None:
+        return f"Policy has {diff.field}={diff.right}; circular sets no value ({diff.kind})."
     return f"Change {diff.field} from {diff.right} to {diff.left} ({diff.kind})."
 
 
