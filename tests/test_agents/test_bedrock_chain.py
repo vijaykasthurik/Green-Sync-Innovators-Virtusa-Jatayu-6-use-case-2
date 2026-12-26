@@ -9,7 +9,12 @@ from typing import Any
 
 import httpx
 import pytest
-from openai import APIStatusError, APITimeoutError, AuthenticationError, BadRequestError, RateLimitError
+from openai import (
+    APITimeoutError,
+    AuthenticationError,
+    BadRequestError,
+    RateLimitError,
+)
 
 from src.agents.base import ChainEntry, ModelConfig, load_model_configs, model_family
 from src.agents.client import (
@@ -108,11 +113,17 @@ def test_d_call_cap_stops_cleanly(monkeypatch: pytest.MonkeyPatch, tmp_path) -> 
             usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5, total_tokens=15),
         )
 
-    fake_client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=fake_create)))
+    fake_client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=fake_create))
+    )
     cfg = ModelConfig(
         provider="bedrock",
         model="openai.gpt-oss-120b",
-        chain=[ChainEntry(provider="bedrock", key=1, model="openai.gpt-oss-120b", key_env="BEDROCK_API_KEY_1")],
+        chain=[
+            ChainEntry(
+                provider="bedrock", key=1, model="openai.gpt-oss-120b", key_env="BEDROCK_API_KEY_1"
+            )
+        ],
     )
     llm = LLMClient(slot="a1", config=cfg, client=fake_client, cache_dir=tmp_path, use_cache=False)
     llm.complete("sys", "u1")
@@ -162,7 +173,12 @@ def test_f_failover_429_auth_disable_timeout_then_key4(
         provider="bedrock",
         model="openai.gpt-oss-120b",
         chain=[
-            ChainEntry(provider="bedrock", key=i, model="openai.gpt-oss-120b", key_env=f"BEDROCK_API_KEY_{i}")
+            ChainEntry(
+                provider="bedrock",
+                key=i,
+                model="openai.gpt-oss-120b",
+                key_env=f"BEDROCK_API_KEY_{i}",
+            )
             for i in range(1, 5)
         ],
     )
@@ -174,7 +190,7 @@ def test_f_failover_429_auth_disable_timeout_then_key4(
 
     assert text == "success-from-4"
     assert usage.key_alias == "bedrock-4"
-    # key#1 retried once on 429; key#2 disabled on auth; key#3 retried once on timeout; key#4 succeeded
+    # key#1 retried once on 429; key#2 disabled on auth; key#3 retried once on timeout; key#4 succeeded  # noqa: E501
     assert attempts.count("bedrock-1") == 2
     assert attempts.count("bedrock-2") == 1
     assert attempts.count("bedrock-3") == 2
@@ -199,14 +215,18 @@ def test_f_400_does_not_advance(monkeypatch: pytest.MonkeyPatch, tmp_path) -> No
         provider="bedrock",
         model="openai.gpt-oss-120b",
         chain=[
-            ChainEntry(provider="bedrock", key=1, model="openai.gpt-oss-120b", key_env="BEDROCK_API_KEY_1"),
-            ChainEntry(provider="bedrock", key=2, model="openai.gpt-oss-120b", key_env="BEDROCK_API_KEY_2"),
+            ChainEntry(
+                provider="bedrock", key=1, model="openai.gpt-oss-120b", key_env="BEDROCK_API_KEY_1"
+            ),
+            ChainEntry(
+                provider="bedrock", key=2, model="openai.gpt-oss-120b", key_env="BEDROCK_API_KEY_2"
+            ),
         ],
     )
     llm = LLMClient(slot="a1", config=cfg, cache_dir=tmp_path, use_cache=False)
     monkeypatch.setattr(llm, "_transport_for", lambda entry: _make_fake(entry.key_alias))
 
-    with pytest.raises(Exception):
+    with pytest.raises(Exception):  # noqa: B017
         llm.complete("sys", "user")
     assert attempts == ["bedrock-1"]
     reset_run_controls()

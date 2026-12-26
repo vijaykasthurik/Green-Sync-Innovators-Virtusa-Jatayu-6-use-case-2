@@ -10,7 +10,7 @@ import httpx
 import pytest
 
 from src.api import reference
-from src.knowledge.embed import EmbedEntry, EmbeddingUnavailableError
+from src.knowledge.embed import EmbeddingUnavailableError, EmbedEntry
 
 
 def _fake_settings(policy_pdf: Path) -> SimpleNamespace:
@@ -95,7 +95,9 @@ def test_all_providers_down_excludes_policy_with_same_message(
 
     monkeypatch.setattr("src.knowledge.embed.load_embed_chain", lambda: [entry])
     monkeypatch.setattr("src.knowledge.embed.CloudEmbedderChain.encode", fail_encode)
-    monkeypatch.setattr(httpx, "get", lambda url, *a, **k: (_ for _ in ()).throw(AssertionError(url)))
+    monkeypatch.setattr(
+        httpx, "get", lambda url, *a, **k: (_ for _ in ()).throw(AssertionError(url))
+    )
 
     assert reference.policy_decision() == (False, "the policy comparison service was not running")
 

@@ -209,7 +209,7 @@ class PgRunStore:
             FROM runs r
             WHERE r.job_meta IS NOT NULL
             ORDER BY COALESCE(r.created_at, '') DESC
-        """
+        """  # noqa: E501
         events_sql = """
             SELECT run_id, payload->>'stage', payload->>'kind', payload->>'status', payload->>'ts'
             FROM events
@@ -226,7 +226,9 @@ class PgRunStore:
                 if isinstance(summary_meta, dict)
                 else (json.loads(summary_meta) if summary_meta else None)
             )
-            items.append({"run_id": run_id, "job": job, "has_artifact": bool(has_artifact), "meta": meta})
+            items.append(
+                {"run_id": run_id, "job": job, "has_artifact": bool(has_artifact), "meta": meta}
+            )
         items.sort(key=lambda x: x["job"].get("created_at", ""), reverse=True)
         events_by_run: dict[str, list[dict[str, Any]]] = {}
         for run_id, stage, kind, status, ts in ev_rows:

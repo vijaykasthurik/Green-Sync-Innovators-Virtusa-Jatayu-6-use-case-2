@@ -13,8 +13,9 @@ from __future__ import annotations
 import os
 import threading
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any, Iterator
+from typing import Any
 
 RETRY_BACKOFFS_S: tuple[float, ...] = (1.0, 3.0, 6.0)
 _POOL_LOCK = threading.Lock()

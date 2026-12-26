@@ -10,8 +10,8 @@ import pytest
 from src.api.sanitize import clean_obj
 from src.knowledge.embed import (
     CloudEmbedderChain,
-    EmbedEntry,
     EmbeddingUnavailableError,
+    EmbedEntry,
     load_embed_chain,
 )
 
@@ -115,7 +115,9 @@ def test_all_fail_returns_unavailable_status() -> None:
 
 
 def test_no_leak_masks_cohere_and_titan() -> None:
-    cleaned = str(clean_obj({"note": "cohere.embed-multilingual-v3 and amazon.titan-embed-text-v2:0"})).lower()
+    cleaned = str(
+        clean_obj({"note": "cohere.embed-multilingual-v3 and amazon.titan-embed-text-v2:0"})
+    ).lower()
     assert "cohere" not in cleaned
     assert "titan" not in cleaned
     assert "amazon" not in cleaned

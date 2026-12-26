@@ -4,11 +4,11 @@ Usage:
     python -m scripts.run_pipeline <pdf_path> --profile <profile.json>
 """
 
+# ruff: noqa: E402  (.env is loaded before the imports that read it)
 from __future__ import annotations
 
 import argparse
 import json
-import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any

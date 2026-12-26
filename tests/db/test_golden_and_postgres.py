@@ -63,7 +63,9 @@ def seed_golden_neon_test() -> str | None:
     runs_root = REPO_ROOT / "storage" / "api" / "runs"
 
     with connect_postgres_with_retry(test_url) as con:
-        con.execute("TRUNCATE TABLE events, audit_events, runs, user_actions RESTART IDENTITY CASCADE")
+        con.execute(
+            "TRUNCATE TABLE events, audit_events, runs, user_actions RESTART IDENTITY CASCADE"
+        )
         con.commit()
 
     for run_id in GOLDEN_RUN_IDS:
@@ -85,7 +87,13 @@ def seed_golden_neon_test() -> str | None:
                 if not line.strip():
                     continue
                 rec = json.loads(line)
-                ev_rows.append((run_id, rec.get("ts") or job.get("created_at") or "", json.dumps(rec, default=str)))
+                ev_rows.append(
+                    (
+                        run_id,
+                        rec.get("ts") or job.get("created_at") or "",
+                        json.dumps(rec, default=str),
+                    )
+                )
             if ev_rows:
                 with connect_postgres_with_retry(test_url) as con:
                     with con.cursor() as cur:

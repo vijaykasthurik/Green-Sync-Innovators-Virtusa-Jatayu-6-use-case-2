@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
 import pytest
@@ -14,11 +13,15 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(REPO_ROOT / ".env")
 
 
-def test_worker_load_job_reads_from_file_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_worker_load_job_reads_from_file_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("DATABASE_URL", "sqlite:///storage/pipeline.db")
     rdir = tmp_path / "r-0000000000000001"
     rdir.mkdir()
-    (rdir / "job.json").write_text(json.dumps({"run_id": rdir.name, "status": "queued"}), encoding="utf-8")
+    (rdir / "job.json").write_text(
+        json.dumps({"run_id": rdir.name, "status": "queued"}), encoding="utf-8"
+    )
 
     from src.api.worker import _load_job_for_worker
 
@@ -65,7 +68,9 @@ def _parse_sse(text: str) -> list[dict]:
             cur_data.append(line[5:].strip())
         elif line == "":
             if cur_data:
-                out.append({"id": cur_id, "event": cur_event, "data": json.loads("\n".join(cur_data))})
+                out.append(
+                    {"id": cur_id, "event": cur_event, "data": json.loads("\n".join(cur_data))}
+                )
             cur_data = []
             cur_event = None
             cur_id = None

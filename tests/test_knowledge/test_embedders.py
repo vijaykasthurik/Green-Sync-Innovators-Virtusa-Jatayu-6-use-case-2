@@ -13,8 +13,8 @@ from src.contracts.enums import DocType
 from src.knowledge.embed import (
     CloudEmbedderChain,
     DeterministicTestEmbedder,
-    EmbedEntry,
     EmbeddingUnavailableError,
+    EmbedEntry,
 )
 from src.knowledge.index import HybridIndex
 from tests.fixtures import load_registry
@@ -33,8 +33,22 @@ def test_deterministic_test_embedder_is_repeatable() -> None:
 
 def test_cloud_chain_uses_one_model_and_falls_back_cleanly() -> None:
     entries = [
-        EmbedEntry(alias="embed_primary", provider="bedrock", model="m1", kind="cohere_invoke", dim=4, keys=(2,)),
-        EmbedEntry(alias="embed_secondary", provider="bedrock", model="m2", kind="titan_invoke", dim=4, keys=(2,)),
+        EmbedEntry(
+            alias="embed_primary",
+            provider="bedrock",
+            model="m1",
+            kind="cohere_invoke",
+            dim=4,
+            keys=(2,),
+        ),
+        EmbedEntry(
+            alias="embed_secondary",
+            provider="bedrock",
+            model="m2",
+            kind="titan_invoke",
+            dim=4,
+            keys=(2,),
+        ),
     ]
 
     def fake(entry: EmbedEntry, _key: str, _text: str) -> list[float]:
@@ -51,9 +65,18 @@ def test_cloud_chain_uses_one_model_and_falls_back_cleanly() -> None:
 
 def test_cloud_chain_all_fail_raises_unavailable_status() -> None:
     entries = [
-        EmbedEntry(alias="embed_primary", provider="bedrock", model="m1", kind="cohere_invoke", dim=4, keys=(2,)),
+        EmbedEntry(
+            alias="embed_primary",
+            provider="bedrock",
+            model="m1",
+            kind="cohere_invoke",
+            dim=4,
+            keys=(2,),
+        ),
     ]
-    emb = CloudEmbedderChain(entries, call_fn=lambda *_: (_ for _ in ()).throw(RuntimeError("down")))
+    emb = CloudEmbedderChain(
+        entries, call_fn=lambda *_: (_ for _ in ()).throw(RuntimeError("down"))
+    )
     with pytest.raises(EmbeddingUnavailableError, match="not_compared_embedding_unavailable"):
         emb.encode(["hello"])
 
