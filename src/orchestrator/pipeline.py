@@ -123,15 +123,22 @@ def _norm_threshold_key(thr: Any) -> tuple[float, str] | None:
     return (fval, norm_u)
 
 
+MIN_TOKEN_ONLY_OVERLAP = 4
+
+
 def filter_annex_summary_duplicates(
     obligations: list[Any],
     *,
     body_reference: list[Any] | None = None,
+    min_token_only_overlap: int = MIN_TOKEN_ONLY_OVERLAP,
 ) -> tuple[list[Any], list[dict[str, str]]]:
     """Link annex summary-of-changes obligations to matching body clauses.
 
     Requires matching normalized threshold (if the annex row carries one) and positive
-    token overlap; any annex row with a requirement absent from the body is kept.
+    token overlap; for token-only matches (no threshold), requires at least
+    ``min_token_only_overlap`` shared content tokens (4, grounded in the 7 verified pairs:
+    token overlaps [4, 5, 7, 5, 4, 5, 5], min=4, median=5). Any annex row below threshold
+    or with an unmatched numeric requirement is kept as its own obligation.
     """
     body_pool = list(body_reference or []) + [
         ob for ob in obligations if not _is_annex_summary_clause(getattr(ob, "clause_id", None))
@@ -164,7 +171,7 @@ def filter_annex_summary_duplicates(
             if o_thr is not None and b_thr != o_thr:
                 continue
             overlap = len(otoks & btoks)
-            if o_thr is None and overlap == 0:
+            if o_thr is None and overlap < min_token_only_overlap:
                 continue
             score = overlap + (10 if (o_thr is not None and b_thr == o_thr) else 0)
             if score > best_score:
@@ -186,6 +193,62 @@ def filter_annex_summary_duplicates(
             }
         )
     return kept, links
+
+
+def merge_annex_change_intents(
+    finding_inputs: list[dict[str, Any]],
+    *,
+    body_obligation_id: str,
+    annex_obligation_id: str,
+    annex_intents: list[Any],
+) -> list[dict[str, str]]:
+    """Attach any annex-only change intent to its linked body obligation, marked 'from annex'."""
+    if not annex_intents:
+        return []
+    target = next(
+        (
+            fi
+            for fi in finding_inputs
+            if getattr(fi.get("obligation"), "obligation_id", None) == body_obligation_id
+        ),
+        None,
+    )
+    if target is None:
+        return []
+    existing = list(target.get("change_intents") or [])
+    existing_types = {getattr(ci, "gap_type", None) for ci in existing}
+    merged: list[dict[str, str]] = []
+    for ci in annex_intents:
+        gtype = getattr(ci, "gap_type", None)
+        if gtype in existing_types:
+            continue
+        reasons = list(getattr(ci, "review_reasons", None) or [])
+        if "from annex" not in reasons:
+            reasons.append("from annex")
+        ev = list(getattr(ci, "evidence", None) or [])
+        note = f"from annex ({annex_obligation_id})"
+        if note not in ev:
+            ev.append(note)
+        attached = ci.model_copy(
+            update={
+                "obligation_id": body_obligation_id,
+                "review_reasons": reasons,
+                "evidence": ev,
+            }
+        )
+        existing.append(attached)
+        existing_types.add(gtype)
+        merged.append(
+            {
+                "body_obligation_id": body_obligation_id,
+                "annex_obligation_id": annex_obligation_id,
+                "gap_type": str(gtype or ""),
+                "origin": "from annex",
+            }
+        )
+    if merged:
+        target["change_intents"] = existing
+    return merged
 
 
 class TrackBOrchestrator:
@@ -827,6 +890,12 @@ class TrackBOrchestrator:
                     payload=link,
                 )
             )
+        _annex_ob_by_id = {ob.obligation_id: ob for ob in l3.disputed_obligations}
+        linked_annex_pairs = [
+            (_annex_ob_by_id[lnk["annex_obligation_id"]], lnk["linked_body_obligation_id"])
+            for lnk in annex_links
+            if lnk["annex_obligation_id"] in _annex_ob_by_id
+        ]
         for d_ob in filtered_disputed:
             d_ob = d_ob.model_copy(update={"requires_review": True})
             clause = registry.get(d_ob.clause_id)
@@ -1207,6 +1276,48 @@ class TrackBOrchestrator:
                     extra_review_reasons=["l3_disputed_a5_applies"],
                 )
             )
+
+        # Never lose a change intent when linking an annex summary row to a body obligation:
+        # run deterministic Layer 5 diff/intent check on each linked annex row and attach any
+        # gap_type the body obligation does not already carry, marked "from annex".
+        for a_ob, body_ob_id in linked_annex_pairs:
+            a_clause = registry.get(a_ob.clause_id)
+            a_pred = predicates.get(a_ob.clause_id) or build_predicate(
+                a_ob, profile, document_context=registry.full_text
+            )
+            a_app = evaluate(a_pred, profile)
+            a_res = self._run_layer5_core(
+                a_ob,
+                clause=a_clause,
+                record=record,
+                pred=a_pred,
+                app=a_app,
+                debate_res=None,
+                policy_index=policy_index,
+                policy_forms=policy_forms,
+                rule_forms=rule_forms,
+                rule_records=rule_records,
+                active_obligations=active_obligations,
+                tid=tid,
+                extra_review_reasons=["from annex"],
+            )
+            merged_cis = merge_annex_change_intents(
+                finding_inputs,
+                body_obligation_id=body_ob_id,
+                annex_obligation_id=a_ob.obligation_id,
+                annex_intents=a_res.get("change_intents") or [],
+            )
+            for m in merged_cis:
+                self.audit_log.append(
+                    AuditEvent(
+                        trace_id=tid,
+                        span_id=body_ob_id,
+                        actor="Layer5",
+                        action="annex_change_intent_merged",
+                        outcome="attached_to_body",
+                        payload=m,
+                    )
+                )
 
         findings = assemble_findings(finding_inputs, registry, record=record)
         self.audit_log.append(
