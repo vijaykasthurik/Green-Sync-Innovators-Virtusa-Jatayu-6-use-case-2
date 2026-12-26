@@ -401,6 +401,7 @@ function apply(s: LiveState, e: UiEvent) {
     case 'coverage_checked':
       s.coverage = { flagged: num(d.flagged) ?? 0, done: true };
       role(s, 'gap', 'done', e.message);
+      setStage(s, 'readers', 'done', ts);
       break;
     case 'run_halted':
       setStage(s, 'readers', 'failed', ts, e.message);
