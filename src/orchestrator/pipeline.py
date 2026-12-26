@@ -924,10 +924,25 @@ class TrackBOrchestrator:
         # Fix B: Route unresolved L3 disagreements through A3 -> A4 -> A5 debate,
         # admitting `ruling == "applies"` to Layer 5 while closing `does_not_apply`
         # and keeping `cannot_determine` out of Layer 5 with explicit escalation.
-        body_ref_obs = [re.obligation for re in verified_entries]
-        filtered_disputed, annex_links = filter_annex_summary_duplicates(
-            l3.disputed_obligations, body_reference=body_ref_obs
+        # Dedup BOTH verified and disputed annex summary obligations against ALL body obligations
+        # (prevents verified annex rows like ob-6/ob-7/ob-8 from escaping deduplication).
+        _all_l3_obs = [re.obligation for re in verified_entries] + list(l3.disputed_obligations)
+        _all_body_obs = [
+            ob for ob in _all_l3_obs if not _is_annex_summary_clause(getattr(ob, "clause_id", None))
+        ]
+        _kept_all, annex_links = filter_annex_summary_duplicates(
+            _all_l3_obs, body_reference=_all_body_obs
         )
+        _linked_annex_ids = {lnk["annex_obligation_id"] for lnk in annex_links}
+        # Remove any verified annex rows that were linked to a body obligation from finding_inputs.
+        finding_inputs = [
+            fi
+            for fi in finding_inputs
+            if getattr(fi.get("obligation"), "obligation_id", None) not in _linked_annex_ids
+        ]
+        filtered_disputed = [
+            ob for ob in l3.disputed_obligations if ob.obligation_id not in _linked_annex_ids
+        ]
         for link in annex_links:
             self.audit_log.append(
                 AuditEvent(
@@ -939,7 +954,7 @@ class TrackBOrchestrator:
                     payload=link,
                 )
             )
-        _annex_ob_by_id = {ob.obligation_id: ob for ob in l3.disputed_obligations}
+        _annex_ob_by_id = {ob.obligation_id: ob for ob in _all_l3_obs}
         linked_annex_pairs = [
             (_annex_ob_by_id[lnk["annex_obligation_id"]], lnk["linked_body_obligation_id"])
             for lnk in annex_links
@@ -1367,6 +1382,28 @@ class TrackBOrchestrator:
                         payload=m,
                     )
                 )
+
+        # Drop same-clause generic-actor duplicate extractions (e.g. subject='banks' duplicating
+        # a specific-subject obligation with the exact same normalized threshold in the same clause).
+        _GENERIC_ACTORS = frozenset({"bank", "banks", "scb", "scbs", "lender", "lenders", "institution", "institutions"})
+        _specific_keys = {
+            (str(getattr(fi.get("obligation"), "clause_id", "")), _norm_threshold_key(getattr(fi.get("obligation"), "threshold", None)))
+            for fi in finding_inputs
+            if _norm_threshold_key(getattr(fi.get("obligation"), "threshold", None)) is not None
+            and str(getattr(fi.get("obligation"), "subject", "")).strip().lower() not in _GENERIC_ACTORS
+        }
+        finding_inputs = [
+            fi
+            for fi in finding_inputs
+            if not (
+                str(getattr(fi.get("obligation"), "subject", "")).strip().lower() in _GENERIC_ACTORS
+                and (
+                    str(getattr(fi.get("obligation"), "clause_id", "")),
+                    _norm_threshold_key(getattr(fi.get("obligation"), "threshold", None)),
+                )
+                in _specific_keys
+            )
+        ]
 
         _circ_eff_date = extract_circular_effective_date(registry.full_text)
         if _circ_eff_date:
