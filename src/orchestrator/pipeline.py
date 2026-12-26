@@ -106,22 +106,44 @@ def _content_tokens(text: str) -> set[str]:
     return {t for t in re.findall(r"[a-z0-9]{3,}", text.lower()) if t not in stop}
 
 
+def _norm_threshold_key(thr: Any) -> tuple[float, str] | None:
+    if not thr:
+        return None
+    if isinstance(thr, dict):
+        val, unit = thr.get("value"), thr.get("unit")
+    else:
+        val, unit = getattr(thr, "value", None), getattr(thr, "unit", None)
+    if val is None:
+        return None
+    try:
+        fval = round(float(val), 4)
+    except (TypeError, ValueError):
+        return None
+    norm_u = str(unit or "").strip().lower().replace("_", " ")
+    return (fval, norm_u)
+
+
 def filter_annex_summary_duplicates(
     obligations: list[Any],
     *,
     body_reference: list[Any] | None = None,
 ) -> tuple[list[Any], list[dict[str, str]]]:
-    """Link annex summary-of-changes obligations to body clauses instead of duplicating them."""
+    """Link annex summary-of-changes obligations to matching body clauses.
+
+    Requires matching normalized threshold (if the annex row carries one) and positive
+    token overlap; any annex row with a requirement absent from the body is kept.
+    """
     body_pool = list(body_reference or []) + [
         ob for ob in obligations if not _is_annex_summary_clause(getattr(ob, "clause_id", None))
     ]
     if not body_pool:
         return list(obligations), []
 
-    body_tokens = [
+    body_info = [
         (
             ob.obligation_id,
             ob.clause_id,
+            _norm_threshold_key(getattr(ob, "threshold", None)),
             _content_tokens(f"{getattr(ob, 'subject', '')} {getattr(ob, 'quote', '')}"),
         )
         for ob in body_pool
@@ -133,21 +155,34 @@ def filter_annex_summary_duplicates(
         if not _is_annex_summary_clause(cid):
             kept.append(ob)
             continue
+        o_thr = _norm_threshold_key(getattr(ob, "threshold", None))
         otoks = _content_tokens(f"{getattr(ob, 'subject', '')} {getattr(ob, 'quote', '')}")
         best_score = -1
-        best_oid, best_cid = body_tokens[0][0], body_tokens[0][1]
-        for boid, bcid, btoks in body_tokens:
-            score = len(otoks & btoks)
+        best_match: tuple[str, str] | None = None
+        for boid, bcid, b_thr, btoks in body_info:
+            # If the annex row specifies a numeric threshold, never link to a body row with a different one.
+            if o_thr is not None and b_thr != o_thr:
+                continue
+            overlap = len(otoks & btoks)
+            if o_thr is None and overlap == 0:
+                continue
+            score = overlap + (10 if (o_thr is not None and b_thr == o_thr) else 0)
             if score > best_score:
                 best_score = score
-                best_oid, best_cid = boid, bcid
+                best_match = (str(boid), str(bcid))
+        if best_match is None:
+            # Annex row carries a threshold/requirement not found in body — keep it!
+            kept.append(ob)
+            continue
         links.append(
             {
                 "annex_obligation_id": str(getattr(ob, "obligation_id", "")),
                 "annex_clause_id": str(cid),
-                "linked_body_obligation_id": str(best_oid),
-                "linked_body_clause_id": str(best_cid),
+                "linked_body_obligation_id": best_match[0],
+                "linked_body_clause_id": best_match[1],
                 "subject": str(getattr(ob, "subject", "")),
+                "match_method": "threshold+tokens" if o_thr is not None else "tokens",
+                "match_score": str(best_score),
             }
         )
     return kept, links
