@@ -89,6 +89,70 @@ def compute_input_fingerprint(
     return f"tr-{digest[:12]}"
 
 
+def _is_annex_summary_clause(clause_id: str | None) -> bool:
+    if not clause_id:
+        return False
+    tail = clause_id.split("::", 1)[-1].lower()
+    return "annex" in tail and "summary" in tail
+
+
+def _content_tokens(text: str) -> set[str]:
+    import re
+
+    stop = {
+        "the", "and", "for", "with", "that", "from", "shall", "will", "not",
+        "are", "any", "all", "per", "may", "into", "upon", "under", "within",
+    }
+    return {t for t in re.findall(r"[a-z0-9]{3,}", text.lower()) if t not in stop}
+
+
+def filter_annex_summary_duplicates(
+    obligations: list[Any],
+    *,
+    body_reference: list[Any] | None = None,
+) -> tuple[list[Any], list[dict[str, str]]]:
+    """Link annex summary-of-changes obligations to body clauses instead of duplicating them."""
+    body_pool = list(body_reference or []) + [
+        ob for ob in obligations if not _is_annex_summary_clause(getattr(ob, "clause_id", None))
+    ]
+    if not body_pool:
+        return list(obligations), []
+
+    body_tokens = [
+        (
+            ob.obligation_id,
+            ob.clause_id,
+            _content_tokens(f"{getattr(ob, 'subject', '')} {getattr(ob, 'quote', '')}"),
+        )
+        for ob in body_pool
+    ]
+    kept: list[Any] = []
+    links: list[dict[str, str]] = []
+    for ob in obligations:
+        cid = getattr(ob, "clause_id", None)
+        if not _is_annex_summary_clause(cid):
+            kept.append(ob)
+            continue
+        otoks = _content_tokens(f"{getattr(ob, 'subject', '')} {getattr(ob, 'quote', '')}")
+        best_score = -1
+        best_oid, best_cid = body_tokens[0][0], body_tokens[0][1]
+        for boid, bcid, btoks in body_tokens:
+            score = len(otoks & btoks)
+            if score > best_score:
+                best_score = score
+                best_oid, best_cid = boid, bcid
+        links.append(
+            {
+                "annex_obligation_id": str(getattr(ob, "obligation_id", "")),
+                "annex_clause_id": str(cid),
+                "linked_body_obligation_id": str(best_oid),
+                "linked_body_clause_id": str(best_cid),
+                "subject": str(getattr(ob, "subject", "")),
+            }
+        )
+    return kept, links
+
+
 class TrackBOrchestrator:
     """Executes the full Track B pipeline from contract inputs to persisted Findings."""
 
@@ -713,7 +777,22 @@ class TrackBOrchestrator:
         # Fix B: Route unresolved L3 disagreements through A3 -> A4 -> A5 debate,
         # admitting `ruling == "applies"` to Layer 5 while closing `does_not_apply`
         # and keeping `cannot_determine` out of Layer 5 with explicit escalation.
-        for d_ob in l3.disputed_obligations:
+        body_ref_obs = [re.obligation for re in verified_entries]
+        filtered_disputed, annex_links = filter_annex_summary_duplicates(
+            l3.disputed_obligations, body_reference=body_ref_obs
+        )
+        for link in annex_links:
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=tid,
+                    span_id=link["annex_obligation_id"],
+                    actor="Layer4",
+                    action="annex_summary_deduplicated",
+                    outcome="linked_to_body",
+                    payload=link,
+                )
+            )
+        for d_ob in filtered_disputed:
             d_ob = d_ob.model_copy(update={"requires_review": True})
             clause = registry.get(d_ob.clause_id)
             dispute_detail = dict(l3.dispute_details.get(d_ob.obligation_id) or {})
