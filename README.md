@@ -29,3 +29,7 @@ pip install -e ".[dev,ocr,ocria]"
 ## Multi-worker Deployment
 
 When running with more than 1 worker (`WEB_CONCURRENCY > 1` or `UVICORN_WORKERS > 1`), `API_SESSION_SECRET` **must** be set so every worker shares the same session HMAC key. The API refuses to start otherwise.
+
+### `LLM_CACHE` Production Default
+
+Set **`LLM_CACHE=0`** in production. Leaving `LLM_CACHE=1` can replay a stale A1/A2 extraction disagreement across runs (and C3 retries only change the cache key via `disagreement_hint` rather than bypassing cache explicitly). Reserve `LLM_CACHE=1` for offline tests and deterministic demo replays only.

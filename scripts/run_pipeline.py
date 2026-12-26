@@ -109,7 +109,7 @@ def run_end_to_end(
     offline: bool = False,
     retry_ceiling: int | None = None,
     seed: int | None = None,
-    use_cache: bool = True,
+    use_cache: bool | None = None,
 ) -> dict[str, Any]:
     """Run Layer 1/2 Track A ingestion + Layer 3-6 Track B analysis on a real PDF."""
     pdf = Path(pdf_path)
@@ -135,6 +135,7 @@ def run_end_to_end(
     cache_dir = settings.llm_cache_dir
     family_guard = FamilyGuard()
 
+    effective_use_cache = settings.llm_cache if use_cache is None else use_cache
     def _client(slot: str) -> _StrictTrackingClient:
         cfg = configs[slot]
         paired_cfg = configs.get(cfg.paired_with or "")
@@ -142,7 +143,7 @@ def run_end_to_end(
             slot=slot,
             config=cfg,
             cache_dir=cache_dir,
-            use_cache=use_cache,
+            use_cache=effective_use_cache,
             forbid_network=offline,
             records=llm_records,
             family_guard=family_guard,

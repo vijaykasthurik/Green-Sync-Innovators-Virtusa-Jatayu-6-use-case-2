@@ -195,7 +195,7 @@ def main(run_dir: str) -> int:
             rules_path=cfg.get("rules"),
             active_obligations_path=cfg.get("active_obligations"),
             out_path=str(art_out),
-            use_cache=True,
+            use_cache=os.environ.get("LLM_CACHE", "0").strip().lower() in ("1", "true", "yes"),
         )
         if use_pg:
             from src.db.stores import get_stores
