@@ -1279,6 +1279,7 @@ class TrackBOrchestrator:
             disagreed_clauses=l3.disagreed_clauses,
             dispute_details=l3.dispute_details,
             quarantined_obligations=quar_dump,
+            annex_summary_links=annex_links,
             blocked=False,
             findings=findings,
             pdf_path=str(pdf_path) if pdf_path else None,
