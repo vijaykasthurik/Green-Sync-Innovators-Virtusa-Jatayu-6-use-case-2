@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Any
 
 from src.agents.a1_extractor import A1Extractor
-from src.agents.client import LLMClient
 from src.agents.base import ModelConfig
+from src.agents.client import LLMClient
 from src.contracts.clause import Clause
 from src.contracts.enums import DocType
 from src.knowledge.index import HybridIndex

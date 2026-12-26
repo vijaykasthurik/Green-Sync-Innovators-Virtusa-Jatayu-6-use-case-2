@@ -123,13 +123,37 @@ def test_untitled_sequential_numbered_paragraphs_split_into_own_clauses() -> Non
         return frag, style
 
     items = [
-        _f("3. Collateral-free loans. Banks shall not accept collateral security in the case of loans up to Rs. 20 lakh.", 100.0, bold=True),
-        _f("4. Banks may, on the basis of the good track record, increase the limit up to Rs. 50 lakh.", 120.0),
-        _f("5. Banks shall cover all eligible collateral-free loans under the Credit Guarantee scheme.", 140.0),
-        _f("6. Where collateral security has been obtained, banks shall release documents within 30 days.", 160.0),
-        _f("7. Rejection of applications. Banks shall communicate reasons within 7 working days.", 180.0, bold=True),
-        _f("8. Effective date. These Directions shall come into force with immediate effect.", 200.0, bold=True),
-        _f("9. Banks shall review their MSE lending policy and place it before their Board within three months.", 220.0),
+        _f(
+            "3. Collateral-free loans. Banks shall not accept collateral security in the case of loans up to Rs. 20 lakh.",
+            100.0,
+            bold=True,
+        ),
+        _f(
+            "4. Banks may, on the basis of the good track record, increase the limit up to Rs. 50 lakh.",
+            120.0,
+        ),
+        _f(
+            "5. Banks shall cover all eligible collateral-free loans under the Credit Guarantee scheme.",
+            140.0,
+        ),
+        _f(
+            "6. Where collateral security has been obtained, banks shall release documents within 30 days.",
+            160.0,
+        ),
+        _f(
+            "7. Rejection of applications. Banks shall communicate reasons within 7 working days.",
+            180.0,
+            bold=True,
+        ),
+        _f(
+            "8. Effective date. These Directions shall come into force with immediate effect.",
+            200.0,
+            bold=True,
+        ),
+        _f(
+            "9. Banks shall review their MSE lending policy and place it before their Board within three months.",
+            220.0,
+        ),
         _f("10. All other instructions in the Master Direction remain unchanged.", 240.0),
     ]
     frags = [f for f, _ in items]
@@ -196,12 +220,18 @@ def test_sequential_rule_skips_annex_table_form_blank_and_short_lines() -> None:
     items = [
         _f("ANNEX - II Rates at a quick glance", 80.0, bold=True),
         _f("3. Vehicle Loan", 100.0, bold=True),
-        _f("4. Educational Up to Rs. 4.00 lakhs Rs. 4.00 lakhs up to Rs. 20 lakhs Inward = Outward =", 120.0),
+        _f(
+            "4. Educational Up to Rs. 4.00 lakhs Rs. 4.00 lakhs up to Rs. 20 lakhs Inward = Outward =",
+            120.0,
+        ),
         _f("5. Present Monthly Income/ Salary", 140.0),
         _f("6. _______________________________", 160.0),
         _f("Part B Framework for Revival", 200.0, bold=True),
         _f("8. Restructuring conditions.", 220.0, bold=True),
-        _f("9. If the lenders' sacrifice is not fully compensated by way of issuance of equities, the right of recompense clause may be incorporated.", 240.0),
+        _f(
+            "9. If the lenders' sacrifice is not fully compensated by way of issuance of equities, the right of recompense clause may be incorporated.",
+            240.0,
+        ),
     ]
     frags = [f for f, _ in items]
     styles = {(f.page, f.bbox): st for f, st in items}

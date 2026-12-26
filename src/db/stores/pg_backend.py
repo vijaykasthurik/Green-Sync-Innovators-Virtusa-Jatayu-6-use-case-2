@@ -345,7 +345,9 @@ class PgAuditStore:
 
     def __init__(self, url: str | None = None) -> None:
         self._url = url
-        self._events_cache: dict[tuple[str | None, int, int], tuple[float, list[dict[str, Any]]]] = {}
+        self._events_cache: dict[
+            tuple[str | None, int, int], tuple[float, list[dict[str, Any]]]
+        ] = {}
 
     def _connect(self) -> Any:
         return connect_postgres_with_retry(_pg_url(self._url))
@@ -802,7 +804,9 @@ class PgPolicyStore:
                 entry = self._row_to_dict(existing)
                 if make_active and entry["status"] != "active":
                     con.execute("UPDATE policies SET status = 'superseded' WHERE status = 'active'")
-                    con.execute("UPDATE policies SET status = 'active' WHERE sha256 = %s", (sha256,))
+                    con.execute(
+                        "UPDATE policies SET status = 'active' WHERE sha256 = %s", (sha256,)
+                    )
                     con.commit()
                     row = con.execute(
                         f"SELECT {self._SELECT_COLS} FROM policies WHERE sha256 = %s",

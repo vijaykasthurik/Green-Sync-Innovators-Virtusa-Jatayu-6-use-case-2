@@ -538,7 +538,7 @@ def create_app() -> FastAPI:
 
     @app.get("/api/runs/{run_id}", response_model=schemas.RunSummary)
     def get_run(run_id: str, ctx: SessionCtx = Depends(current_session)):
-        items = readmodels.list_run_summaries(ctx.user, _user_names(), run_id=run_id)
+        items = readmodels.list_run_summaries(ctx.user, user_names(), run_id=run_id)
         if not items:
             raise HTTPException(404, detail={"code": "not_found", "message": "Run not found."})
         return items[0]

@@ -1,0 +1,251 @@
+{
+  "region": "ap-south-1",
+  "elapsed_s": 223.5,
+  "stopped_early": false,
+  "total_calls": 35,
+  "ok_count": 25,
+  "total_cells": 30,
+  "accounts_last4": [
+    {
+      "key": "key#1",
+      "last4": "5465"
+    },
+    {
+      "key": "key#2",
+      "last4": "5027"
+    },
+    {
+      "key": "key#3",
+      "last4": "9583"
+    },
+    {
+      "key": "key#4",
+      "last4": "1549"
+    },
+    {
+      "key": "key#5",
+      "last4": "2662"
+    }
+  ],
+  "distinct_account_count": 5,
+  "aliases": [
+    "slot_a1",
+    "slot_a2",
+    "slot_a3",
+    "slot_a4",
+    "slot_a5",
+    "slot_mid"
+  ],
+  "cells": {
+    "key#1|slot_a1": {
+      "ok": true,
+      "ms": 483,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "5465"
+    },
+    "key#1|slot_a2": {
+      "ok": false,
+      "ms": 18015,
+      "etype": "timeout",
+      "detail": "hard thread timeout",
+      "acct4": "5465"
+    },
+    "key#1|slot_a3": {
+      "ok": true,
+      "ms": 452,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "5465"
+    },
+    "key#1|slot_a4": {
+      "ok": true,
+      "ms": 484,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "5465"
+    },
+    "key#1|slot_a5": {
+      "ok": true,
+      "ms": 469,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "5465"
+    },
+    "key#1|slot_mid": {
+      "ok": true,
+      "ms": 390,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "5465"
+    },
+    "key#2|slot_a1": {
+      "ok": true,
+      "ms": 452,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "5027"
+    },
+    "key#2|slot_a2": {
+      "ok": false,
+      "ms": 18016,
+      "etype": "timeout",
+      "detail": "hard thread timeout",
+      "acct4": "5027"
+    },
+    "key#2|slot_a3": {
+      "ok": true,
+      "ms": 375,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "5027"
+    },
+    "key#2|slot_a4": {
+      "ok": true,
+      "ms": 467,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "5027"
+    },
+    "key#2|slot_a5": {
+      "ok": true,
+      "ms": 484,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "5027"
+    },
+    "key#2|slot_mid": {
+      "ok": true,
+      "ms": 422,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "5027"
+    },
+    "key#3|slot_a1": {
+      "ok": true,
+      "ms": 420,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "9583"
+    },
+    "key#3|slot_a2": {
+      "ok": false,
+      "ms": 18016,
+      "etype": "timeout",
+      "detail": "hard thread timeout",
+      "acct4": "9583"
+    },
+    "key#3|slot_a3": {
+      "ok": true,
+      "ms": 468,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "9583"
+    },
+    "key#3|slot_a4": {
+      "ok": true,
+      "ms": 407,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "9583"
+    },
+    "key#3|slot_a5": {
+      "ok": true,
+      "ms": 452,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "9583"
+    },
+    "key#3|slot_mid": {
+      "ok": true,
+      "ms": 422,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "9583"
+    },
+    "key#4|slot_a1": {
+      "ok": true,
+      "ms": 391,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "1549"
+    },
+    "key#4|slot_a2": {
+      "ok": false,
+      "ms": 15327,
+      "etype": "timeout",
+      "detail": "request exceeded timeout",
+      "acct4": "1549"
+    },
+    "key#4|slot_a3": {
+      "ok": true,
+      "ms": 359,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "1549"
+    },
+    "key#4|slot_a4": {
+      "ok": true,
+      "ms": 375,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "1549"
+    },
+    "key#4|slot_a5": {
+      "ok": true,
+      "ms": 484,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "1549"
+    },
+    "key#4|slot_mid": {
+      "ok": true,
+      "ms": 531,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "1549"
+    },
+    "key#5|slot_a1": {
+      "ok": true,
+      "ms": 375,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "2662"
+    },
+    "key#5|slot_a2": {
+      "ok": false,
+      "ms": 18015,
+      "etype": "timeout",
+      "detail": "hard thread timeout",
+      "acct4": "2662"
+    },
+    "key#5|slot_a3": {
+      "ok": true,
+      "ms": 469,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "2662"
+    },
+    "key#5|slot_a4": {
+      "ok": true,
+      "ms": 452,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "2662"
+    },
+    "key#5|slot_a5": {
+      "ok": true,
+      "ms": 297,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "2662"
+    },
+    "key#5|slot_mid": {
+      "ok": true,
+      "ms": 420,
+      "etype": "OK",
+      "detail": "",
+      "acct4": "2662"
+    }
+  }
+}

@@ -189,8 +189,8 @@ def test_real_rule_repository_matches_para3_and_rejects_para7() -> None:
 def test_c3_compare_doc_effective_date_resolves_none_vs_doc_date() -> None:
     from datetime import date
 
-    from src.checks.c3_comparator import compare
     from src.agents.a1_extractor import ExtractedObligation
+    from src.checks.c3_comparator import compare
 
     def _eo(eff):
         return ExtractedObligation(

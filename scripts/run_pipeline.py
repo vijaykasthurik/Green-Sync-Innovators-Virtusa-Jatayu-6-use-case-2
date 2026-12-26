@@ -136,6 +136,7 @@ def run_end_to_end(
     family_guard = FamilyGuard()
 
     effective_use_cache = settings.llm_cache if use_cache is None else use_cache
+
     def _client(slot: str) -> _StrictTrackingClient:
         cfg = configs[slot]
         paired_cfg = configs.get(cfg.paired_with or "")
@@ -233,7 +234,11 @@ def run_end_to_end(
 
         if _used_pgvector:
             pass
-        elif pstore.record_path(policy_sha256).is_file() and pstore.clauses_path(policy_sha256).is_file() and idx_path.is_file():
+        elif (
+            pstore.record_path(policy_sha256).is_file()
+            and pstore.clauses_path(policy_sha256).is_file()
+            and idx_path.is_file()
+        ):
             pol_rec, pol_reg = pstore.load_parse(policy_sha256)
             try:
                 policy_index = HybridIndex(db_path=idx_path, embedder=embedder)
@@ -242,7 +247,10 @@ def run_end_to_end(
                 policy_index = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
                 policy_index.add(pol_reg, DocType.POLICY)
                 policy_cache_hit = False
-        elif pstore.record_path(policy_sha256).is_file() and pstore.clauses_path(policy_sha256).is_file():
+        elif (
+            pstore.record_path(policy_sha256).is_file()
+            and pstore.clauses_path(policy_sha256).is_file()
+        ):
             pol_rec, pol_reg = pstore.load_parse(policy_sha256)
             policy_index = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
             policy_index.add(pol_reg, DocType.POLICY)

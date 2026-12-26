@@ -101,8 +101,24 @@ def _content_tokens(text: str) -> set[str]:
     import re
 
     stop = {
-        "the", "and", "for", "with", "that", "from", "shall", "will", "not",
-        "are", "any", "all", "per", "may", "into", "upon", "under", "within",
+        "the",
+        "and",
+        "for",
+        "with",
+        "that",
+        "from",
+        "shall",
+        "will",
+        "not",
+        "are",
+        "any",
+        "all",
+        "per",
+        "may",
+        "into",
+        "upon",
+        "under",
+        "within",
     }
     return {t for t in re.findall(r"[a-z0-9]{3,}", text.lower()) if t not in stop}
 
@@ -998,7 +1014,9 @@ class TrackBOrchestrator:
         elif disputed_prep:
             from concurrent.futures import ThreadPoolExecutor
 
-            def _run_one_debate(item: tuple[Any, Any, dict[str, Any], Any, Any]) -> tuple[str, DebateResult]:
+            def _run_one_debate(
+                item: tuple[Any, Any, dict[str, Any], Any, Any],
+            ) -> tuple[str, DebateResult]:
                 d_ob_i, _c_i, _dd_i, _p_i, app_i = item
                 res_i = run_debate(
                     d_ob_i,
@@ -1438,12 +1456,18 @@ class TrackBOrchestrator:
 
         # Drop same-clause generic-actor duplicate extractions (e.g. subject='banks' duplicating
         # a specific-subject obligation with the exact same normalized threshold in the same clause).
-        _GENERIC_ACTORS = frozenset({"bank", "banks", "scb", "scbs", "lender", "lenders", "institution", "institutions"})
+        _GENERIC_ACTORS = frozenset(
+            {"bank", "banks", "scb", "scbs", "lender", "lenders", "institution", "institutions"}
+        )
         _specific_keys = {
-            (str(getattr(fi.get("obligation"), "clause_id", "")), _norm_threshold_key(getattr(fi.get("obligation"), "threshold", None)))
+            (
+                str(getattr(fi.get("obligation"), "clause_id", "")),
+                _norm_threshold_key(getattr(fi.get("obligation"), "threshold", None)),
+            )
             for fi in finding_inputs
             if _norm_threshold_key(getattr(fi.get("obligation"), "threshold", None)) is not None
-            and str(getattr(fi.get("obligation"), "subject", "")).strip().lower() not in _GENERIC_ACTORS
+            and str(getattr(fi.get("obligation"), "subject", "")).strip().lower()
+            not in _GENERIC_ACTORS
         }
         finding_inputs = [
             fi

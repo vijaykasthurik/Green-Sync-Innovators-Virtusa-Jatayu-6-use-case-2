@@ -406,7 +406,10 @@ def test_hybrid_index_vector_space_guard_detects_and_rebuilds(tmp_path: Path) ->
     # Poison stored vector to simulate stale mismatched-model cache stamped with same alias
     row = idx._conn.execute("SELECT clause_id, embedding_json FROM kb_clauses LIMIT 1").fetchone()
     bad_vec = [-x for x in json.loads(row[1])]
-    idx._conn.execute("UPDATE kb_clauses SET embedding_json = ? WHERE clause_id = ?", (json.dumps(bad_vec), row[0]))
+    idx._conn.execute(
+        "UPDATE kb_clauses SET embedding_json = ? WHERE clause_id = ?",
+        (json.dumps(bad_vec), row[0]),
+    )
     idx._conn.execute("UPDATE kb_clauses SET embedding_json = ?", (json.dumps(bad_vec),))
     idx._conn.commit()
 
