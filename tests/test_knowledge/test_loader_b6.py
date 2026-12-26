@@ -418,3 +418,17 @@ def test_hybrid_index_vector_space_guard_detects_and_rebuilds(tmp_path: Path) ->
     idx.ensure_vector_space(probe_cosine_min=0.99, rebuild=True)
     assert idx.ensure_vector_space(probe_cosine_min=0.99, rebuild=False) >= 0.99
     idx.close()
+
+
+def test_policy_store_keys_index_by_backend_and_dim(tmp_path: Path) -> None:
+    from src.knowledge.policy_store import PolicyStore
+
+    ps = PolicyStore(tmp_path / "pstore")
+    p_default = ps.index_path("abc123")
+    p_primary = ps.index_path("abc123", embedding_backend="cloud:embed_primary:dim=1024")
+    p_secondary = ps.index_path("abc123", embedding_backend="cloud:embed_secondary:dim=1024")
+    assert p_default.name == "index.sqlite3"
+    assert p_primary != p_secondary
+    assert p_primary != p_default
+    assert "embed_primary" in p_primary.name and "1024" in p_primary.name
+    assert "embed_secondary" in p_secondary.name and "1024" in p_secondary.name
