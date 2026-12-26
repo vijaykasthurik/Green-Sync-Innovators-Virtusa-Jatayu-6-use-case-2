@@ -1463,7 +1463,15 @@ class TrackBOrchestrator:
             for fi in finding_inputs:
                 _ob = fi.get("obligation")
                 if _ob is not None and not getattr(_ob, "effective_date", None):
-                    fi["obligation"] = _ob.model_copy(update={"effective_date": _circ_eff_date})
+                    _new_ob = _ob.model_copy(update={"effective_date": _circ_eff_date})
+                    fi["obligation"] = _new_ob
+                    _diff = fi.get("diff")
+                    if _diff is not None and fi.get("change_intents"):
+                        _new_risk = compute_risk_score(_new_ob, _diff, record)
+                        fi["change_intents"] = [
+                            ci.model_copy(update={"risk_score": _new_risk})
+                            for ci in fi["change_intents"]
+                        ]
 
         findings = assemble_findings(finding_inputs, registry, record=record)
         self.audit_log.append(
