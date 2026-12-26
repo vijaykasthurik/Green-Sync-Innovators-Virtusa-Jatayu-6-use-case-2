@@ -69,6 +69,7 @@ def _detect_heading_level(
     text: str,
     style: FragmentStyle | None,
     in_toc: bool,
+    prev_para_num: int | None = None,
 ) -> tuple[int, str, str | None] | None:
     """Return (level, heading_title, sub_label) when text opens a structural unit."""
     norm = normalise_for_match(text)
@@ -93,17 +94,26 @@ def _detect_heading_level(
     if m_num:
         num_part, body = m_num.groups()
         has_sub_num = "." in num_part
-        # Require bold, larger font, dotted subsection, or colon heading so list items
-        # ending with a period inside a paragraph do not split the section.
+        is_sequential_para = (
+            num_part.isdigit()
+            and prev_para_num is not None
+            and int(num_part) == prev_para_num + 1
+        )
+        # Require bold, larger font, dotted subsection, colon heading, or the next
+        # sequential paragraph number so arbitrary list items do not split a section.
         if (
             has_sub_num
             or is_bold
             or is_larger
             or norm.endswith(":")
+            or is_sequential_para
             or (style is None and not norm.endswith("."))
         ):
-            # Keep a concise heading title for section numbers followed by long prose.
-            if ":" in norm and norm.index(":") < 85:
+            # Keep a concise heading title for section numbers followed by long prose
+            # or untitled sequential paragraphs.
+            if is_sequential_para and not (is_bold or is_larger or norm.endswith(":")):
+                title = f"{num_part}."
+            elif ":" in norm and norm.index(":") < 85:
                 title = _clean_heading_label(norm[: norm.index(":") + 1])
             elif len(body) > 70:
                 title = f"{num_part}."
@@ -139,6 +149,7 @@ def segment(
     current_frags: list[TextFragment] = []
     in_toc = False
     toc_page: int | None = None
+    last_para_num: int | None = None
 
     def _current_path() -> list[str]:
         path: list[str] = []
@@ -171,7 +182,9 @@ def segment(
             ):
                 in_toc = False
 
-        detected = _detect_heading_level(frag.text, style=style, in_toc=in_toc)
+        detected = _detect_heading_level(
+            frag.text, style=style, in_toc=in_toc, prev_para_num=last_para_num
+        )
         if detected is not None:
             level, title, sub_label = detected
             _flush()
@@ -179,6 +192,7 @@ def segment(
                 l1_heading = title
                 l2_heading = None
                 active_sub = None
+                last_para_num = None
                 if title.lower() in ("index", "table of contents"):
                     in_toc = True
                     toc_page = frag.page
@@ -187,6 +201,9 @@ def segment(
             elif level == 2:
                 l2_heading = title
                 active_sub = None
+                m_top = re.match(r"^(\d+)\.", title)
+                if m_top and not re.match(r"^\d+\.\d+", title):
+                    last_para_num = int(m_top.group(1))
             else:
                 active_sub = sub_label
 
