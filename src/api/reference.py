@@ -55,9 +55,7 @@ def _probe_cloud_embed_chain() -> bool:
     if not chain:
         return False
     has_key = any(
-        os.environ.get(f"BEDROCK_API_KEY_{k}", "").strip()
-        for entry in chain
-        for k in entry.keys
+        os.environ.get(f"BEDROCK_API_KEY_{k}", "").strip() for entry in chain for k in entry.keys
     )
     if not has_key:
         return False
@@ -92,7 +90,7 @@ def embed_service_up() -> bool:
 
 
 def _active_policy() -> tuple[PolicyEntry | None, Path | None, str | None]:
-    """(entry, pdf, reason it cannot be used). The policy store (Postgres or SQLite) is the source."""
+    """(entry, pdf, reason it cannot be used). Source: Postgres or SQLite policy store."""
     from src.db.stores.factory import get_stores
 
     s = get_settings()
@@ -197,9 +195,7 @@ def comparison_plan(choice: str | None = None) -> schemas.ComparisonPlan:
     )
 
 
-def snapshot_for_run(
-    rules: LiveRules | None = None, choice: str | None = None
-) -> dict[str, Any]:
+def snapshot_for_run(rules: LiveRules | None = None, choice: str | None = None) -> dict[str, Any]:
     """What the run will use. Stored in job.json so Reference can show which runs used what.
 
     Taken when a run is queued, and again when it starts: a rule may have changed in between.

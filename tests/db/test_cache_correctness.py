@@ -64,7 +64,13 @@ def test_logout_and_role_change_apply_immediately_across_workers() -> None:
     now = time.time()
     try:
         worker_a.create_user(
-            {"id": uid, "email": email, "name": "Cache Test", "role": "analyst", "password_hash": "h"}
+            {
+                "id": uid,
+                "email": email,
+                "name": "Cache Test",
+                "role": "analyst",
+                "password_hash": "h",
+            }
         )
         worker_a.create_session(sid, uid, "csrf", now, now + 3600)
         assert worker_b.get_session(sid) is not None

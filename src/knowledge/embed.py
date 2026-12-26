@@ -171,7 +171,8 @@ class CloudEmbedderChain:
                     vec = self._call_fn(entry, api_key, text)
                     if len(vec) != entry.dim:
                         raise ValueError(
-                            f"Dimension mismatch for {entry.alias}: expected {entry.dim}, got {len(vec)}"
+                            f"Dimension mismatch for {entry.alias}: "
+                            f"expected {entry.dim}, got {len(vec)}"
                         )
                     with self._lock:
                         self._cache[ck] = list(vec)

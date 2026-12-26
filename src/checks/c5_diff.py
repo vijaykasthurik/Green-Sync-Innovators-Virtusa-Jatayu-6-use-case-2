@@ -546,7 +546,20 @@ def _embed_floor_for_hit(hit: Any, default_floor: float) -> float:
 
 
 _HEADING_STOPWORDS = frozenset(
-    {"the", "and", "for", "with", "from", "into", "that", "this", "para", "part", "annex", "section"}
+    {
+        "the",
+        "and",
+        "for",
+        "with",
+        "from",
+        "into",
+        "that",
+        "this",
+        "para",
+        "part",
+        "annex",
+        "section",
+    }
 )
 
 
@@ -656,7 +669,9 @@ def select_best_policy_hit(
 
         jacc = (len(overlap) / len(ob_topics | hit_topics)) if (ob_topics and hit_topics) else 0.0
         cos_score = getattr(hit, "cosine_score", None)
-        raw_score = cos_score if isinstance(cos_score, (int, float)) else getattr(hit, "score", None)
+        raw_score = (
+            cos_score if isinstance(cos_score, (int, float)) else getattr(hit, "score", None)
+        )
         eff_embed_floor = _embed_floor_for_hit(hit, min_embed_score)
         embed_ok = isinstance(raw_score, (int, float)) and float(raw_score) >= eff_embed_floor
         h_terms = _heading_key_terms(cid)

@@ -13,7 +13,12 @@ def test_studio_calls_reads_sanitized_llm_records_from_artifact(monkeypatch) -> 
     monkeypatch.setattr(
         studio,
         "_job",
-        lambda rid: {"run_id": rid, "status": "succeeded", "display_name": "test.pdf", "created_at": "2026-12-26T00:00:00+00:00"},
+        lambda rid: {
+            "run_id": rid,
+            "status": "succeeded",
+            "display_name": "test.pdf",
+            "created_at": "2026-12-26T00:00:00+00:00",
+        },
     )
     monkeypatch.setattr(
         studio.readmodels,
@@ -56,7 +61,12 @@ def test_studio_calls_masks_raw_fallback_reason_and_zero_leaks(monkeypatch) -> N
     monkeypatch.setattr(
         studio,
         "_job",
-        lambda rid: {"run_id": rid, "status": "succeeded", "display_name": "test.pdf", "created_at": "2026-12-26T00:00:00+00:00"},
+        lambda rid: {
+            "run_id": rid,
+            "status": "succeeded",
+            "display_name": "test.pdf",
+            "created_at": "2026-12-26T00:00:00+00:00",
+        },
     )
     monkeypatch.setattr(
         studio.readmodels,
@@ -93,10 +103,31 @@ def test_studio_calls_masks_raw_fallback_reason_and_zero_leaks(monkeypatch) -> N
     assert r_calls.json()[0]["fallback_reason"] == "rate_limited"
     blob = (r_calls.text + "\n" + r_metrics.text).lower()
     for term in (
-        "bedrock", "typhoon", "nvidia", "ollama", "11434",
-        "anthropic", "claude", "amazon", "aws", "nova", "titan",
-        "cohere", "mistral", "llama", "deepseek", "qwen", "gemma",
-        "openai", "ocria", "liteparse", "rapidocr", "doctr", "bge-m3", "scb10x", "absk",
+        "bedrock",
+        "typhoon",
+        "nvidia",
+        "ollama",
+        "11434",
+        "anthropic",
+        "claude",
+        "amazon",
+        "aws",
+        "nova",
+        "titan",
+        "cohere",
+        "mistral",
+        "llama",
+        "deepseek",
+        "qwen",
+        "gemma",
+        "openai",
+        "ocria",
+        "liteparse",
+        "rapidocr",
+        "doctr",
+        "bge-m3",
+        "scb10x",
+        "absk",
     ):
         assert term not in blob, f"Leaked term {term!r} in studio response"
 
@@ -114,7 +145,12 @@ def test_studio_costs_uses_config_pricing_and_no_leaks(monkeypatch) -> None:
     monkeypatch.setattr(
         studio,
         "_job",
-        lambda rid: {"run_id": rid, "status": "succeeded", "display_name": "test.pdf", "created_at": "2026-12-26T00:00:00+00:00"},
+        lambda rid: {
+            "run_id": rid,
+            "status": "succeeded",
+            "display_name": "test.pdf",
+            "created_at": "2026-12-26T00:00:00+00:00",
+        },
     )
     monkeypatch.setattr(
         studio.readmodels,
@@ -140,5 +176,15 @@ def test_studio_costs_uses_config_pricing_and_no_leaks(monkeypatch) -> None:
     assert body["label"] == "estimate"
     assert body["by_slot"]["a2"]["estimated_cost_usd"] == 0.0
     blob = resp.text.lower()
-    for term in ("bedrock", "typhoon", "nvidia", "ollama", "openai", "qwen", "mistral", "minimax", "moonshot"):
+    for term in (
+        "bedrock",
+        "typhoon",
+        "nvidia",
+        "ollama",
+        "openai",
+        "qwen",
+        "mistral",
+        "minimax",
+        "moonshot",
+    ):
         assert term not in blob, f"Leaked term {term!r} in costs response"

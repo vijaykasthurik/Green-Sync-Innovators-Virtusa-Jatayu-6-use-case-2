@@ -127,7 +127,11 @@ class HybridIndex:
 
             stores = get_stores()
             if stores.backend == "postgres":
-                alias = self.embedding_backend.split(":")[1] if ":" in self.embedding_backend else self.embedding_backend
+                alias = (
+                    self.embedding_backend.split(":")[1]
+                    if ":" in self.embedding_backend
+                    else self.embedding_backend
+                )
                 for clause, vec in zip(registry.clauses, embeddings, strict=True):
                     th = hashlib.sha256(clause.text.encode("utf-8")).hexdigest()
                     stores.embeddings.upsert(kind.value, clause.clause_id, th, vec, alias)
@@ -141,7 +145,7 @@ class HybridIndex:
         *,
         embedding_backend: str,
     ) -> None:
-        """Load clause metadata + FTS into memory without re-embedding; serve vectors from pgvector."""
+        """Load clause metadata + FTS in memory; serve vectors from pgvector."""
         self.embedding_backend = embedding_backend
         self._use_pgvector = True
         cur = self._conn.cursor()
@@ -325,7 +329,8 @@ class HybridIndex:
             return float(sim)
         if not rebuild:
             raise ValueError(
-                f"Embedding vector-space mismatch: self-cosine={sim:.4f} < {probe_cosine_min:.2f} "
+                f"Embedding vector-space mismatch: self-cosine={sim:.4f} "
+                f"< {probe_cosine_min:.2f} "
                 f"(stored={self.embedding_backend}, live={self._embedder.backend_id}). "
                 "Rebuild the index before querying."
             )
