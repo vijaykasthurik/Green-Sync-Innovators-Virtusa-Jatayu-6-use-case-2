@@ -1,0 +1,77 @@
+--- a/src/store/rules_pg.py
++++ b/src/store/rules_pg.py
+@@ -0,0 +1,68 @@
++"""Reference Postgres backend for RuleStore (for Akash's review — NOT wired yet).
++
++Tables used: rule_versions, rule_audit (defined in db/postgres/schema.sql).
++Guarantees preserved:
++- rule_versions is append-only (UPDATE/DELETE forbidden by DB triggers).
++- Unique live version per rule (rule_versions_one_live partial unique index).
++- rule_audit hash chain serialized with pg_advisory_xact_lock(hashtext('rule_audit')).
++- Canonical JSON + SHA-256 identical to src/store/rules.py.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++from typing import Any
++
++from src.db.connection import connect_postgres_with_retry
++
++
++def _canon(obj: Any) -> str:
++    return json.dumps(obj, sort_keys=True, separators=(",", ":"), default=str)
++
++
++class PgRuleStore:
++    def __init__(self, database_url: str | None = None) -> None:
++        self._url = database_url
++
++    def _connect(self) -> Any:
++        return connect_postgres_with_retry(self._url)
++
++    def append_audit(
++        self,
++        con: Any,
++        *,
++        ts: str,
++        action: str,
++        rule_id: str,
++        version: int,
++        actor: str,
++        role: str,
++        detail: str,
++    ) -> str:
++        con.execute("SELECT pg_advisory_xact_lock(hashtext('rule_audit'))")
++        row = con.execute("SELECT hash FROM rule_audit ORDER BY seq DESC LIMIT 1").fetchone()
++        prev_hash = row[0] if row else "GENESIS"
++        body = _canon(
++            {
++                "prev": prev_hash,
++                "ts": ts,
++                "action": action,
++                "rule_id": rule_id,
++                "version": version,
++                "actor": actor,
++                "role": role,
++                "detail": detail,
++            }
++        )
++        digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
++        con.execute(
++            """
++            INSERT INTO rule_audit (ts, action, rule_id, version, actor, role, detail, prev_hash, hash)
++            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
++            """,
++            (ts, action, rule_id, version, actor, role, detail, prev_hash, digest),
++        )
++        return digest
++
++    def list_versions(self, rule_id: str) -> list[tuple[Any, ...]]:
++        with self._connect() as con:
++            return con.execute(
++                "SELECT rule_id, version, status, dsl, share, created_at, created_by "
++                "FROM rule_versions WHERE rule_id = %s ORDER BY version ASC",
++                (rule_id,),
++            ).fetchall()

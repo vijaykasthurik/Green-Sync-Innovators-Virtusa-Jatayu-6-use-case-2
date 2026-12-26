@@ -1,5 +1,17 @@
 # Provider definitions and 6-slot fallback chains.
 # Secrets live ONLY in environment variables (referenced here by env var name, never values).
+# Order in every slot: Amazon Bedrock (5 accounts) -> OpenTyphoon (2 keys) -> NVIDIA NIM (1 key).
+
+[providers.bedrock]
+base_url  = "https://bedrock-mantle.ap-south-1.api.aws/v1"
+timeout_s = 30.0
+keys      = [
+  "BEDROCK_API_KEY_1",
+  "BEDROCK_API_KEY_2",
+  "BEDROCK_API_KEY_3",
+  "BEDROCK_API_KEY_4",
+  "BEDROCK_API_KEY_5",
+]
 
 [providers.typhoon]
 base_url  = "https://api.opentyphoon.ai/v1"
@@ -17,10 +29,13 @@ temperature = 0.0
 max_tokens  = 8192
 paired_with = "a2"
 chain = [
+  { provider = "bedrock", key = 1, model = "openai.gpt-oss-120b" },
+  { provider = "bedrock", key = 3, model = "openai.gpt-oss-120b" },
+  { provider = "bedrock", key = 4, model = "openai.gpt-oss-120b" },
+  { provider = "bedrock", key = 5, model = "openai.gpt-oss-120b" },
+  { provider = "bedrock", key = 2, model = "openai.gpt-oss-120b" },
   { provider = "typhoon", key = 1 },
   { provider = "typhoon", key = 3 },
-  { provider = "typhoon", key = 4 },
-  { provider = "typhoon", key = 2 },
   { provider = "nim", model = "minimaxai/minimax-m3.1-flash" },
 ]
 
@@ -28,11 +43,16 @@ chain = [
 temperature = 0.0
 max_tokens  = 8192
 paired_with = "a1"
+# Replaced old planned a2 model (2026-12-25: timed out in ap-south-1):
+#   # nvidia.nemotron-super-3-120b  (2026-12-25: timed out in ap-south-1)
 chain = [
+  { provider = "bedrock", key = 2, model = "qwen.qwen3-next-80b-a3b-instruct" },
+  { provider = "bedrock", key = 4, model = "qwen.qwen3-next-80b-a3b-instruct" },
+  { provider = "bedrock", key = 5, model = "qwen.qwen3-next-80b-a3b-instruct" },
+  { provider = "bedrock", key = 3, model = "qwen.qwen3-next-80b-a3b-instruct" },
+  { provider = "bedrock", key = 1, model = "qwen.qwen3-next-80b-a3b-instruct" },
   { provider = "typhoon", key = 2 },
   { provider = "typhoon", key = 4 },
-  { provider = "typhoon", key = 3 },
-  { provider = "typhoon", key = 1 },
   { provider = "nim", model = "nvidia/nemotron-3.5-super-vl-120b-a12b" },
 ]
 
@@ -41,11 +61,14 @@ temperature = 0.0
 max_tokens  = 8192
 paired_with = "a4"
 chain = [
+  { provider = "bedrock", key = 3, model = "mistral.mistral-large-3-675b-instruct" },
+  { provider = "bedrock", key = 5, model = "mistral.mistral-large-3-675b-instruct" },
+  { provider = "bedrock", key = 1, model = "mistral.mistral-large-3-675b-instruct" },
+  { provider = "bedrock", key = 2, model = "mistral.mistral-large-3-675b-instruct" },
+  { provider = "bedrock", key = 4, model = "mistral.mistral-large-3-675b-instruct" },
   { provider = "typhoon", key = 3 },
   { provider = "typhoon", key = 1 },
-  { provider = "typhoon", key = 2 },
-  { provider = "typhoon", key = 4 },
-  { provider = "nim", model = "minimaxai/minimax-m3.1-flash" },
+  { provider = "nim", model = "poolside/laguna-xs-2.1" },
 ]
 
 [slots.a4]
@@ -53,21 +76,27 @@ temperature = 0.0
 max_tokens  = 8192
 paired_with = "a3"
 chain = [
+  { provider = "bedrock", key = 4, model = "minimax.minimax-m2.5" },
+  { provider = "bedrock", key = 1, model = "minimax.minimax-m2.5" },
+  { provider = "bedrock", key = 2, model = "minimax.minimax-m2.5" },
+  { provider = "bedrock", key = 3, model = "minimax.minimax-m2.5" },
+  { provider = "bedrock", key = 5, model = "minimax.minimax-m2.5" },
   { provider = "typhoon", key = 4 },
   { provider = "typhoon", key = 2 },
-  { provider = "typhoon", key = 1 },
-  { provider = "typhoon", key = 3 },
-  { provider = "nim", model = "poolside/laguna-xs-2.1" },
+  { provider = "nim", model = "minimaxai/minimax-m3.1-flash" },
 ]
 
 [slots.a5]
 temperature = 0.0
 max_tokens  = 2048
 chain = [
+  { provider = "bedrock", key = 5, model = "moonshotai.kimi-k2.5" },
+  { provider = "bedrock", key = 1, model = "moonshotai.kimi-k2.5" },
+  { provider = "bedrock", key = 2, model = "moonshotai.kimi-k2.5" },
+  { provider = "bedrock", key = 3, model = "moonshotai.kimi-k2.5" },
+  { provider = "bedrock", key = 4, model = "moonshotai.kimi-k2.5" },
   { provider = "typhoon", key = 1 },
   { provider = "typhoon", key = 2 },
-  { provider = "typhoon", key = 3 },
-  { provider = "typhoon", key = 4 },
   { provider = "nim", model = "nvidia/nemotron-3-ultra-550b-a55b" },
 ]
 
@@ -75,13 +104,26 @@ chain = [
 temperature = 0.0
 max_tokens  = 8192
 chain = [
+  { provider = "bedrock", key = 5, model = "openai.gpt-oss-20b" },
+  { provider = "bedrock", key = 2, model = "openai.gpt-oss-20b" },
+  { provider = "bedrock", key = 1, model = "openai.gpt-oss-20b" },
+  { provider = "bedrock", key = 4, model = "openai.gpt-oss-20b" },
+  { provider = "bedrock", key = 3, model = "openai.gpt-oss-20b" },
   { provider = "typhoon", key = 2 },
   { provider = "typhoon", key = 1 },
-  { provider = "typhoon", key = 4 },
-  { provider = "typhoon", key = 3 },
   { provider = "nim", model = "minimaxai/minimax-m3.1-flash" },
 ]
 
 [embed]
-provider = "local"
-model    = "BAAI/bge-m3"
+# Cloud embedding chain (no local model server required).
+# Verified 2026-12-25 in ap-south-1:
+#   - embed_primary   (1024-dim, multilingual EN/HI/TA, ~656ms median, keys 2/3/5 OK)
+#   - embed_secondary (1024-dim, 8k max input tokens, ~1328ms median, keys 2/3/5 OK)
+# OpenTyphoon (HTTP 404: no embeddings endpoint) and NVIDIA NIM (all HTTP 410/404/400)
+# are omitted honestly from the active chain.
+provider = "cloud_chain"
+dim      = 1024
+chain = [
+  { alias = "embed_primary",   provider = "bedrock", model = "cohere.embed-multilingual-v3", kind = "cohere_invoke", dim = 1024, keys = [2, 3, 5, 1, 4], timeout_s = 15.0 },
+  { alias = "embed_secondary", provider = "bedrock", model = "amazon.titan-embed-text-v2:0", kind = "titan_invoke",  dim = 1024, keys = [2, 3, 5, 1, 4], timeout_s = 15.0 },
+]
