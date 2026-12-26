@@ -71,3 +71,36 @@ def test_the_run_store_and_audit_log_write_aliases(tmp_path):
 def test_the_ui_still_names_the_key():
     assert key_alias("service-a-3") == key_alias("typhoon-3") == "Service A · key 3"
     assert key_alias("service-b") == "Service B"
+
+
+def test_source_text_with_nova_titan_amazon_aws_is_unchanged_and_c1_grounds():
+    from src.checks.c1_grounding import ground
+    from src.contracts.clause import Clause, ClauseRegistry
+    from src.contracts.enums import DocType, SourceKind
+    from src.contracts.fragment import TextFragment
+
+    quote = "Vendor Nova Titan Amazon AWS cloud infrastructure disclosures apply."
+    frag = TextFragment(
+        text=quote,
+        page=1,
+        bbox=(0.0, 0.0, 100.0, 10.0),
+        source=SourceKind.NATIVE,
+        block_index=0,
+        confidence=1.0,
+    )
+    clause = Clause(
+        clause_id="TEST::1",
+        document_id="TEST",
+        heading_path=["1"],
+        text=quote,
+        char_start=0,
+        char_end=len(quote),
+        page_start=1,
+        page_end=1,
+        fragments=[frag],
+    )
+    reg = ClauseRegistry(document_id="TEST", full_text=quote, clauses=[clause])
+    out = alias_names({"quote": quote, "model": "openai.gpt-oss-120b"})
+    assert out["quote"] == quote
+    assert "openai.gpt-oss" not in out["model"]
+    assert ground(out["quote"], reg).grounded is True

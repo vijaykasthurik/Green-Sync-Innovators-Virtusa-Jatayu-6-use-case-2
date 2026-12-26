@@ -188,8 +188,8 @@ def _sample_obligation() -> Obligation:
 def test_a5_config_prioritizes_ultra_over_nano() -> None:
     configs = load_model_configs()
     a5_cfg = configs["a5"]
-    assert a5_cfg.provider == "typhoon"
-    assert a5_cfg.model == "typhoon-v2.5-30b-a3b-instruct"
+    assert a5_cfg.provider == "bedrock"
+    assert a5_cfg.model == "moonshotai.kimi-k2.5"
     assert a5_cfg.chain[-1].provider == "nim"
     assert a5_cfg.chain[-1].model == "nvidia/nemotron-3-ultra-550b-a55b"
     assert a5_cfg.temperature == 0.0
@@ -217,14 +217,14 @@ def test_a5_ultra_runs_first_and_nano_not_called_on_success(tmp_path: Path) -> N
     )
 
     assert isinstance(res, DebateResult)
-    assert stub.calls == ["typhoon-v2.5-30b-a3b-instruct"]
+    assert stub.calls == ["moonshotai.kimi-k2.5"]
     assert res.ruling == "applies"
     assert res.advocate_argument == "A3 arg"
     assert res.challenger_argument == "A4 arg"
     assert len(adj.adjudication_logs) == 1
     log = adj.adjudication_logs[0]
     assert log["adjudication_id"] == "adj-1"
-    assert log["model_used"] == "typhoon-v2.5-30b-a3b-instruct"
+    assert log["model_used"] == "moonshotai.kimi-k2.5"
     assert log["attempt_role"] == "primary"
     assert log["status"] == "success"
     assert log["fallback_reason"] is None
@@ -236,7 +236,7 @@ def test_a5_ultra_runs_first_and_nano_not_called_on_success(tmp_path: Path) -> N
     }
     events = audit.list_events("tr-1")
     assert len(events) == 1
-    assert events[0]["payload"]["model_used"] == alias_names("typhoon-v2.5-30b-a3b-instruct")
+    assert events[0]["payload"]["model_used"] == alias_names("moonshotai.kimi-k2.5")
     audit.close()
 
 
@@ -263,7 +263,7 @@ def test_a5_uncertain_ultra_ruling_does_not_trigger_nano(tmp_path: Path) -> None
     res = adj.run(_sample_obligation(), "A3 arg", "A4 arg")
 
     assert res.ruling == "cannot_determine"
-    assert stub.calls == ["typhoon-v2.5-30b-a3b-instruct"]
+    assert stub.calls == ["moonshotai.kimi-k2.5"]
     assert adj.adjudication_logs[0]["attempt_role"] == "primary"
 
 
@@ -271,7 +271,7 @@ def test_a5_falls_back_to_nano_on_operational_failure(tmp_path: Path) -> None:
     a5_cfg = load_model_configs()["a5"]
 
     def _handler(model: str) -> str:
-        if model == "typhoon-v2.5-30b-a3b-instruct":
+        if model != "nvidia/nemotron-3-ultra-550b-a55b":
             raise ValueError("HTTP 503 service unavailable")
         return json.dumps(
             {"ruling": "does_not_apply", "reasoning": "Fallback evaluation.", "confidence": 0.75}
@@ -292,13 +292,7 @@ def test_a5_falls_back_to_nano_on_operational_failure(tmp_path: Path) -> None:
         _sample_obligation(), "A3 arg", "A4 arg", adjudication_id="adj-fb", trace_id="tr-fb"
     )
 
-    assert stub.calls == [
-        "typhoon-v2.5-30b-a3b-instruct",
-        "typhoon-v2.5-30b-a3b-instruct",
-        "typhoon-v2.5-30b-a3b-instruct",
-        "typhoon-v2.5-30b-a3b-instruct",
-        "nvidia/nemotron-3-ultra-550b-a55b",
-    ]
+    assert stub.calls == [e.model for e in a5_cfg.chain]
     assert res.ruling == "does_not_apply"
     log = adj.adjudication_logs[0]
     assert log["model_used"] == "nvidia/nemotron-3-ultra-550b-a55b"
@@ -331,15 +325,9 @@ def test_a5_both_models_failing_raises_controlled_error_and_logs(tmp_path: Path)
             _sample_obligation(), "A3 arg", "A4 arg", adjudication_id="adj-err", trace_id="tr-err"
         )
 
-    assert "typhoon-v2.5-30b-a3b-instruct" in exc_info.value.detail
+    assert "moonshotai.kimi-k2.5" in exc_info.value.detail
     assert "nvidia/nemotron-3-ultra-550b-a55b" in exc_info.value.detail
-    assert stub.calls == [
-        "typhoon-v2.5-30b-a3b-instruct",
-        "typhoon-v2.5-30b-a3b-instruct",
-        "typhoon-v2.5-30b-a3b-instruct",
-        "typhoon-v2.5-30b-a3b-instruct",
-        "nvidia/nemotron-3-ultra-550b-a55b",
-    ]
+    assert stub.calls == [e.model for e in a5_cfg.chain]
     log = adj.adjudication_logs[0]
     assert log["status"] == "failure"
     assert log["ruling"] is None

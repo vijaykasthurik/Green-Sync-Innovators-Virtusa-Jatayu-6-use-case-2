@@ -8,9 +8,9 @@
 
 ## Required Local Test Dependencies
 
-1. **Local Ollama daemon with `bge-m3` (`http://127.0.0.1:11434`):**
-   - Full-suite execution requires a running local Ollama instance with the `bge-m3` embedding model installed (`ollama serve` with `OLLAMA_MODELS` pointing to the pulled `bge-m3` weights).
-   - Without `ollama serve`, `test_layer5_policy_topic_guard_prevents_prepayment_mismatch` (`tests/test_e2e/test_track_b_round3_fixes.py`) raises `RuntimeError: Cannot connect to local Ollama at http://localhost:11434`, and the two `@pytest.mark.live_ollama` tests (`tests/test_knowledge/test_embedders.py`, `tests/test_knowledge/test_loader_b6.py`) skip.
+1. **Cloud embedding chain keys (`BEDROCK_API_KEY_1` to `_5`, in `.env`):**
+   - No local model server is needed. The chain and its models are in `config/models.toml`.
+   - Without a key, `test_layer5_policy_topic_guard_prevents_prepayment_mismatch` (`tests/test_e2e/test_track_b_round3_fixes.py`) fails with `EmbeddingUnavailableError`. The `live_ollama` marker on it keeps its old name.
    - *(Note: The earlier `"OCR_ENABLE_PADDLE must stay off"` constraint was retired 14 Dec 2026 — Paddle removed, protobuf unpinned.)*
 
 2. **Optional `ocria-nano` OCR Engine Tests (`@pytest.mark.ocria_weights`):**

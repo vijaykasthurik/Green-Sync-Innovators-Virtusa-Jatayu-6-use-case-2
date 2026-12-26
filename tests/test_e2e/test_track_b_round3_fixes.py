@@ -23,7 +23,7 @@ from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.enums import DocType, SourceKind
 from src.contracts.fragment import TextFragment
 from src.contracts.obligation import Obligation
-from src.knowledge.embed import OllamaLocalEmbedder
+from src.knowledge.embed import CloudEmbedderChain
 from src.knowledge.index import HybridIndex
 from src.knowledge.profile import synthetic_kvb_profile
 from src.orchestrator.pipeline import TrackBOrchestrator
@@ -34,11 +34,7 @@ def test_layer5_policy_topic_guard_prevents_prepayment_mismatch() -> None:
     reg_kvb = ClauseRegistry.model_validate_json(
         Path("tests/fixtures/standalone/registry_kvb_policy.json").read_text(encoding="utf-8")
     )
-    try:  # like the other tests of the local embedder: without it, skipped and said so
-        httpx.get("http://localhost:11434/api/tags", timeout=2.0)
-    except httpx.HTTPError:
-        pytest.skip("Local Ollama server not reachable in this environment")
-    idx = HybridIndex(embedder=OllamaLocalEmbedder("bge-m3"))
+    idx = HybridIndex(embedder=CloudEmbedderChain())
     idx.add(reg_kvb, DocType.POLICY)
 
     ob_pmegp = Obligation(
@@ -272,8 +268,8 @@ def test_a5_slot_uses_bounded_timeout_and_max_tokens() -> None:
     assert configs["a1"].timeout_seconds == 30.0
     assert configs["a1"].chain[-1].timeout_s == 65.0
     cfg = configs["a5"]
-    assert cfg.provider == "typhoon"
-    assert cfg.model == "typhoon-v2.5-30b-a3b-instruct"
+    assert cfg.provider == "bedrock"
+    assert cfg.model == "moonshotai.kimi-k2.5"
     assert cfg.chain[-1].model == "nvidia/nemotron-3-ultra-550b-a55b"
     assert cfg.timeout_seconds == 30.0
     assert cfg.max_tokens == 2048

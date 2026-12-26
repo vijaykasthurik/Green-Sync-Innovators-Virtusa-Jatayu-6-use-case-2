@@ -137,10 +137,10 @@ def test_a1_extract_policy_forms_reuses_a1_and_c1(tmp_path: Path) -> None:
 
 def test_b1_a3_and_a4_use_different_model_families_and_validator_enforces(tmp_path: Path) -> None:
     configs = load_model_configs()
-    # Typhoon serves one chat model on primary, using distinct keys + distinct NIM fallbacks.
-    assert configs["a3"].provider == "typhoon"
-    assert configs["a4"].provider == "typhoon"
+    assert configs["a3"].provider == "bedrock"
+    assert configs["a4"].provider == "bedrock"
     assert configs["a3"].key_alias != configs["a4"].key_alias
+    assert model_family(configs["a3"].model) != model_family(configs["a4"].model)
     assert model_family(configs["a3"].chain[-1].model) != model_family(
         configs["a4"].chain[-1].model
     )

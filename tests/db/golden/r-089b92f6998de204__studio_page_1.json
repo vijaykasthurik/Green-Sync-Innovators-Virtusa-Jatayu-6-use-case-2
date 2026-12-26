@@ -1,0 +1,646 @@
+{
+  "url": "/api/studio/runs/r-089b92f6998de204/pages/1",
+  "status": 200,
+  "body": {
+    "page": 1,
+    "width_pt": 612.0,
+    "height_pt": 792.0,
+    "bucket": "OCR_NEEDED",
+    "reason": "image-only page",
+    "signals": {
+      "char_count": 0,
+      "text_coverage": 0.0,
+      "image_count": 1,
+      "image_coverage": 1.0,
+      "garble_ratio": 0.0,
+      "alnum_ratio": 0.0,
+      "thin_vector_count": 0,
+      "native_table_count": 0,
+      "rotation": 0
+    },
+    "ocr_regions": [
+      [
+        0.0,
+        0.0,
+        612.0,
+        792.0
+      ]
+    ],
+    "fragments": 26,
+    "clauses": 6,
+    "min_confidence": 0.5813,
+    "reviewed": false,
+    "fragment_list": [
+      {
+        "clause_id": "UPLOAD-da8c8751::preamble",
+        "clause": "Clause",
+        "text": "HRdlq Rud a",
+        "bbox": [
+          238.48,
+          53.49,
+          343.86,
+          71.46
+        ],
+        "source": "ocr",
+        "confidence": 0.5813,
+        "block_index": 0,
+        "low_confidence": true,
+        "lexical_doubt": false,
+        "groundable": false,
+        "warnings": [
+          "confidence: 0.5813 below 0.85"
+        ]
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::preamble",
+        "clause": "Clause",
+        "text": "RESERVE BANK OF INDIA",
+        "bbox": [
+          208.81,
+          76.25,
+          378.6,
+          88.22
+        ],
+        "source": "ocr",
+        "confidence": 0.9386,
+        "block_index": 1,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::preamble",
+        "clause": "Clause",
+        "text": "www.rbi.org.in",
+        "bbox": [
+          243.16,
+          90.62,
+          338.4,
+          106.19
+        ],
+        "source": "ocr",
+        "confidence": 0.999,
+        "block_index": 2,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::preamble",
+        "clause": "Clause",
+        "text": "RB1/2025-26/206",
+        "bbox": [
+          3.9,
+          140.52,
+          114.36,
+          154.49
+        ],
+        "source": "ocr",
+        "confidence": 0.9735,
+        "block_index": 3,
+        "low_confidence": false,
+        "lexical_doubt": true,
+        "groundable": false,
+        "warnings": [
+          "identifier_sanity: circular token 'RB1/2025-26/206' has OCR confusion (possible 'RBI')",
+          "B3:char_shape(1) digit '1' adjacent to letters in 'RB1'"
+        ]
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::preamble",
+        "clause": "Clause",
+        "text": "FIDD.MSME & NFS.BC.No.12/06.02.31/2025-26 February09,2026",
+        "bbox": [
+          3.9,
+          157.68,
+          570.24,
+          172.45
+        ],
+        "source": "ocr",
+        "confidence": 0.987,
+        "block_index": 4,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::preamble",
+        "clause": "Clause",
+        "text": "Lending to Micro, Small & Medium Enterprises (MSME) Sector (Amendment)",
+        "bbox": [
+          3.12,
+          201.19,
+          577.26,
+          217.96
+        ],
+        "source": "ocr",
+        "confidence": 0.9953,
+        "block_index": 5,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::preamble",
+        "clause": "Clause",
+        "text": "Directions, 2026",
+        "bbox": [
+          4.29,
+          227.94,
+          116.31,
+          242.71
+        ],
+        "source": "ocr",
+        "confidence": 0.9991,
+        "block_index": 6,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::preamble",
+        "clause": "Clause",
+        "text": "Please refer to the Master Direction - Lending to Micro, Small & Medium Enterprises",
+        "bbox": [
+          3.12,
+          259.48,
+          578.04,
+          276.24
+        ],
+        "source": "ocr",
+        "confidence": 0.9917,
+        "block_index": 7,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::preamble",
+        "clause": "Clause",
+        "text": "(MSME) Sector (Updated as on July 23, 2025) (hereinafter referred to as \u201cthe",
+        "bbox": [
+          3.12,
+          285.82,
+          577.65,
+          301.79
+        ],
+        "source": "ocr",
+        "confidence": 0.9667,
+        "block_index": 8,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::preamble",
+        "clause": "Clause",
+        "text": "Directions\").",
+        "bbox": [
+          2.73,
+          311.37,
+          83.53,
+          329.33
+        ],
+        "source": "ocr",
+        "confidence": 0.9994,
+        "block_index": 9,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::2",
+        "clause": "Clause 2",
+        "text": "2. On a review, in exercise of the powers conferred by Sections 21 and 35 A of the",
+        "bbox": [
+          3.12,
+          344.5,
+          577.65,
+          360.47
+        ],
+        "source": "ocr",
+        "confidence": 0.9864,
+        "block_index": 10,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::2",
+        "clause": "Clause 2",
+        "text": "s a '     '   s",
+        "bbox": [
+          3.51,
+          369.65,
+          578.43,
+          387.62
+        ],
+        "source": "ocr",
+        "confidence": 0.616,
+        "block_index": 11,
+        "low_confidence": true,
+        "lexical_doubt": false,
+        "groundable": false,
+        "warnings": [
+          "confidence: 0.6160 below 0.85"
+        ]
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::2",
+        "clause": "Clause 2",
+        "text": "necessary and expedient in the public interest to do so, hereby, issues the Amendment",
+        "bbox": [
+          3.51,
+          396.0,
+          578.43,
+          411.97
+        ],
+        "source": "ocr",
+        "confidence": 0.9928,
+        "block_index": 12,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::2",
+        "clause": "Clause 2",
+        "text": "Directions hereinafter specified.",
+        "bbox": [
+          4.29,
+          422.35,
+          209.98,
+          437.92
+        ],
+        "source": "ocr",
+        "confidence": 0.9738,
+        "block_index": 13,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the",
+        "clause": "Clause 3",
+        "text": "3. The Amendment Directions modify the Directions as below:",
+        "bbox": [
+          3.51,
+          455.08,
+          407.48,
+          470.25
+        ],
+        "source": "ocr",
+        "confidence": 0.9992,
+        "block_index": 14,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the",
+        "clause": "Clause 3",
+        "text": "i. Paragraph 4.1 shall be substituted by the following, namely:-",
+        "bbox": [
+          14.44,
+          487.42,
+          447.29,
+          504.18
+        ],
+        "source": "ocr",
+        "confidence": 0.9761,
+        "block_index": 15,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the",
+        "clause": "Clause 3",
+        "text": "\"4.1 Collateral",
+        "bbox": [
+          47.23,
+          521.35,
+          145.19,
+          535.72
+        ],
+        "source": "ocr",
+        "confidence": 0.9951,
+        "block_index": 16,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::a",
+        "clause": "Clause 3(a)",
+        "text": "(a) Banks are mandated not to accept collateral security in the case of loans up to",
+        "bbox": [
+          47.62,
+          553.68,
+          577.26,
+          570.85
+        ],
+        "source": "ocr",
+        "confidence": 0.9803,
+        "block_index": 17,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::a",
+        "clause": "Clause 3(a)",
+        "text": "20 lakh extended to units in the MSE sector. Banks are also advised to extend",
+        "bbox": [
+          69.86,
+          579.63,
+          577.26,
+          594.8
+        ],
+        "source": "ocr",
+        "confidence": 0.97,
+        "block_index": 18,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": false,
+        "warnings": [
+          "identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+        ]
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::a",
+        "clause": "Clause 3(a)",
+        "text": "collateral-free loans up to 20 lakh to all units financed under the Prime",
+        "bbox": [
+          70.26,
+          605.58,
+          577.26,
+          621.15
+        ],
+        "source": "ocr",
+        "confidence": 0.9888,
+        "block_index": 19,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": false,
+        "warnings": [
+          "identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+        ]
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::a",
+        "clause": "Clause 3(a)",
+        "text": "Minister Employment Generation Programme (PMEGP) administered by KVIC.",
+        "bbox": [
+          69.86,
+          630.73,
+          576.09,
+          648.69
+        ],
+        "source": "ocr",
+        "confidence": 0.9907,
+        "block_index": 20,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::b",
+        "clause": "Clause 3(b)",
+        "text": "(b) Banks may, on the basis of good track record and financial position of the MSE",
+        "bbox": [
+          48.4,
+          664.26,
+          577.65,
+          680.62
+        ],
+        "source": "ocr",
+        "confidence": 0.9917,
+        "block_index": 21,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::b",
+        "clause": "Clause 3(b)",
+        "text": "units, increase the limit to dispense with the collateral requirement for loans up",
+        "bbox": [
+          69.47,
+          689.81,
+          577.26,
+          706.57
+        ],
+        "source": "ocr",
+        "confidence": 0.991,
+        "block_index": 22,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::b",
+        "clause": "Clause 3(b)",
+        "text": "to 25 lakh as per their internal policy.",
+        "bbox": [
+          68.3,
+          714.16,
+          318.49,
+          733.32
+        ],
+        "source": "ocr",
+        "confidence": 0.9893,
+        "block_index": 23,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": false,
+        "warnings": [
+          "identifier_sanity: amount '25 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+        ]
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::c",
+        "clause": "Clause 3(c)",
+        "text": "(c) Banks may avail the benefit of Credit Guarantee Scheme cover, where",
+        "bbox": [
+          48.01,
+          748.09,
+          577.65,
+          764.85
+        ],
+        "source": "ocr",
+        "confidence": 0.9796,
+        "block_index": 24,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::c",
+        "clause": "Clause 3(c)",
+        "text": "applicable.",
+        "bbox": [
+          69.08,
+          774.44,
+          140.9,
+          790.8
+        ],
+        "source": "ocr",
+        "confidence": 0.9995,
+        "block_index": 25,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      }
+    ],
+    "clause_spans": [
+      {
+        "clause_id": "UPLOAD-da8c8751::preamble",
+        "clause": "Clause",
+        "char_start": 0,
+        "char_end": 385,
+        "has_ocr": true,
+        "min_confidence": 0.5813150947744196,
+        "requires_review": true,
+        "review_reasons": [
+          "confidence: 0.5813 below 0.85",
+          "identifier_sanity: circular token 'RB1/2025-26/206' has OCR confusion (possible 'RBI')",
+          "B3:char_shape(1) digit '1' adjacent to letters in 'RB1'"
+        ]
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::2",
+        "clause": "Clause 2",
+        "char_start": 386,
+        "char_end": 604,
+        "has_ocr": true,
+        "min_confidence": 0.6159698069095612,
+        "requires_review": true,
+        "review_reasons": [
+          "confidence: 0.6160 below 0.85"
+        ]
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the",
+        "clause": "Clause 3",
+        "char_start": 605,
+        "char_end": 745,
+        "has_ocr": true,
+        "min_confidence": 0.9761419733986259,
+        "requires_review": false,
+        "review_reasons": []
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::a",
+        "clause": "Clause 3(a)",
+        "char_start": 746,
+        "char_end": 1052,
+        "has_ocr": true,
+        "min_confidence": 0.9700393622571771,
+        "requires_review": true,
+        "review_reasons": [
+          "identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+        ]
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::b",
+        "clause": "Clause 3(b)",
+        "char_start": 1053,
+        "char_end": 1259,
+        "has_ocr": true,
+        "min_confidence": 0.9892833337187767,
+        "requires_review": true,
+        "review_reasons": [
+          "identifier_sanity: amount '25 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+        ]
+      },
+      {
+        "clause_id": "UPLOAD-da8c8751::3-the-amendment-directions-modify-the::c",
+        "clause": "Clause 3(c)",
+        "char_start": 1260,
+        "char_end": 1343,
+        "has_ocr": true,
+        "min_confidence": 0.9796120734281943,
+        "requires_review": false,
+        "review_reasons": []
+      }
+    ],
+    "ocr_checks": [
+      {
+        "region_index": 0,
+        "mean_confidence": 0.9558463541195648,
+        "gate_passed": false,
+        "gate_failures": [
+          "[[engine]] engine_error: [engine] package unavailable (install optional extra '[engine]')",
+          "[[engine]] confidence: 2/26 line(s) below 0.85 (min=0.581, mean=0.956)",
+          "[[engine]] identifier_sanity: circular token 'RB1/2025-26/206' has OCR confusion (possible 'RBI')",
+          "[[engine]] identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')",
+          "[[engine]] identifier_sanity: amount '25 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+        ],
+        "fell_back": true,
+        "quality_warnings": [
+          "fallback OCR path has known currency-symbol corruption on scanned content; amounts on this page are lower confidence"
+        ],
+        "selection_reason": "selected_only_non_empty([engine])"
+      }
+    ],
+    "thresholds": [
+      {
+        "name": "empty_max_chars",
+        "value": 20.0
+      },
+      {
+        "name": "min_thin_vectors_outlined",
+        "value": 12.0
+      },
+      {
+        "name": "max_garble_ratio",
+        "value": 0.15
+      },
+      {
+        "name": "min_chars_for_alnum_check",
+        "value": 30.0
+      },
+      {
+        "name": "min_alnum_ratio",
+        "value": 0.3
+      },
+      {
+        "name": "poor_text_max_chars",
+        "value": 120.0
+      },
+      {
+        "name": "min_image_coverage",
+        "value": 0.08
+      },
+      {
+        "name": "min_text_coverage",
+        "value": 0.02
+      },
+      {
+        "name": "region_min_area_fraction",
+        "value": 0.05
+      }
+    ]
+  }
+}

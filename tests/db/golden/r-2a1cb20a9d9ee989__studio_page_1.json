@@ -1,0 +1,606 @@
+{
+  "url": "/api/studio/runs/r-2a1cb20a9d9ee989/pages/1",
+  "status": 200,
+  "body": {
+    "page": 1,
+    "width_pt": 595.28,
+    "height_pt": 841.89,
+    "bucket": "OCR_NEEDED",
+    "reason": "image-only page",
+    "signals": {
+      "char_count": 0,
+      "text_coverage": 0.0,
+      "image_count": 1,
+      "image_coverage": 0.999898965157478,
+      "garble_ratio": 0.0,
+      "alnum_ratio": 0.0,
+      "thin_vector_count": 0,
+      "native_table_count": 0,
+      "rotation": 0
+    },
+    "ocr_regions": [
+      [
+        0.0,
+        0.04254150390625,
+        595.2745971679688,
+        841.8486328125
+      ]
+    ],
+    "fragments": 25,
+    "clauses": 6,
+    "min_confidence": 0.9338,
+    "reviewed": false,
+    "fragment_list": [
+      {
+        "clause_id": "UPLOAD-c78dbf60::preamble",
+        "clause": "Clause",
+        "text": "RBIV/2026-27/TEST-AMD",
+        "bbox": [
+          60.9,
+          14.89,
+          156.9,
+          27.2
+        ],
+        "source": "ocr",
+        "confidence": 0.954,
+        "block_index": 0,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::preamble",
+        "clause": "Clause",
+        "text": "RESERVE BANK OF INDIA",
+        "bbox": [
+          229.63,
+          63.27,
+          382.3,
+          78.97
+        ],
+        "source": "ocr",
+        "confidence": 0.9691,
+        "block_index": 1,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::preamble",
+        "clause": "Clause",
+        "text": "(Synthetic test circular)",
+        "bbox": [
+          249.09,
+          89.58,
+          362.0,
+          106.56
+        ],
+        "source": "ocr",
+        "confidence": 0.999,
+        "block_index": 2,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::preamble",
+        "clause": "Clause",
+        "text": "RBI/2026-27/TEST-AMD",
+        "bbox": [
+          75.7,
+          112.07,
+          203.41,
+          126.92
+        ],
+        "source": "ocr",
+        "confidence": 0.9811,
+        "block_index": 3,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::preamble",
+        "clause": "Clause",
+        "text": "DoR.MSME.REC.TEST-AMD/06.02.31/2026-27",
+        "bbox": [
+          74.85,
+          128.2,
+          315.06,
+          146.87
+        ],
+        "source": "ocr",
+        "confidence": 0.9869,
+        "block_index": 4,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::preamble",
+        "clause": "Clause",
+        "text": "December 14, 2026",
+        "bbox": [
+          438.12,
+          163.42,
+          534.12,
+          178.27
+        ],
+        "source": "ocr",
+        "confidence": 0.9978,
+        "block_index": 5,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::preamble",
+        "clause": "Clause",
+        "text": "All Scheduled Commercial Banks (excluding Regional Rural Banks)",
+        "bbox": [
+          74.01,
+          180.82,
+          404.71,
+          202.04
+        ],
+        "source": "ocr",
+        "confidence": 0.9822,
+        "block_index": 6,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::preamble",
+        "clause": "Clause",
+        "text": "All Small Finance Banks",
+        "bbox": [
+          73.16,
+          196.94,
+          194.96,
+          213.49
+        ],
+        "source": "ocr",
+        "confidence": 0.9881,
+        "block_index": 7,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::preamble",
+        "clause": "Clause",
+        "text": "Madam / Dear Sir,",
+        "bbox": [
+          72.32,
+          222.83,
+          162.39,
+          239.38
+        ],
+        "source": "ocr",
+        "confidence": 0.996,
+        "block_index": 8,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::preamble",
+        "clause": "Clause",
+        "text": "Lending to Micro, Small & Medium Enterprises (MSME) Sector (Amendment)",
+        "bbox": [
+          98.54,
+          249.56,
+          504.09,
+          274.18
+        ],
+        "source": "ocr",
+        "confidence": 0.9791,
+        "block_index": 9,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::preamble",
+        "clause": "Clause",
+        "text": "Directions, 2026",
+        "bbox": [
+          258.81,
+          270.78,
+          344.24,
+          286.48
+        ],
+        "source": "ocr",
+        "confidence": 0.9991,
+        "block_index": 10,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::1",
+        "clause": "Clause 1",
+        "text": "1. Please refer to the Master Direction on Lending to Micro, Small & Medium Enterprises",
+        "bbox": [
+          71.47,
+          292.42,
+          529.89,
+          318.73
+        ],
+        "source": "ocr",
+        "confidence": 0.9919,
+        "block_index": 11,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::1",
+        "clause": "Clause 1",
+        "text": "(MSME) Sector, as amended from time to time.",
+        "bbox": [
+          71.47,
+          311.09,
+          301.1,
+          329.34
+        ],
+        "source": "ocr",
+        "confidence": 0.9878,
+        "block_index": 12,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::2",
+        "clause": "Clause 2",
+        "text": "2. On a review, and with a view to improving the flow of credit to micro and small enterprises",
+        "bbox": [
+          68.51,
+          335.71,
+          529.47,
+          362.44
+        ],
+        "source": "ocr",
+        "confidence": 0.9864,
+        "block_index": 13,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::2",
+        "clause": "Clause 2",
+        "text": "(MSEs), it has been decided to amend the Master Direction as under.",
+        "bbox": [
+          69.78,
+          353.53,
+          401.75,
+          374.32
+        ],
+        "source": "ocr",
+        "confidence": 0.9933,
+        "block_index": 14,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::2",
+        "clause": "Clause 2",
+        "text": "3. Collateral-free loans. Banks shall not accept collateral security in the case of loans up to Rs.",
+        "bbox": [
+          68.09,
+          378.99,
+          528.2,
+          404.45
+        ],
+        "source": "ocr",
+        "confidence": 0.9904,
+        "block_index": 15,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::2",
+        "clause": "Clause 2",
+        "text": "accordingly. 20 lakh extended to units in the MSE sector. The earlier limit of Rs. 10 lakh stands revised",
+        "bbox": [
+          67.24,
+          396.39,
+          527.78,
+          429.49
+        ],
+        "source": "ocr",
+        "confidence": 0.9892,
+        "block_index": 16,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": false,
+        "warnings": [
+          "identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+        ]
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::4",
+        "clause": "Clause 4",
+        "text": "4. Banks may, on the basis of the good track record and financial position of the MSE units,",
+        "bbox": [
+          65.97,
+          438.83,
+          526.51,
+          464.71
+        ],
+        "source": "ocr",
+        "confidence": 0.9965,
+        "block_index": 17,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::4",
+        "clause": "Clause 4",
+        "text": "increase the limit for collateral-free loans up to Rs. 50 lakh, with the approval of the",
+        "bbox": [
+          65.97,
+          456.22,
+          526.08,
+          481.26
+        ],
+        "source": "ocr",
+        "confidence": 0.9864,
+        "block_index": 18,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::4",
+        "clause": "Clause 4",
+        "text": "appropriate authority.",
+        "bbox": [
+          65.97,
+          473.62,
+          171.7,
+          490.17
+        ],
+        "source": "ocr",
+        "confidence": 0.9773,
+        "block_index": 19,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::5",
+        "clause": "Clause 5",
+        "text": "5. Banks shall cover all eligible collateral-free loans under the Credit Guarantee Fund Trust for",
+        "bbox": [
+          65.13,
+          499.08,
+          525.66,
+          524.55
+        ],
+        "source": "ocr",
+        "confidence": 0.9887,
+        "block_index": 20,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::5",
+        "clause": "Clause 5",
+        "text": "Micro and Small Enterprises scheme.",
+        "bbox": [
+          65.13,
+          516.91,
+          245.7,
+          534.31
+        ],
+        "source": "ocr",
+        "confidence": 0.9715,
+        "block_index": 21,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::6",
+        "clause": "Clause 6",
+        "text": "6. Where collateral security has been obtained, banks shall release the original documents",
+        "bbox": [
+          63.86,
+          541.1,
+          524.39,
+          568.25
+        ],
+        "source": "ocr",
+        "confidence": 0.9912,
+        "block_index": 22,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::6",
+        "clause": "Clause 6",
+        "text": "within 30 days of full repayment and closure of the loan account.",
+        "bbox": [
+          64.7,
+          559.77,
+          378.49,
+          580.14
+        ],
+        "source": "ocr",
+        "confidence": 0.977,
+        "block_index": 23,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::6",
+        "clause": "Clause 6",
+        "text": "SYNTHETICTEST DOCUMENT for Jatayn UC2 testing.Not issnedby theResere Bank of India. Page 1",
+        "bbox": [
+          128.98,
+          802.07,
+          536.23,
+          824.14
+        ],
+        "source": "ocr",
+        "confidence": 0.9338,
+        "block_index": 24,
+        "low_confidence": false,
+        "lexical_doubt": false,
+        "groundable": true,
+        "warnings": []
+      }
+    ],
+    "clause_spans": [
+      {
+        "clause_id": "UPLOAD-c78dbf60::preamble",
+        "clause": "Clause",
+        "char_start": 0,
+        "char_end": 341,
+        "has_ocr": true,
+        "min_confidence": 0.9540104042916071,
+        "requires_review": false,
+        "review_reasons": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::1",
+        "clause": "Clause 1",
+        "char_start": 342,
+        "char_end": 474,
+        "has_ocr": true,
+        "min_confidence": 0.9878038967197592,
+        "requires_review": false,
+        "review_reasons": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::2",
+        "clause": "Clause 2",
+        "char_start": 475,
+        "char_end": 843,
+        "has_ocr": true,
+        "min_confidence": 0.9864241772509635,
+        "requires_review": true,
+        "review_reasons": [
+          "identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+        ]
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::4",
+        "clause": "Clause 4",
+        "char_start": 844,
+        "char_end": 1048,
+        "has_ocr": true,
+        "min_confidence": 0.9773212264884602,
+        "requires_review": false,
+        "review_reasons": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::5",
+        "clause": "Clause 5",
+        "char_start": 1049,
+        "char_end": 1182,
+        "has_ocr": true,
+        "min_confidence": 0.9714514340673174,
+        "requires_review": false,
+        "review_reasons": []
+      },
+      {
+        "clause_id": "UPLOAD-c78dbf60::6",
+        "clause": "Clause 6",
+        "char_start": 1183,
+        "char_end": 1451,
+        "has_ocr": true,
+        "min_confidence": 0.9337740269411041,
+        "requires_review": false,
+        "review_reasons": []
+      }
+    ],
+    "ocr_checks": [
+      {
+        "region_index": 0,
+        "mean_confidence": 0.9837591557492267,
+        "gate_passed": false,
+        "gate_failures": [
+          "[[engine]] engine_error: [engine] package unavailable (install optional extra '[engine]')",
+          "[[engine]] identifier_sanity: amount '20 lakh' missing expected currency marker (possible dropped '\u20b9'/'Rs.')"
+        ],
+        "fell_back": true,
+        "quality_warnings": [
+          "fallback OCR path has known currency-symbol corruption on scanned content; amounts on this page are lower confidence"
+        ],
+        "selection_reason": "selected_only_non_empty([engine])"
+      }
+    ],
+    "thresholds": [
+      {
+        "name": "empty_max_chars",
+        "value": 20.0
+      },
+      {
+        "name": "min_thin_vectors_outlined",
+        "value": 12.0
+      },
+      {
+        "name": "max_garble_ratio",
+        "value": 0.15
+      },
+      {
+        "name": "min_chars_for_alnum_check",
+        "value": 30.0
+      },
+      {
+        "name": "min_alnum_ratio",
+        "value": 0.3
+      },
+      {
+        "name": "poor_text_max_chars",
+        "value": 120.0
+      },
+      {
+        "name": "min_image_coverage",
+        "value": 0.08
+      },
+      {
+        "name": "min_text_coverage",
+        "value": 0.02
+      },
+      {
+        "name": "region_min_area_fraction",
+        "value": 0.05
+      }
+    ]
+  }
+}

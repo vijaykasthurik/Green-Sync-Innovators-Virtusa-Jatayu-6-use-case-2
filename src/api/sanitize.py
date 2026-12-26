@@ -51,12 +51,27 @@ _STATIC_TERMS = [
     "qwen",
     "gemma",
     "deepseek",
+    "bedrock",
+    "amazon",
+    "aws",
+    "kimi",
+    "moonshot",
+    "moonshotai",
+    "gpt-oss",
+    "titan",
+    "nova",
+    "cohere",
     "integrate.api",
     "nim",
     "torch",
 ]
 
-_PROVIDER_ALIASES = {"typhoon": "Service A", "nim": "Service B", "local": "Local service"}
+_PROVIDER_ALIASES = {
+    "bedrock": "Service C",
+    "typhoon": "Service A",
+    "nim": "Service B",
+    "local": "Local service",
+}
 
 
 @lru_cache(maxsize=1)
