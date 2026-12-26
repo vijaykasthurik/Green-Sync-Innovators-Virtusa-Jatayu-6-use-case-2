@@ -16,6 +16,7 @@ class SearchHit(BaseModel):
     doc_type: DocType
     text: str
     score: float
+    cosine_score: float | None = None
     embedding_backend: str = ""
     clause: Clause
 
@@ -152,11 +153,13 @@ class HybridIndex:
             ).fetchall()
 
         vec_scored: list[tuple[str, float]] = []
+        vec_sim_map: dict[str, float] = {}
         row_map: dict[str, tuple[str, str, str, str, str]] = {}
         for cid, doc_id, dt, text, c_json, e_json in all_rows:
             row_map[cid] = (doc_id, dt, text, c_json, e_json)
             sim = _cosine(q_vec, json.loads(e_json))
             vec_scored.append((cid, sim))
+            vec_sim_map[cid] = round(float(sim), 6)
         vec_scored.sort(key=lambda x: x[1], reverse=True)
         vec_ranks = {cid: rank for rank, (cid, _) in enumerate(vec_scored, start=1)}
 
@@ -182,6 +185,7 @@ class HybridIndex:
                     doc_type=DocType(dt),
                     text=text,
                     score=round(score, 6),
+                    cosine_score=vec_sim_map.get(cid),
                     embedding_backend=self.embedding_backend,
                     clause=Clause.model_validate_json(c_json),
                 )
