@@ -534,7 +534,9 @@ def build_metrics(run_id: str) -> Metrics:
                     for k, v in sorted(tel.items())
                 ],
             )
-        if store:
+        if art and art.get("llm_records"):
+            m["slots"] = _slot_stats(art)
+        elif store:
             m["slots"] = _slot_stats(store)
     return Metrics(**m)
 
@@ -1019,10 +1021,14 @@ def _quarantined(qid: str, q: dict[str, Any], reason: str) -> Obligation:
 
 @router.get("/runs/{run_id}/calls", response_model=list[CallRecord])
 def calls(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noqa: B008
-    _job(run_id)
-    store = _store(run_id)
-    if store is None:
-        return []
+    job = _job(run_id)
+    art = readmodels.load_artifact(run_id) if job["status"] == "succeeded" else None
+    source_records = (art or {}).get("llm_records")
+    if source_records is None:
+        store = _store(run_id)
+        if store is None:
+            return []
+        source_records = store.get("llm_records") or []
     show = _show_ids()
     return [
         CallRecord(
@@ -1035,13 +1041,62 @@ def calls(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noqa: B00
             cached=bool(r.get("cached")),
             http_429_retries=int(r.get("http_429_retries") or 0),
             used_fallback=bool(r.get("used_fallback")),
-            fallback_reason=clean_text(str(r.get("fallback_reason")))
+            fallback_reason=(
+                "timeout"
+                if any(k in str(r.get("fallback_reason")).lower() for k in ("timeout", "timed out"))
+                else "rate_limited"
+                if any(k in str(r.get("fallback_reason")).lower() for k in ("429", "rate", "throttl"))
+                else "auth_error"
+                if any(k in str(r.get("fallback_reason")).lower() for k in ("401", "403", "auth", "denied"))
+                else "bad_response"
+                if any(k in str(r.get("fallback_reason")).lower() for k in ("json", "parse", "schema", "invalid", "bad"))
+                else "provider_error"
+            )
             if r.get("fallback_reason")
             else None,
             model_id=str(r.get("model")) if show and r.get("model") else None,
         )
-        for r in store.get("llm_records") or []
+        for r in source_records
     ]
+
+
+@router.get("/runs/{run_id}/costs")
+def run_costs(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noqa: B008
+    from src.agents.client import estimate_call_cost_usd, load_slot_pricing
+
+    _job(run_id)
+    art = readmodels.load_artifact(run_id) or {}
+    records = art.get("llm_records") or []
+    pricing = load_slot_pricing()
+    by_slot: dict[str, dict[str, Any]] = {}
+    total = 0.0
+    calls_with_cost = 0
+    for r in records:
+        slot = str(r.get("slot") or "")
+        tok = int(r["tokens"]) if r.get("tokens") else None
+        cached = bool(r.get("cached"))
+        cost = r.get("estimated_cost_usd")
+        if cost is None:
+            cost = estimate_call_cost_usd(slot, tok, cached=cached, pricing=pricing)
+        if cost is not None:
+            calls_with_cost += 1
+            total += float(cost)
+        bucket = by_slot.setdefault(slot, {"calls": 0, "tokens": 0, "estimated_cost_usd": 0.0})
+        bucket["calls"] += 1
+        bucket["tokens"] += tok or 0
+        if cost is not None:
+            bucket["estimated_cost_usd"] = round(bucket["estimated_cost_usd"] + float(cost), 8)
+    return {
+        "run_id": run_id,
+        "currency": "USD",
+        "is_estimate": True,
+        "label": "estimate",
+        "pricing_source": "config/models.toml [pricing] (placeholder estimate, 2026-12-26)",
+        "calls_total": len(records),
+        "calls_with_cost": calls_with_cost,
+        "total_cost_usd": round(total, 8) if calls_with_cost else None,
+        "by_slot": by_slot,
+    }
 
 
 @router.get("/runs/{run_id}/reviews", response_model=ReviewState)

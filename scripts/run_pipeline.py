@@ -414,10 +414,62 @@ def run_end_to_end(
     resolved_mode = resolve_execution_mode(llm_records, configs, offline=offline)
     resolved_models = resolve_model_ids(llm_records, configs)
 
+    from src.agents.client import estimate_call_cost_usd as _estimate_call_cost_usd
+    from src.agents.client import load_slot_pricing as _load_slot_pricing
+    from src.api.sanitize import key_alias as _key_alias
+
+    _slot_pricing = _load_slot_pricing()
+
+    def _safe_fallback_code(reason: Any) -> str | None:
+        if not reason:
+            return None
+        lo = str(reason).lower()
+        if "timeout" in lo or "timed out" in lo:
+            return "timeout"
+        if "429" in lo or "rate" in lo or "throttl" in lo:
+            return "rate_limited"
+        if "401" in lo or "403" in lo or "auth" in lo or "denied" in lo or "credential" in lo:
+            return "auth_error"
+        if "json" in lo or "parse" in lo or "schema" in lo or "invalid" in lo or "bad" in lo:
+            return "bad_response"
+        return "provider_error"
+
+    sanitized_llm_records = []
+    for r in llm_records:
+        _slot = str(r.get("slot") or "")
+        _tok = int(r["tokens"]) if r.get("tokens") else None
+        _cached = bool(r.get("cached"))
+        _cost = r.get("estimated_cost_usd")
+        if _cost is None:
+            _cost = _estimate_call_cost_usd(_slot, _tok, cached=_cached, pricing=_slot_pricing)
+        sanitized_llm_records.append(
+            {
+                "slot": _slot,
+                "key_alias": _key_alias(r.get("key_alias")),
+                "attempt_number": r.get("attempt_number"),
+                "http_status": r.get("http_status"),
+                "latency_ms": r.get("latency_ms"),
+                "tokens": _tok,
+                "cached": _cached,
+                "http_429_retries": int(r.get("http_429_retries") or 0),
+                "used_fallback": bool(r.get("used_fallback")),
+                "fallback_reason": _safe_fallback_code(r.get("fallback_reason")),
+                "estimated_cost_usd": _cost,
+            }
+        )
+    _reported_costs = [
+        float(rec["estimated_cost_usd"])
+        for rec in sanitized_llm_records
+        if isinstance(rec.get("estimated_cost_usd"), (int, float))
+    ]
+    _total_cost_usd = round(sum(_reported_costs), 8) if _reported_costs else None
+
     artifact: dict[str, Any] = {
         "trace_id": trace_id,
         "mode": resolved_mode,
         "model_ids": resolved_models,
+        "llm_records": sanitized_llm_records,
+        "estimated_cost_usd_total": _total_cost_usd,
         "retry_ceiling": eff_retry_ceiling,
         "seed": seed,
         "pdf_path": str(pdf),
