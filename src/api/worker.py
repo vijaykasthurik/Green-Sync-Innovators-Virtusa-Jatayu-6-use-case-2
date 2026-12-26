@@ -202,11 +202,26 @@ def main(run_dir: str) -> int:
 
             get_stores().runs.put_artifact(root.name, art)
             _sync_audit_db_to_postgres(art.get("audit_db_path"), art.get("trace_id"))
-        result.update(
-            status="succeeded",
-            trace_id=art.get("trace_id"),
-            elapsed_s=round(time.perf_counter() - t0, 2),
-        )
+        if (
+            art.get("blocked")
+            and not (art.get("findings") or [])
+            and not (art.get("verified_obligations") or [])
+        ):
+            code = 1
+            result.update(
+                status="failed",
+                trace_id=art.get("trace_id"),
+                elapsed_s=round(time.perf_counter() - t0, 2),
+                message="analysis unavailable: no reader available",
+                error_type="ReaderUnavailableError",
+                error="analysis unavailable: no reader available",
+            )
+        else:
+            result.update(
+                status="succeeded",
+                trace_id=art.get("trace_id"),
+                elapsed_s=round(time.perf_counter() - t0, 2),
+            )
     except BaseException as exc:  # noqa: BLE001 — everything must be reported, nothing hidden
         code = 1
         tb = traceback.format_exc()
