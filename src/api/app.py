@@ -449,21 +449,12 @@ def create_app() -> FastAPI:
         choice = policy_sha256
         try:
             if policy_token:
-                pmeta = uploads.get_staged(policy_token, ctx.user.id)
-                if pmeta["sha256"] == meta["sha256"]:
-                    raise uploads.UploadRejected(
-                        "same_file", "The policy and the circular are the same file."
-                    )
-                held = policies.find_stored(pmeta["sha256"])
-                if held is not None and held.status == "withdrawn":
-                    raise uploads.UploadRejected(
-                        "policy_unavailable", "The bank has withdrawn this policy."
-                    )
-                choice = await asyncio.to_thread(
-                    policies.store_for_analysis,
-                    uploads.staged_file(policy_token),
-                    pmeta["display_name"],
-                    ctx.user.name or ctx.user.email,
+                raise HTTPException(
+                    403,
+                    detail={
+                        "code": "policy_upload_admin_only",
+                        "message": "Only an admin can upload bank policies.",
+                    },
                 )
             elif choice not in (None, reference.NO_POLICY):
                 chosen = policies.find_stored(choice)
@@ -788,8 +779,12 @@ app = create_app()
 
 def main() -> None:
     import os
+    from pathlib import Path
 
     import uvicorn
+    from dotenv import load_dotenv
+
+    load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
 
     uvicorn.run(
         "src.api.app:app",

@@ -47,9 +47,9 @@ afterEach(() => vi.restoreAllMocks());
 
 const start = () => screen.getByRole('button', { name: /dive in/ });
 
-it('takes the active stored policy, says it will not be read again, and sends that choice', async () => {
+it('shows the active stored policy, says it will not be read again, and sends that choice', async () => {
   const sent = show([POLICY]);
-  expect(await screen.findByRole('radio', { name: /Lending policy/ })).toBeChecked();
+  expect(await screen.findByText('Lending policy')).toBeInTheDocument();
   expect(screen.getByText('yes, and it will not be read again')).toBeInTheDocument();
   expect(start()).toBeDisabled();
   fireEvent.change(screen.getByLabelText('Choose a circular PDF'), { target: { files: [new File(['x'], 'circular.pdf', { type: 'application/pdf' })] } });
@@ -61,18 +61,17 @@ it('takes the active stored policy, says it will not be read again, and sends th
   expect(sent[0]?.get('policy_sha256')).toBe(SHA);
 });
 
-it('without a policy it names the comparisons that will not run, before the check can start', async () => {
+it('shows only stored policies with no upload or without-policy options', async () => {
   show([POLICY]);
-  fireEvent.click(await screen.findByRole('radio', { name: /Go on without a policy/ }));
-  await waitFor(() => expect(screen.getAllByText(`will not run: ${OFF}`)).toHaveLength(2));
-  expect(start()).toBeDisabled();
-  expect(document.querySelector('[data-pair="circular_rule"]')).toHaveTextContent('will run');
+  expect(await screen.findByText('Lending policy')).toBeInTheDocument();
+  expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  expect(screen.queryByText(/Upload a policy/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Go on without a policy/)).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Choose a policy PDF')).not.toBeInTheDocument();
 });
 
-it('choosing to upload a policy without giving one does not pass for a policy', async () => {
-  show([POLICY]);
-  fireEvent.click(await screen.findByRole('radio', { name: /Upload a policy/ }));
-  fireEvent.change(screen.getByLabelText('Choose a circular PDF'), { target: { files: [new File(['x'], 'circular.pdf', { type: 'application/pdf' })] } });
-  expect(await screen.findByText('Add the policy file, or go on without one.')).toBeInTheDocument();
+it('when no policy is stored it asks for an admin and keeps start disabled', async () => {
+  show([]);
+  expect(await screen.findByText('No bank policy is stored yet. Ask an admin to upload one.')).toBeInTheDocument();
   expect(start()).toBeDisabled();
 });
