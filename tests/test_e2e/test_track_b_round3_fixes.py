@@ -2,6 +2,8 @@
 
 import json
 from pathlib import Path
+
+import pytest
 from types import SimpleNamespace
 
 import httpx
@@ -64,13 +66,58 @@ def test_layer5_policy_topic_guard_prevents_prepayment_mismatch() -> None:
     }
     selected = select_best_policy_hit(ob_pmegp, hits, policy_forms=policy_forms)
     assert selected != "KVB-MSME-POLICY-2026::para-9::h"
-    assert selected in ("KVB-MSME-POLICY-2026::para-9::a", "unmatched-policy")
 
     # When only unrelated prepayment hits exist, fail closed to unmatched-policy
     only_prepay = [h for h in hits if h.clause_id == "KVB-MSME-POLICY-2026::para-9::h"]
     assert select_best_policy_hit(ob_pmegp, only_prepay, policy_forms=policy_forms) == (
         "unmatched-policy"
     )
+
+
+@pytest.mark.network
+def test_layer5_policy_topic_guard_live_selects_para_9a() -> None:
+    import os
+
+    from src.knowledge.embed import CloudEmbedderChain
+
+    if not any(os.environ.get(f"BEDROCK_API_KEY_{i}", "").strip() for i in range(1, 6)):
+        pytest.skip("No BEDROCK_API_KEY_* set for live @pytest.mark.network test")
+
+    reg_kvb = ClauseRegistry.model_validate_json(
+        Path("tests/fixtures/standalone/registry_kvb_policy.json").read_text(encoding="utf-8")
+    )
+    idx = HybridIndex(embedder=CloudEmbedderChain())
+    idx.add(reg_kvb, DocType.POLICY)
+
+    ob_pmegp = Obligation(
+        obligation_id="ob-pmegp",
+        document_id="RBI/2025-26/206",
+        clause_id="RBI-2025-26-206::para-4-1::b",
+        quote=(
+            "Banks shall extend collateral free loans up to Rs. 20 lakh to all units "
+            "financed under the Prime Minister Employment Generation Programme "
+            "administered by KVIC."
+        ),
+        subject=(
+            "Collateral free loans to all units financed under the "
+            "Prime Minister Employment Generation Programme administered by KVIC"
+        ),
+        action="require",
+    )
+    hits = idx.search(f"{ob_pmegp.subject} {ob_pmegp.quote}", k=5, kind=DocType.POLICY)
+    idx.close()
+    policy_forms = {
+        "KVB-MSME-POLICY-2026::para-9::a": NormalisedForm(
+            action="prohibit",
+            subject="Collateral security for credit facilities to MSE sector",
+        ),
+        "KVB-MSME-POLICY-2026::para-9::h": NormalisedForm(
+            action="prohibit",
+            subject="Pre-payment charges on MSE business loans",
+        ),
+    }
+    selected = select_best_policy_hit(ob_pmegp, hits, policy_forms=policy_forms)
+    assert selected == "KVB-MSME-POLICY-2026::para-9::a"
 
 
 def test_paraphrased_mse_conflict_matches_while_collateral_does_not() -> None:
