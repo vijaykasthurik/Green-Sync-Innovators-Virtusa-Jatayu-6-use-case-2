@@ -506,7 +506,9 @@ def _clean_rule_subject(raw: str | None) -> str:
 
 
 MIN_POLICY_TOPIC_OVERLAP = 2
-MIN_POLICY_TOPIC_JACCARD = 0.20
+MIN_POLICY_TOPIC_JACCARD_LOW = 0.15
+MIN_POLICY_TOPIC_JACCARD_HIGH = 0.25
+MIN_POLICY_TOPIC_JACCARD = 0.20  # legacy alias
 MIN_POLICY_EMBED_SCORE = 0.65
 
 
@@ -615,8 +617,12 @@ def select_best_policy_hit(
         embed_ok = isinstance(raw_score, (int, float)) and float(raw_score) >= min_embed_score
         h_terms = _heading_key_terms(cid)
         heading_ok = len(h_terms) >= min_topic_overlap and h_terms <= ob_topics
-        # (3) Same topic family by Jaccard OR embedding score above floor OR full heading match.
-        if jacc < min_topic_jaccard and not embed_ok and not heading_ok:
+        second_signal = embed_ok or heading_ok
+        # (3) 3-zone Jaccard margin band:
+        #     - > 0.25: accept
+        #     - [0.15, 0.25]: accept only with a confirming second signal (heading or embed)
+        #     - < 0.15: reject unless heading match or high embed confirms
+        if jacc <= MIN_POLICY_TOPIC_JACCARD_HIGH and not second_signal:
             continue
 
         candidate_score = (len(overlap) + (2 if heading_ok else 0), jacc, -rank)
@@ -789,11 +795,16 @@ def resolve_rule_for_obligation(
         # (1) Require >= MIN_POLICY_TOPIC_OVERLAP substantive non-generic shared tokens.
         if len(overlap) < MIN_POLICY_TOPIC_OVERLAP:
             continue
-        # (3) Same topic family: require topic Jaccard strictly above MIN_POLICY_TOPIC_JACCARD
-        #     (computed without DSL syntax tokens so code identifiers don't dilute the ratio).
+        # (3) Same 3-zone Jaccard margin band (computed without DSL syntax tokens):
+        #     - < 0.15: reject
+        #     - [0.15, 0.25]: accept only with a confirming second signal (kw_hit >= 2 with heading/id)
+        #     - > 0.25: accept (e.g. ::3 at 0.333 > 0.25; ::7 at 0.200 without second signal abstains)
         topic_union = ob_topics | rule_topics
         topic_jacc = (len(ob_topics & rule_topics) / len(topic_union)) if topic_union else 0.0
-        if topic_jacc <= MIN_POLICY_TOPIC_JACCARD:
+        if topic_jacc < MIN_POLICY_TOPIC_JACCARD_LOW:
+            continue
+        if topic_jacc <= MIN_POLICY_TOPIC_JACCARD_HIGH:
+            # No heading/embed confirmation available on rules; abstain inside margin band.
             continue
         jacc = len(overlap) / len(ob_substantive | rule_substantive)
         kw_tokens, _ = _rule_match_tokens(" ".join(rec.keywords))
