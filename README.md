@@ -19,7 +19,11 @@ python -m venv .venv
 pip install -e ".[dev,ocr,ocria]"
 ```
 
-- Start local Ollama (`http://127.0.0.1:11434`) with `bge-m3` before running the full suite (see [tests/README.md](tests/README.md)).
+- Copy `.env.example` to `.env` and add your `BEDROCK_API_KEY_*` keys (local Ollama is no longer used).
+- Seed the live rule store before starting the app on a fresh setup (runs without live rules show a visible `no_rules` warning: `"Compared with no system rule — there are no live rules in the rule store"`):
+  ```powershell
+  python -m src.mockbank.seed --actor "setup"
+  ```
 - End-to-end CLI:
   ```powershell
   python -m scripts.run_pipeline <pdf_path> --profile <profile.json>
