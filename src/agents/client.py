@@ -20,7 +20,7 @@ from openai import (
     RateLimitError,
 )
 from pydantic import BaseModel, ValidationError
-from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
+from tenacity import retry, retry_if_exception, stop_after_attempt
 
 from config.settings import settings
 from src.agents.base import ChainEntry, ModelConfig, Usage, model_family
@@ -557,7 +557,11 @@ class LLMClient:
 
         enabled_br = _enabled_bedrock_keys()
         for idx, entry in enumerate(chain):
-            if entry.provider == "bedrock" and enabled_br is not None and entry.key not in enabled_br:
+            if (
+                entry.provider == "bedrock"
+                and enabled_br is not None
+                and entry.key not in enabled_br
+            ):
                 continue
             with _RUN_CAP_LOCK:
                 is_disabled = entry.key_alias in self._disabled_keys
