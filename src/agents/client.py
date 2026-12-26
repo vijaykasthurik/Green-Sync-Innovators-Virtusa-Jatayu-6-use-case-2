@@ -517,7 +517,7 @@ class LLMClient:
                 http_status=200,
                 http_429_retries=retries_429,
             )
-            _record_est_cost(usage.total_tokens, slot=self.config.slot)
+            _record_est_cost(usage.total_tokens, slot=self.slot)
             return content, usage
 
         try:
