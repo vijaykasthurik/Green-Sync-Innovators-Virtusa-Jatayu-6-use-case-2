@@ -292,13 +292,29 @@ def run_end_to_end(
 
         # Reuse cached A1 policy forms keyed by content hash + clause_id so identical
         # policy bytes produce identical forms without repeated model calls.
+        # Also negatively cache zero-obligation clauses keyed by (clause_sha + prompt_version).
+        import hashlib as _hashlib
+
+        _prompt_ver = _hashlib.sha256(
+            getattr(a1, "_system_prompt", "").encode("utf-8")
+        ).hexdigest()[:12]
+
+        def _empty_clause_key(c: Clause) -> str:
+            _csha = _hashlib.sha256(c.text.encode("utf-8")).hexdigest()[:16]
+            return f"{_csha}:{_prompt_ver}"
+
         cached_forms = pstore.load_cached_forms(policy_sha256)
+        cached_empty_keys = pstore.load_cached_empty_keys(policy_sha256)
         policy_forms = {
             c.clause_id: cached_forms[c.clause_id]
             for c in target_clauses
             if c.clause_id in cached_forms
         }
-        missing_clauses = [c for c in target_clauses if c.clause_id not in cached_forms]
+        missing_clauses = [
+            c
+            for c in target_clauses
+            if c.clause_id not in cached_forms and _empty_clause_key(c) not in cached_empty_keys
+        ]
         llm_before = len(llm_records)
         if missing_clauses:
             missing_reg = ClauseRegistry(
@@ -315,8 +331,15 @@ def run_end_to_end(
             )
             policy_forms.update(new_forms)
             merged_forms = {**cached_forms, **new_forms}
-            if new_forms:
-                pstore.save_cached_forms(policy_sha256, merged_forms)
+            new_empty_keys = {
+                _empty_clause_key(c) for c in missing_clauses if c.clause_id not in new_forms
+            }
+            if new_forms or new_empty_keys:
+                pstore.save_cached_forms(
+                    policy_sha256,
+                    merged_forms,
+                    empty_keys=cached_empty_keys | new_empty_keys,
+                )
         policy_model_calls = len(llm_records) - llm_before
         policy_elapsed_ms = round((_time.perf_counter() - t_pol0) * 1000, 2)
 

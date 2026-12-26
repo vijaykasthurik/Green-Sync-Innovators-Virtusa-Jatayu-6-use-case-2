@@ -399,31 +399,59 @@ class PolicyStore:
         )
         return rec, reg
 
-    def load_cached_forms(self, sha256: str) -> dict[str, NormalisedForm]:
+    def _load_forms_raw(self, sha256: str) -> dict[str, Any]:
         pg = self._pg()
         if pg is not None:
             raw_pg = pg.load_forms(sha256)
             if raw_pg is not None:
-                return {cid: NormalisedForm.model_validate(data) for cid, data in raw_pg.items()}
+                return dict(raw_pg)
         fp = self.forms_path(sha256)
         if not fp.is_file():
             return {}
-        raw = json.loads(fp.read_text(encoding="utf-8"))
-        out: dict[str, NormalisedForm] = {}
-        for cid, data in raw.items():
-            out[cid] = NormalisedForm.model_validate(data)
-        return out
+        return dict(json.loads(fp.read_text(encoding="utf-8")))
 
-    def save_cached_forms(self, sha256: str, forms: dict[str, NormalisedForm]) -> None:
-        pdir = self.policy_dir(sha256)
-        pdir.mkdir(parents=True, exist_ok=True)
-        payload = {cid: form.model_dump(mode="json") for cid, form in forms.items()}
-        self.forms_path(sha256).write_text(
-            json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
-        )
+    def _save_forms_raw(self, sha256: str, payload: dict[str, Any]) -> None:
         pg = self._pg()
         if pg is not None:
             pg.save_forms(sha256, payload)
+            return
+        pdir = self.policy_dir(sha256)
+        pdir.mkdir(parents=True, exist_ok=True)
+        self.forms_path(sha256).write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+
+    def load_cached_forms(self, sha256: str) -> dict[str, NormalisedForm]:
+        raw = self._load_forms_raw(sha256)
+        out: dict[str, NormalisedForm] = {}
+        for cid, data in raw.items():
+            if cid.startswith("__") or data is None:
+                continue
+            out[cid] = NormalisedForm.model_validate(data)
+        return out
+
+    def load_cached_empty_keys(self, sha256: str) -> set[str]:
+        raw = self._load_forms_raw(sha256)
+        vals = raw.get("__empty_clause_keys__")
+        if isinstance(vals, list):
+            return {str(v) for v in vals}
+        return set()
+
+    def save_cached_forms(
+        self,
+        sha256: str,
+        forms: dict[str, NormalisedForm],
+        *,
+        empty_keys: set[str] | None = None,
+    ) -> None:
+        payload: dict[str, Any] = {
+            cid: form.model_dump(mode="json") for cid, form in forms.items()
+        }
+        existing_empty = self.load_cached_empty_keys(sha256) if empty_keys is not None else set()
+        merged_empty = sorted(existing_empty | (empty_keys or set()))
+        if merged_empty:
+            payload["__empty_clause_keys__"] = merged_empty
+        self._save_forms_raw(sha256, payload)
 
     def append_event(self, sha256: str, event: dict[str, Any]) -> None:
         pdir = self.policy_dir(sha256)
