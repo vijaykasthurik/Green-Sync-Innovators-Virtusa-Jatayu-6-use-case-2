@@ -178,9 +178,10 @@ def run_end_to_end(
             else (settings.storage_dir / "policy_store")
         )
         pstore = PolicyStore(pstore_root)
-        pstore.register_local_file(
-            pol_file, uploaded_by="pipeline", make_active=(pstore.get_active() is None)
-        )
+        if pstore.get(policy_sha256) is None:
+            pstore.register_local_file(
+                pol_file, uploaded_by="pipeline", make_active=(pstore.get_active() is None)
+            )
         embedder = _load_embedder_from_config()
 
         from src.db.stores.factory import get_stores as _get_stores

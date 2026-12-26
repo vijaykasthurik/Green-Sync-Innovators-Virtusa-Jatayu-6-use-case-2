@@ -76,10 +76,11 @@ class PolicyStore:
 
     def __init__(self, store_dir: str | Path) -> None:
         self.root = Path(store_dir)
-        self.root.mkdir(parents=True, exist_ok=True)
         self.db_path = self.root / "policies.sqlite3"
         self._lock = threading.Lock()
-        self._init_schema()
+        if self._pg() is None:
+            self.root.mkdir(parents=True, exist_ok=True)
+            self._init_schema()
 
     def _connect(self) -> sqlite3.Connection:
         con = sqlite3.connect(str(self.db_path), timeout=30.0, check_same_thread=False)

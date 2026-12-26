@@ -1,6 +1,7 @@
 import hashlib
 import json
 import sqlite3
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -63,6 +64,7 @@ class AuditLog:
         if raw_path != ":memory:":
             Path(raw_path).parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(raw_path, check_same_thread=False)
+        self._lock = threading.Lock()
         self._init_schema()
 
     def _init_schema(self) -> None:
@@ -101,34 +103,35 @@ class AuditLog:
         """Append an event chained to the previous event's hash. Returns this event's hash."""
         # Names are replaced before hashing, so the chain covers exactly what is stored.
         event = event.model_copy(update={"payload": alias_names(event.payload)})
-        cur = self._conn.cursor()
-        row = cur.execute(
-            "SELECT event_hash FROM audit_events ORDER BY seq DESC LIMIT 1"
-        ).fetchone()
-        prev_hash = row[0] if row else self.GENESIS_HASH
-        event_hash = _compute_hash(prev_hash, event)
+        with self._lock:
+            cur = self._conn.cursor()
+            row = cur.execute(
+                "SELECT event_hash FROM audit_events ORDER BY seq DESC LIMIT 1"
+            ).fetchone()
+            prev_hash = row[0] if row else self.GENESIS_HASH
+            event_hash = _compute_hash(prev_hash, event)
 
-        cur.execute(
-            """
-            INSERT INTO audit_events (
-                trace_id, span_id, actor, action, outcome,
-                payload_json, created_at, prev_event_hash, event_hash
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                event.trace_id,
-                event.span_id,
-                event.actor,
-                event.action,
-                event.outcome,
-                _canonical_json(event.payload),
-                event.created_at.isoformat(),
-                prev_hash,
-                event_hash,
-            ),
-        )
-        self._conn.commit()
-        return event_hash
+            cur.execute(
+                """
+                INSERT INTO audit_events (
+                    trace_id, span_id, actor, action, outcome,
+                    payload_json, created_at, prev_event_hash, event_hash
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    event.trace_id,
+                    event.span_id,
+                    event.actor,
+                    event.action,
+                    event.outcome,
+                    _canonical_json(event.payload),
+                    event.created_at.isoformat(),
+                    prev_hash,
+                    event_hash,
+                ),
+            )
+            self._conn.commit()
+            return event_hash
 
     def list_events(self, trace_id: str | None = None) -> list[dict[str, Any]]:
         cur = self._conn.cursor()
