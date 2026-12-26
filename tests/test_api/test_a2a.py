@@ -471,6 +471,8 @@ def test_telemetry_emits_total_tokens_without_split(monkeypatch):
 def test_telemetry_resolves_models_from_artifact_models_map(monkeypatch):
     from src.api import a2a, readmodels
 
+    monkeypatch.setenv("A2A_EXPOSE_MODEL_NAMES", "0")
+
     monkeypatch.setattr(
         readmodels,
         "load_artifact",
@@ -501,9 +503,10 @@ def test_telemetry_task_omits_duration_when_unmeasured(monkeypatch):
     assert "duration_ms" not in tel
 
 
-def test_sanitize_models_used_aliased_only_in_telemetry():
+def test_sanitize_models_used_aliased_only_in_telemetry(monkeypatch):
     from src.api.sanitize import clean_obj
 
+    monkeypatch.setenv("A2A_EXPOSE_MODEL_NAMES", "0")
     # Aliased models_used inside metadata.telemetry (top-level & agents[]) survives.
     safe = clean_obj(
         {
@@ -523,7 +526,7 @@ def test_sanitize_models_used_aliased_only_in_telemetry():
         "service-c/model-abc123"
     ]
 
-    # Bare slot name or raw model name inside metadata.telemetry is still dropped.
+    # Bare slot name or raw model name inside metadata.telemetry is still dropped when flag is off.
     raw_inside = clean_obj(
         {
             "metadata": {
@@ -540,3 +543,59 @@ def test_sanitize_models_used_aliased_only_in_telemetry():
     # Even aliased models_used outside metadata.telemetry is still dropped.
     outside = clean_obj({"result": {"models_used": ["service-c/model-abc123"]}})
     assert "models_used" not in outside["result"]
+
+    # With flag ON: raw model names pass INSIDE metadata.telemetry only.
+    monkeypatch.setenv("A2A_EXPOSE_MODEL_NAMES", "1")
+    exposed = clean_obj(
+        {
+            "metadata": {
+                "telemetry": {
+                    "models_used": ["openai.gpt-oss-120b"],
+                    "agents": [{"name": "a1", "models_used": ["openai.gpt-oss-120b"]}],
+                }
+            }
+        }
+    )
+    assert exposed["metadata"]["telemetry"]["models_used"] == ["openai.gpt-oss-120b"]
+    assert exposed["metadata"]["telemetry"]["agents"][0]["models_used"] == ["openai.gpt-oss-120b"]
+
+    # With flag ON: raw model names under models_used OUTSIDE metadata.telemetry are STILL dropped.
+    outside_raw = clean_obj({"result": {"models_used": ["openai.gpt-oss-120b"]}})
+    assert "models_used" not in outside_raw["result"]
+
+
+def test_task_telemetry_mirrored_at_both_paths(client, monkeypatch):
+    from src.api import jobs, readmodels
+
+    monkeypatch.setenv("A2A_BEARER_TOKEN", "mirror-tok-123")
+    monkeypatch.setenv("A2A_BEARER_ROLE", "analyst")
+    monkeypatch.setenv("A2A_EXPOSE_MODEL_NAMES", "1")
+    monkeypatch.setattr(
+        jobs,
+        "load_job",
+        lambda rid: {"run_id": rid, "status": "succeeded", "created_at": "2026-12-27T00:00:00Z"},
+    )
+    monkeypatch.setattr(jobs, "read_events", lambda _rid, after=0: [])
+    monkeypatch.setattr(
+        readmodels,
+        "load_artifact",
+        lambda _rid: {
+            "elapsed_ms": 1234,
+            "models": {"a1": {"provider": "service-c", "all_resolved": ["model-1ea3cd"]}},
+            "llm_records": [{"slot": "a1", "tokens": 500, "latency_ms": 1000}],
+        },
+    )
+    monkeypatch.setattr(readmodels, "run_summary", lambda *_a, **_kw: {"ok": True})
+
+    r = client.post(
+        "/a2a",
+        headers={"Authorization": "Bearer mirror-tok-123"},
+        json={"jsonrpc": "2.0", "id": 99, "method": "tasks/get", "params": {"id": "r-mirror"}},
+    )
+    assert r.status_code == 200
+    res = r.json()["result"]
+    t1 = res["metadata"]["telemetry"]
+    t2 = res["task"]["metadata"]["telemetry"]
+    assert t1 == t2
+    assert t1["models_used"] == ["openai.gpt-oss-120b"]
+    assert t1["duration_ms"] == 1234

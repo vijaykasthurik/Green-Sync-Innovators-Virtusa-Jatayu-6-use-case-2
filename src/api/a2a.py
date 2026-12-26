@@ -374,6 +374,35 @@ def _expose_model_names() -> bool:
     return os.environ.get("A2A_EXPOSE_MODEL_NAMES", "0").strip().lower() in ("1", "true", "yes")
 
 
+def _alias_to_real_model_map() -> dict[str, str]:
+    """Reverse map ``model-<hash6> -> real model id`` from ``config/models.toml``.
+
+    Used only when ``A2A_EXPOSE_MODEL_NAMES=1`` so run artefacts remain strictly aliased.
+    """
+    import tomllib
+    from pathlib import Path
+
+    toml_path = Path(__file__).resolve().parents[2] / "config" / "models.toml"
+    rev: dict[str, str] = {}
+    try:
+        data = tomllib.loads(toml_path.read_text(encoding="utf-8"))
+    except OSError:
+        return rev
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k in ("model", "fallback_model") and isinstance(v, str) and v.strip():
+                    rev[_model_alias(v)] = v
+                walk(v)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(data)
+    return rev
+
+
 def _resolved_model_labels(
     rec: dict[str, Any], art_models: dict[str, Any]
 ) -> list[str]:
@@ -398,10 +427,11 @@ def _resolved_model_labels(
         candidates = [str(x) for x in resolved if isinstance(x, str) and x.strip()]
     if not candidates and isinstance(slot_info.get("configured"), str):
         candidates = [slot_info["configured"]]
+    rev_map = _alias_to_real_model_map() if _expose_model_names() else {}
     out: list[str] = []
     for cand in candidates:
         if _expose_model_names():
-            lbl = cand
+            lbl = rev_map.get(cand, cand)
         elif isinstance(prov, str) and prov.strip():
             prov_alias = PROVIDERS.get(prov.lower(), prov) if prov.lower() in PROVIDERS else prov
             lbl = cand if "/" in cand else f"{prov_alias}/{cand}"
@@ -795,6 +825,14 @@ def _task_payload(
         "historyTruncated": False,
         "metadata": metadata,
     }
+    # Mirror task telemetry at result.task.metadata.telemetry (mentor's literal path)
+    # alongside top-level result.metadata.telemetry (A2A 1.0 flat Task shape).
+    if telemetry is not None:
+        task["task"] = {
+            "id": run_id,
+            "status": task["status"],
+            "metadata": {"telemetry": telemetry},
+        }
     return task, None
 
 

@@ -220,12 +220,25 @@ def _is_safe_aliased_models_list(value: Any) -> bool:
     )
 
 
+def _expose_telemetry_model_names() -> bool:
+    return os.environ.get("A2A_EXPOSE_MODEL_NAMES", "0").strip().lower() in ("1", "true", "yes")
+
+
+def _is_nonempty_str_list(value: Any) -> bool:
+    return (
+        isinstance(value, list)
+        and len(value) > 0
+        and all(isinstance(item, str) and bool(item.strip()) for item in value)
+    )
+
+
 def clean_obj(obj: Any, *, _parent_key: str = "", _in_telemetry: bool = False) -> Any:
     """Recursively drop model/provider fields and scrub strings.
 
     Exception: inside ``metadata.telemetry`` (and its ``agents[]`` entries),
-    ``models_used`` is preserved *only* when every element is an already-aliased
-    label (never raw model or provider names).
+    ``models_used`` is preserved when every element is an already-aliased label,
+    OR when ``A2A_EXPOSE_MODEL_NAMES=1`` (in which case raw model identifiers
+    are allowed inside ``metadata.telemetry`` only, and nowhere else).
     """
     if isinstance(obj, dict):
         out: dict[str, Any] = {}
@@ -234,7 +247,10 @@ def clean_obj(obj: Any, *, _parent_key: str = "", _in_telemetry: bool = False) -
             kl = ks.lower()
             next_in_tel = _in_telemetry or (kl == "telemetry" and _parent_key == "metadata")
             if kl == "models_used":
-                if _in_telemetry and _is_safe_aliased_models_list(v):
+                if _in_telemetry and (
+                    _is_safe_aliased_models_list(v)
+                    or (_expose_telemetry_model_names() and _is_nonempty_str_list(v))
+                ):
                     out[ks] = list(v)
                 continue
             if kl in _DROP_KEYS or kl.endswith("_model"):
