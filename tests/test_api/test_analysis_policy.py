@@ -66,23 +66,16 @@ def test_with_no_live_rule_and_no_service_nothing_is_promised(ready, monkeypatch
     assert "service was not running" in pairs["policy_rule"]["reason"]
 
 
-def test_an_uploaded_policy_is_stored_once_and_does_not_become_active(ready, api_env):
+def test_an_analyst_cannot_upload_a_policy_when_starting_a_run(ready, api_env):
     policy = pdf("Collateral is not taken for loans up to ten lakh. ")
     first = stage(ready, policy, "lending_policy.pdf")
     assert first["stored_policy"] is None
     r = start(ready, policy_token=first["token"])
-    assert r.status_code == 201, r.text
-    assert r.json()["reference"]["policy_included"] is True
-    assert r.json()["reference"]["policy_name"] == "lending policy"
+    assert r.status_code == 403, r.text
+    assert r.json()["code"] == "policy_upload_admin_only"
     store = PolicyStore(api_env["data"] / "policy_store")
     assert store.get_active() is None
-    job = jobs.load_job(r.json()["run_id"])
-    assert job["worker_config"]["policy_pdf"] == str(store.pdf_path(job["policy_choice"]))
-    # The same file again is recognised, before it is sent to be read.
-    again = stage(ready, policy, "renamed.pdf")["stored_policy"]
-    assert (again["name"], again["already_read"], again["pages"]) == ("lending policy", False, None)
-    assert start(ready, policy_token=first["token"]).status_code == 201
-    assert len(store.list_policies()) == 1
+    assert store.list_policies() == []
 
 
 def test_a_stored_policy_is_chosen_by_its_hash_and_kept_when_the_run_starts(ready, api_env):
@@ -109,12 +102,14 @@ def test_a_withdrawn_or_unknown_policy_is_refused(ready, api_env):
     assert start(ready, policy_sha256=gone.sha256).json()["code"] == "policy_unavailable"
     assert start(ready, policy_sha256="f" * 64).json()["code"] == "policy_unavailable"
     token = stage(ready, body, "g.pdf")["token"]
-    assert start(ready, policy_token=token).json()["code"] == "policy_unavailable"
+    assert start(ready, policy_token=token).status_code == 403
 
 
-def test_the_policy_and_the_circular_cannot_be_the_same_file(ready):
+def test_a_policy_token_is_refused_as_admin_only_even_if_same_file(ready):
     token = stage(ready, CIRCULAR, "same.pdf")["token"]
-    assert start(ready, policy_token=token).json()["code"] == "same_file"
+    r = start(ready, policy_token=token)
+    assert r.status_code == 403
+    assert r.json()["code"] == "policy_upload_admin_only"
 
 
 def test_only_those_who_start_checks_see_the_stored_policies(client):
