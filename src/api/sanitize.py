@@ -207,8 +207,8 @@ _DROP_KEYS = {
 
 
 _ALIASED_MODEL_RE = re.compile(
-    r"^(?:a[1-5]|mid|local-service(?:/model-[0-9a-f]{6})?"
-    r"|service-[a-z0-9-]+(?:/model-[0-9a-f]{6})?|model-[0-9a-f]{6})$"
+    r"^(?:local-service(?:/model-[0-9a-f]{6})?"
+    r"|service-[a-z0-9-]+/model-[0-9a-f]{6}|model-[0-9a-f]{6})$"
 )
 
 

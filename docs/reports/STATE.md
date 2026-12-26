@@ -59,10 +59,16 @@ Suggested Change Intents now carry **every** difference from the comparison in `
 ### Read (Inspected, Not Modified)
 - Verified `src/agents/client.py:547` already passes `slot=self.slot` (confirming `fix/persist-llm-records` could be closed without losing the fix).
 - Inspected all nine deleted remote branches before deletion.
-- Captured real A2A telemetry JSON from `r-60067ef40d84dfda` and identified two telemetry gaps left unmodified for a later change: `total_tokens` is stored as combined `tokens` in run records while `_build_telemetry` checks split fields, and `src/api/sanitize.py:181` strips the `models_used` key during output sanitisation.
+- Resolved A2A telemetry gaps cleanly inside `src/api/`:
+  - `total_tokens` now sums the recorded combined `tokens` field (split `input_tokens`/`output_tokens` stay omitted rather than invented).
+  - `models_used` now resolves real aliased model identifiers from `artifact["models"][slot]` (never bare slot names; omitted if unrecoverable) and is allowed through sanitisation only inside `metadata.telemetry` when every entry matches the safe alias format.
+  - Task `duration_ms` now reports the task's actual elapsed execution time (omitted if unmeasured, never an artificial zero).
+  - `estimated_cost_usd` remains explicitly documented as a placeholder estimate.
+
+### Verified in CI (Not Run Locally)
+- **Browser end-to-end suite (`chromium` and `firefox`):** **Passed in GitHub Actions CI** on `main @ 0038b99` (run `51997321557`: `Browser (chromium): success`, `Browser (firefox): success`). Could not be completed locally on this Windows workstation because the expected browser revision is absent.
 
 ### Not Verified
-- **Full browser end-to-end suite (`e2e/*.spec.ts`):** Not completed on this Windows workstation — the expected browser revision was absent locally, and running against an alternate installed browser build timed out/failed during `colour-cleanup.spec.ts` and `command-center-layout.spec.ts`.
 - **Safari, Edge, and screen-reader accessibility testing:** Not verified.
 - **Cloud hosting deployment (free tier):** Not verified (out of scope).
 - **Pre-existing environmental / unrelated items:**

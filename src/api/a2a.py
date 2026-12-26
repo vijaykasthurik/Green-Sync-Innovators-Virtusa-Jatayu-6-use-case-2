@@ -374,6 +374,44 @@ def _expose_model_names() -> bool:
     return os.environ.get("A2A_EXPOSE_MODEL_NAMES", "0").strip().lower() in ("1", "true", "yes")
 
 
+def _resolved_model_labels(
+    rec: dict[str, Any], art_models: dict[str, Any]
+) -> list[str]:
+    """Return real (aliased by default) model labels for an llm_record.
+
+    Never falls back to the bare slot name (e.g. 'a1'). Reads ``rec['model']``
+    if present, otherwise resolves from ``artifact['models'][slot]``.
+    """
+    raw_model = rec.get("model")
+    if isinstance(raw_model, str) and raw_model.strip():
+        lbl = _alias_model_name(raw_model, rec.get("provider"))
+        return [lbl] if lbl else []
+
+    slot_name = str(rec.get("slot") or "")
+    slot_info = art_models.get(slot_name) if slot_name and isinstance(art_models, dict) else None
+    if not isinstance(slot_info, dict):
+        return []
+    prov = slot_info.get("provider")
+    resolved = slot_info.get("all_resolved")
+    candidates: list[str] = []
+    if isinstance(resolved, list):
+        candidates = [str(x) for x in resolved if isinstance(x, str) and x.strip()]
+    if not candidates and isinstance(slot_info.get("configured"), str):
+        candidates = [slot_info["configured"]]
+    out: list[str] = []
+    for cand in candidates:
+        if _expose_model_names():
+            lbl = cand
+        elif isinstance(prov, str) and prov.strip():
+            prov_alias = PROVIDERS.get(prov.lower(), prov) if prov.lower() in PROVIDERS else prov
+            lbl = cand if "/" in cand else f"{prov_alias}/{cand}"
+        else:
+            lbl = cand
+        if lbl and lbl not in out:
+            out.append(lbl)
+    return out
+
+
 def _alias_model_name(raw_model: str | None, raw_provider: str | None = None) -> str | None:
     if not raw_model and not raw_provider:
         return None
@@ -457,6 +495,8 @@ def _build_telemetry(
     models_seen: list[str] = []
     by_agent: dict[str, dict[str, Any]] = {}
 
+    art_models = (art or {}).get("models") if isinstance((art or {}).get("models"), dict) else {}
+
     for rec in records:
         if not isinstance(rec, dict):
             continue
@@ -484,12 +524,10 @@ def _build_telemetry(
         if isinstance(c, (int, float)) and not isinstance(c, bool):
             cost_sum += float(c)
             has_cost = True
-        m_label = _alias_model_name(
-            rec.get("model") or rec.get("slot") or rec.get("alias"),
-            rec.get("provider"),
-        )
-        if m_label and m_label not in models_seen:
-            models_seen.append(m_label)
+        m_labels = _resolved_model_labels(rec, art_models)
+        for m_label in m_labels:
+            if m_label not in models_seen:
+                models_seen.append(m_label)
 
         agent_name = str(rec.get("agent") or rec.get("slot") or rec.get("stage") or "agent")
         slot = by_agent.setdefault(
@@ -535,8 +573,9 @@ def _build_telemetry(
         if isinstance(lat, (int, float)) and not isinstance(lat, bool):
             slot["_dur"] += int(round(lat))
             slot["_has_dur"] = True
-        if m_label and m_label not in slot["_models"]:
-            slot["_models"].append(m_label)
+        for m_label in m_labels:
+            if m_label not in slot["_models"]:
+                slot["_models"].append(m_label)
 
     tel["llm_calls"] = len(records)
     if has_in:
