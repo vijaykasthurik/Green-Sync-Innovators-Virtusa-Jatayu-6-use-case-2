@@ -534,7 +534,9 @@ def build_metrics(run_id: str) -> Metrics:
                     for k, v in sorted(tel.items())
                 ],
             )
-        if store:
+        if art and art.get("llm_records"):
+            m["slots"] = _slot_stats(art)
+        elif store:
             m["slots"] = _slot_stats(store)
     return Metrics(**m)
 
@@ -1019,10 +1021,14 @@ def _quarantined(qid: str, q: dict[str, Any], reason: str) -> Obligation:
 
 @router.get("/runs/{run_id}/calls", response_model=list[CallRecord])
 def calls(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noqa: B008
-    _job(run_id)
-    store = _store(run_id)
-    if store is None:
-        return []
+    job = _job(run_id)
+    art = readmodels.load_artifact(run_id) if job["status"] == "succeeded" else None
+    source_records = (art or {}).get("llm_records")
+    if source_records is None:
+        store = _store(run_id)
+        if store is None:
+            return []
+        source_records = store.get("llm_records") or []
     show = _show_ids()
     return [
         CallRecord(
@@ -1040,7 +1046,7 @@ def calls(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noqa: B00
             else None,
             model_id=str(r.get("model")) if show and r.get("model") else None,
         )
-        for r in store.get("llm_records") or []
+        for r in source_records
     ]
 
 

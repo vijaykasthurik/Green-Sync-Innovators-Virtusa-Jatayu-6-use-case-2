@@ -412,10 +412,32 @@ def run_end_to_end(
     resolved_mode = resolve_execution_mode(llm_records, configs, offline=offline)
     resolved_models = resolve_model_ids(llm_records, configs)
 
+    from src.api.sanitize import clean_text, key_alias as _key_alias
+
+    sanitized_llm_records = [
+        {
+            "slot": str(r.get("slot") or ""),
+            "key_alias": _key_alias(r.get("key_alias")),
+            "attempt_number": r.get("attempt_number"),
+            "http_status": r.get("http_status"),
+            "latency_ms": r.get("latency_ms"),
+            "tokens": int(r["tokens"]) if r.get("tokens") else None,
+            "cached": bool(r.get("cached")),
+            "http_429_retries": int(r.get("http_429_retries") or 0),
+            "used_fallback": bool(r.get("used_fallback")),
+            "fallback_reason": clean_text(str(r.get("fallback_reason")))
+            if r.get("fallback_reason")
+            else None,
+            "estimated_cost_usd": r.get("estimated_cost_usd"),
+        }
+        for r in llm_records
+    ]
+
     artifact: dict[str, Any] = {
         "trace_id": trace_id,
         "mode": resolved_mode,
         "model_ids": resolved_models,
+        "llm_records": sanitized_llm_records,
         "retry_ceiling": eff_retry_ceiling,
         "seed": seed,
         "pdf_path": str(pdf),
