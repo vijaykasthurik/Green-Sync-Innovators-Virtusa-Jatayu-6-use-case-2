@@ -104,8 +104,13 @@ afterEach(() => {
 });
 
 describe('UsersPage (E1)', () => {
-  it('renders Decision objects, distinguishes no_match vs indeterminate, and keeps null states separate', () => {
+  it('offers no report button to someone who may not report', () => {
     renderWithQuery(<UsersPage initialUsers={SUMMARIES} initialDecisions={DECISIONS} />);
+    expect(screen.queryByRole('button', { name: /report an issue/i })).toBeNull();
+  });
+
+  it('renders Decision objects, distinguishes no_match vs indeterminate, and keeps null states separate', () => {
+    renderWithQuery(<UsersPage initialUsers={SUMMARIES} initialDecisions={DECISIONS} onReportIssue={vi.fn()} />);
 
     expect(screen.getByText('Asha Menon')).toBeInTheDocument();
     expect(screen.getByText('Priya Nair')).toBeInTheDocument();

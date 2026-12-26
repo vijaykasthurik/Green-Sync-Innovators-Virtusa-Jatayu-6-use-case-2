@@ -2,111 +2,116 @@
 // Mirrors the CSS custom properties in src/styles.css and Tailwind theme in tailwind.config.ts.
 
 export const PALETTE = {
-  // Core approved palette
-  ivoryLight: '#FAFAF7', // #000000 on #FAFAF7 = 20.08:1 (brief: 20.98:1)
-  ivoryMedium: '#F0F0EB', // #000000 on #F0F0EB = 18.37:1 (brief: 18.38:1)
-  ivoryDark: '#E5E4DF', // #000000 on #E5E4DF = 16.49:1 (brief: 15.32:1)
-  yellow: '#EBDBBC', // single action colour | #000000 on #EBDBBC = 15.39:1
-  foam: '#BFBFBA', // hairlines, muted on dark (#BFBFBA on #0A0A0A = 10.73:1)
-  white: '#FFFFFF',
-  black: '#000000', // #FFFFFF on #000000 = 21.00:1
+  // The four supplied colours, with the two greys and white they need to be readable.
+  // The token names date from the ivory and pine theme and were kept, so no screen had to change.
+  ivoryLight: '#F8F9FA', // near white: the page | text #343A40 on it 10.91:1
+  ivoryMedium: '#F8F9FA', // quiet panels, told apart by their lines
+  ivoryDark: '#CED4DA', // pale blue-grey: raised parts | #343A40 on it 7.70:1. No quiet text here: #6C747C is 3.17:1
+  yellow: '#CED4DA', // accent, never a button | #1F2E4A on it 9.08:1 | on navy 9.08:1
+  foam: '#889098', // lines and control edges, 3.07:1 on #F8F9FA, 3.24:1 on #FFFFFF, 4.19:1 on navy
+  white: '#FFFFFF', // cards
+  black: '#343A40', // charcoal: text | 10.91:1 on #F8F9FA, 11.51:1 on #FFFFFF
+  pine: '#1F2E4A', // deep navy: headings, the action and the focus ring | 12.87:1 on #F8F9FA, #F8F9FA on it 12.87:1
 
-  // Dark ink scale (live pipeline, intro, top bar)
+  // Dark surfaces (live pipeline, top bar)
   inkScale: {
-    900: '#0A0A0A', // #FAFAF7 on #0A0A0A = 18.93:1
-    800: '#141413', // #FAFAF7 on #141413 = 17.63:1
-    700: '#1F1F1D', // #FAFAF7 on #1F1F1D = 15.79:1
-    600: '#2E2E2B',
-    500: '#4A4A45',
+    900: '#1F2E4A', // #F8F9FA on it 12.87:1, #CED4DA 9.08:1
+    800: '#1F2E4A',
+    700: '#343A40', // hover | #F8F9FA on it 10.91:1
+    600: '#889098', // edges on navy 4.19:1
+    500: '#889098',
+  },
+
+  // Preloader only. It already used the four colours; kept apart so its owner can change it alone.
+  preloader: {
+    background: '#F8F9FA',
+    wordmark: '#1F2E4A', // #1F2E4A on #F8F9FA = 12.87:1
+    shard: '#343A40', // a minority of shards | #343A40 on #F8F9FA = 10.91:1
+    hairline: '#CED4DA', // decoration only, never text or the wordmark | #CED4DA on #F8F9FA = 1.42:1
+  },
+
+  // Sign-in page. Still ivory and pine: it is owned elsewhere. Ratios are on the card, #FAFAF7.
+  signIn: {
+    page: '#F0F0EB',
+    card: '#FAFAF7',
+    cardEdge: '#E5E4DF', // decoration only, 1.22:1
+    heading: '#14140F', // 17.67:1, also the button's hover fill under #FAFAF7 text
+    label: '#3A3A36', // 10.92:1, also typed text and the button's busy fill
+    muted: '#5F5F57', // tagline and help line, 6.16:1
+    pine: '#1E3B25', // wordmark, button and focus ring, 11.76:1
+    fieldEdge: '#90908A', // a control's boundary needs 3:1, this is 3.07:1
+    placeholder: '#72726C', // 4.63:1
+    error: '#4A1C1C', // 13.62:1
   },
 
   // Base aliases
-  bg: '#FAFAF7',
+  bg: '#F8F9FA',
   surface: '#FFFFFF',
-  surfaceSubtle: '#F0F0EB',
-  ink900: '#0A0A0A',
-  ink700: '#3A3A36',
-  ink500: '#575752',
-  ink300: '#BFBFBA',
-  line: '#BFBFBA',
-  lineStrong: '#9F9F99',
+  surfaceSubtle: '#F8F9FA',
+  ink900: '#1F2E4A', // 12.87:1 on #F8F9FA
+  ink700: '#343A40', // 10.91:1 on #F8F9FA
+  ink500: '#6C747C', // quiet text, 4.50:1 on #F8F9FA, 4.74:1 on #FFFFFF
+  ink300: '#889098',
+  line: '#889098',
+  lineStrong: '#889098',
 
-  // Action aliases (mapped to approved yellow / ink)
-  brand700: '#4A3B16',
-  brand600: '#EBDBBC',
-  brand500: '#EBDBBC',
-  brand100: '#F5E9C8',
-  brand50: '#F8F3E7',
-  cyan500: '#3A3A36',
-  cyan100: '#E5E4DF',
-  brandPine: '#1E3B25',
+  cyan500: '#343A40',
+  cyan100: '#CED4DA',
 
-  gradientStops: [
-    { offset: '0%', color: '#0A0A0A' },
-    { offset: '100%', color: '#4A4A45' },
-  ],
+  // Status. The backgrounds are an 8% wash of the state's own colour over white.
+  compliant: { bg: '#EDF3F0', fg: '#1B6B45', dot: '#1B6B45' }, // fg 5.77:1 on bg, 6.49:1 on #FFFFFF
+  pending: { bg: '#F6F2EB', fg: '#8A5A05', dot: '#8A5A05' }, // fg 5.31:1 on bg, 5.92:1 on #FFFFFF
+  assessing: { bg: '#EFEFF0', fg: '#343A40', dot: '#343A40' }, // neutral and unknown, fg 10.01:1
+  action: { bg: '#F8EEEE', fg: '#A32D2D', dot: '#A32D2D' }, // fg 6.21:1 on bg, 7.07:1 on #FFFFFF
 
-  // Status (chip bg/fg pairs unchanged; dedicated dot tokens for 8px markers)
-  compliant: { bg: '#D7E8DA', fg: '#1E3B25', dot: '#1E7A47' }, // fg 9.63:1, dot 5.11:1 hue 147
-  pending: { bg: '#F5E9C8', fg: '#4A3B16', dot: '#9A6B00' }, // fg 9.01:1, dot 4.49:1 hue 42
-  assessing: { bg: '#E5E4DF', fg: '#3A3A36', dot: '#5F5F57' }, // fg 8.97:1, dot 6.16:1 grey
-  action: { bg: '#F8D7D7', fg: '#4A1C1C', dot: '#B3261E' }, // fg 10.65:1, dot 6.25:1 hue 3
+  // The same four as marks and text on navy.
+  onNavy: {
+    success: '#5FCB97', // 6.77:1
+    warning: '#E0B457', // 7.00:1
+    danger: '#F08A8A', // 5.63:1
+    neutral: '#CED4DA', // 9.08:1
+  },
 
   // Structural status aliases (base = dot colour for markers/charts)
-  success: '#1E7A47',
-  successInk: '#1E3B25',
-  successBg: '#D7E8DA',
+  success: '#1B6B45',
+  successInk: '#1B6B45',
+  successBg: '#EDF3F0',
 
-  danger: '#B3261E',
-  dangerInk: '#4A1C1C',
-  dangerBg: '#F8D7D7',
+  danger: '#A32D2D',
+  dangerInk: '#A32D2D',
+  dangerBg: '#F8EEEE',
 
-  review: '#9A6B00',
-  reviewInk: '#4A3B16',
-  reviewBg: '#F5E9C8',
+  review: '#8A5A05',
+  reviewInk: '#8A5A05',
+  reviewBg: '#F6F2EB',
 
-  neutral: '#5F5F57',
-  neutralInk: '#3A3A36',
-  neutralBg: '#E5E4DF',
+  neutral: '#343A40',
+  neutralInk: '#343A40',
+  neutralBg: '#EFEFF0',
 
-  info: '#3A3A36',
-  infoInk: '#3A3A36',
-  infoBg: '#E5E4DF',
+  info: '#343A40',
+  infoInk: '#343A40',
+  infoBg: '#EFEFF0',
 
-  // Page inspector routes
+  // Page inspector routes, told apart by more than colour where they share one
   inspector: {
-    nativeStroke: '#1E3B25',
-    nativeFillHover: 'rgba(30, 59, 37, 0.14)',
-    ocrStroke: '#4A1C1C',
-    ocrFillHover: 'rgba(74, 28, 28, 0.14)',
-    tableStroke: '#0A0A0A',
-    clauseStroke: '#4A3B16',
-    clauseFill: 'rgba(235, 219, 188, 0.16)',
-    evidenceStroke: '#EBDBBC',
-    evidenceFill: 'rgba(235, 219, 188, 0.22)',
+    nativeStroke: '#1F2E4A',
+    nativeFillHover: 'rgba(31, 46, 74, 0.14)',
+    ocrStroke: '#6C747C',
+    ocrFillHover: 'rgba(108, 116, 124, 0.16)',
+    tableStroke: '#343A40',
+    clauseStroke: '#343A40',
+    clauseFill: 'rgba(206, 212, 218, 0.20)',
+    evidenceStroke: '#1F2E4A',
+    evidenceFill: 'rgba(206, 212, 218, 0.45)',
   },
 
   // Charts
   charts: {
-    categorical: ['#0A0A0A', '#4A3B16', '#1E3B25', '#4A1C1C', '#575752', '#BFBFBA'],
-    gridline: '#E5E4DF',
-    pointStroke: '#0A0A0A',
-    hoverLine: '#0A0A0A',
-    verifiedLine: '#1E3B25',
-  },
-
-  // 3D scene
-  scene3d: {
-    lattice: ['#BFBFBA', '#EBDBBC'] as const,
-    pipelineStart: '#0A0A0A',
-    pipelineEnd: '#EBDBBC',
-    disputed: '#4A3B16',
-    failed: '#4A1C1C',
-    reading: '#EBDBBC',
-    native: '#1E3B25',
-    ocr: '#4A1C1C',
-    keyLight: '#FFFFFF',
-    fillLight: '#E5E4DF',
-    fog: '#FAFAF7',
+    categorical: ['#1F2E4A', '#889098', '#343A40', '#6C747C'],
+    gridline: '#CED4DA',
+    pointStroke: '#1F2E4A',
+    hoverLine: '#1F2E4A',
+    verifiedLine: '#1B6B45',
   },
 } as const;

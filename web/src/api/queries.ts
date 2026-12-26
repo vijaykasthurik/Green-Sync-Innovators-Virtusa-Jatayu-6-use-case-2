@@ -1,16 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import type {
+  UiEvent,
   AuditOut,
+  ChangeRows,
   ChangesOut,
+  ComparisonPlan,
   ComparisonsOut,
   DecisionRecord,
   PagesOut,
   ReferenceOut,
   RequirementDetail,
   RequirementList,
+  Rollouts,
+  RuleDraft,
+  RuleList,
+  RulePaths,
   RunList,
   RunSummary,
+  StoredPolicies,
   Upload,
 } from './types';
 
@@ -43,6 +51,34 @@ export function useRuns(params: Record<string, string | number | boolean | undef
     queryFn: () => api<RunList>(`/api/runs${s ? `?${s}` : ''}`),
     refetchInterval: poll ? 5000 : false,
   });
+}
+
+/** Every rule in the store with its live version, so no screen has to name one itself. */
+/** The run's recorded events: what happened, and when. */
+export function useRunHistory(id: string | undefined) {
+  return useQuery({
+    queryKey: ['run-events', id],
+    queryFn: () => api<UiEvent[]>(`/api/studio/runs/${enc(id ?? '')}/events`),
+    enabled: !!id,
+  });
+}
+
+export function useRules() {
+  return useQuery({ queryKey: ['rules'], queryFn: () => api<RuleList>('/api/rules') });
+}
+
+/** Every suggested change in every finished check, with what the API lets this person do about it. */
+export function useAllChanges() {
+  return useQuery({ queryKey: ['overview', 'changes'], queryFn: () => api<ChangeRows>('/api/overview/changes') });
+}
+
+/** Where each rule version stands, from draft to rollback. */
+export function useRulePaths() {
+  return useQuery({ queryKey: ['overview', 'paths'], queryFn: () => api<RulePaths>('/api/overview/paths') });
+}
+
+export function useRollouts() {
+  return useQuery({ queryKey: ['overview', 'rollouts'], queryFn: () => api<Rollouts>('/api/overview/rollouts') });
 }
 
 const ready = (status: string | undefined) => status === 'succeeded';
@@ -95,6 +131,20 @@ export function useReference() {
   return useQuery({ queryKey: ['reference'], queryFn: () => api<ReferenceOut>('/api/reference') });
 }
 
+/** The stored bank policies a new check may use. */
+export function usePoliciesToChoose() {
+  return useQuery({ queryKey: ['analysis', 'policies'], queryFn: () => api<StoredPolicies>('/api/analysis/policies') });
+}
+
+/** Which comparisons a check started now would make. `null`: nobody chose a policy. */
+export function useComparisonPlan(policy: string | null | undefined) {
+  return useQuery({
+    queryKey: ['analysis', 'plan', policy],
+    queryFn: () => api<ComparisonPlan>(`/api/analysis/plan${policy ? `?policy=${enc(policy)}` : ''}`),
+    enabled: policy !== undefined,
+  });
+}
+
 export function useUpload(token: string | null) {
   return useQuery({
     queryKey: ['upload', token],
@@ -116,6 +166,29 @@ export function useDecision(runId: string) {
       void qc.invalidateQueries({ queryKey: ['audit', runId] });
       void qc.invalidateQueries({ queryKey: keys.run(runId) });
       void qc.invalidateQueries({ queryKey: ['runs'] });
+      void qc.invalidateQueries({ queryKey: ['overview'] });
+    },
+  });
+}
+
+export function useRuleDraft(runId: string, changeId: string) {
+  return useQuery({
+    queryKey: ['rule-draft', runId, changeId],
+    queryFn: () => api<RuleDraft>(`/api/runs/${enc(runId)}/changes/${enc(changeId)}/draft`),
+  });
+}
+
+/** Confirms the exact rule the person was shown; the API refuses if it has changed since. */
+export function useCreateRuleDraft(runId: string, changeId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (shown: { dsl: string; parent_version: number }) =>
+      api<RuleDraft>(`/api/runs/${enc(runId)}/changes/${enc(changeId)}/draft`, { method: 'POST', json: shown }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['rule-draft', runId] });
+      void qc.invalidateQueries({ queryKey: ['audit', runId] });
+      void qc.invalidateQueries({ queryKey: ['gate2-waiting'] });
+      void qc.invalidateQueries({ queryKey: ['overview'] });
     },
   });
 }

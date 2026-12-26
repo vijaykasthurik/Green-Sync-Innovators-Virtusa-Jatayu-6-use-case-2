@@ -1,4 +1,8 @@
-"""Local read-only Rulebook source service so the demo runs with zero network."""
+"""A rulebook held in memory: the entries are given by the caller, none are written here.
+
+The product has no connection to an outside rulebook yet, so the API creates no source at all
+and says so (``src/api/rulebook.py``). This class is what a real connection has to look like.
+"""
 
 from __future__ import annotations
 
@@ -11,34 +15,12 @@ def _utc_now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-DEFAULT_ENTRIES: list[RulebookEntry] = [
-    RulebookEntry(
-        entry_id="RBE-MSE-COLLAT-R7",
-        rule_id="RULE-MSE-COLLATERAL-01",
-        revision=7,
-        subject="Collateral requirement for MSE credit facilities",
-        condition_field="facility_amount",
-        condition_op="<=",
-        threshold_value=2000000.0,
-        threshold_unit="INR",
-        action="no_collateral_required",
-        effective_from="2025-04-01",
-        source_ref="RBI/2025-26/42",
-        source_quote=(
-            "Banks shall extend collateral-free loans up to Rs. 20 lakh "
-            "to all units in the Micro and Small Enterprises (MSE) sector."
-        ),
-        fetched_at="2025-04-01T00:00:00+00:00",
-    ),
-]
-
-
 class LocalRulebookSource:
     """In-memory regulatory Rulebook source. Callers fetch from it; never write via API."""
 
-    def __init__(self, entries: list[RulebookEntry] | None = None) -> None:
+    def __init__(self, entries: list[RulebookEntry]) -> None:
         self._entries: dict[str, RulebookEntry] = {}
-        for item in entries if entries is not None else DEFAULT_ENTRIES:
+        for item in entries:
             self._entries[item.rule_id] = item.model_copy(deep=True)
 
     def list_entries(self) -> list[RulebookEntry]:

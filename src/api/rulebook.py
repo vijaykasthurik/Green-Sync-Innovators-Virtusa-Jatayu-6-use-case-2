@@ -36,6 +36,9 @@ from src.store.rules import RuleStore
 
 router = APIRouter(prefix="/api/rulebook", tags=["rulebook"])
 
+# Said by the API and shown as it is. A button that can never find anything must not exist.
+NOT_CONNECTED = "No rulebook source is connected, so updates cannot be fetched."
+
 _VALID_COMPARATORS = {"<", "<=", ">", ">=", "==", "!=", "max", "min", "exact"}
 
 _source: LocalRulebookSource | None = None
@@ -140,21 +143,25 @@ def _emit(event: dict[str, Any]) -> None:
         cb(event)
 
 
+def source_status() -> dict[str, Any]:
+    """Whether there is a source to fetch from, in the shape of a dashboard section."""
+    source, _, _, _ = get_rulebook_services()
+    if source is None:
+        return {"value": None, "reason": NOT_CONNECTED}
+    return {"value": {"connected": True}, "reason": None}
+
+
 def get_rulebook_services() -> tuple[
-    LocalRulebookSource,
+    LocalRulebookSource | None,
     RulebookStore,
     DraftCreator,
     AuditLog,
 ]:
-    global _source, _store, _audit, _draft_creator
-    if _source is None:
-        _source = LocalRulebookSource()
+    global _store, _audit, _draft_creator
     if _audit is None:
         _audit = AuditLog(data_path("rulebook_audit.db"))
     if _store is None:
         _store = RulebookStore(data_path("rulebook.db"), audit_log=_audit)
-        # Seed baseline entries once without creating spurious pending updates.
-        fetch_updates(_source, _store, actor="system:seed")
     if _draft_creator is None:
         _draft_creator = RuleStoreDraftCreator()
     return _source, _store, _draft_creator, _audit
@@ -194,6 +201,8 @@ def list_updates(
 @router.post("/fetch")
 def trigger_fetch(ctx: SessionCtx = Depends(require("admin"))):
     source, store, _, _ = get_rulebook_services()
+    if source is None:
+        raise HTTPException(409, detail={"code": "not_connected", "message": NOT_CONNECTED})
     detected = fetch_updates(source, store, actor=ctx.user.id)
     if detected:
         _emit({"type": "rulebook.fetched", "count": len(detected)})

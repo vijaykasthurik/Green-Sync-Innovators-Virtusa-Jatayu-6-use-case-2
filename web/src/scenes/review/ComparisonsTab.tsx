@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Files, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -9,8 +8,10 @@ import type { Obligation } from '@/api/types';
 import { humanLabel } from '@/lib/labels';
 import { EASE } from '@/lib/motion';
 import { Empty, Label, Mono, Skel, Tip } from '@/ui/kit';
+import { ComparisonBranches } from '@/ui/branchViews';
+import { RulesUsed } from './RulesUsed';
 
-const PAIRS = [
+export const PAIRS = [
   { key: 'circular_vs_policy', statusKey: 'circular_vs_policy_status', label: 'Circular ↔ Policy', leftLabel: 'Circular', rightLabel: 'Policy' },
   { key: 'circular_vs_rule', statusKey: 'circular_vs_rule_status', label: 'Circular ↔ Rule', leftLabel: 'Circular', rightLabel: 'Live rule' },
   { key: 'policy_vs_rule', statusKey: 'policy_vs_rule_status', label: 'Policy ↔ Rule', leftLabel: 'Policy', rightLabel: 'Live rule' },
@@ -106,9 +107,38 @@ export function ComparisonsTab({ runId }: { runId: string }) {
   }, [drawer]);
 
   const rows = (obs.data ?? []).filter((o) => o.diff);
+  const [picked, setPicked] = useState<string | null>(null);
+  // Starts on a requirement where something differs, when there is one.
+  const differs = (o: Obligation) => PAIRS.some((p) => ((o.diff?.[p.key] as DiffRow[] | undefined) ?? []).length > 0);
+  const shown = rows.find((o) => o.id === picked) ?? rows.find(differs) ?? rows[0];
 
   return (
     <div className="relative flex flex-col gap-4">
+      {run.data && <RulesUsed reference={run.data.reference} />}
+      {run.data && !run.data.reference.policy_included && (
+        <p className="text-sm text-ink-2">
+          No bank policy was compared: {run.data.reference.policy_reason ?? 'the reason was not recorded'}.
+        </p>
+      )}
+      {shown && (
+        <section aria-label="One requirement compared" className="rounded-card border border-line bg-white p-5">
+          <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <h2 className="font-sans text-base font-medium">{shown.subject ?? shown.quote}</h2>
+              <p className="mt-1 text-xs text-ink-2">Open a step to read what each side says.</p>
+            </div>
+            <select
+              aria-label="Requirement to show"
+              value={shown.id}
+              onChange={(e) => setPicked(e.target.value)}
+              className="h-10 max-w-[280px] rounded-chip border border-line bg-white px-3 text-sm text-ink"
+            >
+              {rows.map((o) => <option key={o.id} value={o.id}>{o.id}: {o.subject ?? o.quote}</option>)}
+            </select>
+          </div>
+          <ComparisonBranches key={shown.id} o={shown} runId={runId} />
+        </section>
+      )}
       {/* 3 Summary Cards */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {PAIRS.map(({ key, label }) => {
@@ -130,7 +160,10 @@ export function ComparisonsTab({ runId }: { runId: string }) {
                     </div>
                     <div>
                       <div className="text-[11px] uppercase tracking-[0.06em] text-ink-3">Differences</div>
-                      <div className="mono text-xl font-light text-ink">{p.differences}</div>
+                      {/* nothing compared is not the same as nothing different */}
+                      {p.compared > 0
+                        ? <div className="mono text-xl font-light text-ink">{p.differences}</div>
+                        : <div className="pt-1.5 text-sm text-ink-2">Not known</div>}
                     </div>
                     <div>
                       <div className="text-[11px] uppercase tracking-[0.06em] text-ink-3">Not compared</div>
@@ -177,9 +210,9 @@ export function ComparisonsTab({ runId }: { runId: string }) {
       {/* Comparison Matrix */}
       <div className="overflow-x-auto rounded-[12px] border border-line bg-white">
         <table className="w-full border-collapse text-sm">
-          <thead className="border-b border-line bg-[#F8FAFC] text-xs text-ink-2">
+          <thead className="border-b border-line bg-ivory-light text-xs text-ink-2">
             <tr>
-              <th className="sticky left-0 z-10 min-w-[260px] bg-[#F8FAFC] px-4 py-3 text-left font-medium">Obligation</th>
+              <th className="sticky left-0 z-10 min-w-[260px] bg-ivory-light px-4 py-3 text-left font-medium">Obligation</th>
               {PAIRS.map((p) => (
                 <th key={p.key} className="px-4 py-3 text-left font-medium">{p.label}</th>
               ))}
@@ -191,7 +224,7 @@ export function ComparisonsTab({ runId }: { runId: string }) {
               const d = o.diff as Record<string, unknown>;
               const rr = o.rule_resolution as Record<string, unknown> | null;
               return (
-                <tr key={o.id} className="h-16 border-t border-hair bg-white hover:bg-[#F8FAFC]">
+                <tr key={o.id} className="h-16 border-t border-hair bg-white hover:bg-ivory-light">
                   <td className="sticky left-0 z-10 bg-white px-4 py-2.5">
                     <div className="max-w-[260px] truncate text-sm font-medium text-ink" title={o.subject ?? o.quote}>
                       {o.subject ?? o.quote}
@@ -199,7 +232,7 @@ export function ComparisonsTab({ runId }: { runId: string }) {
                     <Mono className="text-[11px] text-ink-3">{o.id}</Mono>
                   </td>
                   {PAIRS.map((p) => {
-                    const status = String(d[p.statusKey] ?? 'compared');
+                    const status = String(d[p.statusKey] ?? 'not_recorded');
                     const diffs = (d[p.key] as DiffRow[]) ?? [];
                     return (
                       <td key={p.key} className="px-4 py-2.5">
@@ -252,7 +285,7 @@ export function ComparisonsTab({ runId }: { runId: string }) {
                   exit={reducedMotion ? undefined : { opacity: 0 }}
                   transition={{ duration: reducedMotion ? 0.001 : 0.16 }}
                   onClick={() => setDrawer(null)}
-                  className="fixed inset-0 z-[89] bg-ink/10 backdrop-blur-[1px]"
+                  className="fixed inset-0 z-[89] bg-ink/10"
                   aria-hidden
                 />
                 <motion.aside
@@ -312,8 +345,8 @@ export function ComparisonsTab({ runId }: { runId: string }) {
                               <td className="py-2 pr-2 font-medium text-ink-2">
                                 {humanLabel(String(r.field ?? 'field')).label}
                               </td>
-                              <td className="break-words py-2 pr-2 text-ok-ink">{JSON.stringify(r.left ?? '—')}</td>
-                              <td className={clsx('break-words py-2', 'text-bad-ink')}>{JSON.stringify(r.right ?? '—')}</td>
+                              <td className="break-words py-2 pr-2 text-ink">{JSON.stringify(r.left ?? '—')}</td>
+                              <td className={'break-words py-2 text-ink'}>{JSON.stringify(r.right ?? '—')}</td>
                             </tr>
                           ))}
                         </tbody>

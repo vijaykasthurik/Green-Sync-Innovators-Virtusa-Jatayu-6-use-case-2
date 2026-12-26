@@ -17,9 +17,10 @@ export interface RolloutStripState {
 const STAGES = [5, 25, 50, 100] as const;
 
 const MONITOR_DOT_CLASS: Record<MonitorHealth, string> = {
-  green: 'bg-compliant-fg',
-  unknown: 'bg-foam',
-  red: 'bg-action-fg',
+  green: 'bg-ok',
+  // A ring, not a disc: unknown is told apart by shape as well as shade.
+  unknown: 'border-2 border-yellow',
+  red: 'bg-bad',
 };
 
 const MONITOR_LABEL: Record<MonitorHealth, string> = {
@@ -122,7 +123,7 @@ export function RolloutStrip({
     <aside
       aria-label="Rollout status strip"
       data-rollout-strip="true"
-      className="border-b border-foam bg-ink-900 px-4 py-2 text-ivory-light"
+      className="on-dark border-b border-foam bg-ink-900 px-4 py-2 text-ivory-light"
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">

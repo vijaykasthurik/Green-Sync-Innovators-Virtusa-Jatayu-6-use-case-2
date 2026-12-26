@@ -96,7 +96,7 @@ export interface LiveState {
   readersAgree: boolean | null;
   setAside: number;
   needsReview: string[];
-  coverage: { flagged: number; done: boolean };
+  coverage: { flagged: number | null; done: boolean };
   debates: Debate[];
   pairs: Record<PairKey, PairState>;
   rulesMatched: number;
@@ -131,7 +131,7 @@ export function initialState(): LiveState {
     readersAgree: null,
     setAside: 0,
     needsReview: [],
-    coverage: { flagged: 0, done: false },
+    coverage: { flagged: null, done: false },
     debates: [],
     pairs: { circular_policy: emptyPair(), circular_rule: emptyPair(), policy_rule: emptyPair() },
     rulesMatched: 0,
@@ -231,6 +231,11 @@ function apply(s: LiveState, e: UiEvent) {
       s.phase.status = 'starting';
       s.phase.startedAt = ts;
       s.phase.message = 'Check started';
+      // What is compared is fixed when the run starts, not when it was queued.
+      if (typeof d.policy_included === 'boolean') {
+        s.phase.policyIncluded = d.policy_included;
+        s.phase.policyReason = str(d.policy_reason);
+      }
       break;
     case 'engine_loading':
       s.phase.message = 'Starting the reading engine';
@@ -346,20 +351,23 @@ function apply(s: LiveState, e: UiEvent) {
       s.preparingPolicy = false;
       startStage(s, 'find', ts);
       role(s, 'first', 'working', e.message);
+      // Both readers start together (machine.run_layer3). Only the first one's answer is recorded first.
+      role(s, 'second', 'working', 'Reading the same text separately');
       break;
     case 'first_reader_done':
       setStage(s, 'find', 'done', ts);
       s.firstCount = num(d.count);
+      s.setAside += num(d.set_aside) ?? 0;
       role(s, 'first', 'done', e.message);
-      // The backend always runs the second reader next (machine.run_layer3).
       startStage(s, 'check', ts);
-      role(s, 'second', 'working', 'Reading the same text separately');
       break;
     case 'first_reader_failed':
       setStage(s, 'find', 'failed', ts, e.message);
       role(s, 'first', 'failed', e.message);
+      if (s.roles.second.state === 'working') role(s, 'second', 'failed', 'Stopped, its answer was not used');
       break;
     case 'quote_checked': {
+      if (s.preparingPolicy) break; // the bank's policy being read, not this circular
       const reader = str(d.reader);
       const quote = str(d.quote) ?? '';
       const clauseId = str(d.clause_id) ?? '';
@@ -380,6 +388,7 @@ function apply(s: LiveState, e: UiEvent) {
     case 'second_reader_done':
       setStage(s, 'check', 'done', ts);
       s.secondCount = num(d.count);
+      s.setAside += num(d.set_aside) ?? 0;
       role(s, 'second', 'done', e.message);
       role(s, 'fact', 'done', `${s.requirements.length} quotes checked`);
       startStage(s, 'readers', ts);
@@ -399,7 +408,7 @@ function apply(s: LiveState, e: UiEvent) {
       setStage(s, 'readers', 'done', ts);
       break;
     case 'coverage_checked':
-      s.coverage = { flagged: num(d.flagged) ?? 0, done: true };
+      s.coverage = { flagged: num(d.flagged), done: true };
       role(s, 'gap', 'done', e.message);
       setStage(s, 'readers', 'done', ts);
       break;

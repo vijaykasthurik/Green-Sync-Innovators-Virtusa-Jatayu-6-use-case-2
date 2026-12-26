@@ -59,3 +59,17 @@ export function greeting(now = new Date()): string {
   if (h < 17) return 'Good afternoon';
   return 'Good evening';
 }
+
+/** "12 clauses", or that the number was not reported. A missing count is never shown as 0. */
+export function countOf(n: number | null | undefined, noun: string): string {
+  return n === null || n === undefined ? `${noun}: number not reported` : `${n} ${noun}`;
+}
+
+export function formatThreshold(t: Record<string, unknown> | null): string | null {
+  if (!t) return null;
+  const rawVal = t.value;
+  const num = typeof rawVal === 'number' ? rawVal : typeof rawVal === 'string' && /^\d+(\.\d+)?$/.test(rawVal) ? Number(rawVal) : null;
+  const formattedVal = num != null ? num.toLocaleString('en-US') : String(rawVal ?? '');
+  const s = `${String(t.comparator ?? '')} ${formattedVal} ${String(t.unit ?? '')}`.trim();
+  return s || null;
+}

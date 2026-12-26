@@ -182,8 +182,10 @@ def render_findings_dashboard(
         if selected.change_intents:
             st.markdown("**A6 Gap Explanations (non-executable ChangeIntents):**")
             for ci in selected.change_intents:
+                version = ci.target.get("version")
+                target = f"{ci.target['id']}@{version}" if version else ci.target["id"]
                 st.markdown(
-                    f"- **`{ci.gap_type}`** · target=`{ci.target['id']}@{ci.target['version']}` · "
+                    f"- **`{ci.gap_type}`** · target=`{target}` · "
                     f"direction=`{ci.direction}` · executable=`{ci.executable}`"
                 )
                 st.code(

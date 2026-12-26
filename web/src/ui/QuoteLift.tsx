@@ -83,7 +83,7 @@ export function QuoteLift({
         )}
         style={{
           boxShadow: lifted && isDark
-            ? '0 0 0 1px rgba(235,219,188,.22), 0 0 16px rgba(235,219,188,.18), 0 0 48px rgba(235,219,188,.07)'
+            ? '0 0 0 1px rgba(206,212,218,.22), 0 0 16px rgba(206,212,218,.18), 0 0 48px rgba(206,212,218,.07)'
             : undefined,
         }}
       >

@@ -5,19 +5,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { keys, useCancel, useRun } from '@/api/queries';
-import { useMetrics } from '@/api/studio';
+import { useAuditS, useMetrics } from '@/api/studio';
 import type { UiEvent } from '@/api/types';
+import { useAuth } from '@/auth/AuthContext';
 import { useRunEvents } from '@/api/useRunEvents';
 import { buildAgentRecords } from '@/lib/agentRegistry';
 import { fmtClock } from '@/lib/format';
 import { commandCenterUrl, reviewUrl } from '@/lib/routes';
 import { initialState, reduce, type LiveState, type RoleKey, type StageKey } from '@/lib/runState';
 import { Scene } from '@/shell/Shell';
-import { useSpace } from '@/three/SpaceContext';
 import { Btn, Chip, Empty, Failure, Glass, Mono, Roll } from '@/ui/kit';
 import { LiveExecutionTree } from './LiveExecutionTree';
 import { LiveLogsDrawer } from './LiveLogsDrawer';
 import { LiveMap } from './LiveMap';
+import { liveFacts, liveLink } from '@/lib/liveBranches';
+import { Facts } from '@/ui/Branches';
 import { LiveWorkbench } from './LiveWorkbench';
 
 export default function LivePipeline() {
@@ -26,24 +28,21 @@ export default function LivePipeline() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const reducedMotion = useReducedMotion();
-  const space = useSpace();
   const run = useRun(id, true);
   const cancel = useCancel(id);
+  const { can } = useAuth();
   const finished = Boolean(run.data && ['succeeded', 'failed', 'cancelled'].includes(run.data.status));
   const live = useRunEvents(id, finished);
   const metrics = useMetrics(id, false);
+  const audit = useAuditS(finished ? id : undefined);
 
   const [replaying, setReplaying] = useState(false);
   const [replayIndex, setReplayIndex] = useState(0);
   const [postView, setPostView] = useState<'graph' | 'steps'>('graph');
+  const [liveView, setLiveView] = useState<'graph' | 'steps'>('steps');
   const initialStepRef = useRef<string | null>(sp.get('step'));
   const wasLiveActiveRef = useRef(false);
   const [holdingDone, setHoldingDone] = useState(false);
-
-  const { set: setSpace } = space;
-  useEffect(() => {
-    setSpace({ mode: 'none', energy: 0, pages: [] });
-  }, [setSpace]);
 
   useEffect(() => {
     if (!replaying) return;
@@ -209,12 +208,18 @@ export default function LivePipeline() {
   }, [setSp, shownAgent?.slot]);
 
   const r = run.data;
-  const elapsed = s.phase.startedAt
-    ? ((s.phase.endedAt ? Date.parse(s.phase.endedAt) : now) - Date.parse(s.phase.startedAt)) / 1000
-    : 0;
+  // The events say when it started and ended; where they do not, the run's own record may.
+  const startedAt = s.phase.startedAt ?? r?.started_at;
+  const endedAt = s.phase.endedAt ?? r?.finished_at;
+  const over = ['done', 'failed', 'cancelled'].includes(s.phase.status);
+  const elapsed = startedAt && (endedAt || !over) ? ((endedAt ? Date.parse(endedAt) : now) - Date.parse(startedAt)) / 1000 : null;
   const running = ['queued', 'starting', 'running'].includes(s.phase.status) || replaying;
   const isDoneView = s.phase.status === 'done' && !replaying && !holdingDone && !holdingSlot;
-  const showTree = isDoneView && postView === 'graph';
+  const view = isDoneView ? postView : liveView;
+  const showTree = view === 'graph';
+  // Said only once the record has been checked, never assumed.
+  const chain = audit.data?.verified;
+  const chainWord = chain === true ? 'chain ok' : chain === false ? 'chain broken' : finished && audit.isError ? 'chain check failed' : 'chain not checked yet';
 
   if (run.isError) {
     return (
@@ -222,7 +227,7 @@ export default function LivePipeline() {
         <div className="mx-auto max-w-lg py-16">
           <Empty
             title="Run not found"
-            action={<Btn kind="primary" onClick={() => nav(commandCenterUrl())}>Back to Command Center</Btn>}
+            action={<Btn kind="primary" onClick={() => nav(commandCenterUrl())}>Back to home</Btn>}
           />
         </div>
       </Scene>
@@ -237,19 +242,19 @@ export default function LivePipeline() {
           <div className="grid gap-3">
             {/* Row 1: File name left + 4 counter chips right */}
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <h1 className="min-w-0 flex-1 truncate text-[28px] font-light leading-tight text-ink" title={r?.display_name}>
+              <h1 className="min-w-[280px] flex-1 truncate text-[28px] font-light leading-tight text-ink" title={r?.display_name}>
                 {r?.display_name ?? 'Live analysis'}
               </h1>
               <div className="flex shrink-0 items-center gap-3">
                 {([
                   ['VERIFIED', s.agreed, 'text-ok-ink'],
                   ['DISPUTED', s.needsReview.length, 'text-warn-ink'],
-                  ['QUAR.', s.setAside, 'text-bad-ink'],
-                  ['GAPS', s.coverage.done ? s.coverage.flagged : null, 'text-brand-700'],
+                  ['QUAR.', metrics.data?.quarantined ?? s.setAside, 'text-bad-ink'],
+                  ['GAPS', s.coverage.done ? s.coverage.flagged : null, 'text-pine'],
                 ] as const).map(([k, v, c]) => (
                   <div key={k} className="solid flex h-16 w-[112px] flex-col justify-between px-3 py-2">
                     <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">{k}</span>
-                    <span className={clsx('mono text-[24px] font-light leading-none', v == null ? 'text-ink-300' : c)}>
+                    <span className={clsx('mono text-[24px] font-light leading-none', v == null ? 'text-ink-3' : c)}>
                       {v == null ? '—' : <Roll value={v} />}
                     </span>
                   </div>
@@ -273,12 +278,30 @@ export default function LivePipeline() {
                   <Chip s="idle" dashed mono tip={r.reference.policy_reason ?? undefined}>policy excluded</Chip>
                 </span>
               )}
-              <span className="inline-flex h-7 items-center gap-1.5 rounded-chip border border-ok-border bg-ok-bg px-2.5 text-xs font-medium text-ok-ink">
+              {r?.reference?.rules_reason && (
+                <span className="inline-flex h-7 items-center">
+                  <Chip s="warn" dashed mono tip={r.reference.rules_reason}>no live rules</Chip>
+                </span>
+              )}
+              <span className={clsx('inline-flex h-7 items-center gap-1.5 rounded-chip border px-2.5 text-xs font-medium', chain === true ? 'border-ok-ink bg-ok-bg text-ok-ink' : chain === false ? 'border-bad-ink bg-bad-bg text-bad-ink' : 'border-foam bg-white text-ink-2')}>
                 <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
-                <span className="mono">C6 · {s.sealed} events · chain ok</span>
+                <span className="mono">C6 · {s.sealed} events · {chainWord}</span>
               </span>
 
               <div className="ml-auto flex items-center gap-2">
+                <div role="group" aria-label="How the run is shown" className="inline-flex rounded-chip border border-foam bg-white p-0.5">
+                  {(['graph', 'steps'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={view === m}
+                      onClick={() => (isDoneView ? setPostView(m) : setLiveView(m))}
+                      className={clsx('rounded-[4px] px-3 py-1 text-xs font-medium', view === m ? 'bg-pine text-ivory-light' : 'text-ink-2 hover:text-ink')}
+                    >
+                      {m === 'graph' ? 'Graph' : 'Steps'}
+                    </button>
+                  ))}
+                </div>
                 <Btn size="sm" kind="solid" icon={ScrollText} className="h-8" onClick={() => openLogs(null)}>Logs</Btn>
                 {s.phase.status === 'done' && !replaying && (
                   <>
@@ -315,7 +338,7 @@ export default function LivePipeline() {
               <span className="label !text-foam">Live event log (reduced motion mode)</span>
               <span className="mono text-xs text-foam">{activeEvents.length} events</span>
             </div>
-            <div role="log" aria-live="polite" className="scroll-panel mono max-h-[260px] space-y-1 text-xs">
+            <div role="log" aria-live="polite" aria-label="Live event log" tabIndex={0} className="scroll-panel mono max-h-[260px] space-y-1 text-xs">
               {activeEvents.length === 0 ? (
                 <div className="text-foam">Backend is quiet — no events received yet.</div>
               ) : (
@@ -333,29 +356,6 @@ export default function LivePipeline() {
 
         {/* Main phase body */}
         <div className="relative min-h-0 flex-1">
-          {isDoneView && (
-            <div
-              role="group"
-              aria-label="Completion view mode"
-              className="absolute right-4 top-3 z-20 inline-flex rounded-[10px] border border-line bg-white/95 p-0.5 shadow-card backdrop-blur-md"
-            >
-              {(['graph', 'steps'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={postView === m}
-                  onClick={() => setPostView(m)}
-                  className={clsx(
-                    'rounded-[8px] px-3 py-1 text-xs font-medium capitalize transition-colors',
-                    postView === m ? 'bg-brand-600 text-white' : 'text-ink-2 hover:text-ink',
-                  )}
-                >
-                  {m === 'graph' ? 'Graph' : 'Steps'}
-                </button>
-              ))}
-            </div>
-          )}
-
           <AnimatePresence mode="wait">
             {showTree ? (
               <motion.div
@@ -372,6 +372,7 @@ export default function LivePipeline() {
                   metrics={metrics.data}
                   agents={agents}
                   events={activeEvents}
+                  auditText={`${s.sealed} events · ${chainWord}`}
                   initialNodeId={finished ? initialStepRef.current : null}
                   onOpenLogs={(slot) => openLogs(slot)}
                 />
@@ -383,18 +384,28 @@ export default function LivePipeline() {
                 animate={{ opacity: 1 }}
                 exit={reducedMotion ? undefined : { opacity: 0 }}
                 transition={{ duration: reducedMotion ? 0.001 : 0.3 }}
-                className="grid min-h-0 grid-cols-[minmax(0,30fr)_minmax(0,70fr)] items-start gap-4 xl:grid-cols-[minmax(0,36fr)_minmax(0,64fr)]"
+                className="grid min-h-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,30fr)_minmax(0,70fr)] xl:grid-cols-[minmax(0,36fr)_minmax(0,64fr)]"
               >
-                <div className="sticky top-[88px] max-h-[calc(100vh-120px)] self-start">
+                <div className="self-start lg:sticky lg:top-[88px] lg:max-h-[calc(100vh-120px)]">
                   <LiveMap
                     agents={agents}
+                    state={s}
                     fileName={r?.display_name}
                     selectedSlot={shownAgent?.slot ?? null}
                     onSelectSlot={focusStep}
                   />
                 </div>
 
-                <div className="flex min-h-0 min-w-[640px] flex-col gap-3">
+                <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:min-w-[640px]">
+                  {/* A step someone opened: what it was given, made and took, above its own working. */}
+                  {!following && shownAgent && liveFacts(shownAgent.slot, agents, s) && (
+                    <section aria-label="About this step" className="rounded-card border border-foam bg-white px-4 pt-3">
+                      <Facts
+                        facts={liveFacts(shownAgent.slot, agents, s)}
+                        link={liveLink(shownAgent.slot, id, r?.status === 'succeeded')}
+                      />
+                    </section>
+                  )}
                   <LiveWorkbench
                     agent={shownAgent}
                     runningAgents={runningAgents}
@@ -421,11 +432,11 @@ export default function LivePipeline() {
         <Glass className="flex items-center gap-6 px-5 py-2.5">
           <span className="mono flex items-center gap-2 text-sm">
             <Clock className="h-4 w-4 text-ink-2" strokeWidth={1.5} aria-hidden />
-            {fmtClock(elapsed)}
+            {elapsed === null ? 'time not known' : fmtClock(elapsed)}
           </span>
           {s.phase.status === 'queued' && <span className="mono text-sm text-ink-2">queue_position={r?.queue_position ?? '—'}</span>}
           <span className="truncate text-sm text-ink-2" aria-live="polite">
-            {s.preparingPolicy ? 'loading bank policy (no events emitted)' : s.phase.message}
+            {s.preparingPolicy ? 'Reading the bank’s policy' : s.phase.message}
           </span>
           {!live.connected && running && !replaying && <span className="text-sm text-warn-ink">reconnecting…</span>}
           <div className="ml-auto flex items-center gap-2">
@@ -434,7 +445,7 @@ export default function LivePipeline() {
                 Stop replay
               </Btn>
             )}
-            {running && !replaying && (
+            {running && !replaying && can('start_run') && (
               <Btn kind="danger" size="sm" busy={cancel.isPending} onClick={() => window.confirm('Cancel this run?') && cancel.mutate()}>
                 Cancel
               </Btn>
@@ -497,8 +508,7 @@ export function nodeState(n: NodeDef, s: LiveState): { st: 'idle' | 'active' | '
 export function particlesFor(e: UiEvent): { from: NodeKey; to: NodeKey; tone: 'g' | 'amber' | 'red' }[] {
   const d = (e.detail ?? {}) as Record<string, unknown>;
   switch (e.kind) {
-    case 'find_started': return [{ from: 'ta', to: 'a1', tone: 'g' }];
-    case 'first_reader_done': return [{ from: 'ta', to: 'a2', tone: 'g' }];
+    case 'find_started': return [{ from: 'ta', to: 'a1', tone: 'g' }, { from: 'ta', to: 'a2', tone: 'g' }];
     case 'quote_checked': return [{ from: d.reader === 'second' ? 'a2' : 'a1', to: 'c3', tone: d.found === false ? 'red' : 'g' }];
     case 'debate_requested': return [{ from: 'c3', to: 'a3', tone: 'amber' }, { from: 'c3', to: 'a4', tone: 'amber' }];
     case 'advocate_done': return [{ from: 'a3', to: 'a5', tone: 'amber' }];

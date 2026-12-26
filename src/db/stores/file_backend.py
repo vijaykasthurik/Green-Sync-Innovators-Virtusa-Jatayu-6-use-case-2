@@ -83,7 +83,11 @@ class FileRunStore:
             lines = []
             for i, ev in enumerate(events):
                 seq += 1
-                rec = {"seq": seq, "ts": (ts[i] if ts else None) or datetime.now(UTC).isoformat(), **ev}
+                rec = {
+                    "seq": seq,
+                    "ts": (ts[i] if ts else None) or datetime.now(UTC).isoformat(),
+                    **ev,
+                }
                 lines.append(json.dumps(rec, default=str))
             paths.root.mkdir(parents=True, exist_ok=True)
             with paths.events.open("a", encoding="utf-8") as fh:
@@ -128,7 +132,12 @@ class FileAuditStore:
     def verify_chain(self, trace_id: str | None = None) -> dict[str, Any]:
         db = self._resolve_db(trace_id)
         if db is None or not db.is_file():
-            return {"verified": False, "event_count": 0, "break_at_seq": None, "break_reason": "Audit database missing."}
+            return {
+                "verified": False,
+                "event_count": 0,
+                "break_at_seq": None,
+                "break_reason": "Audit database missing.",
+            }
         return audit_reader.verify(db)
 
 
@@ -189,16 +198,21 @@ class FileAuthStore:
         p.parent.mkdir(parents=True, exist_ok=True)
         con = sqlite3.connect(p, timeout=5, check_same_thread=False)
         con.execute(
-            "CREATE TABLE IF NOT EXISTS sessions (sid_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, "
+            "CREATE TABLE IF NOT EXISTS sessions (sid_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, "  # noqa: E501
             "csrf TEXT NOT NULL, created REAL NOT NULL, expires REAL NOT NULL)"
         )
         return con
 
-    def create_session(self, sid_hash: str, user_id: str, csrf: str, created: float, expires: float) -> None:
+    def create_session(
+        self, sid_hash: str, user_id: str, csrf: str, created: float, expires: float
+    ) -> None:
         with self._lock:
             con = self._db()
             con.execute("DELETE FROM sessions WHERE expires < ?", (time.time(),))
-            con.execute("INSERT INTO sessions VALUES (?,?,?,?,?)", (sid_hash, user_id, csrf, created, expires))
+            con.execute(
+                "INSERT INTO sessions VALUES (?,?,?,?,?)",
+                (sid_hash, user_id, csrf, created, expires),
+            )
             con.commit()
             con.close()
 

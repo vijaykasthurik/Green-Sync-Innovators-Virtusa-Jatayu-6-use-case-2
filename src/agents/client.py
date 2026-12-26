@@ -20,7 +20,7 @@ from openai import (
     RateLimitError,
 )
 from pydantic import BaseModel, ValidationError
-from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
+from tenacity import retry, retry_if_exception, stop_after_attempt
 
 from config.settings import settings
 from src.agents.base import ChainEntry, ModelConfig, Usage, model_family
@@ -80,7 +80,7 @@ class FamilyGuard:
     """Tracks resolved model families per run so paired fallback slots never collapse families."""
 
     def __init__(self) -> None:
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._families: dict[str, set[str]] = {}
         self.blocked_events: list[dict[str, str]] = []
 
@@ -88,6 +88,32 @@ class FamilyGuard:
         fam = model_family(model_id)
         with self._lock:
             self._families.setdefault(slot, set()).add(fam)
+
+    def claim(
+        self,
+        *,
+        slot: str,
+        paired_with: str | None,
+        candidate_model: str,
+        is_fallback: bool,
+        shared_primary_family: str | None = None,
+    ) -> str | None:
+        """Check and record in one step; return the block reason, or None once claimed.
+
+        Paired slots may call at the same time. Checking and recording separately would let
+        both pass the check before either is recorded, and so share a family.
+        """
+        with self._lock:
+            reason = self.is_blocked(
+                slot=slot,
+                paired_with=paired_with,
+                candidate_model=candidate_model,
+                is_fallback=is_fallback,
+                shared_primary_family=shared_primary_family,
+            )
+            if reason is None:
+                self.record(slot, candidate_model)
+            return reason
 
     def families_for(self, slot: str) -> set[str]:
         with self._lock:
@@ -564,7 +590,11 @@ class LLMClient:
 
         enabled_br = _enabled_bedrock_keys()
         for idx, entry in enumerate(chain):
-            if entry.provider == "bedrock" and enabled_br is not None and entry.key not in enabled_br:
+            if (
+                entry.provider == "bedrock"
+                and enabled_br is not None
+                and entry.key not in enabled_br
+            ):
                 continue
             with _RUN_CAP_LOCK:
                 is_disabled = entry.key_alias in self._disabled_keys
@@ -572,7 +602,7 @@ class LLMClient:
                 failures.append(f"{_mask_key_label(entry)} skipped (disabled)")
                 continue
             is_fb = idx > 0
-            guard_reason = self._family_guard.is_blocked(
+            guard_reason = self._family_guard.claim(
                 slot=self.slot,
                 paired_with=self.config.paired_with,
                 candidate_model=entry.model,
@@ -598,7 +628,6 @@ class LLMClient:
                     first_failure_reason = guard_reason
                 continue
 
-            self._family_guard.record(self.slot, entry.model)
             try:
                 content, usage = self._call_entry(entry, idx + 1, system, user)
                 attempt_history.append(
