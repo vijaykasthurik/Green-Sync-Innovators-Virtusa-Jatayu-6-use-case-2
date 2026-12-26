@@ -465,3 +465,15 @@ data: {"jsonrpc":"2.0","id":7,"result":{"statusUpdate":{"state":"completed","fin
   }
 }
 ```
+
+---
+
+## Live Results for Mentor's Three Example URLs
+
+| URL | Result | Evidence |
+| --- | --- | --- |
+| `https://www.npci.org.in/uploads/UPI_OC_No185_B_FY_2025_26_Addendum_to_OC_185_A_Implementation_of_higher_per_transaction_limit_for_specific_categories_in_UPI_ba517a0902.pdf` | **OK (`HTTP 200`, `78,927 B`, `%PDF-` verified)** | Fetched directly (`719 ms`, `0` redirects) and passed through `uploads.inspect_and_stage()` |
+| `https://rbi.org.in/scripts/NotificationUser.aspx?Id=13782&Mode=0` | **Refused cleanly (`1,984 ms`)** | Real notification HTML page (`196 KB`, F5 cookies `f5_cspm`, `TS0178b498`). Fetcher extracted the linked `rbidocs.rbi.org.in` PDF and followed it, which returned the F5 Bot Defense challenge page instead of `%PDF-` bytes. |
+| `https://rbidocs.rbi.org.in/rdocs/notification/PDFs/NT79258FF36ECA8F4886B3B01F55D166C2B2.PDF` | **Refused cleanly (`391 ms`)** | Direct `.PDF` link returns **F5 BIG-IP / Shape Security bot protection**, not a PDF: bare HTTP client gets `HTTP 200 text/html` (`47,849 B`, `TSa07da9d1029`/`TSa07da9d1078` cookies, `window["bobcmn"]` JS challenge); browser `User-Agent` gets **`HTTP 418 Unauthorised Access`**. |
+
+> **Why we do not bypass this:** `rbidocs.rbi.org.in` actively enforces an F5 BIG-IP anti-bot challenge against automated HTTP clients. We refuse to spoof/bypass bot checks and honestly reject non-`%PDF-` responses. For RBI circulars hosted behind `rbidocs.rbi.org.in`, download the PDF in a browser and submit it via base64 `file` part on `POST /a2a` (`message/send`).
