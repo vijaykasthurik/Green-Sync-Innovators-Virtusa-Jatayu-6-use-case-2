@@ -547,6 +547,21 @@ def select_best_policy_hit(
             continue
         if "collateral" in ob_topics and not ({"collateral", "composite", "security"} & hit_topics):
             continue
+        # Reject loan-rejection obligations binding to collateral-limit or disbursement clauses
+        # that never mention rejection.
+        ob_raw_low = f"{ob.subject} {ob.condition or ''} {ob.quote}".lower()
+        hit_raw_low = f"{cid} {hit_text}".lower()
+        if ("reject" in ob_raw_low or "rejection" in ob_raw_low) and (
+            "reject" not in hit_raw_low and "rejection" not in hit_raw_low
+        ):
+            continue
+        # Reject generic governance "Board" mentions matching Banking Codes & Standards Board (BCSBI).
+        if (
+            "banking codes and standards board" in hit_raw_low
+            and "bcsbi" not in ob_raw_low
+            and "banking codes" not in ob_raw_low
+        ):
+            continue
 
         overlap = ob_topics & hit_topics
         subj_overlap = ob_subj_tokens & set(_normalise_domain_text(hit_text).split())
@@ -684,6 +699,13 @@ def resolve_rule_for_obligation(
             continue
         if "collateral" in rule_topics and not (
             {"collateral", "composite", "security"} & ob_topics
+        ):
+            continue
+        # Reject loan-rejection obligations binding to non-rejection rules (e.g. collateral limit).
+        ob_raw_low = f"{ob.subject} {ob.condition or ''} {ob.quote}".lower()
+        rule_raw_low = rule_text.lower()
+        if ("reject" in ob_raw_low or "rejection" in ob_raw_low) and (
+            "reject" not in rule_raw_low and "rejection" not in rule_raw_low
         ):
             continue
         # Never allow bare generic 'sanction' to bind a turnaround-time / TAT SLA rule.

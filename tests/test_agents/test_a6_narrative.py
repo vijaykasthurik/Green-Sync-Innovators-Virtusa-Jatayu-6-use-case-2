@@ -37,8 +37,9 @@ def test_ch001_narrative_follows_structured_diff_never_reversed() -> None:
     assert len(intents) == 1
     ci = intents[0]
     assert ci.current_state == "threshold=None"
-    assert "Circular requires threshold=" in ci.required_state
+    assert "Circular requires threshold ≤ 3 months" in ci.required_state
     assert "policy has no value" in ci.required_state
+    assert "{" not in ci.required_state
     assert "from None" not in ci.required_state
     assert "to None" not in ci.required_state
     # Must NOT echo the reversed free-text summary.
@@ -59,7 +60,9 @@ def test_narrative_when_circular_sets_no_value_never_says_to_none() -> None:
     )
     analyst = A6GapAnalyst(client=_ReversedSummaryClient())
     ci = analyst.run("ob-2", report, policy_clause_id="POLICY::collateral")[0]
-    assert "Policy has threshold=" in ci.required_state
+    assert "Policy has threshold ≤ ₹20 lakh" in ci.required_state
     assert "circular sets no value" in ci.required_state
+    assert "{" not in ci.current_state
+    assert "{" not in ci.required_state
     assert "to None" not in ci.required_state
     assert "from None" not in ci.required_state
