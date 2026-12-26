@@ -5,43 +5,43 @@
     "items": [
       {
         "key": "circular_policy",
-        "label": "Circular \u2194 Bank policy",
+        "label": "Circular ↔ Bank policy",
         "state": "differences",
-        "state_label": "Policy does not yet reflect the circular \u2014 3 difference(s)",
+        "state_label": "Policy does not yet reflect the circular — 3 difference(s)",
         "tooltip": "Differences were found; see the suggested changes.",
         "differences": 3,
         "compared": 1,
         "not_compared": 1,
         "reasons": [
-          "Not checked \u2014 it conflicts with a requirement already in force"
+          "Not checked — the two readers disagreed, and a person has to decide first"
         ]
       },
       {
         "key": "circular_rule",
-        "label": "Circular \u2194 System rule",
+        "label": "Circular ↔ System rule",
         "state": "not_checked",
-        "state_label": "Not checked \u2014 no system rule found",
+        "state_label": "Not checked — no system rule found",
         "tooltip": "This comparison was not made, so it says nothing about differences.",
         "differences": 0,
         "compared": 0,
         "not_compared": 2,
         "reasons": [
-          "Not checked \u2014 no system rule found",
-          "Not checked \u2014 it conflicts with a requirement already in force"
+          "Not checked — no system rule found",
+          "Not checked — the two readers disagreed, and a person has to decide first"
         ]
       },
       {
         "key": "policy_rule",
-        "label": "Bank policy \u2194 System rule (mismatch check)",
+        "label": "Bank policy ↔ System rule (mismatch check)",
         "state": "not_checked",
-        "state_label": "Not checked \u2014 no system rule found",
+        "state_label": "Not checked — no system rule found",
         "tooltip": "This comparison was not made, so it says nothing about differences.",
         "differences": 0,
         "compared": 0,
         "not_compared": 2,
         "reasons": [
-          "Not checked \u2014 no system rule found",
-          "Not checked \u2014 it conflicts with a requirement already in force"
+          "Not checked — no system rule found",
+          "Not checked — the two readers disagreed, and a person has to decide first"
         ]
       }
     ]

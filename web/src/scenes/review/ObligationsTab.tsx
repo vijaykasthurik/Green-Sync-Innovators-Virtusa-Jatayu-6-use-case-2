@@ -3,12 +3,15 @@ import { Check, ChevronDown, ChevronRight, Circle, Copy, ExternalLink, Search, S
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRun } from '@/api/queries';
-import { pageImage, useObligations, usePagesTable, useReviews } from '@/api/studio';
+import { useAuth } from '@/auth/AuthContext';
+import { pageImage, useAnnexLinks, useObligations, usePagesTable, useReviews } from '@/api/studio';
 import type { Obligation } from '@/api/types';
-import { humanClause, humanLabel, replaceRawIdsInText } from '@/lib/labels';
+import { formatThreshold } from '@/lib/format';
+import { humanClause, humanLabel } from '@/lib/labels';
 import { inspectorUrl, reviewUrl } from '@/lib/routes';
 import { PALETTE } from '@/theme/palette';
-import { Btn, Empty, Failure, Label, Mono, Skel, Tip } from '@/ui/kit';
+import { DisputeBranches } from '@/ui/branchViews';
+import { Btn, Empty, Failure, Label, Loading, Mono, Skel, Tip, useWait } from '@/ui/kit';
 
 export type ObligationFilter = 'all' | 'VERIFIED' | 'DISPUTED' | 'QUARANTINED' | 'needs_review';
 type SortKey = 'page' | 'clause' | 'risk';
@@ -52,15 +55,6 @@ function sentenceCase(s: string): string {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
-function formatThreshold(t: Obligation['threshold']): string | null {
-  if (!t) return null;
-  const rawVal = t.value;
-  const num = typeof rawVal === 'number' ? rawVal : typeof rawVal === 'string' && /^\d+(\.\d+)?$/.test(rawVal) ? Number(rawVal) : null;
-  const formattedVal = num != null ? num.toLocaleString('en-US') : String(rawVal ?? '');
-  const s = `${String(t.comparator ?? '')} ${formattedVal} ${String(t.unit ?? '')}`.trim();
-  return s || null;
-}
-
 function c1State(v: string): { label: string; state: 'pass' | 'fail' | 'idle' } {
   if (v === 'grounded') return { label: 'C1 grounded', state: 'pass' };
   if (v === 'rejected') return { label: 'C1 rejected', state: 'fail' };
@@ -80,17 +74,25 @@ function c4State(v: string): { label: string; state: 'pass' | 'fail' | 'idle' } 
 }
 
 function QuoteOnPage({ runId, o }: { runId: string; o: Obligation }) {
+  const pages = usePagesTable(runId);
   const box = o.bboxes.find((b) => b.page === o.page) ?? o.bboxes[0];
   if (!box) return <p className="text-sm italic text-ink-3">No fragment bbox reported for this obligation.</p>;
   const page = Number(box.page);
+  // The boxes are in points of this very page. On another page size the mark would sit on the wrong line.
+  const size = pages.data?.rows.find((r) => r.page === page);
+  if (!size?.width_pt || !size.height_pt) {
+    return pages.data?.ready || pages.isError
+      ? <p className="text-sm italic text-ink-3">The size of page {page} is not known, so the quote cannot be marked on it.</p>
+      : <Skel className="h-32" />;
+  }
   const all = o.bboxes.filter((b) => b.page === page);
   const ys = all.flatMap((b) => [Number((b.bbox as number[])[1]), Number((b.bbox as number[])[3])]);
   const y0 = Math.max(0, Math.min(...ys) - 60);
-  const y1 = Math.min(792, Math.max(...ys) + 60);
+  const y1 = Math.min(size.height_pt, Math.max(...ys) + 60);
   return (
     <div className="overflow-hidden rounded-[12px] border border-line bg-white">
-      <svg viewBox={`0 ${y0} 612 ${y1 - y0}`} className="w-full" role="img" aria-label={`Quote highlighted on page ${page}`}>
-        <image href={pageImage(runId, page, 130)} x={0} y={0} width={612} height={792} />
+      <svg viewBox={`0 ${y0} ${size.width_pt} ${y1 - y0}`} className="w-full" role="img" aria-label={`Quote highlighted on page ${page}`}>
+        <image href={pageImage(runId, page, 130)} x={0} y={0} width={size.width_pt} height={size.height_pt} />
         {all.map((b, i) => {
           const [x0 = 0, yy0 = 0, x1 = 0, yy1 = 0] = b.bbox as number[];
           return (
@@ -162,7 +164,7 @@ function CollapsibleJson({ data }: { data: Record<string, unknown> }) {
   const [openKeys, setOpenKeys] = useState<Record<string, boolean>>({});
   const toggle = (k: string) => setOpenKeys((prev) => ({ ...prev, [k]: !prev[k] }));
   return (
-    <div className="mono space-y-1.5 rounded-[12px] border border-line bg-[#F8FAFC] p-3 text-[12px] leading-relaxed">
+    <div className="mono space-y-1.5 rounded-[12px] border border-line bg-ivory-light p-3 text-[12px] leading-relaxed">
       {Object.entries(data).map(([k, v]) => {
         const isObj = v !== null && typeof v === 'object';
         const open = openKeys[k] ?? false;
@@ -194,26 +196,6 @@ function CollapsibleJson({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function DebateCard({ title, tone, text }: { title: string; tone: 'ok' | 'warn'; text: string }) {
-  const [collapsed, setCollapsed] = useState(false);
-  const clean = replaceRawIdsInText(text);
-  const isLong = clean.length > 420;
-  return (
-    <div className="rounded-[12px] border border-line bg-white p-3.5">
-      <div className="flex items-center gap-1.5 text-xs font-medium text-ink">
-        <span className={clsx('h-2 w-2 rounded-full', tone === 'ok' ? 'bg-ok' : 'bg-warn')} aria-hidden />
-        <span>{title}</span>
-      </div>
-      <p className={clsx('mt-1.5 text-sm leading-relaxed text-ink-2', collapsed && isLong && 'line-clamp-6')}>{clean}</p>
-      {isLong && (
-        <button type="button" onClick={() => setCollapsed((e) => !e)} className="mt-1 text-xs font-medium text-black hover:underline">
-          {collapsed ? 'Show more' : 'Collapse'}
-        </button>
-      )}
-    </div>
-  );
-}
-
 function ObligationDetail({
   runId,
   o,
@@ -223,12 +205,12 @@ function ObligationDetail({
   runId: string;
   o: Obligation;
   reviewed: boolean;
-  onToggleReview: () => void;
+  /** Left out for a role that may not mark pages. */
+  onToggleReview?: () => void;
 }) {
   const nav = useNavigate();
   const [subTab, setSubTab] = useState<DetailTab>('summary');
   const [copiedJson, setCopiedJson] = useState(false);
-  const d = o.debate as Record<string, unknown> | null;
   const riskPct = o.risk_score != null ? Math.round(Math.min(1, Math.max(0, o.risk_score)) * 100) : null;
   const riskFill = riskPct == null ? 'bg-ink' : riskPct >= 95 ? 'bg-bad' : riskPct >= 80 ? 'bg-warn' : 'bg-ink';
 
@@ -290,7 +272,7 @@ function ObligationDetail({
               onClick={() => setSubTab(k)}
               className={clsx(
                 'border-b-2 pb-2.5 text-[14px] font-medium transition-colors',
-                subTab === k ? 'border-brand-600 text-ink' : 'border-transparent text-ink-2 hover:text-ink',
+                subTab === k ? 'border-pine text-ink' : 'border-transparent text-ink-2 hover:text-ink',
               )}
             >
               {lbl}
@@ -362,7 +344,7 @@ function ObligationDetail({
           <>
             <div>
               <Label className="mb-1.5">Exact source quote</Label>
-              <blockquote className="rounded-[10px] border border-line bg-[#F8FAFC] px-4 py-3 text-sm leading-relaxed text-ink">
+              <blockquote className="rounded-[10px] border border-line bg-ivory-light px-4 py-3 text-sm leading-relaxed text-ink">
                 “{o.quote}”
               </blockquote>
             </div>
@@ -379,41 +361,8 @@ function ObligationDetail({
           </>
         )}
 
-        {subTab === 'debate' && (
-          <>
-            {o.a5_ruling && (
-              <div className="flex items-center justify-between rounded-[10px] border border-line bg-white px-4 py-3">
-                <div>
-                  <Label>Adjudicator ruling (a5)</Label>
-                  <div className="mt-0.5 text-sm font-medium text-ink">{humanLabel(o.a5_ruling).label}</div>
-                </div>
-                {o.a5_confidence != null && <Mono className="text-xs text-ink-2">conf={o.a5_confidence}</Mono>}
-              </div>
-            )}
-            {d ? (
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                <DebateCard
-                  title="For · Advocate (a3)"
-                  tone="ok"
-                  text={String(d.advocate_argument ?? 'No advocate argument recorded.')}
-                />
-                <DebateCard
-                  title="Against · Challenger (a4)"
-                  tone="warn"
-                  text={String(d.challenger_argument ?? 'No challenger argument recorded.')}
-                />
-              </div>
-            ) : (
-              <Empty title="No debate recorded for this obligation." />
-            )}
-            {Boolean(d?.reasoning) && (
-              <div className="rounded-[10px] border border-line bg-[#F8FAFC] p-3.5 text-sm text-ink">
-                <Label className="mb-1">Reasoning</Label>
-                <p className="leading-relaxed text-ink-2">{replaceRawIdsInText(String(d?.reasoning))}</p>
-              </div>
-            )}
-          </>
-        )}
+        {subTab === 'debate' &&
+          (o.debate ? <DisputeBranches o={o} runId={runId} /> : <Empty title="No debate recorded for this obligation." />)}
 
         {subTab === 'technical' && (
           <div>
@@ -441,9 +390,13 @@ function ObligationDetail({
       {o.page != null && (
         <div className="flex items-center justify-between border-t border-line bg-white px-5 py-3">
           <span className="text-xs text-ink-2">Page {o.page} review status</span>
-          <Btn size="sm" kind="solid" icon={Check} onClick={onToggleReview}>
-            {reviewed ? 'Page reviewed' : 'Mark page reviewed'}
-          </Btn>
+          {onToggleReview ? (
+            <Btn size="sm" kind="solid" icon={Check} onClick={onToggleReview}>
+              {reviewed ? 'Page reviewed' : 'Mark page reviewed'}
+            </Btn>
+          ) : (
+            <span className="text-xs text-ink-2">{reviewed ? 'reviewed' : 'not reviewed yet'}</span>
+          )}
         </div>
       )}
     </div>
@@ -464,8 +417,11 @@ export function ObligationsTab({
   const nav = useNavigate();
   const run = useRun(runId);
   const obs = useObligations(runId, run.data?.status);
+  const annexLinksQ = useAnnexLinks(runId, run.data?.status);
+  const annexLinks = useMemo(() => annexLinksQ.data ?? [], [annexLinksQ.data]);
   const pagesTable = usePagesTable(runId);
   const reviews = useReviews(runId);
+  const { can } = useAuth();
 
   const [page, setPage] = useState<number | 'all'>('all');
   const [query, setQuery] = useState('');
@@ -525,8 +481,9 @@ export function ObligationsTab({
     return () => window.removeEventListener('keydown', onKey);
   }, [sel, list, nav, runId]);
 
+  const wait = useWait(obs.isLoading);
   const reviewed = reviews.data ? Object.values(reviews.data.pages).filter(Boolean).length : 0;
-  if (obs.isLoading) return <Skel className="h-96" />;
+  if (wait) return <Loading wait={wait} label="Loading obligations" />;
   if (obs.isError) return <Failure message={obs.error.message} onRetry={() => void obs.refetch()} />;
 
   return (
@@ -539,7 +496,7 @@ export function ObligationsTab({
         <div
           role="radiogroup"
           aria-label="Filter obligations by status"
-          className="inline-flex h-9 items-center rounded-[10px] border border-line bg-[#F8FAFC] p-0.5"
+          className="inline-flex h-9 items-center rounded-[10px] border border-line bg-ivory-light p-0.5"
         >
           {([
             ['all', 'All'],
@@ -584,14 +541,14 @@ export function ObligationsTab({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search obligations…"
               aria-label="Search obligations"
-              className="h-9 w-[280px] rounded-[10px] border border-line bg-white pl-8 pr-3 text-xs text-ink outline-none placeholder:text-ink-3 focus:border-brand-500"
+              className="h-9 w-[280px] rounded-[10px] border border-line bg-white pl-8 pr-3 text-xs text-ink outline-none placeholder:text-ink-3 focus:border-pine"
             />
           </div>
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
             aria-label="Sort obligations"
-            className="h-9 w-[160px] rounded-[10px] border border-line bg-white px-3 text-xs text-ink outline-none focus:border-brand-500"
+            className="h-9 w-[160px] rounded-[10px] border border-line bg-white px-3 text-xs text-ink outline-none focus:border-pine"
           >
             <option value="page">Sort: Page</option>
             <option value="clause">Sort: Clause</option>
@@ -615,7 +572,7 @@ export function ObligationsTab({
               onClick={() => setPage('all')}
               className={clsx(
                 'flex w-full items-center justify-between rounded-[8px] border px-2.5 py-2 text-xs font-medium transition-colors',
-                page === 'all' ? 'border-brand-600 bg-[#F8FAFF] text-ink' : 'border-transparent text-ink-2 hover:bg-[#F8FAFC] hover:text-ink',
+                page === 'all' ? 'border-pine bg-ivory-light text-ink' : 'border-transparent text-ink-2 hover:bg-ivory-light hover:text-ink',
               )}
             >
               <span>All pages</span>
@@ -631,7 +588,7 @@ export function ObligationsTab({
                   key={p}
                   className={clsx(
                     'flex items-center gap-2 rounded-[8px] border px-2 py-1.5 transition-colors',
-                    page === p ? 'border-brand-600 bg-[#F8FAFF]' : 'border-transparent hover:bg-[#F8FAFC]',
+                    page === p ? 'border-pine bg-ivory-light' : 'border-transparent hover:bg-ivory-light',
                   )}
                 >
                   <Tip content={done ? `Reviewed by ${reviews.data?.by[p] ?? ''}` : 'Mark page reviewed'}>
@@ -694,13 +651,13 @@ export function ObligationsTab({
                 className={clsx(
                   'scroll-mt-[152px] flex w-full flex-col gap-2 rounded-[12px] border px-5 py-4 text-left transition-colors',
                   active
-                    ? 'border-brand-600 bg-[#F8FAFF]'
+                    ? 'border-pine bg-ivory-light'
                     : 'border-line bg-white hover:border-line-strong',
                 )}
               >
                 <div className="flex w-full items-center justify-between gap-3">
                   <div className="flex min-w-0 flex-1 items-center gap-2">
-                    <Mono className="shrink-0 rounded-md border border-line bg-[#F8FAFC] px-2 py-0.5 text-[12px] text-ink-2">
+                    <Mono className="shrink-0 rounded-md border border-line bg-ivory-light px-2 py-0.5 text-[12px] text-ink-2">
                       {o.action ?? '—'}
                     </Mono>
                     <span className="truncate text-sm font-medium text-ink" title={o.subject ?? o.quote}>
@@ -729,6 +686,63 @@ export function ObligationsTab({
               </button>
             );
           })}
+          {annexLinks.length > 0 && (
+            <div className="mt-4 rounded-[12px] border border-line bg-[#F8FAFC] p-4" data-testid="linked-annex-rows">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <Label>Linked annex summary rows</Label>
+                <Mono className="text-[11px] text-ink-3">{annexLinks.length} linked</Mono>
+              </div>
+              <p className="mb-3 text-xs text-ink-2">
+                These annex summary-of-changes items matched a body paragraph and are kept visible here with their link.
+              </p>
+              <div className="space-y-2">
+                {annexLinks.map((lnk) => {
+                  const target = allObs.find((o) => o.obligation_id === lnk.linked_body_obligation_id);
+                  const m = lnk.linked_body_clause_id.match(/::(\d+)$/);
+                  const paraLabel = m ? `para ${m[1]}` : lnk.linked_body_clause_id;
+                  return (
+                    <div
+                      key={lnk.annex_obligation_id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line bg-white px-3.5 py-2.5 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium text-ink" title={lnk.subject}>
+                          {sentenceCase(lnk.subject)}
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-2">
+                          <span>same as {paraLabel}</span>
+                          {lnk.match_method && (
+                            <>
+                              <span aria-hidden>·</span>
+                              <Mono className="text-ink-3">{lnk.match_method}</Mono>
+                            </>
+                          )}
+                          {lnk.match_score && (
+                            <>
+                              <span aria-hidden>·</span>
+                              <Mono className="text-ink-3">score={lnk.match_score}</Mono>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      {target ? (
+                        <button
+                          type="button"
+                          onClick={() => nav(reviewUrl(runId, 'obligations', target.id))}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-ink hover:border-brand-600 hover:text-brand-700"
+                        >
+                          <span>View {paraLabel}</span>
+                          <ExternalLink className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+                        </button>
+                      ) : (
+                        <Mono className="text-[11px] text-ink-3">{paraLabel}</Mono>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right: Detail (44%, sticky) */}
@@ -737,7 +751,7 @@ export function ObligationsTab({
             runId={runId}
             o={sel}
             reviewed={sel.page != null ? !!reviews.data?.pages[sel.page] : false}
-            onToggleReview={() => sel.page != null && reviews.set.mutate({ page: sel.page, reviewed: !reviews.data?.pages[sel.page] })}
+            onToggleReview={!can('mark_page_reviewed') ? undefined : () => sel.page != null && reviews.set.mutate({ page: sel.page, reviewed: !reviews.data?.pages[sel.page] })}
           />
         ) : (
           <div className="flex items-center justify-center rounded-[12px] border border-line bg-white p-6">

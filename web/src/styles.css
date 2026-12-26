@@ -7,56 +7,52 @@
 @tailwind utilities;
 
 :root {
-  /* Core palette (VINCARA OS instrument theme) — mirrored in tailwind.config.ts and theme/palette.ts */
-  --ivory-light: #fafaf7; /* app background | #000000 on #FAFAF7 = 20.08:1 (brief: 20.98:1) */
-  --ivory-medium: #f0f0eb; /* cards, panels | #000000 on #F0F0EB = 18.37:1 (brief: 18.38:1) */
-  --ivory-dark: #e5e4df; /* raised panels, headers | #000000 on #E5E4DF = 16.49:1 (brief: 15.32:1) */
-  --yellow: #ebdbbc; /* single action colour | #000000 on #EBDBBC = 15.39:1 */
-  --foam: #bfbfba; /* hairlines, decorative dividers, muted on dark (#BFBFBA on #0A0A0A = 10.73:1) */
-  --white: #ffffff; /* #000000 on #FFFFFF = 21.00:1 */
-  --black: #000000; /* text, navigation | #FFFFFF on #000000 = 21.00:1 */
+  /* The four supplied colours and what they need to be readable. Ratios: theme/palette.ts.
+     Names date from the ivory and pine theme. */
+  --ivory-light: #f8f9fa; /* page */
+  --ivory-medium: #f8f9fa; /* quiet panels */
+  --ivory-dark: #ced4da; /* raised parts */
+  --yellow: #ced4da; /* accent: where things stand now, never a button */
+  --foam: #889098; /* lines and control edges, 3.07:1 on #F8F9FA */
+  --white: #ffffff; /* cards */
+  --black: #343a40; /* text, 10.91:1 on #F8F9FA */
+  --pine: #1f2e4a; /* headings, the action colour and the focus ring, 12.87:1 on #F8F9FA */
 
-  /* Dark ink scale for live pipeline, intro, and top bar surfaces */
-  --ink-900: #0a0a0a; /* #FAFAF7 on #0A0A0A = 18.93:1, #EBDBBC on #0A0A0A = 14.51:1 */
-  --ink-800: #141413; /* #FAFAF7 on #141413 = 17.63:1, #BFBFBA on #141413 = 9.99:1 */
-  --ink-700: #1f1f1d; /* #FAFAF7 on #1F1F1D = 15.79:1 */
-  --ink-600: #2e2e2b;
-  --ink-500: #4a4a45; /* borders/chrome on dark (non-text; 2.22:1 on #0A0A0A) */
+  /* Dark surfaces */
+  --ink-900: #1f2e4a; /* #F8F9FA on it 12.87:1, #CED4DA 9.08:1 */
+  --ink-800: #1f2e4a;
+  --ink-700: #343a40;
+  --ink-600: #889098; /* edges on navy, 4.19:1 */
+  --ink-500: #889098;
 
-  /* Semantic aliases keeping existing layout classes wired to the new palette */
   --bg: var(--ivory-light);
   --surface: var(--white);
   --surface-subtle: var(--ivory-medium);
-  --ink-text: var(--black);
-  --ink-text-2: #3a3a36; /* 10.92:1 on #FAFAF7, 9.99:1 on #F0F0EB */
-  --ink-text-3: #575752; /* 6.95:1 on #FAFAF7, 6.36:1 on #F0F0EB, 7.27:1 on #FFFFFF */
+  --ink-text: var(--pine);
+  --ink-text-2: #343a40;
+  --ink-text-3: #6c747c; /* quiet text: 4.50:1 on #F8F9FA, 4.74:1 on white */
   --line: var(--foam);
-  --line-strong: #9f9f99;
+  --line-strong: var(--foam);
 
-  /* Action aliases (kept structurally for existing classes) */
-  --brand-700: #4a3b16; /* 9.01:1 on #F5E9C8 */
-  --brand-600: var(--yellow);
-  --brand-500: var(--yellow);
-  --brand-100: #f5e9c8;
-  --brand-50: #f8f3e7;
-  --brand-pine: #1e3b25; /* 9.63:1 on #D7E8DA */
+  /* Status */
+  --status-compliant-bg: #edf3f0;
+  --status-compliant-fg: #1b6b45;
+  --status-compliant-dot: #1b6b45;
+  --status-pending-bg: #f6f2eb;
+  --status-pending-fg: #8a5a05;
+  --status-pending-dot: #8a5a05;
+  --status-assessing-bg: #efeff0;
+  --status-assessing-fg: #343a40;
+  --status-assessing-dot: #343a40;
+  --status-action-bg: #f8eeee;
+  --status-action-fg: #a32d2d;
+  --status-action-dot: #a32d2d;
 
-  --brand-gradient: linear-gradient(120deg, #0a0a0a 0%, #2e2e2b 100%);
-  --grad: var(--brand-gradient);
-
-  /* Status colours — structure kept (base, -ink, -bg) */
-  --status-compliant-bg: #d7e8da;
-  --status-compliant-fg: #1e3b25; /* 9.63:1 on #D7E8DA */
-  --status-compliant-dot: #1e7a47; /* 5.11:1, hue 147 — 8px dot marker */
-  --status-pending-bg: #f5e9c8;
-  --status-pending-fg: #4a3b16; /* 9.01:1 on #F5E9C8 */
-  --status-pending-dot: #9a6b00; /* 4.49:1, hue 42 — 8px dot marker */
-  --status-assessing-bg: #e5e4df;
-  --status-assessing-fg: #3a3a36; /* 8.97:1 on #E5E4DF */
-  --status-assessing-dot: #5f5f57; /* 6.16:1, neutral grey — 8px dot marker */
-  --status-action-bg: #f8d7d7;
-  --status-action-fg: #4a1c1c; /* 10.65:1 on #F8D7D7 */
-  --status-action-dot: #b3261e; /* 6.25:1, hue 3 — 8px dot marker */
+  /* Bare status marks, as channels so opacity classes still work */
+  --mark-ok: 27 107 69;
+  --mark-warn: 138 90 5;
+  --mark-bad: 163 45 45;
+  --mark-idle: 52 58 64;
 
   --success: var(--status-compliant-dot);
   --success-bg: var(--status-compliant-bg);
@@ -66,7 +62,7 @@
   --review-bg: var(--status-pending-bg);
   --neutral: var(--status-assessing-dot);
   --neutral-bg: var(--status-assessing-bg);
-  --info: #3a3a36;
+  --info: var(--status-assessing-fg);
   --info-bg: var(--status-assessing-bg);
 
   /* Type */
@@ -100,14 +96,10 @@
   --r-lg: 16px;
   --r-pill: 999px;
 
-  /* Elevation & glow (glow on dark ink only, never ivory) */
+  /* Elevation: one soft lift */
   --shadow-1: 0 1px 2px rgba(10, 10, 10, 0.04), 0 1px 1px rgba(10, 10, 10, 0.03);
   --shadow-2: 0 2px 8px rgba(10, 10, 10, 0.05), 0 1px 2px rgba(10, 10, 10, 0.04);
   --shadow-3: 0 8px 28px rgba(10, 10, 10, 0.07), 0 2px 6px rgba(10, 10, 10, 0.04);
-  --glow-accent:
-    0 0 0 1px rgba(235, 219, 188, 0.22), 0 0 16px rgba(235, 219, 188, 0.18),
-    0 0 48px rgba(235, 219, 188, 0.07);
-  --glow-action: 0 0 0 1px rgba(248, 215, 215, 0.3), 0 0 18px rgba(248, 215, 215, 0.22);
 
   /* Motion */
   --e-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -144,12 +136,26 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    @apply font-medium tracking-[-0.02em] text-black;
+    @apply font-medium tracking-[-0.02em] text-pine;
   }
   :focus-visible {
-    outline: 2px solid var(--black);
+    outline: 2px solid var(--pine);
     outline-offset: 2px;
     border-radius: 6px;
+  }
+  .on-dark,
+  .dark-surface {
+    --mark-ok: 95 203 151;
+    --mark-warn: 224 180 87;
+    --mark-bad: 240 138 138;
+    --mark-idle: 206 212 218;
+  }
+  /* A light card on a dark surface keeps the dark marks. */
+  .on-dark .bg-white {
+    --mark-ok: 27 107 69;
+    --mark-warn: 138 90 5;
+    --mark-bad: 163 45 45;
+    --mark-idle: 52 58 64;
   }
   .on-dark :focus-visible {
     outline-color: var(--yellow);
@@ -162,9 +168,7 @@
 
 @layer components {
   .glass {
-    background: rgba(250, 250, 247, 0.88);
-    -webkit-backdrop-filter: blur(18px) saturate(120%);
-    backdrop-filter: blur(18px) saturate(120%);
+    background: var(--ivory-light);
     border: 1px solid var(--foam);
     box-shadow: var(--shadow-2);
   }
@@ -184,19 +188,6 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
-  .grad-text {
-    color: var(--black);
-  }
-  .grad-border {
-    border: 1px solid var(--black);
-    background: var(--white);
-  }
-  .grad-fill {
-    background: var(--yellow);
-  }
-  .scrim {
-    background: linear-gradient(180deg, rgba(250, 250, 247, 0.92), rgba(250, 250, 247, 0.82));
-  }
   .hairline {
     @apply border-hair;
   }
@@ -210,58 +201,14 @@
     background: var(--ink-900);
     color: var(--ivory-light);
   }
-  .dark-grain {
-    position: relative;
-  }
-  .dark-grain::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0.022;
-    mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
 }
 
-/* Film grain (2%) over background only. */
-.grain::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.022;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-}
-
-/* Calm ivory ambient base — also fallback when WebGL is off or motion is reduced. */
+/* Plain page background. */
 .mesh {
   position: fixed;
   inset: 0;
   z-index: 0;
-  background:
-    radial-gradient(45% 55% at 12% 18%, rgba(235, 219, 188, 0.14), transparent 72%),
-    radial-gradient(40% 50% at 88% 84%, rgba(229, 228, 223, 0.4), transparent 74%),
-    var(--ivory-light);
-}
-.mesh.drift {
-  overflow: hidden;
-}
-.mesh.drift::before {
-  content: '';
-  position: absolute;
-  inset: -12%;
-  background: inherit;
-  will-change: transform;
-  animation: drift 42s var(--e-out) infinite alternate;
-}
-@keyframes drift {
-  0% {
-    transform: translate3d(-2%, -1.5%, 0) scale(1.02);
-  }
-  100% {
-    transform: translate3d(2%, 1.5%, 0) scale(1.04);
-  }
+  background: var(--ivory-light);
 }
 @keyframes fadein {
   from {
@@ -280,7 +227,7 @@
   position: absolute;
   inset: -5px;
   border-radius: 12px;
-  border: 1.5px solid rgba(235, 219, 188, 0.5);
+  border: 1.5px solid rgba(206, 212, 218, 0.5);
   will-change: transform, opacity;
   animation: breathe 2s var(--e-inout) infinite;
   pointer-events: none;
@@ -308,22 +255,15 @@
   animation: sweep 1.3s var(--e-out) infinite;
 }
 
-/* Primary action button inner top highlight (pressed-key feel) */
+/* The one primary action on a screen */
 .btn-primary-key {
-  background: var(--yellow);
-  color: var(--black);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    var(--shadow-1);
+  background: var(--pine);
+  color: var(--ivory-light);
 }
 .btn-primary-key:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    var(--shadow-2);
+  background: var(--black);
 }
 .btn-primary-key:active:not(:disabled) {
-  transform: translateY(0);
   transition-duration: 60ms;
 }
 
@@ -429,7 +369,7 @@
 }
 
 .on-light .wordmark {
-  color: var(--black);
+  color: var(--pine);
 }
 
 .wordmark-trigger:hover .wordmark,
@@ -457,7 +397,6 @@
 @media (prefers-reduced-motion: reduce) {
   .wordmark,
   .breathe::after,
-  .mesh.drift::before,
   .sweep {
     animation: none;
     opacity: 1;

@@ -10,7 +10,7 @@ const PDF = resolve(__dirname, '..', 'tests', 'fixtures', 'track_a', 'pdfs', 'rb
 
 async function signIn(page: Page, who: string) {
   await page.goto('/signin');
-  await page.getByLabel('E-mail').fill(`${who}@e2e.test`);
+  await page.getByLabel('Email').fill(`${who}@e2e.test`);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/$/);
@@ -58,6 +58,8 @@ test('cmd-K palette jumps to an obligation; Esc zooms out', async ({ page }) => 
   await page.goto(`/runs/${DIGITAL}`);
   await page.getByRole('button', { name: 'Open command palette' }).click();
   await page.getByPlaceholder(/Jump to a run/).fill('F-002');
+  // Enter takes whatever is selected, so wait for the run's obligations to be listed.
+  await expect(page.getByRole('option', { name: /^F-002/ })).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`/runs/${DIGITAL}/obligations/F-002$`));
   await expect(page.locator('#ob-F-002')).toHaveAttribute('aria-current', 'true');
@@ -137,8 +139,28 @@ test('Run review → accept a change as a second user → audit shows the decisi
   await expect(page.getByText('verify_chain() = true')).toBeVisible();
   await expect(page.getByText(new RegExp(`${cid}: approved`))).toBeVisible();
   await page.getByRole('tab', { name: /Comparisons/ }).click();
-  await expect(page.getByText('No policy uploaded').first()).toBeVisible();
+  await expect(page.getByText('No matching policy section').first()).toBeVisible();
   await axe(page);
+});
+
+test('an accepted change that cannot become a rule draft says so, and why', async ({ page }, info) => {
+  // In the seeded rule store v8 already lets loans up to 20 lakh go without collateral, so the
+  // mandate has nothing left to change. CH-005 is only a permission. Neither may invent a draft.
+  const [cid, why] = info.project.name === 'firefox'
+    ? ['CH-005', /bank's own decision/]
+    : ['CH-002', /already does what the circular says/];
+  await signIn(page, 'approver');
+  await page.goto('/runs/r-00000000000000d2?tab=changes');
+  const card = page.locator('article', { hasText: cid });
+  await card.getByRole('button', { name: 'Accept' }).click();
+  await expect(card.getByText(/Decision recorded — approved/)).toBeVisible();
+  const draft = card.getByRole('region', { name: 'Rule draft' });
+  await expect(draft.getByText('The change was accepted. No rule draft could be generated.')).toBeVisible();
+  await expect(draft.getByText(why)).toBeVisible();
+  await expect(draft.getByRole('button')).toHaveCount(0);
+  await axe(page);
+  await page.getByRole('tab', { name: /Audit/ }).click();
+  await expect(page.getByText(why).first()).toBeVisible();
 });
 
 test('reduced motion: no 3D canvas, every scene still works', async ({ browser }) => {

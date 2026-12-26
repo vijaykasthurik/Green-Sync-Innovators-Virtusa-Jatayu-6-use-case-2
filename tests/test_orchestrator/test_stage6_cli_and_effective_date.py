@@ -219,7 +219,7 @@ def test_cli_run_end_to_end_real_pdf_with_stub_llm(
     out_file = tmp_path / "cli_out.json"
     result = run_end_to_end(pdf_path, profile_path, out_path=out_file, offline=True)
     assert out_file.is_file()
-    assert result["clause_count"] == 6
+    assert result["clause_count"] == 7
     assert result["audit_verified"] is True
     assert result["blocked"] is False
     assert len(result["findings"]) >= 1

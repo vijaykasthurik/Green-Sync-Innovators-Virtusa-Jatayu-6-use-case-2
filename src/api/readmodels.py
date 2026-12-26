@@ -137,7 +137,9 @@ def _state_text(raw: str | None) -> str | None:
     field, value = m.group(1), m.group(2)
     if field == "action":
         return f"What must be done: {vocab.ACTION.get(value, value)}"
-    if field == "threshold":
+    if value == "None":
+        value = "not stated"
+    elif field == "threshold":
         try:
             return f"Limit: {fmt_threshold(json.loads(value.replace(chr(39), chr(34))))}"
         except (json.JSONDecodeError, TypeError):
@@ -279,7 +281,7 @@ def _reader_version(v: dict[str, Any] | None) -> schemas.ReaderVersion | None:
     )
 
 
-def _diff_value(field: str, val: Any) -> str | None:
+def diff_value(field: str, val: Any) -> str | None:
     if val in (None, "None", "", []):
         return None
     if field == "threshold" and isinstance(val, dict):
@@ -339,8 +341,8 @@ def _build_requirements(run_id: str) -> _Built | None:
         diffs = [
             schemas.FieldDifference(
                 field=str(fc.get("field", "")).replace("_", " ").capitalize(),
-                first=_diff_value(str(fc.get("field")), fc.get("a1_value")),
-                second=_diff_value(str(fc.get("field")), fc.get("a2_value")),
+                first=diff_value(str(fc.get("field")), fc.get("a1_value")),
+                second=diff_value(str(fc.get("field")), fc.get("a2_value")),
             )
             for fc in detail.get("field_conflicts") or []
         ]
@@ -489,8 +491,8 @@ def _build_requirements(run_id: str) -> _Built | None:
                 differences=[
                     schemas.FieldDifference(
                         field=str(fc.get("field", "")).replace("_", " ").capitalize(),
-                        first=_diff_value(str(fc.get("field")), fc.get("a1_value")),
-                        second=_diff_value(str(fc.get("field")), fc.get("a2_value")),
+                        first=diff_value(str(fc.get("field")), fc.get("a1_value")),
+                        second=diff_value(str(fc.get("field")), fc.get("a2_value")),
                     )
                     for fc in d.get("field_conflicts") or []
                 ],
@@ -583,11 +585,44 @@ def requirement_detail(run_id: str, rid: str) -> schemas.RequirementDetail | Non
 # ----------------------------------------------------------------------------- comparisons
 
 
+NOT_RECORDED = "not_recorded"  # an artefact without a status must never read as "compared"
+
+
+def _stopped_reason(f: dict[str, Any]) -> str:
+    """Why the check stopped before comparing, from what it recorded on this finding."""
+    if f.get("regulatory_conflicts"):
+        return vocab.STOPPED["conflict"]
+    if any("failed_pages" in str(b) for b in f.get("gate_blocks") or []):
+        return vocab.STOPPED["failed_page"]
+    ruling = f.get("a5_ruling")
+    if ruling == "does_not_apply":
+        return vocab.STOPPED["not_a_requirement"]
+    if f.get("l3_disagreements") and ruling != "applies":
+        return vocab.STOPPED["undecided"]
+    if (f.get("applicability") or {}).get("value") == "FALSE":
+        return vocab.STOPPED["not_applicable"]
+    return vocab.NOT_COMPARED["skipped"]
+
+
+def not_compared_reason(status: str, ref: dict[str, Any], finding: dict[str, Any]) -> str:
+    """Why one comparison was not made, with the reason the check itself recorded."""
+    if status == "skipped":
+        return _stopped_reason(finding)
+    text = vocab.NOT_COMPARED.get(status, "Not checked — the check did not record this comparison")
+    policy, rules = ref.get("policy_reason"), ref.get("rules_reason")
+    both = status == "not_compared_missing_both"
+    if policy and (both or status == "not_compared_missing_policy"):
+        text = f"Not checked — {policy}"
+    if rules and (both or status == "not_compared_missing_rule"):
+        text = f"{text}; {rules}" if both and policy else f"Not checked — {rules}"
+    return text
+
+
 def comparisons(run_id: str, job: dict[str, Any]) -> schemas.ComparisonsOut | None:
     art = load_artifact(run_id)
     if art is None:
         return None
-    policy_reason = (job.get("reference") or {}).get("policy_reason")
+    ref = job.get("reference") or {}
     items = []
     for key, (cnt_field, st_field) in {
         "circular_policy": ("circular_vs_policy", "circular_vs_policy_status"),
@@ -598,18 +633,13 @@ def comparisons(run_id: str, job: dict[str, Any]) -> schemas.ComparisonsOut | No
         reasons: list[str] = []
         for f in art.get("findings") or []:
             d = f.get("diff") or {}
-            st = d.get(st_field, "compared")
+            st = d.get(st_field) or NOT_RECORDED
             if st == "compared":
                 compared += 1
                 diffs += len(d.get(cnt_field) or [])
             else:
                 not_compared += 1
-                r = vocab.NOT_COMPARED.get(st, "Not checked")
-                if (
-                    st in ("not_compared_missing_policy", "not_compared_missing_both")
-                    and policy_reason
-                ):
-                    r = f"Not checked — {policy_reason}"
+                r = not_compared_reason(st, ref, f)
                 if r not in reasons:
                     reasons.append(r)
         if compared == 0:
@@ -692,7 +722,9 @@ def changes(run_id: str, job: dict[str, Any], user: Any) -> schemas.ChangesOut |
         target = (
             f"{'System rule' if tgt.get('kind') == 'rule' else 'Bank policy'} {tgt.get('id', '')}"
         )
-        if tgt.get("version"):
+        # Only a rule has the version recorded here. Older checks put the rule's version on a
+        # policy change too, where it means nothing.
+        if tgt.get("version") and tgt.get("kind") == "rule":
             target += f" ({tgt['version']})"
         hist = decision_history(run_id, cid)
         state = hist[-1].decision if hist else "pending"
@@ -797,6 +829,13 @@ def health_flags(job: dict[str, Any], art: dict[str, Any] | None) -> list[schema
                 code="no_policy",
                 message="Bank policy not included — "
                 + (ref.get("policy_reason") or "not configured"),
+            )
+        )
+    if ref.get("rules_reason"):
+        flags.append(
+            schemas.HealthFlag(
+                code="no_rules",
+                message=f"Compared with no system rule — {ref['rules_reason']}",
             )
         )
     if not art:
@@ -925,7 +964,10 @@ def run_summary(
         reference=schemas.ReferenceUse(
             policy_included=bool(ref.get("policy_included")),
             policy_reason=ref.get("policy_reason"),
+            policy_name=ref.get("policy_name"),
             rules_included=bool(ref.get("rules_included")),
+            rules_reason=ref.get("rules_reason"),
+            rules_used=ref.get("rules_used"),
             profile_name=ref.get("profile_name"),
         ),
         events_seq=int(job.get("events_seq") or 0),
@@ -951,6 +993,13 @@ def _health_flags_from_summary(
                 code="no_policy",
                 message="Bank policy not included — "
                 + (ref.get("policy_reason") or "not configured"),
+            )
+        )
+    if ref.get("rules_reason"):
+        flags.append(
+            schemas.HealthFlag(
+                code="no_rules",
+                message=f"Compared with no system rule — {ref['rules_reason']}",
             )
         )
     if not meta:
@@ -1005,6 +1054,7 @@ def list_run_summaries(
     *,
     status: str | None = None,
     q: str | None = None,
+    run_id: str | None = None,
 ) -> list[schemas.RunSummary]:
     """Batch-build run summaries on Postgres in 2 SQL queries (file backend unchanged)."""
     from src.db.connection import is_postgres
@@ -1012,6 +1062,9 @@ def list_run_summaries(
     if not is_postgres():
         from src.api import jobs
 
+        if run_id is not None:
+            j = jobs.load_job(run_id)
+            return [run_summary(j, user, users)] if j else []
         all_jobs = jobs.list_jobs()
         if status:
             all_jobs = [j for j in all_jobs if j["status"] == status]
@@ -1028,7 +1081,7 @@ def list_run_summaries(
 
     from src.db.stores import get_stores
 
-    rows, events_by_run = get_stores().runs.list_summary_rows()
+    rows, events_by_run = get_stores().runs.list_summary_rows(run_id=run_id)
     if status:
         rows = [r for r in rows if r["job"].get("status") == status]
     if q:
@@ -1125,7 +1178,10 @@ def list_run_summaries(
                 reference=schemas.ReferenceUse(
                     policy_included=bool(ref.get("policy_included")),
                     policy_reason=ref.get("policy_reason"),
+                    policy_name=ref.get("policy_name"),
                     rules_included=bool(ref.get("rules_included")),
+                    rules_reason=ref.get("rules_reason"),
+                    rules_used=ref.get("rules_used"),
                     profile_name=ref.get("profile_name"),
                 ),
                 events_seq=int(job.get("events_seq") or 0),
@@ -1150,7 +1206,7 @@ def audit(run_id: str) -> schemas.AuditOut:
     if is_postgres():
         from src.db.stores import get_stores
         stores = get_stores()
-        raw_acts = stores.auth.list_user_actions(run_id=run_id)
+        all_acts = stores.auth.list_user_actions()
         acts = [
             schemas.UserAction(
                 ts=r.get("ts", ""),
@@ -1158,13 +1214,14 @@ def audit(run_id: str) -> schemas.AuditOut:
                 action=r.get("action", ""),
                 detail=clean_text(r.get("detail", "")),
             )
-            for r in raw_acts
+            for r in all_acts
+            if r.get("run_id") == run_id
         ]
         # Verify user_actions chain across all entries
         import hashlib
         prev = "GENESIS"
         acts_ok = True
-        for rec in stores.auth.list_user_actions():
+        for rec in all_acts:
             h = rec.get("hash")
             body = {k: v for k, v in rec.items() if k != "hash"}
             if rec.get("prev_hash") != prev or hashlib.sha256(
@@ -1174,8 +1231,10 @@ def audit(run_id: str) -> schemas.AuditOut:
                 break
             prev = h
         job = stores.runs.get_job(run_id) or {}
-        art = stores.runs.get_artifact(run_id) or {}
-        trace_id = job.get("trace_id") or art.get("trace_id")
+        trace_id = job.get("trace_id")
+        if not trace_id:
+            art = stores.runs.get_artifact(run_id) or {}
+            trace_id = art.get("trace_id")
         if not trace_id:
             return schemas.AuditOut(
                 available=False,
@@ -1186,8 +1245,8 @@ def audit(run_id: str) -> schemas.AuditOut:
                 user_actions=acts,
                 user_actions_verified=acts_ok,
             )
-        v = stores.audit.verify_chain(trace_id=trace_id)
         raw = stores.audit.list_events(trace_id=trace_id, after_seq=0, limit=1_000_000)
+        v = stores.audit.verify_events(raw)
     else:
         db = RunPaths(run_id).audit_db()
         acts = [

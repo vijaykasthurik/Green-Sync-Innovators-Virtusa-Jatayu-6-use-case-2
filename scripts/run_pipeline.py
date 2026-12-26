@@ -4,11 +4,11 @@ Usage:
     python -m scripts.run_pipeline <pdf_path> --profile <profile.json>
 """
 
+# ruff: noqa: E402  (.env is loaded before the imports that read it)
 from __future__ import annotations
 
 import argparse
 import json
-import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -33,7 +33,7 @@ from src.agents.client import (
     summarize_key_telemetry,
 )
 from src.audit.alias import alias_names
-from src.audit.c6 import AuditLog
+from src.audit.c6 import AuditEvent, AuditLog
 from src.checks.c5_diff import NormalisedForm, RuleRecord, load_rule_repository
 from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.enums import DocType
@@ -109,7 +109,7 @@ def run_end_to_end(
     offline: bool = False,
     retry_ceiling: int | None = None,
     seed: int | None = None,
-    use_cache: bool = True,
+    use_cache: bool | None = None,
 ) -> dict[str, Any]:
     """Run Layer 1/2 Track A ingestion + Layer 3-6 Track B analysis on a real PDF."""
     pdf = Path(pdf_path)
@@ -135,6 +135,8 @@ def run_end_to_end(
     cache_dir = settings.llm_cache_dir
     family_guard = FamilyGuard()
 
+    effective_use_cache = settings.llm_cache if use_cache is None else use_cache
+
     def _client(slot: str) -> _StrictTrackingClient:
         cfg = configs[slot]
         paired_cfg = configs.get(cfg.paired_with or "")
@@ -142,7 +144,7 @@ def run_end_to_end(
             slot=slot,
             config=cfg,
             cache_dir=cache_dir,
-            use_cache=use_cache,
+            use_cache=effective_use_cache,
             forbid_network=offline,
             records=llm_records,
             family_guard=family_guard,
@@ -178,27 +180,95 @@ def run_end_to_end(
             else (settings.storage_dir / "policy_store")
         )
         pstore = PolicyStore(pstore_root)
-        pstore.register_local_file(pol_file, uploaded_by="pipeline", make_active=False)
+        if pstore.get(policy_sha256) is None:
+            pstore.register_local_file(
+                pol_file, uploaded_by="pipeline", make_active=(pstore.get_active() is None)
+            )
         embedder = _load_embedder_from_config()
 
-        if pstore.has_cached_parse(policy_sha256):
+        from src.db.stores.factory import get_stores as _get_stores
+
+        _stores = _get_stores()
+        _used_pgvector = False
+        if _stores.backend == "postgres" and pstore.has_pg_parse(policy_sha256):
             pol_rec, pol_reg = pstore.load_parse(policy_sha256)
-            try:
-                policy_index = HybridIndex(
-                    db_path=pstore.index_path(policy_sha256), embedder=embedder
+            cids = [c.clause_id for c in pol_reg.clauses]
+            alias_counts = _stores.embeddings.model_aliases_for_sources("policy", cids)
+            matched_entry = None
+            for _entry in getattr(embedder, "chain", []):
+                if alias_counts.get(_entry.alias, 0) >= len(cids) and cids:
+                    matched_entry = _entry
+                    break
+            if matched_entry is not None:
+                embedder.active_alias = matched_entry.alias
+                embedder.active_dim = matched_entry.dim
+                actual_backend = f"cloud:{matched_entry.alias}:dim={matched_entry.dim}"
+                policy_index = HybridIndex(db_path=":memory:", embedder=embedder)
+                policy_index.hydrate_from_registry(
+                    pol_reg, DocType.POLICY, embedding_backend=actual_backend
                 )
                 policy_cache_hit = True
+                _used_pgvector = True
+
+        idx_path = pstore.index_path(policy_sha256, embedding_backend=embedder.backend_id)
+        if not _used_pgvector and not idx_path.is_file():
+            # Reuse an already-cached index for any healthy entry in the configured chain,
+            # pinning the embedder to that exact alias so policy & query vectors always match.
+            for _entry in getattr(embedder, "chain", []):
+                _cand_backend = f"cloud:{_entry.alias}:dim={_entry.dim}"
+                _cand_path = pstore.index_path(policy_sha256, embedding_backend=_cand_backend)
+                if _cand_path.is_file():
+                    embedder.active_alias = _entry.alias
+                    embedder.active_dim = _entry.dim
+                    idx_path = _cand_path
+                    break
+        legacy_idx_path = pstore.index_path(policy_sha256)
+        if not _used_pgvector and not idx_path.is_file() and legacy_idx_path.is_file():
+            # Adopt legacy index.sqlite3 only if its stored backend matches live embedder.
+            try:
+                _probe = HybridIndex(db_path=legacy_idx_path, embedder=embedder)
+                _probe.close()
+                idx_path = legacy_idx_path
             except ValueError:
-                policy_index = HybridIndex(
-                    db_path=pstore.index_path(policy_sha256), embedder=embedder, rebuild=True
-                )
+                pass
+
+        if _used_pgvector:
+            pass
+        elif (
+            pstore.record_path(policy_sha256).is_file()
+            and pstore.clauses_path(policy_sha256).is_file()
+            and idx_path.is_file()
+        ):
+            pol_rec, pol_reg = pstore.load_parse(policy_sha256)
+            try:
+                policy_index = HybridIndex(db_path=idx_path, embedder=embedder)
+                policy_cache_hit = True
+            except ValueError:
+                policy_index = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
                 policy_index.add(pol_reg, DocType.POLICY)
                 policy_cache_hit = False
+        elif (
+            pstore.record_path(policy_sha256).is_file()
+            and pstore.clauses_path(policy_sha256).is_file()
+        ):
+            pol_rec, pol_reg = pstore.load_parse(policy_sha256)
+            policy_index = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
+            policy_index.add(pol_reg, DocType.POLICY)
+            # If embedder fell back to a secondary alias, persist under its actual backend slug too.
+            actual_path = pstore.index_path(
+                policy_sha256, embedding_backend=policy_index.embedding_backend
+            )
+            if actual_path != idx_path:
+                import shutil as _shutil
+
+                policy_index.close()
+                _shutil.copy2(idx_path, actual_path)
+                idx_path.unlink(missing_ok=True)
+                policy_index = HybridIndex(db_path=actual_path, embedder=embedder)
+            policy_cache_hit = False
         else:
             pol_rec, pol_reg = load_policy(str(pol_file), audit_log=audit, trace_id=trace_id)
-            policy_index = HybridIndex(
-                db_path=pstore.index_path(policy_sha256), embedder=embedder, rebuild=True
-            )
+            policy_index = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
             policy_index.add(pol_reg, DocType.POLICY)
             pstore.save_parse(
                 policy_sha256,
@@ -214,6 +284,7 @@ def run_end_to_end(
         # Select candidate policy clauses relevant to the incoming circular.
         target_clauses: list[Clause] = list(pol_reg.clauses)
         if len(pol_reg.clauses) > 16:
+            policy_index.prefetch_queries([c.text[:800] for c in registry.clauses])
             seen_cids: set[str] = set()
             cand_clauses: list[Clause] = []
             for circ_clause in registry.clauses:
@@ -229,13 +300,29 @@ def run_end_to_end(
 
         # Reuse cached A1 policy forms keyed by content hash + clause_id so identical
         # policy bytes produce identical forms without repeated model calls.
+        # Also negatively cache zero-obligation clauses keyed by (clause_sha + prompt_version).
+        import hashlib as _hashlib
+
+        _prompt_ver = _hashlib.sha256(
+            getattr(a1, "_system_prompt", "").encode("utf-8")
+        ).hexdigest()[:12]
+
+        def _empty_clause_key(c: Clause) -> str:
+            _csha = _hashlib.sha256(c.text.encode("utf-8")).hexdigest()[:16]
+            return f"{_csha}:{_prompt_ver}"
+
         cached_forms = pstore.load_cached_forms(policy_sha256)
+        cached_empty_keys = pstore.load_cached_empty_keys(policy_sha256)
         policy_forms = {
             c.clause_id: cached_forms[c.clause_id]
             for c in target_clauses
             if c.clause_id in cached_forms
         }
-        missing_clauses = [c for c in target_clauses if c.clause_id not in cached_forms]
+        missing_clauses = [
+            c
+            for c in target_clauses
+            if c.clause_id not in cached_forms and _empty_clause_key(c) not in cached_empty_keys
+        ]
         llm_before = len(llm_records)
         if missing_clauses:
             missing_reg = ClauseRegistry(
@@ -252,12 +339,17 @@ def run_end_to_end(
             )
             policy_forms.update(new_forms)
             merged_forms = {**cached_forms, **new_forms}
-            if new_forms:
-                pstore.save_cached_forms(policy_sha256, merged_forms)
+            new_empty_keys = {
+                _empty_clause_key(c) for c in missing_clauses if c.clause_id not in new_forms
+            }
+            if new_forms or new_empty_keys:
+                pstore.save_cached_forms(
+                    policy_sha256,
+                    merged_forms,
+                    empty_keys=cached_empty_keys | new_empty_keys,
+                )
         policy_model_calls = len(llm_records) - llm_before
         policy_elapsed_ms = round((_time.perf_counter() - t_pol0) * 1000, 2)
-
-        from src.audit.c6 import AuditEvent
 
         audit.append(
             AuditEvent(
@@ -275,6 +367,7 @@ def run_end_to_end(
                     "missing_clauses_extracted": len(missing_clauses),
                     "policy_model_calls": policy_model_calls,
                     "policy_elapsed_ms": policy_elapsed_ms,
+                    "policy_search_backend": getattr(policy_index, "last_search_backend", None),
                 },
             )
         )
@@ -283,6 +376,20 @@ def run_end_to_end(
     rule_records: dict[str, RuleRecord] = {}
     if rules_path is not None:
         rule_forms, rule_records = load_rule_repository(Path(rules_path))
+    rules_used = [
+        {"rule_id": rule_id, "version": version}
+        for rule_id, version in sorted({(r.rule_id, r.version) for r in rule_records.values()})
+    ]
+    audit.append(
+        AuditEvent(
+            trace_id=trace_id,
+            span_id="live_rules",
+            actor="RuleStore",
+            action="live_rules_read",
+            outcome="read" if rules_used else "none",
+            payload={"rules": rules_used},
+        )
+    )
 
     active_obs = (
         load_active_obligations(Path(active_obligations_path))
@@ -412,10 +519,62 @@ def run_end_to_end(
     resolved_mode = resolve_execution_mode(llm_records, configs, offline=offline)
     resolved_models = resolve_model_ids(llm_records, configs)
 
+    from src.agents.client import estimate_call_cost_usd as _estimate_call_cost_usd
+    from src.agents.client import load_slot_pricing as _load_slot_pricing
+    from src.api.sanitize import key_alias as _key_alias
+
+    _slot_pricing = _load_slot_pricing()
+
+    def _safe_fallback_code(reason: Any) -> str | None:
+        if not reason:
+            return None
+        lo = str(reason).lower()
+        if "timeout" in lo or "timed out" in lo:
+            return "timeout"
+        if "429" in lo or "rate" in lo or "throttl" in lo:
+            return "rate_limited"
+        if "401" in lo or "403" in lo or "auth" in lo or "denied" in lo or "credential" in lo:
+            return "auth_error"
+        if "json" in lo or "parse" in lo or "schema" in lo or "invalid" in lo or "bad" in lo:
+            return "bad_response"
+        return "provider_error"
+
+    sanitized_llm_records = []
+    for r in llm_records:
+        _slot = str(r.get("slot") or "")
+        _tok = int(r["tokens"]) if r.get("tokens") else None
+        _cached = bool(r.get("cached"))
+        _cost = r.get("estimated_cost_usd")
+        if _cost is None:
+            _cost = _estimate_call_cost_usd(_slot, _tok, cached=_cached, pricing=_slot_pricing)
+        sanitized_llm_records.append(
+            {
+                "slot": _slot,
+                "key_alias": _key_alias(r.get("key_alias")),
+                "attempt_number": r.get("attempt_number"),
+                "http_status": r.get("http_status"),
+                "latency_ms": r.get("latency_ms"),
+                "tokens": _tok,
+                "cached": _cached,
+                "http_429_retries": int(r.get("http_429_retries") or 0),
+                "used_fallback": bool(r.get("used_fallback")),
+                "fallback_reason": _safe_fallback_code(r.get("fallback_reason")),
+                "estimated_cost_usd": _cost,
+            }
+        )
+    _reported_costs = [
+        float(rec["estimated_cost_usd"])
+        for rec in sanitized_llm_records
+        if isinstance(rec.get("estimated_cost_usd"), (int, float))
+    ]
+    _total_cost_usd = round(sum(_reported_costs), 8) if _reported_costs else None
+
     artifact: dict[str, Any] = {
         "trace_id": trace_id,
         "mode": resolved_mode,
         "model_ids": resolved_models,
+        "llm_records": sanitized_llm_records,
+        "estimated_cost_usd_total": _total_cost_usd,
         "retry_ceiling": eff_retry_ceiling,
         "seed": seed,
         "pdf_path": str(pdf),
@@ -427,6 +586,7 @@ def run_end_to_end(
         "policy_model_calls": policy_model_calls,
         "policy_elapsed_ms": policy_elapsed_ms,
         "rules_path": str(rules_path) if rules_path else None,
+        "rules_used": rules_used,
         "document_record": record.model_dump(mode="json"),
         "ocr_backend": layer2.ocr_backend,
         "ocr_backend_licence": layer2.ocr_backend_licence,
@@ -452,6 +612,7 @@ def run_end_to_end(
         "disagreed_clauses": res.disagreed_clauses,
         "dispute_details": res.dispute_details,
         "quarantined_obligations": res.quarantined_obligations,
+        "annex_summary_links": res.annex_summary_links,
         "policy_quarantined_obligations": [q.model_dump(mode="json") for q in policy_quarantined],
         "blocked": res.blocked,
         "c3_agree": res.c3_agree,

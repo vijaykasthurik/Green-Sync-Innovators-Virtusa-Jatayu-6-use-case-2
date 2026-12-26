@@ -6,29 +6,18 @@ import json
 import sqlite3
 from pathlib import Path
 
+from src.rollout.cohorts import DEMO_COHORTS, STAGES
 from src.users.models import DemoUser
 
-DEFAULT_COHORTS: dict[int, list[str]] = {
-    0: [],
-    5: ["user-1"],
-    25: ["user-1", "user-2"],
-    50: ["user-1", "user-2", "user-3"],
-    100: ["user-1", "user-2", "user-3", "user-4", "user-5"],
-}
-VALID_STAGES: tuple[int, ...] = (0, 5, 25, 50, 100)
+VALID_STAGES: tuple[int, ...] = STAGES
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_FIXTURE_PATH = _REPO_ROOT / "data" / "demo" / "users.json"
 
 
 def get_cohorts() -> dict[int, list[str]]:
-    """Read DEMO_COHORTS from src.rollout.cohorts when available, else use the spec ladder."""
-    try:
-        from src.rollout.cohorts import DEMO_COHORTS  # type: ignore[import-not-found]
-
-        return {int(k): list(v) for k, v in DEMO_COHORTS.items()}
-    except ImportError:
-        return {k: list(v) for k, v in DEFAULT_COHORTS.items()}
+    """A copy of the one rollout ladder, which is written down in ``src/rollout/cohorts.py``."""
+    return {k: list(v) for k, v in DEMO_COHORTS.items()}
 
 
 def in_cohort(user_id: str, stage: int) -> bool:

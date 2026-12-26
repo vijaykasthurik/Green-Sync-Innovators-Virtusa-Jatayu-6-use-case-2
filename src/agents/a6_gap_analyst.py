@@ -1,12 +1,12 @@
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 from src.agents.base import load_model_configs
 from src.agents.client import LLMClient
 from src.audit.c6 import AuditEvent, AuditLog
-from src.checks.c5_diff import DiffReport
+from src.checks.c5_diff import Difference, DiffReport
 
 PROMPT_PATH = Path(__file__).resolve().parent / "prompts" / "a6_gap_analyst.md"
 
@@ -35,6 +35,65 @@ class _GapSummary(BaseModel):
     summary: str
 
 
+def _human_value(val) -> str:
+    """Format a structured diff value for humans (no raw Python dicts)."""
+    if isinstance(val, dict) and "value" in val and "unit" in val:
+        comp_raw = str(val.get("comparator") or "").strip()
+        comp_map = {"<=": "≤ ", ">=": "≥ ", "<": "< ", ">": "> ", "==": "", "=": ""}
+        comp = comp_map.get(comp_raw, f"{comp_raw} " if comp_raw else "")
+        num = val["value"]
+        unit = str(val["unit"]).strip()
+        if unit.upper() == "INR" and isinstance(num, (int, float)):
+            if num >= 10_000_000:
+                cr = num / 10_000_000
+                fmt = f"{int(cr)}" if cr == int(cr) else f"{cr:.2f}".rstrip("0").rstrip(".")
+                return f"{comp}₹{fmt} crore"
+            if num >= 100_000:
+                lakh = num / 100_000
+                fmt = f"{int(lakh)}" if lakh == int(lakh) else f"{lakh:.2f}".rstrip("0").rstrip(".")
+                return f"{comp}₹{fmt} lakh"
+            return f"{comp}₹{int(num):,}"
+        unit_label = unit.replace("_", " ")
+        return f"{comp}{num} {unit_label}".strip()
+    return str(val)
+
+
+def _structured_narrative(diff) -> str:
+    """Build a deterministic change narrative straight from the structured diff.
+
+    Prevents free-text LLM summaries from reversing current_state (right) and
+    required_state (left), avoids saying 'from None' / 'to None', and formats
+    thresholds as human-readable values (no raw dicts).
+    """
+    if diff.right is None and diff.left is not None:
+        return (
+            f"Circular requires {diff.field} {_human_value(diff.left)}; "
+            f"policy has no value ({diff.kind})."
+        )
+    if diff.left is None and diff.right is not None:
+        return (
+            f"Policy has {diff.field} {_human_value(diff.right)}; "
+            f"circular sets no value ({diff.kind})."
+        )
+    return (
+        f"Change {diff.field} from {_human_value(diff.right)} "
+        f"to {_human_value(diff.left)} ({diff.kind})."
+    )
+
+
+# Which document each side of a difference comes from. Unnamed, the sides get read backwards.
+_SIDES = {
+    "policy_redraft": ("circular_requires", "bank_policy_says_now"),
+    "rule_change": ("circular_requires", "live_rule_does_now"),
+    "policy_vs_rule_drift": ("bank_policy_says", "live_rule_does_now"),
+}
+
+
+def _named(diffs: list[Difference], gap_type: str) -> list[dict[str, Any]]:
+    left, right = _SIDES[gap_type]
+    return [{"field": d.field, left: d.left, right: d.right} for d in diffs]
+
+
 class A6GapAnalyst:
     """Layer 5 A6 Gap Analyst: explains structural differences already detected by C5."""
 
@@ -61,12 +120,15 @@ class A6GapAnalyst:
         report: DiffReport,
         *,
         policy_clause_id: str = "unknown-policy",
-        rule_id: str = "unknown-rule",
-        rule_version: str = "v1",
+        rule_id: str | None = None,  # None: no live rule matched, so there is none to name
+        rule_version: str | None = None,
         conflicts: list[str] | None = None,
+        texts: dict[str, str] | None = None,  # the wording behind the sides, for the explanation
         trace_id: str = "gap",
     ) -> list[ChangeIntent]:
-        evidence = [obligation_id, policy_clause_id, f"{rule_id}@{rule_version}"]
+        evidence = [obligation_id, policy_clause_id]
+        if rule_id is not None:
+            evidence.append(f"{rule_id}@{rule_version}" if rule_version else rule_id)
         if conflicts:
             return [
                 ChangeIntent(
@@ -100,24 +162,34 @@ class A6GapAnalyst:
                 continue
             parsed, usage = self.client.complete(
                 self._system_prompt,
-                f"GAP_TYPE={gap_type}\nDIFFS={[d.model_dump(mode='json') for d in diffs]}",
+                f"GAP_TYPE={gap_type}\nTEXTS={texts or {}}\nDIFFS={_named(diffs, gap_type)}",
                 schema=_GapSummary,
             )
             assert isinstance(parsed, _GapSummary)
             first = diffs[0]
+            if target_kind == "policy":  # the rule's version says nothing about the policy
+                target = {"kind": "policy", "id": policy_clause_id}
+            else:
+                target = {"kind": "rule", "id": rule_id or "unknown-rule"}
+                if rule_version:
+                    target["version"] = rule_version
             intents.append(
                 ChangeIntent(
                     intent_id=f"ci-{obligation_id}-{gap_type}",
                     obligation_id=obligation_id,
                     gap_type=gap_type,
                     is_drift=(gap_type == "policy_vs_rule_drift"),
-                    target={
-                        "kind": target_kind,
-                        "id": policy_clause_id if target_kind == "policy" else rule_id,
-                        "version": rule_version,
-                    },
-                    current_state=f"{first.field}={first.right}",
-                    required_state=f"{first.field}={first.left} ({parsed.summary})",
+                    target=target,
+                    current_state=(
+                        f"{first.field}={_human_value(first.right)}"
+                        if first.right is not None
+                        else f"{first.field}=None"
+                    ),
+                    required_state=(
+                        f"{first.field}={_human_value(first.left)} ({_structured_narrative(first)})"
+                        if first.left is not None
+                        else f"{first.field}=None ({_structured_narrative(first)})"
+                    ),
                     direction=first.kind,
                     evidence=evidence,
                     model_used=usage.model or self.client.config.model,

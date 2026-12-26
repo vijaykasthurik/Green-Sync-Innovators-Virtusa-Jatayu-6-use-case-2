@@ -129,19 +129,19 @@ def _sync_audit_db_to_postgres(audit_db_path: str | None, trace_id: str | None) 
         ).fetchone()[0]
         if existing >= len(rows):
             return int(existing)
-        for idx, r in enumerate(rows, start=1):
-            if idx <= existing:
-                continue
-            con.execute(
-                """
-                INSERT INTO audit_events (
-                  trace_id, span_id, actor, action, outcome,
-                  payload_json, created_at, prev_event_hash, event_hash, chain_seq
-                ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                ON CONFLICT (trace_id, chain_seq) DO NOTHING
-                """,
-                (*r, idx),
-            )
+        rows_to_insert = [(*r, idx) for idx, r in enumerate(rows, start=1) if idx > existing]
+        if rows_to_insert:
+            with con.cursor() as cur:
+                cur.executemany(
+                    """
+                    INSERT INTO audit_events (
+                      trace_id, span_id, actor, action, outcome,
+                      payload_json, created_at, prev_event_hash, event_hash, chain_seq
+                    ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                    ON CONFLICT (trace_id, chain_seq) DO NOTHING
+                    """,
+                    rows_to_insert,
+                )
         con.commit()
     return len(rows)
 
@@ -195,18 +195,33 @@ def main(run_dir: str) -> int:
             rules_path=cfg.get("rules"),
             active_obligations_path=cfg.get("active_obligations"),
             out_path=str(art_out),
-            use_cache=True,
+            use_cache=os.environ.get("LLM_CACHE", "0").strip().lower() in ("1", "true", "yes"),
         )
         if use_pg:
             from src.db.stores import get_stores
 
             get_stores().runs.put_artifact(root.name, art)
             _sync_audit_db_to_postgres(art.get("audit_db_path"), art.get("trace_id"))
-        result.update(
-            status="succeeded",
-            trace_id=art.get("trace_id"),
-            elapsed_s=round(time.perf_counter() - t0, 2),
-        )
+        if (
+            art.get("blocked")
+            and not (art.get("findings") or [])
+            and not (art.get("verified_obligations") or [])
+        ):
+            code = 1
+            result.update(
+                status="failed",
+                trace_id=art.get("trace_id"),
+                elapsed_s=round(time.perf_counter() - t0, 2),
+                message="analysis unavailable: no reader available",
+                error_type="ReaderUnavailableError",
+                error="analysis unavailable: no reader available",
+            )
+        else:
+            result.update(
+                status="succeeded",
+                trace_id=art.get("trace_id"),
+                elapsed_s=round(time.perf_counter() - t0, 2),
+            )
     except BaseException as exc:  # noqa: BLE001 — everything must be reported, nothing hidden
         code = 1
         tb = traceback.format_exc()

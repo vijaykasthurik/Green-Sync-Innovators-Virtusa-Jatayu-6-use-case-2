@@ -1,99 +1,62 @@
-import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { api } from '@/api/client';
-import { useAuth } from '@/auth/AuthContext';
+import { useAllChanges } from '@/api/queries';
+import type { ChangeRow } from '@/api/types';
+import { plural } from '@/lib/format';
+import { humanLabel } from '@/lib/labels';
+import { reviewUrl } from '@/lib/routes';
 import { Scene } from '@/shell/Shell';
-import { Chip, Label, Mono } from '@/ui/kit';
+import { Card, Facts, Go, Group, Page } from '@/ui/home';
 
-interface RunRow {
-  run_id: string;
-  display_name: string;
-  status: string;
-  created_by?: string;
-  created_by_name?: string;
-  created_at?: string;
-  counts?: { disputed?: number; changes?: number };
+function Row({ row }: { row: ChangeRow }) {
+  const c = row.change;
+  const where = `${reviewUrl(row.run_id, 'changes')}#${c.id}`;
+  return (
+    <Card>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="font-medium text-ink">{c.title}</p>
+          <Facts items={[humanLabel(c.type_label).label, c.target, row.run_name, `started by ${row.run_by_me ? 'you' : row.run_by || 'someone not recorded'}`]} />
+        </div>
+        <Go to={where} main={c.can_decide} label={`${c.can_decide ? 'Decide' : 'Read'} ${c.id} from ${row.run_name}`}>
+          {c.can_decide ? 'Decide' : 'Read'}
+        </Go>
+      </div>
+      {c.evidence_quote && <blockquote className="mt-3 max-w-prose text-sm text-ink">“{c.evidence_quote}”</blockquote>}
+      {!c.can_decide && (
+        <p className="mt-3 rounded-chip bg-ivory-medium px-3 py-2 text-sm text-ink">
+          You may not decide this one. {c.cannot_decide_reason ?? 'The reason was not reported.'}
+        </p>
+      )}
+    </Card>
+  );
 }
 
 export default function ApproverHome() {
-  const { user } = useAuth();
-  const q = useQuery<{ runs: RunRow[] }>({
-    queryKey: ['approver-runs'],
-    queryFn: () => api<{ runs: RunRow[] }>('/api/runs'),
-  });
-  const runs = (q.data?.runs ?? []).filter((r) => r.status === 'succeeded');
-  const otherRuns = runs.filter((r) => r.created_by !== user?.id);
-  const ownRuns = runs.filter((r) => r.created_by === user?.id);
+  const q = useAllChanges();
+  const open = q.data?.items?.filter((r) => r.change.history.length === 0);
+  const yours = open?.filter((r) => r.change.can_decide);
+  const notYours = open?.filter((r) => !r.change.can_decide);
+  const unreadable = q.data?.unreadable ?? [];
 
   return (
     <Scene>
-      <div className="mx-auto max-w-[1160px] space-y-6 px-6 py-6">
-        <div>
-          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">
-            Changes waiting for review
-          </h1>
-          <p className="mt-1 text-sm text-ink-2">
-            Open a run to accept or reject its suggested changes. Maker-checker prevents approving your own runs.
+      <Page
+        title="Changes waiting for review"
+        lead={yours && (yours.length ? `${plural(yours.length, 'change')} ${yours.length === 1 ? 'waits' : 'wait'} for your decision.` : 'No change waits for your decision.')}
+      >
+        {unreadable.length > 0 && (
+          <p role="alert" className="rounded-card border border-bad-ink bg-bad-bg px-4 py-3 text-sm text-bad-ink">
+            The result of {unreadable.map((r) => r.display_name).join(', ')} could not be read, so its changes are missing here.
           </p>
-        </div>
-
-        <section className="space-y-3">
-          <Label>Ready for your decision ({otherRuns.length})</Label>
-          {otherRuns.length === 0 && (
-            <div className="rounded-card border border-line bg-white p-4 text-sm text-ink-3">
-              No completed runs from other users are waiting right now.
-            </div>
-          )}
-          {otherRuns.map((r) => (
-            <div
-              key={r.run_id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-white p-4"
-            >
-              <div>
-                <div className="font-medium text-ink">{r.display_name}</div>
-                <Mono className="text-xs text-ink-3">
-                  {r.run_id} · started by {r.created_by_name ?? r.created_by ?? 'unknown'}
-                </Mono>
-              </div>
-              <Link
-                to={`/runs/${encodeURIComponent(r.run_id)}?tab=changes`}
-                className="rounded-chip border border-line bg-mist px-3 py-1.5 text-xs font-medium text-ink hover:border-line-strong"
-              >
-                Review changes
-              </Link>
-            </div>
-          ))}
-        </section>
-
-        <section className="space-y-3">
-          <div className="flex items-center gap-2">
-            <Label>Your own runs ({ownRuns.length})</Label>
-            <Chip s="idle">another approver must decide</Chip>
-          </div>
-          {ownRuns.length === 0 && (
-            <div className="rounded-card border border-line bg-white p-4 text-sm text-ink-3">
-              None of your own completed runs are listed here.
-            </div>
-          )}
-          {ownRuns.map((r) => (
-            <div
-              key={r.run_id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-mist/40 p-4"
-            >
-              <div>
-                <div className="font-medium text-ink-2">{r.display_name}</div>
-                <Mono className="text-xs text-ink-3">{r.run_id} · another approver must decide</Mono>
-              </div>
-              <Link
-                to={`/runs/${encodeURIComponent(r.run_id)}?tab=changes`}
-                className="rounded-chip border border-line bg-white px-3 py-1.5 text-xs text-ink-2 hover:text-ink"
-              >
-                View read-only
-              </Link>
-            </div>
-          ))}
-        </section>
-      </div>
+        )}
+        <Group title="Ready for your decision" note="Oldest first, across every finished check." items={yours} query={q} loading="Loading changes" empty="No finished check has a change you can decide.">
+          {(r) => <Row key={`${r.run_id}:${r.change.id}`} row={r} />}
+        </Group>
+        {(notYours?.length ?? 0) > 0 && (
+          <Group title="For another approver" items={notYours} query={q} loading="Loading changes" empty="" first={5}>
+            {(r) => <Row key={`${r.run_id}:${r.change.id}`} row={r} />}
+          </Group>
+        )}
+      </Page>
     </Scene>
   );
 }

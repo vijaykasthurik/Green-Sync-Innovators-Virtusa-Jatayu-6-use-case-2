@@ -1,14 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, isApiError } from '@/api/client';
+import { useRulePaths, useRules } from '@/api/queries';
 import { useGate2Waiting } from '@/scenes/SignGate2Page';
 import { Scene } from '@/shell/Shell';
-import { Btn, Chip, Label, Mono } from '@/ui/kit';
+import { RulePathBranches } from '@/ui/branchViews';
+import { Btn, Chip, Label, Loading, Mono, useWait } from '@/ui/kit';
 
 export default function DraftsPage() {
   const qc = useQueryClient();
   const waiting = useGate2Waiting();
-  const [ruleId, setRuleId] = useState('RULE-MSE-COLLATERAL-01');
+  const wait = useWait(waiting.isLoading);
+  const rules = useRules();
+  const paths = useRulePaths();
+  const [ruleId, setRuleId] = useState('');
   const [version, setVersion] = useState('');
   const [parentVersion, setParentVersion] = useState('');
   const [dsl, setDsl] = useState('');
@@ -17,6 +22,8 @@ export default function DraftsPage() {
   const [sourceQuote, setSourceQuote] = useState('');
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
+
+  const known = rules.data?.items.find((r) => r.rule_id === ruleId.trim());
 
   const createDraft = async () => {
     setNotice(null);
@@ -38,10 +45,12 @@ export default function DraftsPage() {
         },
       });
       setNotice({ tone: 'ok', text: `Created draft ${ruleId.trim()} v${version.trim()}.` });
+      void qc.invalidateQueries({ queryKey: ['rules'] });
       setVersion('');
       setDsl('');
       setChangeIntent('');
       void qc.invalidateQueries({ queryKey: ['gate2-waiting'] });
+      void qc.invalidateQueries({ queryKey: ['overview'] });
     } catch (err) {
       setNotice({ tone: 'bad', text: isApiError(err) ? err.message : String(err) });
     } finally {
@@ -57,6 +66,7 @@ export default function DraftsPage() {
       await api(`/api/backtest/${encodeURIComponent(rid)}/${ver}`, { method: 'POST' });
       setNotice({ tone: 'ok', text: `Backtest completed for ${rid} v${ver}.` });
       void qc.invalidateQueries({ queryKey: ['gate2-waiting'] });
+      void qc.invalidateQueries({ queryKey: ['overview'] });
     } catch (err) {
       setNotice({ tone: 'bad', text: isApiError(err) ? err.message : String(err) });
     } finally {
@@ -64,7 +74,7 @@ export default function DraftsPage() {
     }
   };
 
-  const items = waiting.data?.items ?? [];
+  const items = (!wait && waiting.data?.items) || [];
 
   return (
     <Scene>
@@ -98,6 +108,8 @@ export default function DraftsPage() {
               value={ruleId}
               onChange={(e) => setRuleId(e.target.value)}
               placeholder="Rule ID"
+              aria-label="Rule ID"
+              list="known-rules"
               className="h-9 rounded-chip border border-line px-3 text-xs text-ink"
             />
             <input
@@ -113,6 +125,18 @@ export default function DraftsPage() {
               className="h-9 rounded-chip border border-line px-3 text-xs text-ink"
             />
           </div>
+          <datalist id="known-rules">
+            {rules.data?.items.map((r) => <option key={r.rule_id} value={r.rule_id}>{r.subject}</option>)}
+          </datalist>
+          <p className="text-xs text-ink-3" aria-live="polite">
+            {rules.isError
+              ? `The list of rules could not be read: ${rules.error.message}`
+              : known
+                ? `${known.live_version != null ? `v${known.live_version} is live` : 'No version is live'}; the newest is v${known.latest_version} (${known.latest_status}).`
+                : rules.data
+                  ? `${rules.data.items.length} rules in the store. A new rule ID starts a new rule.`
+                  : 'Reading the rules…'}
+          </p>
           <input
             value={dsl}
             onChange={(e) => setDsl(e.target.value)}
@@ -147,31 +171,38 @@ export default function DraftsPage() {
 
         <section className="space-y-3">
           <Label>Draft & shadow versions awaiting Gate 2 ({items.length})</Label>
-          {waiting.isLoading && <p className="text-sm text-ink-3">Loading drafts…</p>}
-          {!waiting.isLoading && items.length === 0 && (
+          {wait && <Loading wait={wait} label="Loading drafts" size="small" />}
+          {!wait && items.length === 0 && (
             <div className="rounded-card border border-line bg-white p-4 text-sm text-ink-3">
               No open drafts right now.
             </div>
           )}
           {items.map((it) => {
             const key = `${it.rule_id}:${it.version}`;
+            const path = paths.data?.items?.find((x) => x.rule_id === it.rule_id && x.version === it.version);
+            const rejection = it.gate2.signatures?.find((s) => s.decision === 'reject');
             return (
-              <div
-                key={key}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-white p-4"
-              >
+              <div key={key} className="rounded-card border border-line bg-white p-5">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Mono className="text-sm font-medium text-ink">
                       {it.rule_id} v{it.version}
                     </Mono>
                     <Chip s="idle">{it.status}</Chip>
+                    {it.gate2.status === 'rejected' && <Chip s="bad">rejected</Chip>}
                     <Chip s={it.has_backtest ? 'ok' : 'warn'}>
-                      {it.has_backtest ? 'backtest done' : 'backtest not run'}
+                      {it.has_backtest ? 'backtest done' : it.backtest_refused ? 'backtest gave no result' : 'backtest not run'}
                     </Chip>
                     {it.change_intent && <Mono className="text-[11px] text-ink-3">intent: {it.change_intent}</Mono>}
                   </div>
                   <Mono className="block truncate text-xs text-ink-2">{it.dsl}</Mono>
+                  {rejection && (
+                    <p className="text-xs text-bad-ink">
+                      Rejected by {rejection.actor_name} ({rejection.leg}): “{rejection.reason || 'no reason recorded'}”
+                    </p>
+                  )}
+                  {it.backtest_refused && <p className="text-xs text-bad-ink">{it.backtest_refused}</p>}
                 </div>
                 <Btn
                   size="sm"
@@ -180,6 +211,8 @@ export default function DraftsPage() {
                 >
                   Run backtest
                 </Btn>
+                </div>
+                {path && <div className="mt-8"><RulePathBranches path={path} /></div>}
               </div>
             );
           })}

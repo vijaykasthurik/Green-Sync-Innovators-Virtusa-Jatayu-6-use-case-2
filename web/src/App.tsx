@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { lazy, Suspense, useRef, type ComponentType, type ReactNode } from 'react';
+import { lazy, useRef, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AREAS, type AreaName } from './auth/access';
 import { useAuth } from './auth/AuthContext';
@@ -8,9 +8,9 @@ import { useReducedMotionPref } from './lib/env';
 import { reducedScene, sceneVariants } from './lib/motion';
 import { DemoRolloutStrip, depthOf, TopBar } from './shell/Shell';
 import { SignIn } from './scenes/SignIn';
-import { IntroOverlay } from './scenes/IntroOverlay';
-import { SpaceProvider } from './three/SpaceContext';
-import { Skel } from './ui/kit';
+import { PageShown, PreloaderGate } from './scenes/Preloader';
+import { Background } from './shell/Background';
+import { PageWait, PageWaiting } from './ui/kit';
 
 function lazyWithRetry<T extends ComponentType<unknown>>(factory: () => Promise<{ default: T }>) {
   return lazy(async () => {
@@ -46,6 +46,7 @@ const LivePipeline = lazyWithRetry(() => import('./scenes/LivePipeline'));
 const RunReview = lazyWithRetry(() => import('./scenes/RunReview'));
 const PageInspector = lazyWithRetry(() => import('./scenes/PageInspector'));
 const SignGate2Page = lazyWithRetry(() => import('./scenes/SignGate2Page'));
+const ViewerHome = lazyWithRetry(() => import('./scenes/ViewerHome'));
 const UsersRoute = lazyWithRetry(() => import('./scenes/users/UsersRoute'));
 
 function HomeRoute() {
@@ -53,29 +54,19 @@ function HomeRoute() {
   if (user?.role === 'compliance' || user?.role === 'risk' || user?.role === 'it') {
     return <SignGate2Page />;
   }
+  if (user?.role === 'viewer') return <ViewerHome />;
   if (user?.role === 'approver') return <ApproverHome />;
   if (user?.role === 'admin') return <Navigate to="/admin" replace />;
   return <CommandCenter />;
 }
 
-function Loading() {
-  return (
-    <div className="absolute inset-0 grid grid-cols-12 gap-4 px-6 pb-5 pt-2" role="status" aria-label="Loading">
-      <Skel className="col-span-12 h-40" />
-      <Skel className="col-span-4 h-56" />
-      <Skel className="col-span-4 h-56" />
-      <Skel className="col-span-4 h-56" />
-    </div>
-  );
-}
-
 function Guard({ area, children }: { area?: AreaName; children: ReactNode }) {
-  return <AuthGuard area={area} loading={<Loading />}>{children}</AuthGuard>;
+  return <AuthGuard area={area} loading={<PageWaiting />}>{children}</AuthGuard>;
 }
 
 export function App() {
   const loc = useLocation();
-  const { user, can } = useAuth();
+  const { user, loading, can } = useAuth();
   const reduce = useReducedMotionPref();
   const depth = depthOf(loc.pathname);
   const prev = useRef(depth);
@@ -86,8 +77,8 @@ export function App() {
   const refused = Object.values(AREAS).some((a) => a.path === loc.pathname && !can(a.needs));
 
   return (
-    <SpaceProvider depth={depth}>
-      <IntroOverlay />
+    <Background>
+      <PreloaderGate path={key} session={loading ? 'loading' : user ? 'in' : 'out'}>
       <div className="relative z-10 flex min-h-screen flex-col">
         {user && loc.pathname !== '/signin' && (
           <>
@@ -106,7 +97,8 @@ export function App() {
               exit="exit"
               className="w-full origin-center will-change-transform"
             >
-              <Suspense fallback={<Loading />}>
+              <PageWait>
+                {!loading && <PageShown path={key} />}
                 <Routes location={loc}>
                   <Route path="/signin" element={<SignIn />} />
                   <Route path="/design" element={<DesignSystem />} />
@@ -124,11 +116,12 @@ export function App() {
                   <Route path="/runs/:id/pages/:page" element={<Guard><PageInspector /></Guard>} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
-              </Suspense>
+              </PageWait>
             </motion.div>
           </AnimatePresence>
         </main>
       </div>
-    </SpaceProvider>
+      </PreloaderGate>
+    </Background>
   );
 }

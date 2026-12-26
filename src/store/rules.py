@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS rule_versions (
   obligation           TEXT,
   source_circular      TEXT,
   source_quote         TEXT,
+  finding_id           TEXT,
+  source_run           TEXT,
   created_at           TEXT    NOT NULL,
   created_by           TEXT    NOT NULL,
 
@@ -46,8 +48,8 @@ CREATE TABLE IF NOT EXISTS rule_versions (
 CREATE TRIGGER IF NOT EXISTS rule_versions_no_update
 BEFORE UPDATE OF rule_id, version, parent_version, dsl, threshold_json,
                  subject, action, exceptions, effective_date, change_intent,
-                 obligation, source_circular, source_quote, created_at,
-                 created_by
+                 obligation, source_circular, source_quote, finding_id,
+                 source_run, created_at, created_by
 ON rule_versions
 BEGIN SELECT RAISE(ABORT, 'rule_versions is append-only'); END;
 
@@ -129,6 +131,8 @@ def _row_to_rule(row: sqlite3.Row) -> RuleVersion:
         obligation=row["obligation"],
         source_circular=row["source_circular"],
         source_quote=row["source_quote"],
+        finding_id=row["finding_id"],
+        source_run=row["source_run"],
         created_at=row["created_at"],
         created_by=row["created_by"],
     )
@@ -141,7 +145,28 @@ class RuleStore:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as con:
+            self._add_missing_columns(con)
             con.executescript(_SCHEMA_SQL)
+
+    @staticmethod
+    def _add_missing_columns(con: sqlite3.Connection) -> None:
+        """Bring a store made before drafts carried their finding up to date.
+
+        Old rows keep NULL: where they came from was never recorded. The update trigger is
+        dropped so the schema script recreates it with the new columns locked as well.
+        """
+
+        def missing() -> list[str]:
+            have = {r["name"] for r in con.execute("PRAGMA table_info(rule_versions)")}
+            return [c for c in ("finding_id", "source_run") if have and c not in have]
+
+        if not missing():
+            return
+        con.execute("BEGIN IMMEDIATE")
+        for column in missing():  # looked up again: another process may have just done it
+            con.execute(f"ALTER TABLE rule_versions ADD COLUMN {column} TEXT")
+        con.execute("DROP TRIGGER IF EXISTS rule_versions_no_update")
+        con.commit()
 
     def _connect(self) -> sqlite3.Connection:
         con = sqlite3.connect(self.db_path, timeout=5)
@@ -218,8 +243,9 @@ class RuleStore:
                       document_id, keywords, threshold_json, exceptions,
                       linked_policy_clause, effective_date, last_changed,
                       parent_version, share, change_intent, obligation,
-                      source_circular, source_quote, created_at, created_by
-                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                      source_circular, source_quote, finding_id, source_run,
+                      created_at, created_by
+                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                     """,
                     (
                         rule.rule_id,
@@ -242,6 +268,8 @@ class RuleStore:
                         rule.obligation,
                         rule.source_circular,
                         rule.source_quote,
+                        rule.finding_id,
+                        rule.source_run,
                         rule.created_at,
                         actor,
                     ),
@@ -253,7 +281,11 @@ class RuleStore:
                     version=rule.version,
                     actor=actor,
                     role=role,
-                    detail={"parent_version": rule.parent_version},
+                    detail={
+                        "parent_version": rule.parent_version,
+                        **({"finding_id": rule.finding_id} if rule.finding_id else {}),
+                        **({"source_run": rule.source_run} if rule.source_run else {}),
+                    },
                 )
                 con.commit()
             except Exception:

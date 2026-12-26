@@ -121,7 +121,7 @@ export function ExpandedTileDialog({
         exit={{ opacity: 0 }}
         transition={{ duration: reduce ? 0.001 : 0.2 }}
         onClick={onClose}
-        className="fixed inset-0 bg-ink/25 backdrop-blur-[8px]"
+        className="fixed inset-0 bg-ink/25"
         aria-hidden
       />
 
@@ -210,9 +210,9 @@ export function ExpandedTileDialog({
                       <tr
                         key={o.id}
                         onClick={() => onNavigate(`/runs/${runId}/obligations/${o.id}`)}
-                        className="cursor-pointer border-b border-hair hover:bg-brand-50"
+                        className="cursor-pointer border-b border-hair hover:bg-ivory-medium"
                       >
-                        <td className="mono px-3 py-2 text-brand-700">{o.id}</td>
+                        <td className="mono px-3 py-2 text-pine">{o.id}</td>
                         <td className="mono px-3 py-2 text-ink-2">{o.clause ?? o.clause_id ?? '—'}</td>
                         <td className="px-3 py-2">
                           <Chip s={o.status === 'VERIFIED' ? 'ok' : o.status === 'DISPUTED' ? 'warn' : 'bad'} mono>{o.status}</Chip>
@@ -271,7 +271,7 @@ export function ExpandedTileDialog({
                   {audit.data.events.slice(-20).reverse().map((e) => (
                     <div key={e.seq} className="mono grid grid-cols-[50px_90px_1fr_100px] gap-2 border-b border-hair py-1 text-xs">
                       <span className="text-ink-3">#{e.seq}</span>
-                      <span className="truncate text-brand-700">{e.actor}</span>
+                      <span className="truncate text-pine">{e.actor}</span>
                       <span className="truncate text-ink">{e.action}</span>
                       <span className="truncate text-right text-ink-3">{e.seal.slice(0, 10)}</span>
                     </div>
@@ -303,7 +303,7 @@ export function ExpandedTileDialog({
                   </thead>
                   <tbody>
                     {pages.data.rows.map((r) => (
-                      <tr key={r.page} onClick={() => onNavigate(`/runs/${runId}/pages/${r.page}`)} className="cursor-pointer border-b border-hair hover:bg-brand-50">
+                      <tr key={r.page} onClick={() => onNavigate(`/runs/${runId}/pages/${r.page}`)} className="cursor-pointer border-b border-hair hover:bg-ivory-medium">
                         <td className="px-3 py-2">{r.page}</td>
                         <td className="px-3 py-2">{r.bucket}</td>
                         <td className="px-3 py-2">{r.fragments}</td>
@@ -391,13 +391,13 @@ export function ExpandedTileDialog({
               {changes.data && changes.data.items.map((c) => (
                 <div key={c.id} className="rounded-card border border-hair p-4">
                   <div className="flex items-center gap-2">
-                    <Mono className="text-xs text-brand-700">{c.id}</Mono>
+                    <Mono className="text-xs text-pine">{c.id}</Mono>
                     <Chip s="idle" mono>{c.type_label ?? c.type}</Chip>
                     {c.needs_approval && <Chip s="warn" mono>needs_approval</Chip>}
                   </div>
                   <div className="mono mt-2 grid grid-cols-2 gap-3 text-xs">
                     <div className="rounded-md bg-mist p-2">current: {c.current_state_raw ?? '∅'}</div>
-                    <div className="rounded-md bg-brand-50 p-2">required: {c.required_state_raw ?? '∅'}</div>
+                    <div className="rounded-md bg-ivory-medium p-2">required: {c.required_state_raw ?? '∅'}</div>
                   </div>
                   {c.why && <p className="mt-2 text-xs text-ink-2">{c.why}</p>}
                 </div>
@@ -427,7 +427,7 @@ export function ExpandedTileDialog({
                 </thead>
                 <tbody>
                   {trend.map((p) => (
-                    <tr key={p.run_id} className={clsx('border-b border-hair', p.run_id === runId && 'bg-brand-50')}>
+                    <tr key={p.run_id} className={clsx('border-b border-hair', p.run_id === runId && 'bg-ivory-medium')}>
                       <td className="max-w-[260px] truncate px-3 py-2">{p.display_name}</td>
                       <td className="px-3 py-2">{fmtDateTime(p.created_at)}</td>
                       <td className="px-3 py-2">{p.status}</td>

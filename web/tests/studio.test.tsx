@@ -7,11 +7,10 @@ import { MemoryRouter } from 'react-router-dom';
 import digital from './fixtures/digital-events.json';
 import scanned from './fixtures/scanned-events.json';
 import type { UiEvent } from '@/api/types';
-import { canUse3D } from '@/lib/env';
 import { initialState, reduce } from '@/lib/runState';
 import { NODES, nodeState, particlesFor } from '@/scenes/LivePipeline';
 import { depthOf, parentOf } from '@/shell/Shell';
-import { SpaceProvider } from '@/three/SpaceContext';
+import { Background } from '@/shell/Background';
 import { Donut, Histogram, RouteStrip, Sparkline, Trend } from '@/ui/charts';
 import { Chip, Metric, NOT_REPORTED } from '@/ui/kit';
 
@@ -74,6 +73,30 @@ describe('live pipeline graph on REAL recorded streams', () => {
     expect(a1 && nodeState(a1, failed).st).toBe('failed');
   });
 
+  it('C3 reflects real event state: done, failed, skipped, or no result (never fake done)', () => {
+    const c3 = NODES.find((n) => n.k === 'c3')!;
+
+    const doneSt = initialState();
+    doneSt.analysisDone = true;
+    doneSt.stages.readers = { ...doneSt.stages.readers, status: 'done' };
+    expect(nodeState(c3, doneSt).st).toBe('done');
+
+    const failSt = initialState();
+    failSt.analysisDone = true;
+    failSt.stages.readers = { ...failSt.stages.readers, status: 'failed', reason: 'halted' };
+    expect(nodeState(c3, failSt)).toEqual({ st: 'failed', reason: 'halted' });
+
+    const skipSt = initialState();
+    skipSt.analysisDone = true;
+    skipSt.stages.readers = { ...skipSt.stages.readers, status: 'skipped', reason: 'not needed' };
+    expect(nodeState(c3, skipSt)).toEqual({ st: 'skipped', reason: 'not needed' });
+
+    const missingEnd = initialState();
+    missingEnd.analysisDone = true;
+    missingEnd.stages.readers = { ...missingEnd.stages.readers, status: 'active' };
+    expect(nodeState(c3, missingEnd)).toEqual({ st: 'idle', reason: 'no result' });
+  });
+
   it('particles come only from real event kinds, routed by reader', () => {
     const q = (reader: string, found = true) => ({ seq: 1, ts: '', stage: 'find', kind: 'quote_checked', status: 'progress', message: '', detail: { reader, found } }) as UiEvent;
     expect(particlesFor(q('first'))).toEqual([{ from: 'a1', to: 'c3', tone: 'g' }]);
@@ -131,8 +154,7 @@ describe('status is never colour alone', () => {
 
 describe('3D fallback', () => {
   it('without WebGL (jsdom) the app uses the static mesh, never the canvas', () => {
-    expect(canUse3D()).toBe(false);
-    const { container } = render(<SpaceProvider depth={0}><div>scene</div></SpaceProvider>);
+    const { container } = render(<Background><div>scene</div></Background>);
     expect(container.querySelector('.mesh')).not.toBeNull();
     expect(container.querySelector('canvas')).toBeNull();
     expect(screen.getByText('scene')).toBeInTheDocument();
@@ -140,7 +162,8 @@ describe('3D fallback', () => {
 
   it('?webgl=0 forces the fallback', () => {
     window.history.pushState({}, '', '/?webgl=0');
-    expect(canUse3D()).toBe(false);
+    const { container } = render(<Background><div>scene</div></Background>);
+    expect(container.querySelector('canvas')).toBeNull();
     window.history.pushState({}, '', '/');
   });
 

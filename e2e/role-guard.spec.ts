@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 const PW = process.env.E2E_PASSWORD ?? 'e2e-password-123';
 
 async function signInHere(page: Page, who: string) {
-  await page.getByLabel('E-mail').fill(`${who}@e2e.test`);
+  await page.getByLabel('Email').fill(`${who}@e2e.test`);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
 }

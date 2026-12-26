@@ -220,3 +220,46 @@ def test_envelope_obligation_and_errors() -> None:
     assert issubclass(DocIntelError, PipelineError)
     assert issubclass(AgentError, PipelineError)
     assert issubclass(CheckFailed, PipelineError)
+
+
+def test_document_record_issue_date_json_round_trip() -> None:
+    base = {
+        "document_id": "POL/2026/1",
+        "doc_type": DocType.POLICY,
+        "title": "Credit Policy",
+        "pdf_sha256": "a" * 64,
+        "storage_path": "storage/policy.pdf",
+        "relation": RelationKind.NEW,
+        "relates_to": [],
+        "page_count": 2,
+        "ocr_page_count": 0,
+        "is_scanned_doc": False,
+        "ingested_at": datetime.now(UTC),
+    }
+
+    cases = [
+        (date(2026, 8, 18), "day", date),
+        ("2026-08-18", "day", date),
+        ("2026-08", "month", str),
+        ("2026", "year", str),
+    ]
+    for raw_date, expected_precision, expected_type in cases:
+        rec = DocumentRecord(**base, issue_date=raw_date)
+        assert rec.issue_date_precision == expected_precision
+        assert type(rec.issue_date) is expected_type
+
+        as_dict = rec.model_dump(mode="json")
+        reloaded_dict = DocumentRecord.model_validate(as_dict)
+        assert reloaded_dict.issue_date == rec.issue_date
+        assert type(reloaded_dict.issue_date) is expected_type
+        assert reloaded_dict.issue_date_precision == expected_precision
+
+        as_json = rec.model_dump_json()
+        reloaded_json = DocumentRecord.model_validate_json(as_json)
+        assert reloaded_json.issue_date == rec.issue_date
+        assert type(reloaded_json.issue_date) is expected_type
+        assert reloaded_json.issue_date_precision == expected_precision
+
+    for bad in ("18-08-2026", "2026-13-45"):
+        with pytest.raises(ValidationError, match="issue_date string must be ISO date"):
+            DocumentRecord(**base, issue_date=bad)

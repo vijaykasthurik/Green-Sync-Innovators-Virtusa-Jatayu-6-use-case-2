@@ -35,11 +35,25 @@ class _CacheOnlyTrackingClient(LLMClient):
         self._forbid_network = forbid_network
         self._records = records if records is not None else []
 
-    def complete(self, system: str, user: str, *, schema=None, idempotency_key=None):
+    def complete(
+        self,
+        system: str,
+        user: str,
+        *,
+        schema=None,
+        idempotency_key=None,
+        use_cache: bool | None = None,
+    ):
         key = self._cache_key(self.config.model, system, user, schema)
         if self._forbid_network and self._read_cache(key) is None:
             raise RuntimeError(f"CACHE MISS during offline replay for slot={self.slot} key={key}")
-        out, usage = super().complete(system, user, schema=schema, idempotency_key=idempotency_key)
+        out, usage = super().complete(
+            system,
+            user,
+            schema=schema,
+            idempotency_key=idempotency_key,
+            use_cache=use_cache,
+        )
         rec = {
             "slot": self.slot,
             "model": usage.model or self.config.model,

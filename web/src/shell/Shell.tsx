@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useRun, useRuns } from '@/api/queries';
 import { useObligations } from '@/api/studio';
+import { HOME_NAME } from '@/auth/access';
 import { useAuth } from '@/auth/AuthContext';
 import { Btn, Kbd, Wordmark } from '@/ui/kit';
 import { RolloutStrip } from '@/components/RolloutStrip';
@@ -32,11 +33,13 @@ export function parentOf(pathname: string): string | null {
 function PageTitle() {
   const loc = useLocation();
   const params = new URLSearchParams(loc.search);
-  let title = 'Command Center';
+  const { user } = useAuth();
+  let title = user ? HOME_NAME[user.role] : '';
   if (loc.pathname === '/new') title = 'New analysis';
   else if (loc.pathname === '/dashboard') title = 'Demo dashboard';
   else if (loc.pathname === '/admin') title = 'Admin';
   else if (loc.pathname === '/users') title = 'Users';
+  else if (loc.pathname === '/drafts') title = 'Rule drafts';
   else if (loc.pathname === '/design') title = 'Design system';
   else if (/^\/runs\/[^/]+\/live/.test(loc.pathname)) title = 'Live analysis';
   else if (/^\/runs\/[^/]+\/pages\//.test(loc.pathname)) title = 'Page inspector';
@@ -53,6 +56,7 @@ function PageTitle() {
 // ------------------------------------------------------------------ run switcher (shared Dialog primitive)
 
 function RunSwitcher() {
+  const { user } = useAuth();
   const runs = useRuns({ page_size: 50 }, true);
   const nav = useNavigate();
   const loc = useLocation();
@@ -83,7 +87,7 @@ function RunSwitcher() {
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[85] bg-ink/10 backdrop-blur-[1px]" />
+        <Dialog.Overlay className="fixed inset-0 z-[85] bg-ink/10" />
         <Dialog.Content
           onCloseAutoFocus={(e) => {
             e.preventDefault();
@@ -104,6 +108,9 @@ function RunSwitcher() {
             </button>
           </div>
           <div role="menu" className="scroll-panel max-h-[60vh] p-1">
+            {runs.data && runs.data.total > runs.data.items.length && (
+              <div className="px-3 py-2 text-xs text-ink-3">Newest {runs.data.items.length} of {runs.data.total} runs. Older ones are not listed.</div>
+            )}
             {runs.data?.items.length === 0 && <div className="px-3 py-2 text-sm text-ink-2">No runs yet</div>}
             {runs.data?.items.map((r) => (
               <button
@@ -112,7 +119,8 @@ function RunSwitcher() {
                 role="menuitem"
                 onClick={() => {
                   setOpen(false);
-                  nav(loc.pathname === '/' ? `/?run=${r.run_id}` : `/runs/${r.run_id}`);
+                  // Only the analyst's home shows one run.
+                  nav(loc.pathname === '/' && user?.role === 'analyst' ? `/?run=${r.run_id}` : `/runs/${r.run_id}`);
                 }}
                 className={clsx(
                   'flex w-full cursor-pointer items-center justify-between gap-3 rounded-chip px-3 py-2 text-left text-sm outline-none hover:bg-white/80 focus-visible:bg-white/80',
@@ -152,6 +160,11 @@ function Palette({
   const runId = /^\/runs\/([^/]+)/.exec(loc.pathname)?.[1] ?? new URLSearchParams(loc.search).get('run') ?? undefined;
   const run = useRun(runId);
   const obs = useObligations(runId, run.data?.status);
+  const { user, can } = useAuth();
+  const [query, setQuery] = useState('');
+  useEffect(() => {
+    if (!open) setQuery('');
+  }, [open]);
   const go = (to: string) => {
     onOpenChange(false);
     nav(to);
@@ -161,7 +174,7 @@ function Palette({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[90] bg-ink/10 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="fixed inset-0 z-[90] bg-ink/10" />
         <Dialog.Content
           onCloseAutoFocus={(e) => {
             e.preventDefault();
@@ -171,11 +184,15 @@ function Palette({
         >
           <Dialog.Title className="sr-only">Command palette</Dialog.Title>
           <Dialog.Description className="sr-only">Jump to a run, page, obligation, clause id or action</Dialog.Description>
-          <Command label="Command palette">
+          {/* The list picks its selection once. When the obligations arrive late it must pick again,
+              or Enter opens whatever matched before they did. */}
+          <Command key={obs.data ? 'listed' : 'waiting'} label="Command palette">
             <div className="flex items-center gap-3 border-b border-white/70 px-4">
               <Search className="h-4 w-4 shrink-0 text-ink-2" strokeWidth={1.5} aria-hidden />
               <Command.Input
                 autoFocus
+                value={query}
+                onValueChange={setQuery}
                 placeholder="Jump to a run, page, obligation, clause id or action…"
                 className="h-12 w-full bg-transparent text-base outline-none placeholder:text-ink-3 focus:outline-none focus:shadow-none"
               />
@@ -192,8 +209,10 @@ function Palette({
             <Command.List className="scroll-panel max-h-[52vh] p-2">
               <Command.Empty className="px-3 py-6 text-center text-sm text-ink-2">No match</Command.Empty>
               <Command.Group heading="Actions" className="[&_[cmdk-group-heading]]:label [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2">
-                <Command.Item className={item} onSelect={() => go('/')}><LayoutGrid className="h-4 w-4" strokeWidth={1.5} />Command Center</Command.Item>
-                <Command.Item className={item} onSelect={() => go('/new')}><Plus className="h-4 w-4" strokeWidth={1.5} />New analysis</Command.Item>
+                <Command.Item className={item} onSelect={() => go('/')}><LayoutGrid className="h-4 w-4" strokeWidth={1.5} />{user ? HOME_NAME[user.role] : 'Home'}</Command.Item>
+                {can('start_run') && (
+                  <Command.Item className={item} onSelect={() => go('/new')}><Plus className="h-4 w-4" strokeWidth={1.5} />New analysis</Command.Item>
+                )}
               </Command.Group>
               {run.data && (
                 <Command.Group heading={`Pages · ${run.data.display_name}`} className="[&_[cmdk-group-heading]]:label [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2">
@@ -216,6 +235,9 @@ function Palette({
                 </Command.Group>
               )}
               <Command.Group heading="Runs" className="[&_[cmdk-group-heading]]:label [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2">
+                {runs.data && runs.data.total > runs.data.items.length && (
+                  <div className="px-3 py-2 text-xs text-ink-3">Newest {runs.data.items.length} of {runs.data.total} runs. Older ones are not listed.</div>
+                )}
                 {runs.data?.items.map((r) => (
                   <Command.Item key={r.run_id} value={`${r.display_name} ${r.check_id} ${r.run_id}`} className={item} onSelect={() => go(r.status === 'succeeded' ? `/runs/${r.run_id}` : `/runs/${r.run_id}/live`)}>
                     <span className="truncate">{r.display_name}</span>
@@ -244,7 +266,7 @@ function Shortcuts({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[90] bg-ink/10 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="fixed inset-0 z-[90] bg-ink/10" />
         <Dialog.Content className="glass fixed left-1/2 top-1/2 z-[91] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-panel p-6">
           <Dialog.Title className="text-xl">Keyboard</Dialog.Title>
           <Dialog.Description className="sr-only">Keyboard shortcuts</Dialog.Description>

@@ -50,7 +50,7 @@ for (const webgl of [true, false]) {
     write(recorded.find((x) => x.kind === 'first_reader_done') as Record<string, unknown>);
 
     await page.goto('/signin');
-    await page.getByLabel('E-mail').fill('analyst@e2e.test');
+    await page.getByLabel('Email').fill('analyst@e2e.test');
     await page.getByLabel('Password').fill(PW);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/$/);
