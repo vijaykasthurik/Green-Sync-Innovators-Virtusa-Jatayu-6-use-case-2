@@ -325,6 +325,9 @@ def test_held_critical_blocks_stage_and_resolved_releases(issue_env):
     assert r_hold.json()["status"] == "held"
     assert r_hold.json()["armed"] is True
     assert has_open_critical("RULE-MSE-COLLATERAL-01", 8) == (True, iid)
+    q_held = client.get("/api/issues").json()
+    assert q_held["armed"] is True
+    assert q_held["open_critical_count"] == 1
 
     # Resolve explicitly closes the issue and releases the rollout block
     r_res = client.patch(
@@ -335,5 +338,8 @@ def test_held_critical_blocks_stage_and_resolved_releases(issue_env):
     assert r_res.json()["status"] == "resolved"
     assert r_res.json()["armed"] is False
     assert has_open_critical("RULE-MSE-COLLATERAL-01", 8) == (False, None)
+    q_res = client.get("/api/issues").json()
+    assert q_res["armed"] is False
+    assert q_res["open_critical_count"] == 0
     assert store.verify_chain() == (True, None)
     assert audit.verify_chain() is True

@@ -76,14 +76,10 @@ def list_issues(
     store, owned = _get_store()
     try:
         items = store.list(status=status)
-        open_critical = sum(1 for i in items if i.severity == "critical" and i.status == "open")
-        if status not in (None, "open"):
-            # armed reflects whether any open critical issue exists globally in the store
-            open_critical = sum(
-                1
-                for i in store.list(status="open")
-                if i.severity == "critical" and i.status == "open"
-            )
+        # armed reflects whether any armed critical issue exists globally in the store
+        # (open, acknowledged, or held — only resolved / rolled_back disarm it).
+        all_items = items if status is None else store.list()
+        open_critical = sum(1 for i in all_items if i.armed)
         return IssueQueueOut(
             issues=items,
             armed=open_critical > 0,
