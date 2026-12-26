@@ -131,7 +131,20 @@ def _not_ready(job: dict[str, Any]) -> HTTPException:
 
 
 def create_app() -> FastAPI:
+    import os
+
     s = get_settings()
+    raw_workers = os.environ.get("WEB_CONCURRENCY") or os.environ.get("UVICORN_WORKERS") or "1"
+    try:
+        workers = int(str(raw_workers).strip() or "1")
+    except ValueError:
+        workers = 1
+    if workers > 1 and not s.session_secret.strip():
+        raise RuntimeError(
+            "API_SESSION_SECRET must be set when running with more than 1 worker "
+            "(WEB_CONCURRENCY / UVICORN_WORKERS > 1); otherwise each worker generates "
+            "a different session HMAC key and rejects sessions from other workers."
+        )
     app = FastAPI(
         title="Circular Check API",
         version="1.0.0",
@@ -165,6 +178,8 @@ def create_app() -> FastAPI:
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         if s.secure_cookies:
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        if request.url.path.startswith("/assets/"):
+            response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
         if request.url.path.startswith("/api/"):
             response.headers.setdefault("Cache-Control", "no-store")
             log.info(
@@ -488,7 +503,10 @@ def create_app() -> FastAPI:
 
     @app.get("/api/runs/{run_id}", response_model=schemas.RunSummary)
     def get_run(run_id: str, ctx: SessionCtx = Depends(current_session)):
-        return readmodels.run_summary(_job_or_404(run_id), ctx.user, _user_names())
+        items = readmodels.list_run_summaries(ctx.user, _user_names(), run_id=run_id)
+        if not items:
+            raise HTTPException(404, detail={"code": "not_found", "message": "Run not found."})
+        return items[0]
 
     @app.post("/api/runs/{run_id}/cancel", response_model=schemas.RunSummary)
     def cancel_run(run_id: str, ctx: SessionCtx = Depends(require("analyst"))):
