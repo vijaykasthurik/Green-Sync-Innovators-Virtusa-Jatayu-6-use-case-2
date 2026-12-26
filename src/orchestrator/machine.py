@@ -733,9 +733,17 @@ class PipelineMachine:
                 self.queue.enqueue(retry_env)
                 self.queue.mark_in_progress(retry_env.span_id)
                 try:
+                    import inspect as _inspect
+
+                    _a1_params = _inspect.signature(self.a1.run).parameters
+                    _a1_retry_kwargs: dict[str, Any] = {}
+                    if "use_cache" in _a1_params or any(
+                        p.kind == _inspect.Parameter.VAR_KEYWORD for p in _a1_params.values()
+                    ):
+                        _a1_retry_kwargs["use_cache"] = False
                     a1_obs, a1_retry_q = _run_batch_calls_with_quarantine(
-                        lambda b, hint=summary: self.a1.run(
-                            b, disagreement_hint=hint, use_cache=False
+                        lambda b, hint=summary, kw=_a1_retry_kwargs: self.a1.run(
+                            b, disagreement_hint=hint, **kw
                         ),
                         non_empty_batches,
                         quarantine_owner=self.a1,
