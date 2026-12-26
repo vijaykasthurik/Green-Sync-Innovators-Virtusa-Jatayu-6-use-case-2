@@ -1,13 +1,16 @@
 import clsx from 'clsx';
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, Cpu, FileText, GitBranch, Minus, Plus, RotateCcw, ShieldCheck, X } from 'lucide-react';
+import { Check, Minus, Plus, RotateCcw, ShieldCheck, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Metrics, RunSummary, UiEvent } from '@/api/types';
 import type { AgentRecord, AgentStatus } from '@/lib/agentRegistry';
+import { countOf } from '@/lib/format';
 import { EASE } from '@/lib/motion';
 import type { LiveState } from '@/lib/runState';
+import { liveFacts, liveLink, STATE_OF } from '@/lib/liveBranches';
 import { PALETTE } from '@/theme/palette';
+import { BRANCH_STATE, BranchMark, branchPath, edgeLine, Facts, type BranchState } from '@/ui/Branches';
 import { Btn, Chip, Label, Mono } from '@/ui/kit';
 import { EdgeHoverTooltip } from './EdgeHoverTooltip';
 
@@ -56,13 +59,17 @@ function buildDag(
   agents: AgentRecord[],
 ): { nodes: DagNodeData[]; edges: DagEdgeData[] } {
   const bySlot = Object.fromEntries(agents.map((a) => [a.slot, a])) as Record<string, AgentRecord>;
-  const stOf = (slot: string): AgentStatus => bySlot[slot]?.status ?? 'completed';
+  const stOf = (slot: string): AgentStatus => bySlot[slot]?.status ?? 'pending'; // not reported is not finished
 
   const nativeCount = s.pages.filter((p) => p.kind === 'digital').length;
   const ocrCount = s.pages.filter((p) => p.kind === 'scanned' || p.kind === 'mixed').length;
-  const verifiedN = m?.verified ?? s.agreed ?? 0;
+  const verifiedKnown = m?.verified ?? s.agreed;
+  const verifiedN = verifiedKnown ?? 0;
   const disputedN = m?.disputed ?? s.needsReview.length;
   const quarantinedN = m?.quarantined ?? s.setAside;
+
+  const flagged = s.coverage.flagged ?? 0; // for the colour; a missing number is written out as missing
+  const gapTone = flagged > 0 ? 'disputed' : s.coverage.flagged === null ? 'skipped' : 'ok';
 
   const nodes: DagNodeData[] = [];
   const edges: DagEdgeData[] = [];
@@ -115,8 +122,8 @@ function buildDag(
     source: 'ingest',
     target: 'clauses',
     tone: 'brand',
-    flowLabel: `${s.clauses ?? 0} clauses · text + offsets`,
-    count: s.clauses ?? 0,
+    flowLabel: `${countOf(s.clauses, 'clauses')} · text + offsets`,
+    count: s.clauses ?? undefined,
     fields: ['clause_id', 'text', 'char_start', 'char_end'],
   });
 
@@ -135,8 +142,8 @@ function buildDag(
     source: 'clauses',
     target: 'a1',
     tone: 'brand',
-    flowLabel: `${s.clauses ?? 0} clauses · text + offsets`,
-    count: s.clauses ?? 0,
+    flowLabel: `${countOf(s.clauses, 'clauses')} · text + offsets`,
+    count: s.clauses ?? undefined,
     fields: ['clause_id', 'text', 'offsets'],
   });
 
@@ -155,15 +162,15 @@ function buildDag(
     source: 'clauses',
     target: 'a2',
     tone: 'brand',
-    flowLabel: `${s.clauses ?? 0} clauses · independent`,
-    count: s.clauses ?? 0,
+    flowLabel: `${countOf(s.clauses, 'clauses')} · independent`,
+    count: s.clauses ?? undefined,
     fields: ['clause_id', 'text', 'offsets'],
   });
 
   addNode({
     id: 'mid',
     label: 'mid Gap Analyst',
-    sub: s.coverage.done ? `${s.coverage.flagged} flags` : undefined,
+    sub: s.coverage.done ? countOf(s.coverage.flagged, 'flags') : undefined,
     slot: 'mid',
     role: 'Gap Analyst (A6)',
     status: stOf('mid'),
@@ -175,26 +182,26 @@ function buildDag(
     source: 'clauses',
     target: 'mid',
     tone: 'brand',
-    flowLabel: `${s.clauses ?? 0} clauses · gap scan`,
-    count: s.clauses ?? 0,
+    flowLabel: `${countOf(s.clauses, 'clauses')} · gap scan`,
+    count: s.clauses ?? undefined,
     fields: ['clause_id', 'text'],
   });
 
   addNode({
     id: 'gaps',
     label: 'Review (gap flags)',
-    sub: s.coverage.done ? `${s.coverage.flagged} flagged` : '0',
-    status: s.coverage.flagged > 0 ? 'disputed' : 'completed',
-    tone: s.coverage.flagged > 0 ? 'disputed' : 'ok',
+    sub: s.coverage.done ? countOf(s.coverage.flagged, 'flagged') : 'not checked yet',
+    status: flagged > 0 ? 'disputed' : s.coverage.flagged === null ? 'pending' : 'completed',
+    tone: gapTone,
     detail: { flagged_clauses: s.coverage.flagged },
   });
   edges.push({
     id: 'e-mid-gaps',
     source: 'mid',
     target: 'gaps',
-    tone: s.coverage.flagged > 0 ? 'disputed' : 'ok',
-    flowLabel: `${s.coverage.flagged} flagged clauses`,
-    count: s.coverage.flagged,
+    tone: gapTone,
+    flowLabel: s.coverage.done ? countOf(s.coverage.flagged, 'flagged clauses') : 'not checked yet',
+    count: s.coverage.flagged ?? undefined,
     fields: ['clause_id', 'status', 'reason'],
   });
 
@@ -212,8 +219,8 @@ function buildDag(
     source: 'a1',
     target: 'C3',
     tone: 'brand',
-    flowLabel: `${s.firstCount ?? 0} obligations · quote, action, threshold`,
-    count: s.firstCount ?? 0,
+    flowLabel: `${countOf(s.firstCount, 'obligations')} · quote, action, threshold`,
+    count: s.firstCount ?? undefined,
     fields: ['quote', 'action', 'subject', 'threshold'],
     sample: s.requirements.filter((q) => q.first).slice(0, 3).map((q) => ({ clause: q.clause, quote: q.quote.slice(0, 60), grounded: q.found })),
   });
@@ -222,8 +229,8 @@ function buildDag(
     source: 'a2',
     target: 'C3',
     tone: 'brand',
-    flowLabel: `${s.secondCount ?? 0} obligations · quote, action, threshold`,
-    count: s.secondCount ?? 0,
+    flowLabel: `${countOf(s.secondCount, 'obligations')} · quote, action, threshold`,
+    count: s.secondCount ?? undefined,
     fields: ['quote', 'action', 'subject', 'threshold'],
     sample: s.requirements.filter((q) => q.second).slice(0, 3).map((q) => ({ clause: q.clause, quote: q.quote.slice(0, 60), grounded: q.found })),
   });
@@ -241,10 +248,10 @@ function buildDag(
     addNode({
       id: 'verified',
       label: 'VERIFIED',
-      sub: String(verifiedN),
-      status: 'completed',
+      sub: verifiedKnown === null ? 'not counted yet' : String(verifiedN),
+      status: verifiedKnown === null ? 'pending' : 'completed',
       tone: 'ok',
-      detail: { count: verifiedN },
+      detail: { count: verifiedKnown },
     });
     edges.push({
       id: 'e-C3-verified',
@@ -362,13 +369,15 @@ function buildDag(
   const diffSources: string[] = [];
   for (const c of compRows) {
     const id = `comp-${c.key}`;
+    // Before the comparison ends, nothing compared only means it has not got there yet.
+    const pending = !m && c.compared === 0 && s.stages.compare.status !== 'done' && s.stages.compare.status !== 'skipped';
     const skipped = c.compared === 0;
     const hasDiff = c.differences > 0;
     addNode({
       id,
       label: c.key,
-      sub: skipped ? 'not_compared' : hasDiff ? `${c.differences} diff` : 'clean',
-      status: skipped ? 'skipped' : hasDiff ? 'disputed' : 'completed',
+      sub: pending ? 'not run yet' : skipped ? 'not_compared' : hasDiff ? `${c.differences} diff` : 'clean',
+      status: pending ? 'pending' : skipped ? 'skipped' : hasDiff ? 'disputed' : 'completed',
       tone: skipped ? 'skipped' : hasDiff ? 'disputed' : 'ok',
       detail: c,
     });
@@ -413,21 +422,11 @@ function buildDag(
   return { nodes, edges };
 }
 
-function strokeFor(tone: DagEdgeData['tone']): { stroke: string; dashed?: string; dotColor: string } {
-  if (tone === 'failed') return { stroke: PALETTE.danger, dotColor: PALETTE.danger };
-  if (tone === 'skipped') return { stroke: PALETTE.neutral, dashed: '5 4', dotColor: PALETTE.neutral };
-  if (tone === 'disputed') return { stroke: PALETTE.review, dotColor: PALETTE.review };
-  if (tone === 'ok') return { stroke: PALETTE.success, dotColor: PALETTE.success };
-  return { stroke: 'url(#dag-brand-grad)', dotColor: PALETTE.brand500 };
-}
+const stateOf = (status: DagNodeData['status']): BranchState => (status === 'disputed' ? 'differs' : STATE_OF[status]);
+/** Room for the zoom controls, so the first step is never under them. */
+const TOP = 56;
 
-function dotBg(status: DagNodeData['status']): string {
-  if (status === 'failed') return 'bg-bad';
-  if (status === 'skipped') return 'bg-idle';
-  if (status === 'disputed') return 'bg-warn';
-  if (status === 'running') return 'bg-brand-500 animate-pulse';
-  return 'bg-ok';
-}
+const toneOfEdge = { brand: 'plain', ok: 'plain', disputed: 'differs', failed: 'failed', skipped: 'not-run' } as const;
 
 export function LiveExecutionTree({
   state,
@@ -436,6 +435,7 @@ export function LiveExecutionTree({
   agents,
   events,
   initialNodeId,
+  auditText,
   onOpenLogs,
 }: {
   state: LiveState;
@@ -444,6 +444,8 @@ export function LiveExecutionTree({
   agents: AgentRecord[];
   events: UiEvent[];
   initialNodeId?: string | null;
+  /** What checking the audit record found. */
+  auditText: string;
   onOpenLogs: (slot: string) => void;
 }) {
   const reduce = useReducedMotion();
@@ -485,10 +487,10 @@ export function LiveExecutionTree({
     const el = containerRef.current;
     if (!el || !gw || !gh) return;
     const cw = el.clientWidth - 48;
-    const ch = el.clientHeight - 110;
-    const z = Math.min(1, Math.max(0.5, Math.min(cw / gw, ch / gh)));
+    const ch = el.clientHeight - TOP - 90;
+    const z = Math.min(1, Math.max(0.35, Math.min(cw / gw, ch / gh)));
     setZoom(Number(z.toFixed(2)));
-    setPan({ x: Math.max(20, (el.clientWidth - gw * z) / 2), y: Math.max(20, (el.clientHeight - 60 - gh * z) / 2) });
+    setPan({ x: Math.max(20, (el.clientWidth - gw * z) / 2), y: Math.max(TOP, (el.clientHeight - 60 - gh * z) / 2) });
   };
 
   useEffect(() => {
@@ -500,7 +502,7 @@ export function LiveExecutionTree({
           'elk.algorithm': 'layered',
           'elk.direction': 'RIGHT',
           'elk.spacing.nodeNode': '28',
-          'elk.layered.spacing.nodeNodeBetweenLayers': '96',
+          'elk.layered.spacing.nodeNodeBetweenLayers': '64',
           'elk.padding': '[top=24,left=24,bottom=24,right=24]',
         },
         children: nodes.map((n) => ({ id: n.id, width: n.w, height: n.h })),
@@ -611,10 +613,10 @@ export function LiveExecutionTree({
   const hoveredEdge = useMemo(() => (hoverEdgeId ? edges.find((e) => e.id === hoverEdgeId) ?? null : null), [hoverEdgeId, edges]);
 
   return (
-    <div ref={containerRef} className="relative flex h-full w-full flex-col overflow-hidden rounded-panel border border-line bg-white/85 shadow-card">
+    <div ref={containerRef} className="relative flex h-full min-h-[420px] w-full flex-col overflow-hidden rounded-panel border border-line bg-white">
       {/* Top-left controls: zoom + Fit */}
       <div className="glass absolute left-4 top-4 z-20 flex items-center gap-1 rounded-chip px-2 py-1">
-        <button type="button" onClick={() => setZoom((z) => Math.max(0.5, z - 0.15))} className="rounded-md p-1 text-ink-2 hover:text-ink" aria-label="Zoom out"><Minus className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={() => setZoom((z) => Math.max(0.35, z - 0.15))} className="rounded-md p-1 text-ink-2 hover:text-ink" aria-label="Zoom out"><Minus className="h-3.5 w-3.5" /></button>
         <Mono className="w-11 text-center text-xs text-ink-2">{Math.round(zoom * 100)}%</Mono>
         <button type="button" onClick={() => setZoom((z) => Math.min(2, z + 0.15))} className="rounded-md p-1 text-ink-2 hover:text-ink" aria-label="Zoom in"><Plus className="h-3.5 w-3.5" /></button>
         <button type="button" onClick={() => fitToView(graphSize.w, graphSize.h)} className="ml-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-ink-2 hover:text-ink" aria-label="Fit tree"><RotateCcw className="h-3 w-3" />Fit</button>
@@ -637,21 +639,7 @@ export function LiveExecutionTree({
           style={{ width: graphSize.w, height: graphSize.h, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
         >
           <svg width={graphSize.w} height={graphSize.h} className="absolute inset-0 overflow-visible" aria-hidden>
-            <defs>
-              <linearGradient id="dag-brand-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor={PALETTE.brand700} />
-                <stop offset="100%" stopColor={PALETTE.cyan500} />
-              </linearGradient>
-              <filter id="dag-glow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-
-            {edges.map((e, idx) => {
+            {edges.map((e) => {
               const src = nodeById[e.source];
               const tgt = nodeById[e.target];
               if (!src || !tgt) return null;
@@ -660,12 +648,12 @@ export function LiveExecutionTree({
               const tx = tgt.x;
               const ty = tgt.y + tgt.h / 2;
               const mx = (sx + tx) / 2;
-              const pathD = `M${sx},${sy} C${mx},${sy} ${mx},${ty} ${tx},${ty}`;
-              const style = strokeFor(e.tone);
+              const pathD = branchPath(sx, sy, tx, ty);
+              // A line into a step that has not run has carried nothing yet.
+              const line = edgeLine(tgt.status === 'pending' ? 'not-run' : toneOfEdge[e.tone]);
               const isHover = hoverEdgeId === e.id;
               const dimmed = relatedSet && (!relatedSet.has(e.source) || !relatedSet.has(e.target));
               const pathId = `dag-path-${e.id}`;
-              const dur = 1.8 + (idx % 3) * 0.25;
 
               return (
                 <g key={e.id} opacity={dimmed ? 0.35 : 1}>
@@ -674,10 +662,9 @@ export function LiveExecutionTree({
                     data-dag-edge={e.id}
                     d={pathD}
                     fill="none"
-                    stroke={style.stroke}
-                    strokeWidth={isHover ? 3 : 2}
-                    strokeDasharray={style.dashed}
-                    filter={style.dashed ? undefined : 'url(#dag-glow)'}
+                    stroke={line.stroke}
+                    strokeWidth={isHover ? 3 : 1.5}
+                    strokeDasharray={line.dash}
                   />
                   {/* Wide invisible hit target for edge hover/click */}
                   <path
@@ -695,12 +682,12 @@ export function LiveExecutionTree({
                       setSelectedEdge(e);
                     }}
                   />
-                  {/* Continuous animated data-flow dots */}
-                  {!reduce && !style.dashed && [0, 0.5].map((offset) => (
-                    <circle key={offset} r={2.2} fill={style.dotColor} opacity={0.9}>
-                      <animateMotion dur={`${dur}s`} begin={`${offset * dur}s`} repeatCount="indefinite" path={pathD} />
+                  {/* Work is passing along this line now */}
+                  {!reduce && tgt.status === 'running' && src.status === 'completed' && (
+                    <circle r={3} fill={PALETTE.pine}>
+                      <animateMotion dur="1.4s" repeatCount="indefinite" path={pathD} />
                     </circle>
-                  ))}
+                  )}
                 </g>
               );
             })}
@@ -710,7 +697,6 @@ export function LiveExecutionTree({
             const dimmed = relatedSet && !relatedSet.has(d.id);
             const statusLabel = d.status === 'completed' ? 'done' : d.status;
             const aria = d.slot && d.role ? `${d.slot} ${d.role}: ${statusLabel}` : `${d.label}: ${statusLabel}`;
-            const Icon = d.status === 'failed' ? X : d.slot === 'ingest' ? FileText : d.id === 'clauses' || d.id === 'compare' ? GitBranch : Cpu;
             return (
               <button
                 key={d.id}
@@ -726,14 +712,13 @@ export function LiveExecutionTree({
                 }}
                 style={{ left: d.x, top: d.y, width: d.w, height: d.h }}
                 className={clsx(
-                  'glass absolute flex items-center gap-2 whitespace-nowrap rounded-full px-[14px] shadow-card transition-opacity hover:shadow-lift',
-                  d.status === 'skipped' && 'border-dashed opacity-75',
-                  selectedNode?.id === d.id && 'ring-2 ring-brand-500',
+                  'absolute flex items-center gap-2 whitespace-nowrap rounded-card border px-[14px] transition-opacity hover:border-pine',
+                  BRANCH_STATE[stateOf(d.status)].box,
+                  selectedNode?.id === d.id && 'outline outline-2 outline-offset-1 outline-pine',
                   dimmed && 'opacity-40',
                 )}
               >
-                <span className={clsx('h-2 w-2 shrink-0 rounded-full', dotBg(d.status))} aria-hidden />
-                <Icon className="h-4 w-4 shrink-0 text-ink-2" strokeWidth={1.75} aria-hidden />
+                <BranchMark state={stateOf(d.status)} />
                 <span className={clsx('text-[14px] font-medium text-ink', d.id === 'root' && 'truncate')}>{d.label}</span>
                 {d.sub && <span className="mono text-[12px] text-ink-3">{d.sub}</span>}
               </button>
@@ -745,9 +730,9 @@ export function LiveExecutionTree({
       {/* Separate C6 audit bottom lane (no edges into it) */}
       <div className="flex shrink-0 items-center justify-between gap-4 border-t border-line bg-surface-subtle/80 px-5 py-2">
         <div className="flex items-center gap-2 text-xs">
-          <ShieldCheck className="h-4 w-4 text-ok-ink" strokeWidth={1.75} />
+          <ShieldCheck className="h-4 w-4 text-ink-2" strokeWidth={1.75} />
           <span className="mono font-medium text-ink">C6 audit</span>
-          <span className="mono text-ok-ink">chain verified · {state.sealed} events</span>
+          <span className="text-ink-2">{auditText}</span>
         </div>
         <div className="mono hidden items-center gap-4 text-[11px] text-ink-3 md:flex">
           {['ingest', 'a1', 'a2', 'C3', 'debate', 'compare', 'intents'].map((st) => (
@@ -761,11 +746,9 @@ export function LiveExecutionTree({
 
       {/* Bottom-left one-line legend */}
       <div className="glass pointer-events-none absolute bottom-12 left-4 z-20 flex flex-wrap items-center gap-3 rounded-chip px-3 py-1.5 text-[11px] text-ink-2">
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-ok" />verified / done</span>
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-warn" />disputed</span>
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-bad" />failed / quarantined</span>
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-idle" />skipped</span>
-        <span className="text-ink-3">· dots show direction of data</span>
+        {(['done', 'working', 'differs', 'failed', 'skipped', 'waiting'] as const).map((st) => (
+          <span key={st} className="flex items-center gap-1.5"><BranchMark state={st} className="h-3 w-3" />{BRANCH_STATE[st].word}</span>
+        ))}
       </div>
 
       {/* Right-side Node or Edge detail drawer (420px) */}
@@ -776,7 +759,7 @@ export function LiveExecutionTree({
             animate={{ x: 0 }}
             exit={{ x: reduce ? 0 : 420 }}
             transition={{ duration: reduce ? 0.001 : 0.25, ease: EASE }}
-            className="absolute inset-y-0 right-0 z-30 flex w-[420px] max-w-[92vw] flex-col border-l border-line bg-white/95 shadow-lift backdrop-blur-xl"
+            className="absolute inset-y-0 right-0 z-30 flex w-[420px] max-w-[92vw] flex-col border-l border-line bg-white/95 shadow-lift"
           >
             {selectedNode && (
               <>
@@ -789,11 +772,17 @@ export function LiveExecutionTree({
                 </div>
                 <div className="scroll-panel min-h-0 flex-1 space-y-4 p-5">
                   <div className="flex items-center gap-2">
-                    <Chip s={selectedNode.status === 'failed' ? 'bad' : selectedNode.status === 'disputed' ? 'warn' : selectedNode.status === 'skipped' ? 'idle' : 'ok'} mono>
+                    <Chip s={selectedNode.status === 'failed' ? 'bad' : selectedNode.status === 'disputed' ? 'warn' : selectedNode.status === 'completed' ? 'ok' : selectedNode.status === 'running' ? 'live' : 'idle'} mono>
                       {selectedNode.status}
                     </Chip>
                     {selectedNode.sub && <Mono className="text-xs text-ink-2">{selectedNode.sub}</Mono>}
                   </div>
+                  {selectedNode.slot && (
+                    <Facts
+                      facts={liveFacts(selectedNode.slot, agents, state)}
+                      link={run && liveLink(selectedNode.slot, run.run_id, run.status === 'succeeded')}
+                    />
+                  )}
                   {selectedNode.detail && (
                     <pre className="mono overflow-x-auto rounded-card border border-line bg-surface-subtle p-3 text-xs text-ink-2">
                       {JSON.stringify(selectedNode.detail, null, 2)}

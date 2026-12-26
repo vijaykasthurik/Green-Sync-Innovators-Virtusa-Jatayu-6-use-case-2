@@ -22,6 +22,9 @@ The draft would demand collateral from exactly the borrowers the regulator prote
 backtest shows it (3,708 decisions stricter, 4,105 looser) and the impact gate blocks it. See
 `test_a_draft_that_reverses_the_regulator_is_blocked`.
 
+> **Done, 25 December 2026.** The writer now produces the draft needed above, or refuses and says why.
+> The tests in `tests/test_rules/test_writer_outcomes.py` run the generated rule and check what it decides.
+
 ## 3. Vijay, `src/api/rules.py:103`: this route can never take a rule live
 
 `_compute_server_gates` compares the Gate 2 status with `"approved"`. The status is `"passed"`

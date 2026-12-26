@@ -7,6 +7,7 @@ import pytest
 from types import SimpleNamespace
 
 import httpx
+import pytest
 from openai import RateLimitError
 
 from scripts.track_b_e2e import _StrictTrackingClient, _TestControlledOpenAI
@@ -30,6 +31,7 @@ from src.knowledge.profile import synthetic_kvb_profile
 from src.orchestrator.pipeline import TrackBOrchestrator
 
 
+@pytest.mark.live_ollama
 def test_layer5_policy_topic_guard_prevents_prepayment_mismatch() -> None:
     reg_kvb = ClauseRegistry.model_validate_json(
         Path("tests/fixtures/standalone/registry_kvb_policy.json").read_text(encoding="utf-8")

@@ -171,6 +171,9 @@ There is no reference-data store in the backend. Reference inputs are file paths
 These are what the integration docs use (`docs/integration.md`). The API exposes them read-only via
 `/api/reference` and passes them to every run. Paths are configurable (`API_REFERENCE_*`).
 
+> **Changed, 25 December 2026.** The system rules now come from the rule store and the policy from the
+> policy store. See the settings table in [ui-prod-runbook.md](ui-prod-runbook.md).
+
 **Policy needs a local embedding service.** `run_end_to_end` hard-codes
 `OllamaLocalEmbedder("bge-m3")` when a policy PDF is given. No Ollama is installed on this machine, so a
 run with the policy raises `RuntimeError: Cannot connect to local Ollama…`. The API has

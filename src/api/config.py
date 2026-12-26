@@ -9,7 +9,7 @@ from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-_FIXTURES = REPO_ROOT / "tests" / "fixtures"
+DEMO_DATA = REPO_ROOT / "data" / "demo"
 
 
 class ApiSettings(BaseSettings):
@@ -41,11 +41,12 @@ class ApiSettings(BaseSettings):
     login_rate_per_minute: int = 10
     upload_rate_per_minute: int = 6
 
-    # Stored reference data used for every run (read-only to the UI).
-    reference_profile: Path = _FIXTURES / "standalone" / "bank_profile.json"
-    reference_policy_pdf: Path | None = _FIXTURES / "track_a" / "pdfs" / "kvb_msme_policy.pdf"
-    reference_rules: Path | None = _FIXTURES / "standalone" / "rule_repository.json"
-    reference_active_obligations: Path | None = _FIXTURES / "standalone" / "active_obligations.json"
+    # Stored reference data used for every run (read-only to the UI). The live rules come from the
+    # rule store and the policy from the policy store, both under data_dir. There is no store yet
+    # for the two below. They default to a demonstration bank, and /api/reference says so:
+    # point them at the bank's own files.
+    reference_profile: Path = DEMO_DATA / "bank_profile.json"
+    reference_active_obligations: Path | None = DEMO_DATA / "active_obligations.json"
     # auto: include the policy only when the cloud embedding chain is reachable;
     # required: always include it (run fails if unavailable); off: never include.
     policy_mode: str = "auto"

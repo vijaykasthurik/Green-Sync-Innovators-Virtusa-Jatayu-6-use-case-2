@@ -1,14 +1,31 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { useState, type CSSProperties, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { isApiError } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
+import { useReducedMotionPref } from '@/lib/env';
 import { EASE } from '@/lib/motion';
-import { Btn, Glass, Wordmark } from '@/ui/kit';
+import { PALETTE } from '@/theme/palette';
+import { usePreloaderGone } from './Preloader';
+
+const C = PALETTE.signIn;
+const COLOURS = {
+  '--heading': C.heading,
+  '--label': C.label,
+  '--muted': C.muted,
+  '--pine': C.pine,
+  '--field-edge': C.fieldEdge,
+  '--placeholder': C.placeholder,
+  '--error': C.error,
+  '--on-pine': C.card,
+  backgroundColor: C.page,
+} as CSSProperties;
 
 export function SignIn() {
   const { user, login } = useAuth();
+  const still = useReducedMotionPref();
+  const preloaderGone = usePreloaderGone();
   const loc = useLocation();
   const rawFrom = (loc.state as { from?: string } | null)?.from ?? '/';
   const from = rawFrom === '/signin' ? '/' : rawFrom;
@@ -35,38 +52,39 @@ export function SignIn() {
   };
 
   const fieldWrap =
-    'group flex h-11 w-full items-center gap-2.5 rounded-chip border border-line-strong bg-white px-3.5 transition-all duration-200 hover:border-brand-500/70 focus-within:border-brand-600 focus-within:shadow-focus';
+    'flex h-12 w-full items-center gap-2 rounded-[12px] border border-[color:var(--field-edge)] px-4 transition-shadow duration-150 hover:border-[color:var(--label)] focus-within:border-[color:var(--pine)] focus-within:ring-2 focus-within:ring-[color:var(--pine)]';
   const fieldInput =
-    'h-full w-full bg-transparent text-sm text-ink placeholder:text-ink-3/55 focus:outline-none focus:shadow-none';
+    'h-full w-full bg-transparent text-[15px] text-[color:var(--label)] placeholder:text-[color:var(--placeholder)] placeholder:opacity-100 focus:outline-none';
+  const fieldLabel = 'mb-2 block text-[13px] font-medium text-[color:var(--label)]';
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6 py-10">
-      <motion.div
-        initial={{ opacity: 0, y: 12, filter: 'blur(8px)' }}
-        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-        transition={{ duration: 0.6, ease: EASE }}
-        className="w-full max-w-[420px]"
-      >
-        <div className="mb-8 text-center">
-          <div className="on-light relative z-20 inline-block">
-            <Wordmark size="3xl" align="center" />
+    <div className="flex min-h-screen items-center justify-center px-4 py-10" style={COLOURS}>
+      {preloaderGone && (
+        <motion.div
+          initial={still ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: EASE }}
+          data-signin-card="true"
+          className="w-full max-w-[380px] rounded-[18px] border px-6 py-10 shadow-lift min-[360px]:px-[34px]"
+          style={{ backgroundColor: C.card, borderColor: C.cardEdge }}
+        >
+          <div className="mb-8 text-center">
+            <p className="font-display font-bold text-[color:var(--pine)] motion-safe:animate-pulse">
+              <span className="block pl-[0.14em] text-[28px] leading-none tracking-[0.14em]">VINCARA</span>{' '}
+              <span className="mt-2.5 block pl-[0.4em] text-[15px] font-medium leading-none tracking-[0.4em]">OS</span>
+            </p>
+            <h1 className="mt-9 font-display text-[36px] font-medium leading-none tracking-[-0.02em] text-[color:var(--heading)]">
+              Welcome
+            </h1>
+            <p className="mt-3 text-sm text-[color:var(--muted)]">Circular in. Verified rule out.</p>
           </div>
-          <p className="mt-2 font-sans text-sm text-ink-3">Circular in. Verified rule out.</p>
-        </div>
 
-        <Glass className="border-line/80 bg-white/85 p-8 shadow-lift">
-          <div className="mb-6">
-            <h1 className="text-xl font-medium tracking-[-0.02em] text-ink">Sign in</h1>
-            <p className="mt-1 text-sm text-ink-3">Use your workspace credentials to continue</p>
-          </div>
-
-          <form onSubmit={submit} noValidate className="space-y-4">
+          <form onSubmit={submit} noValidate className="space-y-5">
             <div>
-              <label htmlFor="email" className="label mb-1.5 block">
-                E-mail
+              <label htmlFor="email" className={fieldLabel}>
+                Email
               </label>
               <div className={fieldWrap}>
-                <Mail className="h-4 w-4 shrink-0 text-ink-3 transition-colors group-focus-within:text-black" strokeWidth={1.75} aria-hidden />
                 <input
                   id="email"
                   type="email"
@@ -81,11 +99,10 @@ export function SignIn() {
             </div>
 
             <div>
-              <label htmlFor="password" className="label mb-1.5 block">
+              <label htmlFor="password" className={fieldLabel}>
                 Password
               </label>
               <div className={fieldWrap}>
-                <Lock className="h-4 w-4 shrink-0 text-ink-3 transition-colors group-focus-within:text-black" strokeWidth={1.75} aria-hidden />
                 <input
                   id="password"
                   type={showPw ? 'text' : 'password'}
@@ -100,32 +117,33 @@ export function SignIn() {
                 <button
                   type="button"
                   onClick={() => setShowPw((v) => !v)}
-                  className="rounded-md p-1 text-ink-3 transition-colors hover:text-ink"
+                  className="-mr-1.5 rounded-md p-1.5 text-[color:var(--label)] transition-colors hover:text-[color:var(--pine)]"
                   aria-label={showPw ? 'Hide secret' : 'Show secret'}
                 >
                   {showPw ? <EyeOff className="h-4 w-4" strokeWidth={1.75} /> : <Eye className="h-4 w-4" strokeWidth={1.75} />}
                 </button>
               </div>
+              {error && (
+                <p id="err" role="alert" className="mt-2 text-sm font-medium text-[color:var(--error)]">
+                  {error}
+                </p>
+              )}
             </div>
 
-            {error && (
-              <p id="err" role="alert" className="rounded-chip border border-bad-border bg-bad-bg px-3 py-2 text-sm text-bad-ink">
-                {error}
-              </p>
-            )}
-
-            <Btn kind="primary" type="submit" busy={busy} className="mt-2 h-11 w-full">
+            <button
+              type="submit"
+              disabled={busy}
+              aria-busy={busy || undefined}
+              className="flex !mt-7 h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-[color:var(--pine)] text-[15px] font-medium text-[color:var(--on-pine)] transition-colors duration-150 hover:bg-[color:var(--heading)] focus-visible:outline-[color:var(--pine)] disabled:cursor-not-allowed disabled:bg-[color:var(--label)]"
+            >
+              {busy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden />}
               <span>Sign in</span>
-              {!busy && <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden />}
-            </Btn>
+            </button>
           </form>
 
-          <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-hair pt-4 text-xs text-ink-3">
-            <ShieldCheck className="h-3.5 w-3.5 text-black" strokeWidth={1.75} aria-hidden />
-            <span>Protected session · Audit-logged access</span>
-          </div>
-        </Glass>
-      </motion.div>
+          <p className="mt-8 text-center text-[13px] text-[color:var(--muted)]">Need an account? Ask your administrator.</p>
+        </motion.div>
+      )}
     </div>
   );
 }

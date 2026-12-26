@@ -1,6 +1,7 @@
 # ruff: noqa: B008  (FastAPI dependency-injection defaults)
-"""Four rule lifecycle REST endpoints (Milestone 2).
+"""Rule lifecycle REST endpoints (Milestone 2).
 
+GET    /api/rules                                (every rule with its live version)
 GET    /api/rules/{rule_id}
 GET    /api/rules/{rule_id}/versions
 POST   /api/rules/{rule_id}/versions            (always creates a DRAFT; 422 otherwise)
@@ -99,6 +100,43 @@ def _compute_server_gates(
         return {}
     finally:
         ledger.close()
+
+
+class RuleListItem(BaseModel):
+    rule_id: str
+    subject: str | None = None
+    live_version: int | None = None  # None: no version of this rule is live
+    live_share: int | None = None
+    latest_version: int
+    latest_status: str
+
+
+class RuleListOut(BaseModel):
+    items: list[RuleListItem]
+
+
+@router.get("", response_model=RuleListOut)
+def list_rules(ctx: SessionCtx = Depends(current_session)) -> RuleListOut:
+    """Every rule in the store. Read only, so a screen never has to name a rule itself."""
+    by_rule: dict[str, list[RuleVersion]] = {}
+    for rule in _store().list_by_status(*RuleStatus):
+        by_rule.setdefault(rule.rule_id, []).append(rule)
+    items = []
+    for rule_id, versions in sorted(by_rule.items()):
+        live = next((v for v in versions if v.status == RuleStatus.LIVE), None)
+        latest = max(versions, key=lambda v: v.version)
+        shown = live or latest
+        items.append(
+            RuleListItem(
+                rule_id=rule_id,
+                subject=shown.subject or shown.description or None,
+                live_version=live.version if live else None,
+                live_share=live.share if live else None,
+                latest_version=latest.version,
+                latest_status=latest.status.value,
+            )
+        )
+    return RuleListOut(items=items)
 
 
 @router.get("/{rule_id}")

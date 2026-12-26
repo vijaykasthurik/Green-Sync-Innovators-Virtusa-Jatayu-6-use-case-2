@@ -4,10 +4,11 @@ const PW = process.env.E2E_PASSWORD ?? 'e2e-password-123';
 
 async function signIn(page: Page, who: string) {
   await page.goto('/signin');
-  await page.getByLabel('E-mail').fill(`${who}@e2e.test`);
+  await page.getByLabel('Email').fill(`${who}@e2e.test`);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  // The admin's home sends them on to /admin.
+  await expect(page).toHaveURL(who === 'admin' ? /\/admin$/ : /\/$/);
 }
 
 /**
@@ -56,6 +57,10 @@ test.describe('Users -> Critical Issue -> Admin Queue -> Rollout Gate', () => {
     // Attempt to advance to 50% and verify the gate refusal is shown
     const stage50 = page.getByRole('button', { name: /Stage 50 percent/i });
     await expect(stage50).toBeDisabled();
-    await expect(page.getByText(/open critical issue/i)).toBeVisible();
+    await expect(page.getByText(/Blocked by gate: open critical issue/i)).toBeVisible();
+    // The monitor says so too, with its own reason
+    const monitor = page.locator('[data-monitor="critical issues"]');
+    await expect(monitor).toHaveAttribute('data-monitor-status', 'red');
+    await expect(monitor).toContainText(/open critical issue/i);
   });
 });

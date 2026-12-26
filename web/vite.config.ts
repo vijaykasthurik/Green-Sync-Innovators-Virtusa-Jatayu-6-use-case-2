@@ -26,7 +26,6 @@ export default defineConfig({
           react: ['react', 'react-dom', 'react-router-dom'],
           motion: ['framer-motion'],
           pdf: ['pdfjs-dist'],
-          three: ['three', '@react-three/fiber'],
         },
       },
     },

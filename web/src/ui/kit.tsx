@@ -1,9 +1,13 @@
 import * as RTooltip from '@radix-ui/react-tooltip';
 import clsx from 'clsx';
+import { PALETTE } from '@/theme/palette';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
-import { AlertTriangle, Check, CircleDashed, Loader2, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Check, CircleDashed, HelpCircle, Loader2, X, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
+import { createContext, forwardRef, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
+import loadingGif from '@/assets/loading.gif';
+import loadingStill from '@/assets/loading-still.png';
+import { useReducedMotionPref } from '@/lib/env';
 import { rise } from '@/lib/motion';
 
 export const NOT_REPORTED = 'not reported by backend';
@@ -55,7 +59,7 @@ export function Tip({ content, children, side }: { content: ReactNode; children:
 
 // ------------------------------------------------------------------ status chip (colour + word)
 
-export type Status = 'ok' | 'bad' | 'warn' | 'idle' | 'info' | 'live';
+export type Status = 'ok' | 'bad' | 'warn' | 'idle' | 'info' | 'live' | 'unknown';
 const CHIP_DOT: Record<Status, string> = {
   ok: 'bg-compliant-dot',
   bad: 'bg-action-dot',
@@ -63,8 +67,9 @@ const CHIP_DOT: Record<Status, string> = {
   idle: 'bg-assessing-dot',
   info: 'bg-assessing-dot',
   live: 'bg-yellow border border-black',
+  unknown: 'bg-assessing-dot',
 };
-const CHIP_ICON: Record<Status, LucideIcon> = { ok: Check, bad: X, warn: AlertTriangle, idle: CircleDashed, info: CircleDashed, live: Loader2 };
+const CHIP_ICON: Record<Status, LucideIcon> = { ok: Check, bad: X, warn: AlertTriangle, idle: CircleDashed, info: CircleDashed, live: Loader2, unknown: HelpCircle };
 
 export function Chip({ s, children, mono, tip, dashed, className }: { s: Status; children: ReactNode; mono?: boolean; tip?: ReactNode; dashed?: boolean; className?: string }) {
   const Icon = CHIP_ICON[s];
@@ -74,12 +79,14 @@ export function Chip({ s, children, mono, tip, dashed, className }: { s: Status;
       className={clsx(
         'inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-pill border border-foam bg-white px-2.5 py-0.5 text-xs font-medium text-black',
         dashed && 'border-dashed',
+        // Unknown is a finding with a reason, not a blank: a full dark edge and its own mark.
+        s === 'unknown' && 'border-black',
         mono && 'mono',
         className,
       )}
     >
       <span className={clsx('h-2 w-2 shrink-0 rounded-full', CHIP_DOT[s])} aria-hidden />
-      <Icon className={clsx('h-3 w-3 shrink-0 text-ink-3', s === 'live' && 'animate-spin')} strokeWidth={2} aria-hidden />
+      <Icon className={clsx('h-3 w-3 shrink-0 text-ink-3', s === 'live' && 'animate-spin', s === 'unknown' && '!text-black')} strokeWidth={2} aria-hidden />
       <span className="truncate">{children}</span>
     </span>
   );
@@ -148,7 +155,7 @@ export function Metric({
       {missing ? (
         <div className="mt-2 text-sm italic text-ink-3">{NOT_REPORTED}</div>
       ) : (
-        <div className={clsx(mono && 'mono', 'mt-2 font-light leading-none', big ? 'text-[44px]' : 'text-[36px]', accent ? 'grad-text' : 'text-ink')}>
+        <div className={clsx(mono && 'mono', 'mt-2 font-light leading-none', big ? 'text-[44px]' : 'text-[36px]', accent ? 'text-ink' : 'text-ink')}>
           <Roll value={value} format={format} />
         </div>
       )}
@@ -229,6 +236,80 @@ export function Failure({ message, onRetry, detail }: { message: string; onRetry
 
 export function Skel({ className }: { className?: string }) {
   return <div aria-hidden className={clsx('animate-pulse rounded-card bg-mist', className)} />;
+}
+
+// ------------------------------------------------------------------ waiting
+
+const WAIT_DELAY_MS = 300;
+const WAIT_MIN_MS = 500;
+
+/** 'quiet': waiting, too soon to say so. 'shown': the animation is up. null: show the content. */
+export type Wait = 'quiet' | 'shown' | null;
+
+/**
+ * When to show a wait: nothing for the first 300ms, then for at least 500ms even if the data has
+ * arrived. The caller renders <Loading> while this is not null. It lives here, not in <Loading>,
+ * because a component cannot keep itself on screen once its parent stops rendering it.
+ */
+export function useWait(waiting: boolean): Wait {
+  const [shown, setShown] = useState(false);
+  const since = useRef(0);
+  useEffect(() => {
+    if (shown === waiting) return;
+    const ms = waiting ? WAIT_DELAY_MS : Math.max(0, WAIT_MIN_MS - (Date.now() - since.current));
+    const t = window.setTimeout(() => {
+      since.current = Date.now();
+      setShown(waiting);
+    }, ms);
+    return () => window.clearTimeout(t);
+  }, [waiting, shown]);
+  return shown ? 'shown' : waiting ? 'quiet' : null;
+}
+
+const LOADING_SIZE = {
+  page: { box: 'absolute inset-x-0 top-0 h-[70vh]', px: 128 },
+  panel: { box: 'h-96', px: 96 },
+  small: { box: 'h-16', px: 64 },
+};
+
+/** The one loading animation. `wait` comes from useWait; `label` says what is loading. */
+export function Loading({ wait, label, size = 'panel' }: { wait: NonNullable<Wait>; label: string; size?: keyof typeof LOADING_SIZE }) {
+  const still = useReducedMotionPref(); // a GIF in an <img> cannot be paused
+  const { box, px } = LOADING_SIZE[size];
+  // The box is held from the start, so nothing below jumps when the animation appears.
+  if (wait === 'quiet') return <div aria-hidden className={box} />;
+  return (
+    <div role="status" aria-label={label} className={clsx('grid place-items-center', box)}>
+      <img src={still ? loadingStill : loadingGif} alt="" aria-hidden width={px} height={px} />
+    </div>
+  );
+}
+
+const PageWaitCtx = createContext<(by: 1 | -1) => void>(() => {});
+
+/** Put this where a page would be while it waits. It draws nothing: the PageWait above it does. */
+export function PageWaiting() {
+  const add = useContext(PageWaitCtx);
+  useLayoutEffect(() => {
+    add(1);
+    return () => add(-1);
+  }, [add]);
+  return null;
+}
+
+/** One wait for a whole page, whether it is for the session or for the page's own code. */
+export function PageWait({ children }: { children: ReactNode }) {
+  const [waits, setWaits] = useState(0);
+  const [add] = useState(() => (by: 1 | -1) => setWaits((n) => n + by));
+  const wait = useWait(waits > 0);
+  return (
+    <PageWaitCtx.Provider value={add}>
+      {wait && <Loading wait={wait} label="Loading page" size="page" />}
+      <div className="contents" style={{ visibility: wait === 'shown' ? 'hidden' : undefined }}>
+        <Suspense fallback={<PageWaiting />}>{children}</Suspense>
+      </div>
+    </PageWaitCtx.Provider>
+  );
 }
 
 // ------------------------------------------------------------------ Product wordmark
@@ -351,7 +432,7 @@ export function HoldButton({
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
   }, []);
 
-  const ringStroke = tone === 'primary' ? '#000000' : armed ? '#4A1C1C' : '#EBDBBC';
+  const ringStroke = tone === 'primary' ? PALETTE.ivoryLight : armed ? PALETTE.dangerInk : PALETTE.pine;
 
   return (
     <button
@@ -435,19 +516,15 @@ export interface RolloutStageItem {
 }
 
 export function StageTrack({
-  stages = [
-    { stage: 5, userCount: 1 },
-    { stage: 25, userCount: 2 },
-    { stage: 50, userCount: 3 },
-    { stage: 100, userCount: 5 },
-  ],
+  stages,
   currentStage,
   onSelectStage,
   className,
 }: {
-  stages?: RolloutStageItem[];
+  stages: RolloutStageItem[];
   currentStage: number | null;
-  onSelectStage: (stage: number) => void;
+  /** Left out for a role that may not move the rollout: the stages are then shown, not offered. */
+  onSelectStage?: (stage: number) => void;
   className?: string;
 }) {
   const reduce = useReducedMotion();
@@ -489,6 +566,30 @@ export function StageTrack({
           const isBlocked = Boolean(item.blockedBy) && isAhead;
           const isPromoteAll = item.stage === 100 && !isCurrent && !isBlocked;
 
+          const cell = clsx(
+            'relative z-10 flex min-h-[54px] flex-col items-center justify-center px-3 py-2 text-center transition-colors duration-200',
+            idx > 0 && 'border-l border-foam/60',
+            isUnknown && 'text-ink-3',
+            isCurrent && 'rounded-pill font-semibold text-black',
+            isPassed && 'bg-ivory-dark/70 text-black',
+          );
+          const text = (
+            <>
+              <span className="mono text-[15px] leading-tight">{item.stage}%</span>
+              <span className="label mt-0.5 !text-[10px]">
+                {item.userCount} {item.userCount === 1 ? 'user' : 'users'}
+                {onSelectStage && isPromoteAll ? ' · hold' : ''}
+              </span>
+            </>
+          );
+          if (!onSelectStage) {
+            return (
+              <div key={item.stage} aria-current={isCurrent ? 'step' : undefined} className={cell}>
+                {text}
+              </div>
+            );
+          }
+
           const inner = (
             <button
               type="button"
@@ -524,21 +625,12 @@ export function StageTrack({
                 }
               }}
               className={clsx(
-                'relative z-10 flex min-h-[54px] flex-col items-center justify-center px-3 py-2 text-center transition-colors duration-200',
-                idx > 0 && 'border-l border-foam/60',
-                isUnknown && 'text-ink-3',
-                isCurrent && 'font-semibold text-black',
-                isPassed && 'bg-ivory-dark/70 text-black',
+                cell,
                 !isUnknown && isAhead && !isBlocked && 'text-black hover:bg-ivory-medium/70',
                 isBlocked && 'cursor-not-allowed text-ink-3 opacity-60',
-                isCurrent && 'rounded-pill',
               )}
             >
-              <span className="mono text-[15px] leading-tight">{item.stage}%</span>
-              <span className="label mt-0.5 !text-[10px]">
-                {item.userCount} {item.userCount === 1 ? 'user' : 'users'}
-                {isPromoteAll ? ' · hold' : ''}
-              </span>
+              {text}
             </button>
           );
 
@@ -667,7 +759,8 @@ export type ComparisonStatus =
   | 'not_compared_missing_policy'
   | 'not_compared_missing_rule'
   | 'not_compared_missing_both'
-  | 'skipped';
+  | 'skipped'
+  | 'not_recorded';
 
 const STATUS_REASON: Record<ComparisonStatus, string> = {
   compared: 'Compared',
@@ -676,11 +769,19 @@ const STATUS_REASON: Record<ComparisonStatus, string> = {
   not_compared_missing_rule: 'not compared — live rule unavailable',
   not_compared_missing_both: 'not compared — both sides unavailable',
   skipped: 'not compared — comparison skipped',
+  not_recorded: 'not compared — the check did not record it',
 };
 
 export interface ThreeWayCompareProps {
   circularValue?: string | null;
   circularSource?: string | null;
+  /** Why a side has no value, in the API's words. */
+  circularReason?: string | null;
+  policyReason?: string | null;
+  ruleReason?: string | null;
+  /** Why a comparison was not made, in the API's words. Replaces the general text. */
+  circularVsPolicyReason?: string | null;
+  policyVsRuleReason?: string | null;
   policyValue?: string | null;
   policySource?: string | null;
   ruleValue?: string | null;
@@ -695,6 +796,11 @@ export interface ThreeWayCompareProps {
 export function ThreeWayCompare({
   circularValue,
   circularSource,
+  circularReason,
+  policyReason,
+  ruleReason,
+  circularVsPolicyReason,
+  policyVsRuleReason,
   policyValue,
   policySource,
   ruleValue,
@@ -708,8 +814,8 @@ export function ThreeWayCompare({
   const driftActive = policyVsRuleStatus === 'compared' && policyVsRuleDiffers;
   const leftDiffers = circularVsPolicyStatus === 'compared' && circularVsPolicyDiffers;
 
-  const gutterLabel = (status: ComparisonStatus, differs: boolean): string => {
-    if (status !== 'compared') return STATUS_REASON[status];
+  const gutterLabel = (status: ComparisonStatus, differs: boolean, reason?: string | null): string => {
+    if (status !== 'compared') return reason ?? STATUS_REASON[status];
     return differs ? 'differs' : 'aligned';
   };
 
@@ -727,7 +833,7 @@ export function ThreeWayCompare({
       {/* Column 1: CIRCULAR */}
       <div className="flex flex-col justify-between p-4">
         <div className="label mb-2">Circular</div>
-        <div className="mono text-sm text-black">{circularValue ?? <span className="italic text-ink-3">{NOT_REPORTED}</span>}</div>
+        <div className="mono text-sm text-black">{circularValue ?? <span className="italic text-ink-3">{circularReason ?? NOT_REPORTED}</span>}</div>
         {circularSource && <div className="mono mt-2 text-xs text-ink-3">{circularSource}</div>}
       </div>
 
@@ -745,14 +851,14 @@ export function ThreeWayCompare({
       >
         <span className="label !text-[10px]">Δ</span>
         <span className="mt-1 text-[11px] font-medium leading-tight">
-          {gutterLabel(circularVsPolicyStatus, leftDiffers)}
+          {gutterLabel(circularVsPolicyStatus, leftDiffers, circularVsPolicyReason)}
         </span>
       </div>
 
       {/* Column 2: POLICY */}
       <div className="flex flex-col justify-between p-4">
         <div className="label mb-2">Policy</div>
-        <div className="mono text-sm text-black">{policyValue ?? <span className="italic text-ink-3">{NOT_REPORTED}</span>}</div>
+        <div className="mono text-sm text-black">{policyValue ?? <span className="italic text-ink-3">{policyReason ?? NOT_REPORTED}</span>}</div>
         {policySource && <div className="mono mt-2 text-xs text-ink-3">{policySource}</div>}
       </div>
 
@@ -776,23 +882,23 @@ export function ThreeWayCompare({
             className="pointer-events-none mb-1 h-6 w-full"
             preserveAspectRatio="none"
           >
-            <line x1="0" y1="20" x2="164" y2="20" stroke="#4A1C1C" strokeWidth="2" />
-            <circle cx="6" cy="20" r="3.5" fill="#4A1C1C" />
-            <circle cx="158" cy="20" r="3.5" fill="#4A1C1C" />
+            <line x1="0" y1="20" x2="164" y2="20" stroke={PALETTE.dangerInk} strokeWidth="2" />
+            <circle cx="6" cy="20" r="3.5" fill={PALETTE.dangerInk} />
+            <circle cx="158" cy="20" r="3.5" fill={PALETTE.dangerInk} />
           </svg>
         )}
-        <span className="label !text-[10px]" style={driftActive ? { color: '#4A1C1C' } : undefined}>
+        <span className="label !text-[10px]" style={driftActive ? { color: PALETTE.dangerInk } : undefined}>
           {driftActive ? 'Drift' : 'Δ'}
         </span>
         <span className="mt-1 text-[11px] font-semibold leading-tight">
-          {gutterLabel(policyVsRuleStatus, driftActive)}
+          {gutterLabel(policyVsRuleStatus, driftActive, policyVsRuleReason)}
         </span>
       </div>
 
       {/* Column 3: LIVE RULE */}
       <div className="flex flex-col justify-between p-4">
         <div className="label mb-2">Live Rule</div>
-        <div className="mono text-sm text-black">{ruleValue ?? <span className="italic text-ink-3">{NOT_REPORTED}</span>}</div>
+        <div className="mono text-sm text-black">{ruleValue ?? <span className="italic text-ink-3">{ruleReason ?? NOT_REPORTED}</span>}</div>
         {ruleSource && <div className="mono mt-2 text-xs text-ink-3">{ruleSource}</div>}
       </div>
     </div>

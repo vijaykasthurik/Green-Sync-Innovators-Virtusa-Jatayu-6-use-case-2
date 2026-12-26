@@ -10,7 +10,7 @@ import httpx
 import pytest
 
 from src.api import reference
-from src.knowledge.embed import EmbedEntry, EmbeddingUnavailableError
+from src.knowledge.embed import EmbeddingUnavailableError, EmbedEntry
 
 
 def _fake_settings(policy_pdf: Path) -> SimpleNamespace:
@@ -26,7 +26,7 @@ def _fake_settings(policy_pdf: Path) -> SimpleNamespace:
 @pytest.fixture(autouse=True)
 def _reset_cache(monkeypatch: pytest.MonkeyPatch) -> None:
     reference._embed_cache = None
-    monkeypatch.setattr(reference, "_effective_policy_path", lambda: (Path(__file__), None))
+    monkeypatch.setattr(reference, "_chosen_policy", lambda choice: (None, Path(__file__), None))
 
 
 def test_cloud_chain_up_includes_policy_and_never_hits_localhost(
@@ -35,7 +35,7 @@ def test_cloud_chain_up_includes_policy_and_never_hits_localhost(
     policy = tmp_path / "policy.pdf"
     policy.write_bytes(b"%PDF-1.4 test")
     monkeypatch.setattr(reference, "get_settings", lambda: _fake_settings(policy))
-    monkeypatch.setattr(reference, "_effective_policy_path", lambda: (policy, None))
+    monkeypatch.setattr(reference, "_chosen_policy", lambda choice: (None, policy, None))
     monkeypatch.setenv("BEDROCK_API_KEY_2", "dummy-key")
 
     entry = EmbedEntry(
@@ -77,7 +77,7 @@ def test_all_providers_down_excludes_policy_with_same_message(
     policy = tmp_path / "policy.pdf"
     policy.write_bytes(b"%PDF-1.4 test")
     monkeypatch.setattr(reference, "get_settings", lambda: _fake_settings(policy))
-    monkeypatch.setattr(reference, "_effective_policy_path", lambda: (policy, None))
+    monkeypatch.setattr(reference, "_chosen_policy", lambda choice: (None, policy, None))
     monkeypatch.setenv("BEDROCK_API_KEY_2", "dummy-key")
 
     entry = EmbedEntry(
@@ -95,7 +95,9 @@ def test_all_providers_down_excludes_policy_with_same_message(
 
     monkeypatch.setattr("src.knowledge.embed.load_embed_chain", lambda: [entry])
     monkeypatch.setattr("src.knowledge.embed.CloudEmbedderChain.encode", fail_encode)
-    monkeypatch.setattr(httpx, "get", lambda url, *a, **k: (_ for _ in ()).throw(AssertionError(url)))
+    monkeypatch.setattr(
+        httpx, "get", lambda url, *a, **k: (_ for _ in ()).throw(AssertionError(url))
+    )
 
     assert reference.policy_decision() == (False, "the policy comparison service was not running")
 
@@ -106,7 +108,7 @@ def test_probe_timeout_treated_as_unknown_and_allows_policy(
     policy = tmp_path / "policy.pdf"
     policy.write_bytes(b"%PDF-1.4 test")
     monkeypatch.setattr(reference, "get_settings", lambda: _fake_settings(policy))
-    monkeypatch.setattr(reference, "_effective_policy_path", lambda: (policy, None))
+    monkeypatch.setattr(reference, "_chosen_policy", lambda choice: (None, policy, None))
     monkeypatch.setattr(reference, "_EMBED_PROBE_TIMEOUT_S", 0.05)
 
     def slow_probe() -> bool:

@@ -4,6 +4,7 @@ import { Check, ChevronDown, ChevronUp, Minus, Plus, RotateCcw, X } from 'lucide
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useRun } from '@/api/queries';
+import { useAuth } from '@/auth/AuthContext';
 import { pageImage, useAuditS, usePageDetail, usePagesTable, useReviews } from '@/api/studio';
 import type { Fragment, PageDetail, PageRow } from '@/api/types';
 import { humanClause, humanLabel } from '@/lib/labels';
@@ -11,7 +12,7 @@ import { EASE } from '@/lib/motion';
 import { commandCenterUrl, inspectorUrl } from '@/lib/routes';
 import { Scene } from '@/shell/Shell';
 import { PALETTE } from '@/theme/palette';
-import { Btn, Chip, Empty, Failure, Label, Mono, Skel, Tip } from '@/ui/kit';
+import { Btn, Chip, Empty, Failure, Label, Loading, Mono, Skel, Tip, useWait } from '@/ui/kit';
 import { RunHeader } from './RunHeader';
 
 const BUCKET: Record<string, { dot: string; ring: string; label: string }> = {
@@ -40,7 +41,7 @@ function RatioBar({ name, value, threshold, kind }: { name: string; value: numbe
         </span>
       </div>
       <div className="relative h-1.5 rounded-full bg-mist">
-        <div className={clsx('absolute h-full rounded-full', breach ? 'bg-warn' : 'grad-fill')} style={{ width: `${v * 100}%` }} />
+        <div className={clsx('absolute h-full rounded-full', breach ? 'bg-warn' : 'bg-pine')} style={{ width: `${v * 100}%` }} />
         {threshold !== undefined && (
           <Tip content={<span className="mono">{kind === 'max' ? 'max' : 'min'} threshold {threshold}</span>}>
             <span
@@ -69,7 +70,7 @@ function MetricRow({ name, value, note }: { name: string; value: number | string
   );
 }
 
-function MetricsPanel({ d, onReview, reviewing }: { d: PageDetail; onReview: (v: boolean) => void; reviewing: boolean }) {
+function MetricsPanel({ d, onReview, reviewing }: { d: PageDetail; onReview?: (v: boolean) => void; reviewing: boolean }) {
   const t = Object.fromEntries(d.thresholds.map((x) => [x.name, x.value]));
   const s = d.signals;
   const bucket = BUCKET[d.bucket] ?? { dot: 'bg-ink-300', ring: 'ring-idle', label: humanLabel(d.bucket).label };
@@ -88,7 +89,7 @@ function MetricsPanel({ d, onReview, reviewing }: { d: PageDetail; onReview: (v:
           </div>
           <p className="mt-1.5 text-xs text-ink-2" title={d.reason}>{reasonText}</p>
         </div>
-        <Btn
+        {onReview && <Btn
           size="sm"
           className="shrink-0 whitespace-nowrap"
           kind="solid"
@@ -98,7 +99,7 @@ function MetricsPanel({ d, onReview, reviewing }: { d: PageDetail; onReview: (v:
           aria-pressed={d.reviewed}
         >
           {d.reviewed ? 'Reviewed' : 'Mark reviewed'}
-        </Btn>
+        </Btn>}
       </div>
 
       {/* Text */}
@@ -296,7 +297,7 @@ function PageViewer({ d, runId }: { d: PageDetail; runId: string }) {
               onClick={() => toggle(k)}
               className={clsx(
                 'flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1 text-xs font-medium transition-colors',
-                layers[k] ? 'border-brand-600 bg-[#F8FAFF] text-ink' : 'border-transparent text-ink-2 hover:bg-white hover:text-ink',
+                layers[k] ? 'border-pine bg-ivory-light text-ink' : 'border-transparent text-ink-2 hover:bg-white hover:text-ink',
               )}
             >
               <span
@@ -470,7 +471,7 @@ function ThumbnailStrip({ rows, runId, current, total }: { rows: PageRow[]; runI
             className={clsx(
               'relative h-[128px] w-[96px] shrink-0 overflow-hidden rounded-[10px] bg-white ring-2 transition-transform duration-200',
               row ? BUCKET[row.bucket]?.ring : 'ring-hair',
-              p === current ? 'ring-brand-600 ring-offset-2 ring-offset-white' : 'opacity-85 hover:opacity-100',
+              p === current ? 'ring-pine ring-offset-2 ring-offset-white' : 'opacity-85 hover:opacity-100',
             )}
           >
             <img src={pageImage(runId, p, 36)} alt="" className="h-full w-full object-cover" loading="lazy" />
@@ -528,7 +529,7 @@ function AllPagesDrawer({ rows, runId, onClose }: { rows: PageRow[]; runId: stri
               type="button"
               aria-pressed={filter === b}
               onClick={() => setFilter(b)}
-              className={clsx('rounded-md border px-2 py-0.5 text-[11px]', filter === b ? 'border-brand-600 bg-[#F8FAFF] text-ink' : 'border-transparent text-ink-2 hover:bg-white/70')}
+              className={clsx('rounded-md border px-2 py-0.5 text-[11px]', filter === b ? 'border-pine bg-ivory-light text-ink' : 'border-transparent text-ink-2 hover:bg-white/70')}
             >
               {b === 'all' ? 'All' : humanLabel(b).label}
             </button>
@@ -564,7 +565,7 @@ function AllPagesDrawer({ rows, runId, onClose }: { rows: PageRow[]; runId: stri
                   onClose();
                 }}
                 onKeyDown={(e) => e.key === 'Enter' && nav(inspectorUrl(runId, r.page), { replace: true })}
-                className="cursor-pointer border-t border-hair hover:bg-brand-50"
+                className="cursor-pointer border-t border-hair hover:bg-ivory-medium"
               >
                 <td className="px-3 py-2">{r.page}</td>
                 <td className="px-3 py-2">
@@ -603,7 +604,9 @@ export default function PageInspector() {
   const audit = useAuditS(id);
   const ready = !!table.data?.rows.some((r) => r.page === n);
   const detail = usePageDetail(id, n, ready);
+  const pageWait = useWait(table.isLoading || detail.isLoading);
   const reviews = useReviews(id);
+  const { can } = useAuth();
   const [drawer, setDrawer] = useState(false);
   const total = run.data?.pages ?? table.data?.total ?? 0;
 
@@ -624,7 +627,7 @@ export default function PageInspector() {
         <div className="mx-auto max-w-lg py-16">
           <Empty
             title="Run not found"
-            action={<Btn kind="primary" onClick={() => nav(commandCenterUrl())}>Back to Command Center</Btn>}
+            action={<Btn kind="primary" onClick={() => nav(commandCenterUrl())}>Back to home</Btn>}
           />
         </div>
       </Scene>
@@ -657,14 +660,14 @@ export default function PageInspector() {
             <MetricsPanel
               d={detail.data}
               reviewing={reviews.set.isPending}
-              onReview={(v) => reviews.set.mutate({ page: n, reviewed: v }, { onSuccess: () => void detail.refetch() })}
+              onReview={!can('mark_page_reviewed') ? undefined : (v) => reviews.set.mutate({ page: n, reviewed: v }, { onSuccess: () => void detail.refetch() })}
             />
           ) : detail.isError ? (
             <Failure message={detail.error.message} onRetry={() => void detail.refetch()} />
           ) : (
             <Skel className="h-full" />
           )}
-          {detail.data ? <PageViewer d={detail.data} runId={id} /> : <Skel className="h-full" />}
+          {pageWait ? <Loading wait={pageWait} label={`Loading page ${n}`} /> : detail.data && <PageViewer d={detail.data} runId={id} />}
         </div>
 
         <AnimatePresence>{drawer && <AllPagesDrawer rows={rows} runId={id} onClose={() => setDrawer(false)} />}</AnimatePresence>
