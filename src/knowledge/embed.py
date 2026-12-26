@@ -83,8 +83,19 @@ def _text_hash(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _call_bedrock_embed(entry: EmbedEntry, api_key: str, text: str) -> list[float]:
-    region = os.environ.get("BEDROCK_REGION", "ap-south-1").strip() or "ap-south-1"
+def resolve_bedrock_region(key_idx: int | None = None) -> str:
+    """Resolve AWS region for a Bedrock key index (per-key override > global > ap-south-1)."""
+    if key_idx is not None:
+        per_key = os.environ.get(f"BEDROCK_REGION_{key_idx}", "").strip()
+        if per_key:
+            return per_key
+    return os.environ.get("BEDROCK_REGION", "ap-south-1").strip() or "ap-south-1"
+
+
+def _call_bedrock_embed(
+    entry: EmbedEntry, api_key: str, text: str, *, key_idx: int | None = None
+) -> list[float]:
+    region = resolve_bedrock_region(key_idx)
     url = f"https://bedrock-runtime.{region}.amazonaws.com/model/{entry.model}/invoke"
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     if entry.kind == "cohere_invoke":
@@ -168,7 +179,11 @@ class CloudEmbedderChain:
             for attempt in range(2):
                 try:
                     self.live_calls += 1
-                    vec = self._call_fn(entry, api_key, text)
+                    vec = (
+                        self._call_fn(entry, api_key, text, key_idx=key_idx)
+                        if self._call_fn is _call_bedrock_embed
+                        else self._call_fn(entry, api_key, text)
+                    )
                     if len(vec) != entry.dim:
                         raise ValueError(
                             f"Dimension mismatch for {entry.alias}: "

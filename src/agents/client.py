@@ -250,7 +250,8 @@ def _resolve_base_url(entry: ChainEntry) -> str:
     if entry.base_url:
         return entry.base_url
     if entry.provider == "bedrock":
-        region = os.environ.get("BEDROCK_REGION", "ap-south-1").strip() or "ap-south-1"
+        per_key = os.environ.get(f"BEDROCK_REGION_{entry.key}", "").strip() if entry.key else ""
+        region = per_key or os.environ.get("BEDROCK_REGION", "ap-south-1").strip() or "ap-south-1"
         return f"https://bedrock-mantle.{region}.api.aws/v1"
     if entry.provider == "typhoon":
         return os.environ.get("TYPHOON_BASE_URL") or settings.typhoon_base_url
