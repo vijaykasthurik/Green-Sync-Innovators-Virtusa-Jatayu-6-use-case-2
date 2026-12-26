@@ -183,24 +183,56 @@ def run_end_to_end(
         )
         embedder = _load_embedder_from_config()
 
-        if pstore.has_cached_parse(policy_sha256):
+        idx_path = pstore.index_path(policy_sha256, embedding_backend=embedder.backend_id)
+        if not idx_path.is_file():
+            # Reuse an already-cached index for any healthy entry in the configured chain,
+            # pinning the embedder to that exact alias so policy & query vectors always match.
+            for _entry in getattr(embedder, "chain", []):
+                _cand_backend = f"cloud:{_entry.alias}:dim={_entry.dim}"
+                _cand_path = pstore.index_path(policy_sha256, embedding_backend=_cand_backend)
+                if _cand_path.is_file():
+                    embedder.active_alias = _entry.alias
+                    embedder.active_dim = _entry.dim
+                    idx_path = _cand_path
+                    break
+        legacy_idx_path = pstore.index_path(policy_sha256)
+        if not idx_path.is_file() and legacy_idx_path.is_file():
+            # Adopt legacy index.sqlite3 only if its stored backend matches live embedder.
+            try:
+                _probe = HybridIndex(db_path=legacy_idx_path, embedder=embedder)
+                _probe.close()
+                idx_path = legacy_idx_path
+            except ValueError:
+                pass
+
+        if pstore.record_path(policy_sha256).is_file() and pstore.clauses_path(policy_sha256).is_file() and idx_path.is_file():
             pol_rec, pol_reg = pstore.load_parse(policy_sha256)
             try:
-                policy_index = HybridIndex(
-                    db_path=pstore.index_path(policy_sha256), embedder=embedder
-                )
+                policy_index = HybridIndex(db_path=idx_path, embedder=embedder)
                 policy_cache_hit = True
             except ValueError:
-                policy_index = HybridIndex(
-                    db_path=pstore.index_path(policy_sha256), embedder=embedder, rebuild=True
-                )
+                policy_index = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
                 policy_index.add(pol_reg, DocType.POLICY)
                 policy_cache_hit = False
+        elif pstore.record_path(policy_sha256).is_file() and pstore.clauses_path(policy_sha256).is_file():
+            pol_rec, pol_reg = pstore.load_parse(policy_sha256)
+            policy_index = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
+            policy_index.add(pol_reg, DocType.POLICY)
+            # If embedder fell back to a secondary alias, persist under its actual backend slug too.
+            actual_path = pstore.index_path(
+                policy_sha256, embedding_backend=policy_index.embedding_backend
+            )
+            if actual_path != idx_path:
+                import shutil as _shutil
+
+                policy_index.close()
+                _shutil.copy2(idx_path, actual_path)
+                idx_path.unlink(missing_ok=True)
+                policy_index = HybridIndex(db_path=actual_path, embedder=embedder)
+            policy_cache_hit = False
         else:
             pol_rec, pol_reg = load_policy(str(pol_file), audit_log=audit, trace_id=trace_id)
-            policy_index = HybridIndex(
-                db_path=pstore.index_path(policy_sha256), embedder=embedder, rebuild=True
-            )
+            policy_index = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
             policy_index.add(pol_reg, DocType.POLICY)
             pstore.save_parse(
                 policy_sha256,
