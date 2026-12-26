@@ -216,9 +216,13 @@ class CloudEmbedderChain:
         for idx in range(start_idx, len(self.chain)):
             entry = self.chain[idx]
             try:
-                vecs: list[list[float]] = []
-                for t in texts:
-                    vecs.append(self._encode_one_with_entry(entry, t))
+                if len(texts) > 1:
+                    from concurrent.futures import ThreadPoolExecutor
+
+                    with ThreadPoolExecutor(max_workers=min(4, len(texts))) as pool:
+                        vecs = list(pool.map(lambda t: self._encode_one_with_entry(entry, t), texts))
+                else:
+                    vecs = [self._encode_one_with_entry(entry, t) for t in texts]
                 if idx > 0:
                     self.used_fallback = True
                 self.active_alias = entry.alias

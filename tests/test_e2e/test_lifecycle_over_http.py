@@ -109,11 +109,16 @@ def bank(tmp_path_factory):
         "API_LLM_CACHE_DIR": str(answers),
         "API_OCR_CACHE_DIR": str(home / "ocr"),
         "API_INGESTION_DB": str(home / "pipeline.db"),
+        "DATABASE_URL": f"sqlite:///{home / 'pipeline.db'}",
         "ROLLOUT_MIN_STAGE_SECONDS": "0",  # the wait at each stage has its own tests
         "PYTHONUTF8": "1",
     }
     if not LIVE:  # set but empty: an answer that was not recorded must fail, never go out
-        env |= {f"TYPHOON_API_KEY_{i}": "" for i in range(1, 5)} | {"NVIDIA_API_KEY": ""}
+        env |= (
+            {f"TYPHOON_API_KEY_{i}": "" for i in range(1, 5)}
+            | {f"BEDROCK_API_KEY_{i}": "" for i in range(1, 6)}
+            | {"NVIDIA_API_KEY": ""}
+        )
 
     def command(*args: str, typed: str = "") -> None:
         done = subprocess.run(
