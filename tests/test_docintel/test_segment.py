@@ -102,3 +102,41 @@ def test_find_quote_maps_offset_back_when_whitespace_collapsed() -> None:
     assert c.text[off:].startswith("bank\nshall not  levy")
     assert reg.find_quote("") == []
     assert reg.find_quote("   ") == []
+
+
+def test_untitled_sequential_numbered_paragraphs_split_into_own_clauses() -> None:
+    """Phase 5(a): untitled paragraphs (4., 5., 6., 9., 10.) must not merge into ::3 or ::8."""
+    from src.docintel.layout import FragmentStyle
+
+    def _f(text: str, y: float, bold: bool = False) -> tuple[TextFragment, FragmentStyle]:
+        bbox = (50.0, y, 550.0, y + 14.0)
+        frag = TextFragment(
+            text=text,
+            page=1,
+            bbox=bbox,
+            source=SourceKind.NATIVE,
+            confidence=1.0,
+            ocr_engine=None,
+            block_index=int(y),
+        )
+        style = FragmentStyle(is_bold=bold, font_size=12.0, page_median_size=12.0)
+        return frag, style
+
+    items = [
+        _f("3. Collateral-free loans. Banks shall not accept collateral security in the case of loans up to Rs. 20 lakh.", 100.0, bold=True),
+        _f("4. Banks may, on the basis of the good track record, increase the limit up to Rs. 50 lakh.", 120.0),
+        _f("5. Banks shall cover all eligible collateral-free loans under the Credit Guarantee scheme.", 140.0),
+        _f("6. Where collateral security has been obtained, banks shall release documents within 30 days.", 160.0),
+        _f("7. Rejection of applications. Banks shall communicate reasons within 7 working days.", 180.0, bold=True),
+        _f("8. Effective date. These Directions shall come into force with immediate effect.", 200.0, bold=True),
+        _f("9. Banks shall review their MSE lending policy and place it before their Board within three months.", 220.0),
+        _f("10. All other instructions in the Master Direction remain unchanged.", 240.0),
+    ]
+    frags = [f for f, _ in items]
+    styles = {(f.page, f.bbox): st for f, st in items}
+    reg = segment(frags, "TEST-AMD3", styles=styles)
+    ids = [c.clause_id for c in reg.clauses]
+    for n in range(3, 11):
+        assert f"TEST-AMD3::{n}" in ids, f"Missing clause TEST-AMD3::{n} in {ids}"
+    for c in reg.clauses:
+        assert reg.full_text[c.char_start : c.char_end] == c.text
