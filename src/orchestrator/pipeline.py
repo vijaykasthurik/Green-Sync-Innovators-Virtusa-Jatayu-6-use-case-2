@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -195,6 +196,27 @@ def filter_annex_summary_duplicates(
     return kept, links
 
 
+def extract_circular_effective_date(full_text: str | None) -> str | None:
+    """Return ISO date (YYYY-MM-DD) when circular states immediate effect + header date verbatim."""
+    if not full_text:
+        return None
+    low = full_text.lower()
+    if "immediate effect" not in low and "date of this circular" not in low:
+        return None
+    from datetime import datetime
+
+    m = re.search(
+        r"\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*(\d{4})\b",
+        full_text,
+    )
+    if m:
+        try:
+            return datetime.strptime(m.group(0), "%B %d, %Y").strftime("%Y-%m-%d")
+        except ValueError:
+            return None
+    return None
+
+
 def merge_annex_change_intents(
     finding_inputs: list[dict[str, Any]],
     *,
@@ -202,7 +224,11 @@ def merge_annex_change_intents(
     annex_obligation_id: str,
     annex_intents: list[Any],
 ) -> list[dict[str, str]]:
-    """Attach any annex-only change intent to its linked body obligation, marked 'from annex'."""
+    """Attach any annex-only change intent to its linked body obligation, marked 'from annex'.
+
+    Skips annex action_differs intents whose required action contradicts the linked body
+    obligation's own extracted action (prevents fake prohibit <-> require flips from summaries).
+    """
     if not annex_intents:
         return []
     target = next(
@@ -215,6 +241,7 @@ def merge_annex_change_intents(
     )
     if target is None:
         return []
+    body_action = getattr(target.get("obligation"), "action", None)
     existing = list(target.get("change_intents") or [])
     existing_types = {getattr(ci, "gap_type", None) for ci in existing}
     merged: list[dict[str, str]] = []
@@ -222,6 +249,10 @@ def merge_annex_change_intents(
         gtype = getattr(ci, "gap_type", None)
         if gtype in existing_types:
             continue
+        if getattr(ci, "direction", None) == "action_differs" and body_action:
+            m_act = re.match(r"^action=([a-z_]+)", str(getattr(ci, "required_state", "")))
+            if m_act and m_act.group(1) != str(body_action):
+                continue
         reasons = list(getattr(ci, "review_reasons", None) or [])
         if "from annex" not in reasons:
             reasons.append("from annex")
@@ -1318,6 +1349,13 @@ class TrackBOrchestrator:
                         payload=m,
                     )
                 )
+
+        _circ_eff_date = extract_circular_effective_date(registry.full_text)
+        if _circ_eff_date:
+            for fi in finding_inputs:
+                _ob = fi.get("obligation")
+                if _ob is not None and not getattr(_ob, "effective_date", None):
+                    fi["obligation"] = _ob.model_copy(update={"effective_date": _circ_eff_date})
 
         findings = assemble_findings(finding_inputs, registry, record=record)
         self.audit_log.append(
