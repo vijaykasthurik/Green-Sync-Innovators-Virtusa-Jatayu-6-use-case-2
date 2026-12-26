@@ -222,7 +222,7 @@ describe('DemoDashboard & AdminPage (C6)', () => {
     fireEvent.change(screen.getByLabelText('Action reason for ISS-0007'), {
       target: { value: 'Holding pending review' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Hold' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hold (keep open)' }));
     await waitFor(() => {
       const actionCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/issues/ISS-0007/action'));
       expect(actionCalls.length).toBeGreaterThanOrEqual(2);

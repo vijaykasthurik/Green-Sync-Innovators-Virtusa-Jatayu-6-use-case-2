@@ -8,11 +8,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 IssueSeverity = Literal["low", "medium", "high", "critical"]
 IssueStatus = Literal["open", "acknowledged", "held", "resolved", "rolled_back"]
-IssueAction = Literal["acknowledge", "hold", "roll_back"]
+IssueAction = Literal["acknowledge", "hold", "resolve", "roll_back"]
 
 ACTION_TO_STATUS: dict[IssueAction, IssueStatus] = {
     "acknowledge": "acknowledged",
     "hold": "held",
+    "resolve": "resolved",
     "roll_back": "rolled_back",
 }
 

@@ -86,7 +86,7 @@ def report(issues, store, severity, version=2):
     )  # fmt: skip
 
 
-def test_real_issue_list_open_then_acknowledged(real):
+def test_real_issue_list_open_then_acknowledged_held_then_resolved(real):
     issues, store = real
     report(issues, store, "low")
     assert check_issues(RULE_ID, 2).status is IssueStatus.NO_CRITICAL
@@ -95,6 +95,10 @@ def test_real_issue_list_open_then_acknowledged(real):
     assert (found.status, found.issue_id) == (IssueStatus.CRITICAL_OPEN, issue.issue_id)
     assert check_issues(RULE_ID, 1).status is IssueStatus.NO_CRITICAL
     store.record_action(issue.issue_id, action="acknowledge", reason="seen", actor="admin")
+    assert check_issues(RULE_ID, 2).status is IssueStatus.CRITICAL_OPEN
+    store.record_action(issue.issue_id, action="hold", reason="keeping open", actor="admin")
+    assert check_issues(RULE_ID, 2).status is IssueStatus.CRITICAL_OPEN
+    store.record_action(issue.issue_id, action="resolve", reason="closed", actor="admin")
     assert check_issues(RULE_ID, 2).status is IssueStatus.NO_CRITICAL
 
 

@@ -4,7 +4,9 @@ import { Btn, Chip, Empty, Failure, HoldButton, Label, Mono } from '@/ui/kit';
 import type { IssueSeverity } from '@/scenes/issues/types';
 
 export type IssueStatus = 'open' | 'acknowledged' | 'held' | 'resolved' | 'rolled_back';
-export type IssueAction = 'acknowledge' | 'hold' | 'roll_back';
+export type IssueAction = 'acknowledge' | 'hold' | 'resolve' | 'roll_back';
+
+const ARMED_STATUSES: ReadonlySet<IssueStatus> = new Set(['open', 'acknowledged', 'held']);
 
 export interface IssueRecord {
   issue_id: string;
@@ -154,7 +156,7 @@ export function IssueQueue({ issues, onAction }: IssueQueueProps) {
         <ul className="divide-y divide-foam">
           {sorted.map((issue) => {
             const isCritical = issue.severity === 'critical';
-            const isOpen = issue.status === 'open';
+            const isOpen = ARMED_STATUSES.has(issue.status);
             const issueError = errorByIssue[issue.issue_id];
 
             return (
@@ -174,7 +176,7 @@ export function IssueQueue({ issues, onAction }: IssueQueueProps) {
                       <Mono className="text-xs font-semibold text-black">{issue.issue_id}</Mono>
                       <Mono className="text-xs text-ink-2">{issue.user_id}</Mono>
                       {severityChip(issue.severity)}
-                      <Chip s={issue.status === 'open' ? 'warn' : 'idle'}>{issue.status}</Chip>
+                      <Chip s={isOpen ? 'warn' : 'idle'}>{issue.status}</Chip>
                       <span className="mono text-xs text-ink-3">{formatAge(issue.reported_at)}</span>
                     </div>
                     <p className="text-sm text-black">{issue.description}</p>
@@ -202,6 +204,7 @@ export function IssueQueue({ issues, onAction }: IssueQueueProps) {
                       size="sm"
                       busy={busyKey === `${issue.issue_id}:acknowledge`}
                       disabled={busyKey !== null}
+                      title="Marks the issue seen. Keeps the rollout block armed if critical."
                       onClick={() => void runAction(issue.issue_id, 'acknowledge')}
                     >
                       Acknowledge
@@ -211,9 +214,20 @@ export function IssueQueue({ issues, onAction }: IssueQueueProps) {
                       size="sm"
                       busy={busyKey === `${issue.issue_id}:hold`}
                       disabled={busyKey !== null}
+                      title="Keeps the issue open and keeps the rollout block armed if critical."
                       onClick={() => void runAction(issue.issue_id, 'hold')}
                     >
-                      Hold
+                      Hold (keep open)
+                    </Btn>
+                    <Btn
+                      kind="solid"
+                      size="sm"
+                      busy={busyKey === `${issue.issue_id}:resolve`}
+                      disabled={busyKey !== null}
+                      title="Closes the issue and releases the rollout block."
+                      onClick={() => void runAction(issue.issue_id, 'resolve')}
+                    >
+                      Resolve (close)
                     </Btn>
                     <HoldButton
                       tone="destructive"
