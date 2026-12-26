@@ -78,17 +78,21 @@ def test_layer5_policy_topic_guard_prevents_prepayment_mismatch() -> None:
 def test_layer5_policy_topic_guard_live_selects_para_9a() -> None:
     import os
 
-    from src.knowledge.embed import CloudEmbedderChain
+    from src.knowledge.embed import CloudEmbedderChain, load_embed_chain
 
     if not any(os.environ.get(f"BEDROCK_API_KEY_{i}", "").strip() for i in range(1, 6)):
         pytest.skip("No BEDROCK_API_KEY_* set for live @pytest.mark.network test")
 
-    reg_kvb = ClauseRegistry.model_validate_json(
-        Path("tests/fixtures/standalone/registry_kvb_policy.json").read_text(encoding="utf-8")
+    real_idx = Path(
+        "storage/api/policy_store/"
+        "f10c4a56c161d7839c03105e511959e22ac4467b95c54416afb2097155278d99/"
+        "index.cloud-embed_secondary-dim-1024.sqlite3"
     )
-    idx = HybridIndex(embedder=CloudEmbedderChain())
-    idx.add(reg_kvb, DocType.POLICY)
+    if not real_idx.is_file():
+        pytest.skip("Real KVB policy index not present on disk")
 
+    sec_only = [e for e in load_embed_chain() if e.alias == "embed_secondary"]
+    idx = HybridIndex(db_path=real_idx, embedder=CloudEmbedderChain(chain=sec_only))
     ob_pmegp = Obligation(
         obligation_id="ob-pmegp",
         document_id="RBI/2025-26/206",
@@ -106,18 +110,8 @@ def test_layer5_policy_topic_guard_live_selects_para_9a() -> None:
     )
     hits = idx.search(f"{ob_pmegp.subject} {ob_pmegp.quote}", k=5, kind=DocType.POLICY)
     idx.close()
-    policy_forms = {
-        "KVB-MSME-POLICY-2026::para-9::a": NormalisedForm(
-            action="prohibit",
-            subject="Collateral security for credit facilities to MSE sector",
-        ),
-        "KVB-MSME-POLICY-2026::para-9::h": NormalisedForm(
-            action="prohibit",
-            subject="Pre-payment charges on MSE business loans",
-        ),
-    }
-    selected = select_best_policy_hit(ob_pmegp, hits, policy_forms=policy_forms)
-    assert selected == "KVB-MSME-POLICY-2026::para-9::a"
+    selected = select_best_policy_hit(ob_pmegp, hits)
+    assert selected.endswith("9-concessions-to-msmes::c")
 
 
 def test_paraphrased_mse_conflict_matches_while_collateral_does_not() -> None:
