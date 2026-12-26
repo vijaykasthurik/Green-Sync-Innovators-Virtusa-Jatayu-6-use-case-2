@@ -209,3 +209,22 @@ def test_c3_compare_doc_effective_date_resolves_none_vs_doc_date() -> None:
     res_bad = compare([_eo(None)], [_eo(date(2025, 1, 1))], doc_effective_date=date(2026, 12, 21))
     assert len(res_bad.field_conflicts) == 1
     assert res_bad.field_conflicts[0].field == "effective_date"
+
+
+def test_embed_never_rescues_below_015_band() -> None:
+    ob = _ob(
+        "ob-low",
+        "DOC::7",
+        "rejection reasons",
+        "Communicate collateral rejection reasons within 7 working days to applicants in writing.",
+    )
+    hits = [
+        SimpleNamespace(
+            clause_id="POLICY::9-concessions-to-msmes::c",
+            text="Collateral-free loans up to Rs. 20 lakh for MSE units with various conditions and terms.",
+            cosine_score=0.95,
+            score=0.03,
+        ),
+    ]
+    # Even with cosine_score=0.95, Jaccard < 0.15 and no heading match -> MUST REJECT!
+    assert select_best_policy_hit(ob, hits) == "unmatched-policy"
