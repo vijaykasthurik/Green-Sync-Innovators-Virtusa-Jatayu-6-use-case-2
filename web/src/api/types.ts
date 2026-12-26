@@ -38,3 +38,13 @@ export type Obligation = S['Obligation'];
 export type CallRecord = S['CallRecord'];
 export type ReviewState = S['ReviewState'];
 export type SlotStat = S['SlotStat'];
+
+export type AnnexSummaryLink = {
+  annex_obligation_id: string;
+  annex_clause_id: string;
+  linked_body_obligation_id: string;
+  linked_body_clause_id: string;
+  subject: string;
+  match_method?: string | null;
+  match_score?: string | null;
+};

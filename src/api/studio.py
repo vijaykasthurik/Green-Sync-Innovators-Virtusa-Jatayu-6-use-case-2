@@ -1019,6 +1019,49 @@ def _quarantined(qid: str, q: dict[str, Any], reason: str) -> Obligation:
     )
 
 
+class AnnexSummaryLink(BaseModel):
+    annex_obligation_id: str
+    annex_clause_id: str
+    linked_body_obligation_id: str
+    linked_body_clause_id: str
+    subject: str
+    match_method: str | None = None
+    match_score: str | None = None
+
+
+@router.get("/runs/{run_id}/annex-links", response_model=list[AnnexSummaryLink])
+def annex_links(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noqa: B008
+    job = _job(run_id)
+    art = readmodels.load_artifact(run_id) if job["status"] == "succeeded" else None
+    if art is None:
+        raise HTTPException(
+            409, detail={"code": "not_ready", "message": "Results are not ready yet."}
+        )
+    raw = art.get("annex_summary_links")
+    if isinstance(raw, list) and raw:
+        items = raw
+    else:
+        items = [
+            ev.get("payload") or {}
+            for ev in readmodels.load_audit(run_id)
+            if ev.get("action") == "annex_summary_deduplicated"
+            and isinstance(ev.get("payload"), dict)
+        ]
+    return [
+        AnnexSummaryLink(
+            annex_obligation_id=str(it.get("annex_obligation_id") or ""),
+            annex_clause_id=str(it.get("annex_clause_id") or ""),
+            linked_body_obligation_id=str(it.get("linked_body_obligation_id") or ""),
+            linked_body_clause_id=str(it.get("linked_body_clause_id") or ""),
+            subject=clean_text(str(it.get("subject") or "")),
+            match_method=str(it.get("match_method")) if it.get("match_method") else None,
+            match_score=str(it.get("match_score")) if it.get("match_score") else None,
+        )
+        for it in items
+        if it.get("annex_obligation_id") and it.get("linked_body_obligation_id")
+    ]
+
+
 @router.get("/runs/{run_id}/calls", response_model=list[CallRecord])
 def calls(run_id: str, ctx: SessionCtx = Depends(current_session)):  # noqa: B008
     job = _job(run_id)

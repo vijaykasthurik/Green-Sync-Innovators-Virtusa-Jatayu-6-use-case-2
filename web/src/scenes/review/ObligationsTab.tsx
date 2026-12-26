@@ -3,7 +3,7 @@ import { Check, ChevronDown, ChevronRight, Circle, Copy, ExternalLink, Search, S
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRun } from '@/api/queries';
-import { pageImage, useObligations, usePagesTable, useReviews } from '@/api/studio';
+import { pageImage, useAnnexLinks, useObligations, usePagesTable, useReviews } from '@/api/studio';
 import type { Obligation } from '@/api/types';
 import { humanClause, humanLabel, replaceRawIdsInText } from '@/lib/labels';
 import { inspectorUrl, reviewUrl } from '@/lib/routes';
@@ -464,6 +464,8 @@ export function ObligationsTab({
   const nav = useNavigate();
   const run = useRun(runId);
   const obs = useObligations(runId, run.data?.status);
+  const annexLinksQ = useAnnexLinks(runId, run.data?.status);
+  const annexLinks = useMemo(() => annexLinksQ.data ?? [], [annexLinksQ.data]);
   const pagesTable = usePagesTable(runId);
   const reviews = useReviews(runId);
 
@@ -729,6 +731,63 @@ export function ObligationsTab({
               </button>
             );
           })}
+          {annexLinks.length > 0 && (
+            <div className="mt-4 rounded-[12px] border border-line bg-[#F8FAFC] p-4" data-testid="linked-annex-rows">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <Label>Linked annex summary rows</Label>
+                <Mono className="text-[11px] text-ink-3">{annexLinks.length} linked</Mono>
+              </div>
+              <p className="mb-3 text-xs text-ink-2">
+                These annex summary-of-changes items matched a body paragraph and are kept visible here with their link.
+              </p>
+              <div className="space-y-2">
+                {annexLinks.map((lnk) => {
+                  const target = allObs.find((o) => o.obligation_id === lnk.linked_body_obligation_id);
+                  const m = lnk.linked_body_clause_id.match(/::(\d+)$/);
+                  const paraLabel = m ? `para ${m[1]}` : lnk.linked_body_clause_id;
+                  return (
+                    <div
+                      key={lnk.annex_obligation_id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line bg-white px-3.5 py-2.5 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium text-ink" title={lnk.subject}>
+                          {sentenceCase(lnk.subject)}
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-2">
+                          <span>same as {paraLabel}</span>
+                          {lnk.match_method && (
+                            <>
+                              <span aria-hidden>·</span>
+                              <Mono className="text-ink-3">{lnk.match_method}</Mono>
+                            </>
+                          )}
+                          {lnk.match_score && (
+                            <>
+                              <span aria-hidden>·</span>
+                              <Mono className="text-ink-3">score={lnk.match_score}</Mono>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      {target ? (
+                        <button
+                          type="button"
+                          onClick={() => nav(reviewUrl(runId, 'obligations', target.id))}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-ink hover:border-brand-600 hover:text-brand-700"
+                        >
+                          <span>View {paraLabel}</span>
+                          <ExternalLink className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+                        </button>
+                      ) : (
+                        <Mono className="text-[11px] text-ink-3">{paraLabel}</Mono>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right: Detail (44%, sticky) */}
