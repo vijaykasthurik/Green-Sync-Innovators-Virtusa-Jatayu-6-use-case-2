@@ -306,7 +306,8 @@ def test_a5_slot_uses_bounded_timeout_and_max_tokens() -> None:
     assert DEFAULT_CLAUSE_BATCH_SIZE == 4
     configs = load_model_configs()
     assert configs["a1"].timeout_seconds == 30.0
-    assert configs["a1"].chain[-1].timeout_s == 65.0
+    # Updated in 7dbaa30 (Part B1): fallback timeout capped < 60s (65.0 -> 25.0)
+    assert configs["a1"].chain[-1].timeout_s == 25.0
     cfg = configs["a5"]
     assert cfg.provider == "bedrock"
     assert cfg.model == "moonshotai.kimi-k2.5"
