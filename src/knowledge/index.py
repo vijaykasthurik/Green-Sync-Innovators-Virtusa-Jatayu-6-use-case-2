@@ -87,7 +87,13 @@ class HybridIndex:
             return
         texts = [c.text for c in registry.clauses]
         embeddings = self._embedder.encode(texts)
+        # Always record the ACTUAL backend/alias used after encode() (in case of fallback).
+        self.embedding_backend = self._embedder.backend_id
         cur = self._conn.cursor()
+        cur.execute(
+            "INSERT OR REPLACE INTO kb_meta (key, value) VALUES ('embedding_backend', ?)",
+            (self.embedding_backend,),
+        )
         for clause, vec in zip(registry.clauses, embeddings, strict=True):
             cur.execute(
                 """
@@ -191,6 +197,50 @@ class HybridIndex:
                 )
             )
         return hits
+
+    def ensure_vector_space(
+        self,
+        *,
+        probe_cosine_min: float = 0.99,
+        rebuild: bool = False,
+    ) -> float:
+        """Verify stored vectors match the live embedder's vector space via self-cosine.
+
+        Re-encodes all rows if mismatch is detected and ``rebuild=True``; otherwise raises
+        ``ValueError`` so mismatched vectors are never silently queried.
+        """
+        cur = self._conn.cursor()
+        sample = cur.execute(
+            "SELECT clause_id, text, embedding_json FROM kb_clauses ORDER BY length(text) DESC LIMIT 1"
+        ).fetchone()
+        if sample is None:
+            return 1.0
+        _cid, text, e_json = sample
+        stored = json.loads(e_json)
+        fresh = self._embedder.encode([text])[0]
+        sim = _cosine(stored, fresh)
+        if sim >= probe_cosine_min and self.embedding_backend == self._embedder.backend_id:
+            return float(sim)
+        if not rebuild:
+            raise ValueError(
+                f"Embedding vector-space mismatch: self-cosine={sim:.4f} < {probe_cosine_min:.2f} "
+                f"(stored={self.embedding_backend}, live={self._embedder.backend_id}). "
+                "Rebuild the index before querying."
+            )
+        rows = cur.execute("SELECT clause_id, text FROM kb_clauses").fetchall()
+        new_vecs = self._embedder.encode([r[1] for r in rows])
+        self.embedding_backend = self._embedder.backend_id
+        for (cid, _txt), vec in zip(rows, new_vecs, strict=True):
+            cur.execute(
+                "UPDATE kb_clauses SET embedding_json = ? WHERE clause_id = ?",
+                (json.dumps(vec), cid),
+            )
+        cur.execute(
+            "INSERT OR REPLACE INTO kb_meta (key, value) VALUES ('embedding_backend', ?)",
+            (self.embedding_backend,),
+        )
+        self._conn.commit()
+        return 1.0
 
     def close(self) -> None:
         self._conn.close()

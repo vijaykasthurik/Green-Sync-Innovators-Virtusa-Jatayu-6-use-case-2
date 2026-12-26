@@ -387,3 +387,34 @@ def test_b6_loader_to_pipeline_c5_drift_and_change_intent(
     assert f0.page == circ_reg.clauses[0].page_start
     assert f0.bbox is not None
     assert audit.verify_chain() is True
+
+
+def test_hybrid_index_vector_space_guard_detects_and_rebuilds(tmp_path: Path) -> None:
+    import json
+
+    import pytest
+
+    pol_reg = load_registry("kvb_msme_policy_synthetic")
+    db = tmp_path / "kb.sqlite"
+    emb = DeterministicTestEmbedder()
+    idx = HybridIndex(db_path=db, embedder=emb)
+    idx.add(pol_reg, DocType.POLICY)
+
+    # Healthy index passes with self-cosine ~ 1.0
+    assert idx.ensure_vector_space(probe_cosine_min=0.99, rebuild=False) >= 0.99
+
+    # Poison stored vector to simulate stale mismatched-model cache stamped with same alias
+    row = idx._conn.execute("SELECT clause_id, embedding_json FROM kb_clauses LIMIT 1").fetchone()
+    bad_vec = [-x for x in json.loads(row[1])]
+    idx._conn.execute("UPDATE kb_clauses SET embedding_json = ? WHERE clause_id = ?", (json.dumps(bad_vec), row[0]))
+    idx._conn.execute("UPDATE kb_clauses SET embedding_json = ?", (json.dumps(bad_vec),))
+    idx._conn.commit()
+
+    # Must refuse without rebuild=True
+    with pytest.raises(ValueError, match="vector-space mismatch"):
+        idx.ensure_vector_space(probe_cosine_min=0.99, rebuild=False)
+
+    # Must rebuild cleanly with rebuild=True and restore self-cosine >= 0.99
+    idx.ensure_vector_space(probe_cosine_min=0.99, rebuild=True)
+    assert idx.ensure_vector_space(probe_cosine_min=0.99, rebuild=False) >= 0.99
+    idx.close()
