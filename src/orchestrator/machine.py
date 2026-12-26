@@ -426,16 +426,67 @@ class PipelineMachine:
             state.context_packs[pack.pack_id] = pack
         res.context_packs = list(packs)
 
-        # 1. A1 extraction
+        # 1. A1 extraction + A2 blind verifier (attempt 0) run concurrently.
+        # A2 only receives pre-built context packs and never sees A1's output.
+        # Audit events are still emitted strictly in deterministic order: A1 -> C1(a1) -> A2.
         a1_env = self._make_envelope(tid, "a1", "extractor", ["clauses:raw"])
         self.queue.enqueue(a1_env)
         self.queue.mark_in_progress(a1_env.span_id)
-        try:
-            self.broker.assemble(a1_env.context_scope, registry, state, target_agent="a1")
-            non_empty_batches = [batch for batch in batches if batch]
-            a1_obs, a1_quarantined = _run_batch_calls_with_quarantine(
+        non_empty_batches = [batch for batch in batches if batch]
+
+        # Pre-assemble A2 attempt-0 packs before starting threads so Broker stays single-threaded.
+        a2_initial_packs: list[ContextPack] = []
+        a2_initial_last_span: str | None = None
+        for batch_idx, pack in enumerate(packs):
+            if not pack.target_clauses:
+                continue
+            a2_env0 = self._make_envelope(
+                tid,
+                "a2",
+                "blind_verifier",
+                [f"context_pack:{pack.pack_id}"],
+                retry_index=batch_idx,
+            )
+            a2_initial_last_span = a2_env0.span_id
+            self.queue.enqueue(a2_env0)
+            self.queue.mark_in_progress(a2_env0.span_id)
+            assembled0 = self.broker.assemble(
+                a2_env0.context_scope, registry, state, target_agent="a2"
+            )
+            a2_initial_packs.append(assembled0["context_pack"])
+
+        def _exec_a1() -> tuple[list[ExtractedObligation], list[QuarantinedObligation]]:
+            return _run_batch_calls_with_quarantine(
                 self.a1.run, non_empty_batches, quarantine_owner=self.a1
             )
+
+        def _exec_a2_initial() -> tuple[list[ExtractedObligation], list[QuarantinedObligation]]:
+            if not a2_initial_packs:
+                return [], []
+            return _run_batch_calls_with_quarantine(
+                self.a2.run, a2_initial_packs, quarantine_owner=self.a2
+            )
+
+        a2_prefetched: tuple[list[ExtractedObligation], list[QuarantinedObligation]] | None = None
+        a2_prefetched_exc: BaseException | None = None
+        try:
+            self.broker.assemble(a1_env.context_scope, registry, state, target_agent="a1")
+            with ThreadPoolExecutor(max_workers=2) as l3_pool:
+                fut_a1 = l3_pool.submit(_exec_a1)
+                fut_a2 = l3_pool.submit(_exec_a2_initial)
+                try:
+                    a1_obs, a1_quarantined = fut_a1.result()
+                except BaseException:
+                    # Wait cleanly for A2 thread so no background calls linger.
+                    try:
+                        fut_a2.result()
+                    except BaseException:
+                        pass
+                    raise
+                try:
+                    a2_prefetched = fut_a2.result()
+                except BaseException as exc2:
+                    a2_prefetched_exc = exc2
             self._record_quarantined(
                 res,
                 registry,
@@ -515,27 +566,34 @@ class PipelineMachine:
             a2_obs = []
             last_a2_span_id: str | None = None
             try:
-                assembled_packs: list[ContextPack] = []
-                for batch_idx, pack in enumerate(packs):
-                    if not pack.target_clauses:
-                        continue
-                    a2_env = self._make_envelope(
-                        tid,
-                        "a2",
-                        "blind_verifier",
-                        [f"context_pack:{pack.pack_id}"],
-                        retry_index=attempt * max(len(packs), 1) + batch_idx,
+                if attempt == 0 and (a2_prefetched is not None or a2_prefetched_exc is not None):
+                    last_a2_span_id = a2_initial_last_span
+                    if a2_prefetched_exc is not None:
+                        raise a2_prefetched_exc
+                    assert a2_prefetched is not None
+                    a2_obs, a2_quarantined = a2_prefetched
+                else:
+                    assembled_packs: list[ContextPack] = []
+                    for batch_idx, pack in enumerate(packs):
+                        if not pack.target_clauses:
+                            continue
+                        a2_env = self._make_envelope(
+                            tid,
+                            "a2",
+                            "blind_verifier",
+                            [f"context_pack:{pack.pack_id}"],
+                            retry_index=attempt * max(len(packs), 1) + batch_idx,
+                        )
+                        last_a2_span_id = a2_env.span_id
+                        self.queue.enqueue(a2_env)
+                        self.queue.mark_in_progress(a2_env.span_id)
+                        assembled = self.broker.assemble(
+                            a2_env.context_scope, registry, state, target_agent="a2"
+                        )
+                        assembled_packs.append(assembled["context_pack"])
+                    a2_obs, a2_quarantined = _run_batch_calls_with_quarantine(
+                        self.a2.run, assembled_packs, quarantine_owner=self.a2
                     )
-                    last_a2_span_id = a2_env.span_id
-                    self.queue.enqueue(a2_env)
-                    self.queue.mark_in_progress(a2_env.span_id)
-                    assembled = self.broker.assemble(
-                        a2_env.context_scope, registry, state, target_agent="a2"
-                    )
-                    assembled_packs.append(assembled["context_pack"])
-                a2_obs, a2_quarantined = _run_batch_calls_with_quarantine(
-                    self.a2.run, assembled_packs, quarantine_owner=self.a2
-                )
                 self._record_quarantined(
                     res,
                     registry,

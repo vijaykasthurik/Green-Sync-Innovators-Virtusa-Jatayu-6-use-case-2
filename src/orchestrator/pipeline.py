@@ -713,16 +713,53 @@ class TrackBOrchestrator:
         # Fix B: Route unresolved L3 disagreements through A3 -> A4 -> A5 debate,
         # admitting `ruling == "applies"` to Layer 5 while closing `does_not_apply`
         # and keeping `cannot_determine` out of Layer 5 with explicit escalation.
-        for d_ob in l3.disputed_obligations:
-            d_ob = d_ob.model_copy(update={"requires_review": True})
+        # Debates across independent disputed obligations run concurrently (max 4 workers);
+        # audit events and findings are still appended strictly in deterministic original order.
+        disputed_prep: list[tuple[Any, Any, dict[str, Any], Any, Any]] = []
+        for raw_d_ob in l3.disputed_obligations:
+            d_ob = raw_d_ob.model_copy(update={"requires_review": True})
             clause = registry.get(d_ob.clause_id)
             dispute_detail = dict(l3.dispute_details.get(d_ob.obligation_id) or {})
-            l3_msg = "Layer 3 A1 vs A2 disagreement exceeded retry ceiling"
-
             pred = predicates.get(d_ob.clause_id) or build_predicate(
                 d_ob, profile, document_context=registry.full_text
             )
             app = evaluate(pred, profile)
+            disputed_prep.append((d_ob, clause, dispute_detail, pred, app))
+
+        debate_results: dict[str, DebateResult] = {}
+        if len(disputed_prep) == 1:
+            d_ob0, _c0, _dd0, _p0, app0 = disputed_prep[0]
+            debate_results[d_ob0.obligation_id] = run_debate(
+                d_ob0,
+                registry,
+                app0.evaluated_with,
+                self.a3,
+                self.a4,
+                self.a5,
+                trace_id=tid,
+            )
+        elif disputed_prep:
+            from concurrent.futures import ThreadPoolExecutor
+
+            def _run_one_debate(item: tuple[Any, Any, dict[str, Any], Any, Any]) -> tuple[str, DebateResult]:
+                d_ob_i, _c_i, _dd_i, _p_i, app_i = item
+                res_i = run_debate(
+                    d_ob_i,
+                    registry,
+                    app_i.evaluated_with,
+                    self.a3,
+                    self.a4,
+                    self.a5,
+                    trace_id=tid,
+                )
+                return d_ob_i.obligation_id, res_i
+
+            with ThreadPoolExecutor(max_workers=min(4, len(disputed_prep))) as deb_pool:
+                for ob_id_res, deb_res in deb_pool.map(_run_one_debate, disputed_prep):
+                    debate_results[ob_id_res] = deb_res
+
+        for d_ob, clause, dispute_detail, pred, app in disputed_prep:
+            l3_msg = "Layer 3 A1 vs A2 disagreement exceeded retry ceiling"
             self.audit_log.append(
                 AuditEvent(
                     trace_id=tid,
@@ -773,15 +810,7 @@ class TrackBOrchestrator:
                     },
                 )
             )
-            debate_res = run_debate(
-                d_ob,
-                registry,
-                app.evaluated_with,
-                self.a3,
-                self.a4,
-                self.a5,
-                trace_id=tid,
-            )
+            debate_res = debate_results[d_ob.obligation_id]
             debates[d_ob.obligation_id] = debate_res
             self.audit_log.append(
                 AuditEvent(
