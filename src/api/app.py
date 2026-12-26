@@ -386,6 +386,48 @@ def create_app() -> FastAPI:
         _action(ctx.user, "upload", f"{name} ({meta['pages']} pages)")
         return _upload_out(meta)
 
+    @app.post(
+        "/api/uploads/from-url",
+        response_model=schemas.UploadOut,
+        responses={422: {"model": schemas.Problem}},
+    )
+    async def stage_upload_from_url(
+        payload: dict[str, Any], ctx: SessionCtx = Depends(require("analyst"))
+    ):
+        from src.api import url_fetch
+
+        if not LIMITER.check(f"upload:{ctx.user.id}", s.upload_rate_per_minute):
+            raise HTTPException(
+                429,
+                detail={
+                    "code": "rate_limited",
+                    "message": "Too many uploads. Wait a minute and try again.",
+                },
+            )
+        url = str(payload.get("url") or "").strip()
+        if not url:
+            raise HTTPException(
+                422, detail={"code": "missing_url", "message": "Enter an https:// PDF URL."}
+            )
+        try:
+            fetched = await asyncio.to_thread(url_fetch.fetch_public_pdf, url)
+        except url_fetch.UrlFetchError as exc:
+            _action(ctx.user, "upload_url_rejected", f"{url[:120]}: {exc}")
+            raise HTTPException(
+                422, detail={"code": "url_fetch_failed", "message": str(exc)}
+            ) from exc
+        try:
+            meta = await asyncio.to_thread(
+                uploads.inspect_and_stage, fetched.data, fetched.filename, ctx.user.id
+            )
+        except uploads.UploadRejected as exc:
+            _action(ctx.user, "upload_rejected", f"{fetched.filename}: {exc.code}")
+            raise HTTPException(
+                exc.status, detail={"code": exc.code, "message": exc.message}
+            ) from exc
+        _action(ctx.user, "upload_url", f"{fetched.filename} ({meta['pages']} pages)")
+        return _upload_out(meta)
+
     @app.get("/api/uploads/{token}", response_model=schemas.UploadOut)
     def get_upload(token: str, ctx: SessionCtx = Depends(require("analyst"))):
         try:

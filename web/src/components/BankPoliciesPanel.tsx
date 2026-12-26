@@ -90,7 +90,7 @@ export function BankPoliciesPanel() {
       if (name.trim()) fd.append('name', name.trim());
       const res = await api<PolicyItem & { is_duplicate?: boolean; parsing?: boolean }>(
         '/api/admin/policies',
-        { method: 'POST', body: fd },
+        { method: 'POST', form: fd },
       );
       setName('');
       setFile(null);

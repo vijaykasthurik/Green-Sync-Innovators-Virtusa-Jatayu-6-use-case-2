@@ -22,31 +22,59 @@ const PAIRS: [keyof ComparisonPlan['pairs'], string][] = [
 /** A PDF on its way to the server: checked there, then looked at page by page. */
 function useStagedPdf() {
   const [file, setFile] = useState<File | null>(null);
+  const [label, setLabel] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [fetching, setFetching] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const latest = useRef<File | null>(null);
+  const latest = useRef<object | null>(null);
   const found = useUpload(token);
 
   const clear = () => {
     latest.current = null;
     setFile(null);
+    setLabel(null);
     setToken(null);
+    setFetching(false);
     setError(null);
   };
   const send = async (f: File) => {
     clear();
-    latest.current = f;
+    const mark = {};
+    latest.current = mark;
     setFile(f);
+    setLabel(f.name);
     const form = new FormData();
     form.append('file', f);
     try {
       const meta = await api<Upload>('/api/uploads', { form });
-      if (latest.current === f) setToken(meta.token);
+      if (latest.current === mark) setToken(meta.token);
     } catch (e) {
-      if (latest.current === f) setError(isApiError(e) ? e.message : 'The upload did not reach the server.');
+      if (latest.current === mark) setError(isApiError(e) ? e.message : 'The upload did not reach the server.');
     }
   };
-  return { file, token, found: found.data, error: error ?? found.error?.message ?? null, send, clear };
+  const sendUrl = async (rawUrl: string) => {
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return;
+    clear();
+    const mark = {};
+    latest.current = mark;
+    setLabel(trimmed);
+    setFetching(true);
+    try {
+      const meta = await api<Upload>('/api/uploads/from-url', {
+        json: { url: trimmed },
+      });
+      if (latest.current === mark) {
+        setLabel(meta.display_name);
+        setToken(meta.token);
+      }
+    } catch (e) {
+      if (latest.current === mark) setError(isApiError(e) ? e.message : 'Could not fetch the PDF from that URL.');
+    } finally {
+      if (latest.current === mark) setFetching(false);
+    }
+  };
+  return { file, label, token, fetching, found: found.data, error: error ?? found.error?.message ?? null, send, sendUrl, clear };
 }
 type Staged = ReturnType<typeof useStagedPdf>;
 
@@ -113,14 +141,15 @@ function opticalReading(u: Upload): ReactNode {
 
 function FileFacts({ doc, status, seen, hash }: { doc: Staged; status: string; seen: ReactNode; hash?: boolean }) {
   const u = doc.found;
+  const shownName = u?.display_name ?? doc.label ?? doc.file?.name;
   return (
     <div className="min-h-0 flex-1">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium text-ink" title={doc.file?.name}>{u?.display_name ?? doc.file?.name}</p>
-          <p className="text-sm text-ink-2" aria-live="polite">{doc.error ? 'not accepted' : u ? status : 'uploading and checking the file'}</p>
+          <p className="truncate font-medium text-ink" title={shownName}>{shownName}</p>
+          <p className="text-sm text-ink-2" aria-live="polite">{doc.error ? 'not accepted' : u ? status : doc.fetching ? 'fetching PDF from URL' : 'uploading and checking the file'}</p>
         </div>
-        <button type="button" onClick={doc.clear} className="rounded-chip p-1.5 text-ink-2 hover:bg-ivory-medium hover:text-ink" aria-label={`Remove ${doc.file?.name ?? 'file'}`}>
+        <button type="button" onClick={doc.clear} className="rounded-chip p-1.5 text-ink-2 hover:bg-ivory-medium hover:text-ink" aria-label={`Remove ${shownName ?? 'file'}`}>
           <X className="h-4 w-4" strokeWidth={1.5} aria-hidden />
         </button>
       </div>
@@ -160,6 +189,7 @@ export default function NewAnalysis() {
   const stored = usePoliciesToChoose();
   const waitStored = useWait(stored.isLoading);
   const circular = useStagedPdf();
+  const [urlInput, setUrlInput] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(false);
@@ -263,7 +293,7 @@ export default function NewAnalysis() {
 
           <section aria-label="The circular" className={card}>
             <h2 className="mb-3 font-sans text-lg font-medium text-ink">The circular</h2>
-            {circular.file ? (
+            {circular.file || circular.label ? (
               <FileFacts
                 doc={circular}
                 status="validated"
@@ -277,7 +307,44 @@ export default function NewAnalysis() {
                 }
               />
             ) : (
-              <Drop label="Choose a circular PDF" hint="Drop the circular here, as a PDF. Scanned pages are read too." onFile={sendCircular} />
+              <div className="flex flex-1 flex-col gap-3">
+                <Drop label="Choose a circular PDF" hint="Drop the circular here, as a PDF. Scanned pages are read too." onFile={sendCircular} />
+                <div className="border-t border-hair pt-3">
+                  <label htmlFor="circular-url-input" className="mb-1.5 block text-xs font-medium text-ink-2">
+                    Or paste a circular PDF URL
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="circular-url-input"
+                      type="url"
+                      value={urlInput}
+                      onChange={(e) => setUrlInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && urlInput.trim()) {
+                          setErr(null);
+                          setAgain(false);
+                          void circular.sendUrl(urlInput);
+                        }
+                      }}
+                      placeholder="https://example.org/circular.pdf"
+                      className="min-w-0 flex-1 rounded-chip border border-line bg-white px-3 py-1.5 text-sm text-ink placeholder:text-ink-3 focus:border-pine focus:outline-none"
+                    />
+                    <Btn
+                      disabled={!urlInput.trim()}
+                      onClick={() => {
+                        setErr(null);
+                        setAgain(false);
+                        void circular.sendUrl(urlInput);
+                      }}
+                    >
+                      Fetch
+                    </Btn>
+                  </div>
+                  <p className="mt-1.5 text-xs text-ink-3">
+                    Public HTTPS PDF links only. Sites with anti-bot protection (such as rbidocs.rbi.org.in) cannot be fetched automatically — download and upload the PDF instead.
+                  </p>
+                </div>
+              </div>
             )}
           </section>
         </div>
