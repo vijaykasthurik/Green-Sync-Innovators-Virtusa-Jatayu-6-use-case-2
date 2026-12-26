@@ -166,7 +166,22 @@ class A6GapAnalyst:
                 schema=_GapSummary,
             )
             assert isinstance(parsed, _GapSummary)
-            first = diffs[0]
+            unique_kinds = list(dict.fromkeys(d.kind for d in diffs))
+            # When diffs span multiple distinct kinds (e.g. action_differs + threshold_moved),
+            # report "mixed" explicitly instead of silently taking diffs[0].kind.
+            direction = unique_kinds[0] if len(unique_kinds) == 1 else "mixed"
+            current_state = "; ".join(
+                f"{d.field}={_human_value(d.right)}" if d.right is not None else f"{d.field}=None"
+                for d in diffs
+            )
+            required_state = "; ".join(
+                (
+                    f"{d.field}={_human_value(d.left)} ({_structured_narrative(d)})"
+                    if d.left is not None
+                    else f"{d.field}=None ({_structured_narrative(d)})"
+                )
+                for d in diffs
+            )
             if target_kind == "policy":  # the rule's version says nothing about the policy
                 target = {"kind": "policy", "id": policy_clause_id}
             else:
@@ -180,17 +195,9 @@ class A6GapAnalyst:
                     gap_type=gap_type,
                     is_drift=(gap_type == "policy_vs_rule_drift"),
                     target=target,
-                    current_state=(
-                        f"{first.field}={_human_value(first.right)}"
-                        if first.right is not None
-                        else f"{first.field}=None"
-                    ),
-                    required_state=(
-                        f"{first.field}={_human_value(first.left)} ({_structured_narrative(first)})"
-                        if first.left is not None
-                        else f"{first.field}=None ({_structured_narrative(first)})"
-                    ),
-                    direction=first.kind,
+                    current_state=current_state,
+                    required_state=required_state,
+                    direction=direction,
                     evidence=evidence,
                     model_used=usage.model or self.client.config.model,
                 )
