@@ -140,3 +140,36 @@ def test_untitled_sequential_numbered_paragraphs_split_into_own_clauses() -> Non
         assert f"TEST-AMD3::{n}" in ids, f"Missing clause TEST-AMD3::{n} in {ids}"
     for c in reg.clauses:
         assert reg.full_text[c.char_start : c.char_end] == c.text
+
+
+def test_numbered_list_inside_paragraph_does_not_split_level2_clause() -> None:
+    """An embedded non-sequential '1.' item inside paragraph 5 must NOT create a new level-2 clause."""
+    from src.docintel.layout import FragmentStyle
+
+    def _f(text: str, y: float, bold: bool = False) -> tuple[TextFragment, FragmentStyle]:
+        bbox = (50.0, y, 550.0, y + 14.0)
+        frag = TextFragment(
+            text=text,
+            page=1,
+            bbox=bbox,
+            source=SourceKind.NATIVE,
+            confidence=1.0,
+            ocr_engine=None,
+            block_index=int(y),
+        )
+        style = FragmentStyle(is_bold=bold, font_size=12.0, page_median_size=12.0)
+        return frag, style
+
+    items = [
+        _f("5. Record keeping. Banks shall retain the following documents:", 100.0, bold=True),
+        _f("1. Copy of the signed sanction letter.", 120.0),
+        _f("2. Proof of collateral release.", 140.0),
+    ]
+    frags = [f for f, _ in items]
+    styles = {(f.page, f.bbox): st for f, st in items}
+    reg = segment(frags, "TEST-LIST", styles=styles)
+    ids = [c.clause_id for c in reg.clauses]
+    # Neither "1." nor "2." may split out as a top-level clause inside paragraph 5.
+    assert ids == ["TEST-LIST::5-record-keeping-banks-shall-retain-the"]
+    assert "Copy of the signed sanction letter." in reg.clauses[0].text
+    assert "Proof of collateral release." in reg.clauses[0].text
