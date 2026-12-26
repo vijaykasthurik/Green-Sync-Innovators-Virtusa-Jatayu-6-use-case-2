@@ -69,7 +69,15 @@ class _StrictTrackingClient(LLMClient):
         self._forbid_network = forbid_network
         self._records = records if records is not None else []
 
-    def complete(self, system: str, user: str, *, schema=None, idempotency_key=None):
+    def complete(
+        self,
+        system: str,
+        user: str,
+        *,
+        schema=None,
+        idempotency_key=None,
+        use_cache: bool | None = None,
+    ):
         primary = self.config.effective_chain()[0]
         key = self._cache_key(
             primary.model,
@@ -80,7 +88,13 @@ class _StrictTrackingClient(LLMClient):
         )
         if self._forbid_network and self._read_cache(key) is None:
             raise RuntimeError(f"CACHE MISS in replay mode: slot={self.slot} key={key}")
-        out, usage = super().complete(system, user, schema=schema, idempotency_key=idempotency_key)
+        out, usage = super().complete(
+            system,
+            user,
+            schema=schema,
+            idempotency_key=idempotency_key,
+            use_cache=use_cache,
+        )
         resolved_model = usage.model or primary.model
         resolved_alias = usage.key_alias or primary.key_alias
         resolved_provider = usage.provider or primary.provider
