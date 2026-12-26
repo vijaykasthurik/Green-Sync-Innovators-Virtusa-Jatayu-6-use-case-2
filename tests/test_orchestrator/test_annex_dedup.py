@@ -165,3 +165,16 @@ def test_merge_annex_skips_contradicting_action_and_extracts_effective_date() ->
         == date(2027, 7, 1)
     )
     assert extract_circular_effective_date("No effective date stated here.") is None
+
+
+def test_verified_annex_rows_deduped_against_all_body_obligations() -> None:
+    all_obs = [
+        _ob("ob-4", "DOC::6", "original documents", "release within 30 days", {"value": 30, "unit": "days"}),
+        _ob("ob-8", "DOC::annex-summary-of-changes", "Release of documents after closure", "Within 30 days", {"value": 30, "unit": "days"}),
+    ]
+    body_ref = [ob for ob in all_obs if "annex-summary" not in ob.clause_id]
+    kept, links = filter_annex_summary_duplicates(all_obs, body_reference=body_ref)
+    assert [o.obligation_id for o in kept] == ["ob-4"]
+    assert len(links) == 1
+    assert links[0]["annex_obligation_id"] == "ob-8"
+    assert links[0]["linked_body_obligation_id"] == "ob-4"
