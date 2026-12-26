@@ -51,8 +51,9 @@ WORK_ORDER_C_BASELINES: list[tuple[str, str, DocType, str, int]] = [
         "rbi_ucb_credit_facilities_2026",
         "tests/fixtures/track_a/pdfs/rbi_ucb_credit_facilities_2026.pdf",
         DocType.CIRCULAR,
-        "81d90d4f121bce75e775521f1f50eb15c1fbeafb6a954f0a6e36c77be274a928",
-        58284,
+        # Updated for PR #54 (splits untitled sequential para ::4; full_text byte-identical)
+        "0ed32955175af37aeae15dfcf1fcf4226b3eb91be966f9fa3519e1d769e7f17f",
+        58703,
     ),
     (
         "rbi_msme_amendment_2026_scanned",
@@ -72,8 +73,9 @@ WORK_ORDER_C_BASELINES: list[tuple[str, str, DocType, str, int]] = [
         "kvb_msme_policy",
         "tests/fixtures/track_a/pdfs/kvb_msme_policy.pdf",
         DocType.POLICY,
-        "0200c67632242c183662f9e0c3f4a4bf73649945c2d9586151ae6305579df7ca",
-        833847,
+        # Updated for PR #54 (splits part-b-framework-for-revival-and::9; 118 clauses, zero text loss)
+        "755de8f5042ec738554d71ec06cbf55583db62dc62c7a98f801b7090b990b7b2",
+        834025,
     ),
     (
         "scanned_sample",
