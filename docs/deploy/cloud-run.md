@@ -69,6 +69,20 @@
 
 ## 4. Operations Guide
 
+### Automatic deploys
+- Pushing or merging to `main` automatically triggers Cloud Build trigger `vincara-api-main` (1st-gen GitHub connection, ignores changes only in `docs/**`), builds `docker/api.Dockerfile`, pushes a `$COMMIT_SHA`-tagged image, and deploys to Cloud Run.
+- Watch the latest build log:
+  ```powershell
+  $id = gcloud builds list --project=project-01a42d0a-7ae3-4bc7-95c --limit=1 --format="value(id)"
+  gcloud beta builds log $id --project=project-01a42d0a-7ae3-4bc7-95c --stream
+  ```
+- Temporarily disable automatic deploys:
+  ```powershell
+  gcloud builds triggers update github vincara-api-main --project=project-01a42d0a-7ae3-4bc7-95c --disabled
+  ```
+  *(Or toggle it off in Cloud Console → Cloud Build → Triggers.)*
+- **Warning:** Do not merge to `main` while an analysis is running — a deploy restarts the container and fails that in-progress analysis.
+
 ### Roll back to a previous revision
 ```powershell
 gcloud run services update-traffic vincara-api --region=asia-southeast1 --to-revisions=<OLD_REVISION>=100
