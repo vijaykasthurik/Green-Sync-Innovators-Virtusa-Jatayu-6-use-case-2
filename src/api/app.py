@@ -828,10 +828,11 @@ def main() -> None:
 
     load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
 
+    port = int(os.environ.get("PORT") or os.environ.get("API_PORT") or "8000")
     uvicorn.run(
         "src.api.app:app",
         host=os.environ.get("API_HOST", "127.0.0.1"),
-        port=int(os.environ.get("API_PORT", "8000")),
+        port=port,
         log_config=None,
     )
 
