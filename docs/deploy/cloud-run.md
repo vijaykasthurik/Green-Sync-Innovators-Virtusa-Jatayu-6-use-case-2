@@ -63,14 +63,14 @@
 | Neon schema & migrations (`002`–`006`) | **PASS** | `pgvector 0.8.7`, 17 tables present, `embeddings.embedding` is `vector(1024)`, `policy_cache` present, `rule_versions.finding_id` present, `rule_audit` chain `ok` |
 | Full Python test suite vs `9fe8425` | **PASS (0 new failures)** | Branch: `862 passed, 36 failed, 43 skipped` vs Base: `852 passed, 35 failed, 43 skipped` (+10 new passing). The 1 checkout-only mismatch (`test_held_out_reproducibility.py`, CRLF) passed after restoring files (`1 passed in 13.35s`) |
 | Local Postgres test coverage note | **OPEN (by design)** | All local pytest runs used SQLite, so Postgres paths of **3c**, **3d**, and **3f** are proven only against the deployed service |
-| Authenticated UI sign-in, `/api/reference` 200, 2–3 page circular analysis, live AI provider pings, restart persistence test, 10-min idle Neon transfer check | **PENDING** | Run interactively with one of the newly generated account passwords before closing out |
+| Authenticated UI sign-in, `/api/reference` 200, 2–3 page circular analysis (**11.5**), live AI provider pings (**11.6**), restart persistence test (**11.7**), 10-min idle Neon transfer check (**11.9**) | **POSTPONED (unproven)** | Hosting persistence & end-to-end analysis are unproven until **11.5** and **11.7** are run against Neon after the teammate finishes DB work |
 
 ---
 
 ## 4. Operations Guide
 
 ### Automatic deploys
-- Pushing or merging to `main` automatically triggers Cloud Build trigger `vincara-api-main` (1st-gen GitHub connection, ignores changes only in `docs/**`), builds `docker/api.Dockerfile`, pushes a `$COMMIT_SHA`-tagged image, and deploys to Cloud Run.
+- Pushing or merging to `main` **by any contributor** automatically triggers Cloud Build trigger `vincara-api-main` (1st-gen GitHub connection, enabled, watches `main$`, no author filter, ignores changes only in `docs/**`). It builds `docker/api.Dockerfile`, pushes a `$COMMIT_SHA`-tagged image, and deploys to Cloud Run with no manual step.
 - Watch the latest build log:
   ```powershell
   $id = gcloud builds list --project=project-01a42d0a-7ae3-4bc7-95c --limit=1 --format="value(id)"
