@@ -39,6 +39,10 @@ class FileRunStore:
         out.sort(key=lambda j: j.get("created_at", ""), reverse=True)
         return out
 
+    def list_non_terminal_jobs(self) -> list[dict[str, Any]]:
+        non_terminal = {"queued", "starting", "running"}
+        return [j for j in self.list_jobs() if j.get("status") in non_terminal]
+
     def get_artifact(self, run_id: str) -> dict[str, Any] | None:
         try:
             p = RunPaths(run_id).artifact

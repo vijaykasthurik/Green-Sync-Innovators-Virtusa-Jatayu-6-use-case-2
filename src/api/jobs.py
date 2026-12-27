@@ -82,6 +82,15 @@ def list_jobs() -> list[dict[str, Any]]:
     return out
 
 
+def list_non_terminal_jobs() -> list[dict[str, Any]]:
+    from src.db.connection import is_postgres
+    if is_postgres():
+        from src.db.stores import get_stores
+        return get_stores().runs.list_non_terminal_jobs()
+    non_terminal = {"queued", "starting", "running"}
+    return [j for j in list_jobs() if j.get("status") in non_terminal]
+
+
 def queue_position(run_id: str) -> int | None:
     queued = sorted(
         (j for j in list_jobs() if j.get("status") == "queued"),
@@ -226,8 +235,9 @@ class Supervisor:
     # loop -----------------------------------------------------------------
     def _loop(self) -> None:
         while not self._stop.is_set():
+            busy = False
             try:
-                self.tick()
+                busy = bool(self.tick())
             except Exception:  # noqa: BLE001
                 log.exception("supervisor tick failed")
             self.last_tick = time.time()
@@ -236,20 +246,25 @@ class Supervisor:
                 hb.write_text(str(self.last_tick), encoding="utf-8")
             except OSError:
                 log.warning("supervisor heartbeat not writable")
-            self._stop.wait(0.5)
+            self._stop.wait(0.5 if busy else 2.0)
 
-    def tick(self) -> None:
+    def tick(self) -> bool:
+        jobs = list_non_terminal_jobs()
+        changed = False
         # Cancels requested by an API process that does not run the supervisor (split deployment).
-        for job in list_jobs():
+        for job in jobs:
             req = RunPaths(job["run_id"]).root / "cancel.request"
             if job.get("status") not in TERMINAL and req.exists():
                 self.cancel(job["run_id"], req.read_text(encoding="utf-8").strip() or "unknown")
+                changed = True
         with self._lock:
-            jobs = list_jobs()
+            if changed:
+                jobs = list_non_terminal_jobs()
+                changed = False
             active = [j for j in jobs if j.get("status") in ACTIVE]
             for job in active:
                 self._pump(job)
-            running = sum(1 for j in list_jobs() if j.get("status") in ACTIVE)
+            running = len(active)
             capacity = max(1, get_settings().concurrency) - running
             if capacity > 0:
                 queued = sorted(
@@ -258,6 +273,10 @@ class Supervisor:
                 )
                 for job in queued[:capacity]:
                     self._launch(job)
+                    changed = True
+            if changed:
+                jobs = list_non_terminal_jobs()
+        return bool(jobs)
 
     # launching ------------------------------------------------------------
     def _launch(self, job: dict[str, Any]) -> None:
