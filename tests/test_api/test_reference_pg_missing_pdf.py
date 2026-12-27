@@ -12,15 +12,14 @@ from src.knowledge.policy_store import PolicyEntry
 def _entry() -> PolicyEntry:
     return PolicyEntry(
         sha256="a" * 64,
-        version=1,
+        short_sha="a" * 12,
         name="Test Policy",
         filename="test.pdf",
-        size=123,
+        version=1,
+        status="active",
         uploaded_at="2026-01-01T00:00:00+00:00",
         uploaded_by="admin",
-        status="active",
-        pages=1,
-        source="upload",
+        page_count=1,
     )
 
 

@@ -1,0 +1,52 @@
+substitutions:
+  _REGION: asia-southeast1
+  _SERVICE: vincara-api
+  _REPO: vincara
+  _STATE_BUCKET: project-01a42d0a-7ae3-4bc7-95c-vincara-state
+  _RUN_SA: vincara-run@project-01a42d0a-7ae3-4bc7-95c.iam.gserviceaccount.com
+  _SECRETS: DATABASE_URL=DATABASE_URL:latest,API_SESSION_SECRET=API_SESSION_SECRET:latest,BEDROCK_API_KEY_1=BEDROCK_API_KEY_1:latest,BEDROCK_API_KEY_2=BEDROCK_API_KEY_2:latest,BEDROCK_API_KEY_3=BEDROCK_API_KEY_3:latest,BEDROCK_API_KEY_4=BEDROCK_API_KEY_4:latest,BEDROCK_API_KEY_5=BEDROCK_API_KEY_5:latest,TYPHOON_API_KEY_1=TYPHOON_API_KEY_1:latest,TYPHOON_API_KEY_2=TYPHOON_API_KEY_2:latest,TYPHOON_API_KEY_3=TYPHOON_API_KEY_3:latest,TYPHOON_API_KEY_4=TYPHOON_API_KEY_4:latest,NVIDIA_API_KEY=NVIDIA_API_KEY:latest
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_8
+
+timeout: 2400s
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - docker/api.Dockerfile
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${COMMIT_SHA}
+      - .
+
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${COMMIT_SHA}
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${COMMIT_SHA}
+      - --region=${_REGION}
+      - --platform=managed
+      - --port=8080
+      - --memory=4Gi
+      - --cpu=2
+      - --execution-environment=gen2
+      - --no-cpu-throttling
+      - --min-instances=1
+      - --max-instances=1
+      - --concurrency=80
+      - --timeout=3600
+      - --startup-probe=httpGet.path=/api/health,httpGet.port=8080,periodSeconds=10,timeoutSeconds=5,failureThreshold=24
+      - --service-account=${_RUN_SA}
+      - --allow-unauthenticated
+      - --set-secrets=${_SECRETS}
+      - --set-env-vars=API_DATA_DIR=/app/storage/api,API_LLM_CACHE_DIR=/app/storage/llm_cache,API_OCR_CACHE_DIR=/app/storage/ocr_cache,API_INGESTION_DB=/app/storage/pipeline.db,API_SECURE_COOKIES=true,API_CONCURRENCY=1,API_MAX_UPLOAD_MB=30,LLM_CACHE=0,FORWARDED_ALLOW_IPS=*,STATE_BUCKET=${_STATE_BUCKET}

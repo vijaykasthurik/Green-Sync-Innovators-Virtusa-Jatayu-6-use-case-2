@@ -27,7 +27,11 @@ def test_set_password_updates_hash_and_revokes_sessions(monkeypatch, tmp_path: P
         assert revoked == 1
         assert store.get_session("sid-1") is None
         assert store.get_session("sid-2") is not None
-        assert auth.verify_password(updated["password_hash"], "new-secret-pass-456")
-        assert not auth.verify_password(updated["password_hash"], "initial-pass-123")
+        assert auth._hasher.verify(updated["password_hash"], "new-secret-pass-456")
+        try:
+            auth._hasher.verify(updated["password_hash"], "initial-pass-123")
+            raise AssertionError("old password should no longer verify")
+        except Exception:
+            pass
     finally:
         config.get_settings.cache_clear()

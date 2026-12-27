@@ -93,8 +93,8 @@ def test_round_trip_and_audit_chain_preserved(tmp_path: Path) -> None:
     # Create a real C6 audit DB with two chained events
     audit_db = src_dir / "issues_audit.db"
     alog = AuditLog(db_path=audit_db)
-    alog.append(AuditEvent(trace_id="t1", actor="test", action="create", payload={"k": "v1"}))
-    alog.append(AuditEvent(trace_id="t1", actor="test", action="update", payload={"k": "v2"}))
+    alog.append(AuditEvent(trace_id="t1", actor="test", action="create", outcome="ok", payload={"k": "v1"}))
+    alog.append(AuditEvent(trace_id="t1", actor="test", action="update", outcome="ok", payload={"k": "v2"}))
     alog.close()
 
     # Excluded files must not be packed
@@ -125,7 +125,7 @@ def test_round_trip_and_audit_chain_preserved(tmp_path: Path) -> None:
     # Verify audit chain intact after restore
     restored_log = AuditLog(db_path=dst_dir / "issues_audit.db")
     try:
-        assert restored_log.verify_chain()["valid"] is True
+        assert restored_log.verify_chain() is True
     finally:
         restored_log.close()
 
