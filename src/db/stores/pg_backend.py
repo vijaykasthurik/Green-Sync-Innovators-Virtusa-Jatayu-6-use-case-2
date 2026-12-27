@@ -803,7 +803,6 @@ class PgPolicyStore:
             if existing is not None:
                 entry = self._row_to_dict(existing)
                 if make_active and entry["status"] != "active":
-                    con.execute("UPDATE policies SET status = 'superseded' WHERE status = 'active'")
                     con.execute(
                         "UPDATE policies SET status = 'active' WHERE sha256 = %s", (sha256,)
                     )
@@ -817,8 +816,6 @@ class PgPolicyStore:
 
             max_ver = con.execute("SELECT COALESCE(MAX(version), 0) FROM policies").fetchone()[0]
             version = int(max_ver) + 1
-            if make_active:
-                con.execute("UPDATE policies SET status = 'superseded' WHERE status = 'active'")
             status = "active" if make_active else "superseded"
             con.execute(
                 """
@@ -861,7 +858,8 @@ class PgPolicyStore:
                 """
                 UPDATE policies
                 SET page_count = %s, clause_count = %s, parsed_at = %s,
-                    embedding_backend = COALESCE(%s, embedding_backend), error = NULL
+                    embedding_backend = COALESCE(%s, embedding_backend), error = NULL,
+                    status = CASE WHEN status = 'withdrawn' THEN status ELSE 'active' END
                 WHERE sha256 = %s
                 """,
                 (page_count, clause_count, ts, embedding_backend, sha256),

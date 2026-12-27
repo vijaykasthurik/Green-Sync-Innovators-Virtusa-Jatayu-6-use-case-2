@@ -41,7 +41,7 @@ def test_policy_store_deduplicates_by_hash_and_versions_updates(tmp_path: Path) 
     assert e1_dup.sha256 == e1.sha256
     assert e1_dup.version == 1
 
-    # Uploading different bytes creates v2 and supersedes v1 without deleting v1
+    # Uploading different bytes creates v2 while keeping v1 active (multi-active policies)
     e2, is_new2 = store.register_upload(
         p2_bytes, name="Policy v2", filename="p2.pdf", uploaded_by="admin"
     )
@@ -49,7 +49,7 @@ def test_policy_store_deduplicates_by_hash_and_versions_updates(tmp_path: Path) 
     assert e2.version == 2
     assert e2.status == "active"
     assert store.get(e1.sha256) is not None
-    assert store.get(e1.sha256).status == "superseded"  # type: ignore[union-attr]
+    assert store.get(e1.sha256).status == "active"  # type: ignore[union-attr]
     assert store.pdf_path(e1.sha256).is_file()
 
 
@@ -194,3 +194,56 @@ def test_admin_policies_rbac_and_delete_refused_when_in_use(
             assert store.pdf_path(entry.sha256).is_file()
     finally:
         config.get_settings.cache_clear()
+
+
+def test_save_parse_activates_policy_by_default_and_preserves_withdrawn(tmp_path: Path) -> None:
+    store = PolicyStore(tmp_path / "policy_store")
+    entry, _ = store.register_upload(
+        _minimal_pdf(b"auto-active"),
+        name="Auto Active Policy",
+        filename="auto.pdf",
+        uploaded_by="admin",
+        make_active=False,
+    )
+    assert entry.status != "active"
+    rec = DocumentRecord(
+        document_id="POL-AUTO",
+        doc_type=DocType.POLICY,
+        title="Auto Active Policy",
+        effective_date=None,
+        pdf_sha256=entry.sha256,
+        storage_path=str(store.pdf_path(entry.sha256)),
+        relation="new",
+        relates_to=[],
+        page_count=1,
+        ocr_page_count=0,
+        is_scanned_doc=False,
+        failed_page_count=0,
+        failed_pages=[],
+        ingested_at="2026-12-27T07:00:00+00:00",
+    )
+    reg = ClauseRegistry(
+        document_id="POL-AUTO",
+        clauses=[
+            Clause(
+                clause_id="POL-AUTO::1",
+                document_id="POL-AUTO",
+                heading_path=[],
+                text="Policy clause text.",
+                fragments=[],
+                page_start=1,
+                page_end=1,
+                char_start=0,
+                char_end=19,
+            )
+        ],
+        full_text="Policy clause text.",
+    )
+    store.index_path(entry.sha256).write_bytes(b"sqlite-placeholder")
+    store.save_parse(entry.sha256, rec, reg, embedding_backend="test")
+    assert store.get(entry.sha256).status == "active"  # type: ignore[union-attr]
+
+    # Withdrawn policy stays withdrawn even if re-saved
+    store.withdraw(entry.sha256)
+    store.save_parse(entry.sha256, rec, reg, embedding_backend="test")
+    assert store.get(entry.sha256).status == "withdrawn"  # type: ignore[union-attr]

@@ -260,9 +260,6 @@ class PolicyStore:
                 entry = self._row_to_entry(existing)
                 if make_active and entry.status != "active":
                     con.execute(
-                        "UPDATE policies SET status = 'superseded' WHERE status = 'active'"
-                    )
-                    con.execute(
                         "UPDATE policies SET status = 'active' WHERE sha256 = ?", (digest,)
                     )
                     con.commit()
@@ -274,8 +271,6 @@ class PolicyStore:
 
             max_ver = con.execute("SELECT COALESCE(MAX(version), 0) FROM policies").fetchone()[0]
             version = int(max_ver) + 1
-            if make_active:
-                con.execute("UPDATE policies SET status = 'superseded' WHERE status = 'active'")
             status = "active" if make_active else "superseded"
             con.execute(
                 """
@@ -356,7 +351,8 @@ class PolicyStore:
                 """
                 UPDATE policies
                 SET page_count = ?, clause_count = ?, parsed_at = ?,
-                    embedding_backend = ?, error = NULL
+                    embedding_backend = ?, error = NULL,
+                    status = CASE WHEN status = 'withdrawn' THEN status ELSE 'active' END
                 WHERE sha256 = ?
                 """,
                 (

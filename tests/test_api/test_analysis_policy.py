@@ -83,7 +83,7 @@ def test_a_stored_policy_is_chosen_by_its_hash_and_kept_when_the_run_starts(read
     old, _ = store.register_upload(pdf("Old. "), name="Old", filename="o.pdf", uploaded_by="a")
     store.register_upload(pdf("New. "), name="New", filename="n.pdf", uploaded_by="a")
     listed = ready.get("/api/analysis/policies").json()["items"]
-    assert [(p["name"], p["status"]) for p in listed] == [("New", "active"), ("Old", "superseded")]
+    assert [(p["name"], p["status"]) for p in listed] == [("New", "active"), ("Old", "active")]
     run = start(ready, policy_sha256=old.sha256).json()
     job = jobs.load_job(run["run_id"])
     # What is compared is fixed again when the run starts. The person's choice must survive that.
