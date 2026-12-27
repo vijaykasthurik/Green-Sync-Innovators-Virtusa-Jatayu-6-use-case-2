@@ -576,6 +576,25 @@ class PgAuthStore:
             con.commit()
         return dict(user)
 
+    def update_password(self, email: str, password_hash: str) -> dict[str, Any] | None:
+        key = email.strip().lower()
+        with self._connect() as con:
+            row = con.execute(
+                "UPDATE users SET password_hash = %s WHERE LOWER(email) = %s "
+                "RETURNING id, email, name, role, password_hash",
+                (password_hash, key),
+            ).fetchone()
+            con.commit()
+        if not row:
+            return None
+        return {
+            "id": row[0],
+            "email": row[1],
+            "name": row[2],
+            "role": row[3],
+            "password_hash": row[4],
+        }
+
     def create_session(
         self, sid_hash: str, user_id: str, csrf: str, created: float, expires: float
     ) -> None:
@@ -601,6 +620,12 @@ class PgAuthStore:
         with self._connect() as con:
             con.execute("DELETE FROM sessions WHERE sid_hash = %s", (sid_hash,))
             con.commit()
+
+    def delete_user_sessions(self, user_id: str) -> int:
+        with self._connect() as con:
+            cur = con.execute("DELETE FROM sessions WHERE user_id = %s", (user_id,))
+            con.commit()
+            return int(cur.rowcount or 0)
 
     def append_user_action(self, record: dict[str, Any]) -> dict[str, Any]:
         with self._connect() as con:
