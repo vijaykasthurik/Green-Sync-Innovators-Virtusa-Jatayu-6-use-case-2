@@ -83,7 +83,8 @@ export default function RunReview() {
 
   const allObs = obs.data ?? [];
   const changesCount = changes.data ? changes.data.items.length : null;
-  const gapsCount = gaps.data ? gaps.data.flagged_clauses.length : null;
+  const gapsUncovered = (gaps.data as { uncovered_obligations?: number } | undefined)?.uncovered_obligations ?? 0;
+  const gapsCount = gaps.data ? gaps.data.flagged_clauses.length + gapsUncovered : null;
   const auditCount = audit.data?.event_count ?? null;
 
   const tabCounts: Record<ReviewTab, number | null> = {

@@ -293,6 +293,7 @@ class RequirementDetail(RequirementRow):
 class RequirementList(BaseModel):
     items: list[RequirementRow]
     flagged_clauses: list[dict[str, Any]] = []
+    uncovered_obligations: int = 0
 
 
 class Comparison(BaseModel):

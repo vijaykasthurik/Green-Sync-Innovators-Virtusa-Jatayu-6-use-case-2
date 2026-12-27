@@ -35,9 +35,24 @@ export function GapsTab({ runId }: { runId: string }) {
   if (wait) return <Loading wait={wait} label="Loading gaps" />;
   if (g.isError) return <Failure message={g.error.message} onRetry={() => void g.refetch()} />;
   const flagged = g.data?.flagged_clauses ?? [];
+  const uncovered = (g.data as { uncovered_obligations?: number } | undefined)?.uncovered_obligations ?? 0;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-[12px] border border-line bg-white px-4 py-3">
+          <p className="text-xs font-medium uppercase tracking-[0.06em] text-ink-3">
+            Clauses with no obligation extracted
+          </p>
+          <p className="mt-1 font-mono text-2xl font-medium text-ink">{flagged.length}</p>
+        </div>
+        <div className="rounded-[12px] border border-line bg-white px-4 py-3">
+          <p className="text-xs font-medium uppercase tracking-[0.06em] text-ink-3">
+            Obligations with no policy or rule
+          </p>
+          <p className="mt-1 font-mono text-2xl font-medium text-ink">{uncovered}</p>
+        </div>
+      </div>
       <p className="text-sm text-ink-2">
         Clauses containing requirement language where neither the first reader (<Mono>a1</Mono>) nor the blind verifier (<Mono>a2</Mono>) extracted an obligation.
       </p>

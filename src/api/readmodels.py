@@ -572,7 +572,18 @@ def requirements(run_id: str) -> schemas.RequirementList | None:
         schemas.RequirementRow(**r.model_dump(include=set(schemas.RequirementRow.model_fields)))
         for r in b.rows
     ]
-    return schemas.RequirementList(items=rows, flagged_clauses=b.flagged)
+    art = _artifact(run_id) or {}
+    uncovered = sum(
+        1
+        for f in (art.get("findings") or [])
+        if (f.get("diff") or {}).get("circular_vs_policy_status") == "not_compared_missing_policy"
+        and (f.get("diff") or {}).get("circular_vs_rule_status") == "not_compared_missing_rule"
+    )
+    return schemas.RequirementList(
+        items=rows,
+        flagged_clauses=b.flagged,
+        uncovered_obligations=uncovered,
+    )
 
 
 def requirement_detail(run_id: str, rid: str) -> schemas.RequirementDetail | None:
