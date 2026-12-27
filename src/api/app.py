@@ -516,6 +516,7 @@ def create_app() -> FastAPI:
         uploads.consume_staged(upload_token, ctx.user.id, paths.upload)
         job = {
             "run_id": run_id,
+            "owner": jobs.owner_id(),
             "display_name": meta["display_name"],
             "sha256": meta["sha256"],
             "size_bytes": meta["size_bytes"],

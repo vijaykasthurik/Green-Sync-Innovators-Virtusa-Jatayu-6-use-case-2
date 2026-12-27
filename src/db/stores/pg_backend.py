@@ -102,14 +102,24 @@ class PgRunStore:
         out.sort(key=lambda j: j.get("created_at", ""), reverse=True)
         return out
 
-    def list_non_terminal_jobs(self) -> list[dict[str, Any]]:
+    def list_non_terminal_jobs(self, owner: str | None = None) -> list[dict[str, Any]]:
         with self._connect() as con:
-            rows = con.execute(
-                "SELECT job_meta FROM runs "
-                "WHERE job_meta IS NOT NULL "
-                "AND status IN ('queued', 'starting', 'running') "
-                "ORDER BY COALESCE(created_at, '') DESC"
-            ).fetchall()
+            if owner is not None:
+                rows = con.execute(
+                    "SELECT job_meta FROM runs "
+                    "WHERE job_meta IS NOT NULL "
+                    "AND status IN ('queued', 'starting', 'running') "
+                    "AND job_meta->>'owner' = %s "
+                    "ORDER BY COALESCE(created_at, '') DESC",
+                    (owner,),
+                ).fetchall()
+            else:
+                rows = con.execute(
+                    "SELECT job_meta FROM runs "
+                    "WHERE job_meta IS NOT NULL "
+                    "AND status IN ('queued', 'starting', 'running') "
+                    "ORDER BY COALESCE(created_at, '') DESC"
+                ).fetchall()
         out = [dict(r[0]) if isinstance(r[0], dict) else json.loads(r[0]) for r in rows]
         out.sort(key=lambda j: j.get("created_at", ""), reverse=True)
         return out

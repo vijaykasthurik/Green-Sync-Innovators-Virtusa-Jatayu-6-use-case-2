@@ -20,7 +20,7 @@ def test_supervisor_tick_queries_non_terminal_once_when_idle(monkeypatch, tmp_pa
     monkeypatch.setattr(
         api_jobs,
         "list_non_terminal_jobs",
-        lambda: calls.__setitem__("list_non_terminal", calls["list_non_terminal"] + 1) or [],
+        lambda owner=None: calls.__setitem__("list_non_terminal", calls["list_non_terminal"] + 1) or [],
     )
 
     sup = api_jobs.Supervisor()
