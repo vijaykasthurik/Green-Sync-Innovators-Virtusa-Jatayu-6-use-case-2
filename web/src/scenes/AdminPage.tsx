@@ -8,7 +8,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw, ShieldAlert } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api, isApiError } from '@/api/client';
 import { useRollouts, useRulePaths } from '@/api/queries';
@@ -18,7 +18,32 @@ import { plural } from '@/lib/format';
 import { Scene } from '@/shell/Shell';
 import { RulePathBranches } from '@/ui/branchViews';
 import { Btn, Chip, HoldButton, Mono, NOT_REPORTED, StageTrack } from '@/ui/kit';
-import { stageItems, useAdminDashboard, type IssueSummary, type PendingUpdateItem } from './DemoDashboard';
+import { ComparisonSection, stageItems, useAdminDashboard, type IssueSummary, type PendingUpdateItem } from './DemoDashboard';
+
+/** The audit record must not carry words nobody typed. */
+const NO_REASON = 'no reason was typed';
+
+/** A thin coloured edge says what state the number is in. Grey is "unknown", never a warning. */
+const EDGE = {
+  plain: 'border-t-[#889098]/35',
+  ok: 'border-t-[#1B6B45]',
+  warn: 'border-t-[#8A5A05]',
+  bad: 'border-t-[#A32D2D]',
+  unknown: 'border-t-[#343A40]',
+} as const;
+
+function StatCard({ label, value, tone, children }: { label: string; value: ReactNode; tone: keyof typeof EDGE; children: ReactNode }) {
+  return (
+    <div
+      data-tone={tone}
+      className={`rounded-[14px] border border-t-[3px] border-[#889098]/35 bg-white p-6 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_10px_28px_-14px_rgba(31,46,74,0.10)] ${EDGE[tone]}`}
+    >
+      <span className="text-[11px] font-medium uppercase tracking-[0.07em] text-[#6C747C]">{label}</span>
+      <div className="mt-4 font-display text-[32px] font-semibold leading-none tabular-nums text-[#1F2E4A]">{value}</div>
+      <p className="mt-4 text-xs text-[#6C747C]">{children}</p>
+    </div>
+  );
+}
 
 export default function AdminPage() {
   const qc = useQueryClient();
@@ -69,7 +94,7 @@ export default function AdminPage() {
         `/api/rulebook/updates/${encodeURIComponent(updateId)}/decision`,
         {
           method: 'PATCH',
-          json: { decision, reason: reason.trim() || `${decision} by admin` },
+          json: { decision, reason: reason.trim() || NO_REASON },
         },
       );
       setMessage({
@@ -121,7 +146,7 @@ export default function AdminPage() {
     try {
       await api(`/api/rollout/${encodeURIComponent(rollout.rule_id)}/stage`, {
         method: 'PATCH',
-        json: { stage, reason: reason.trim() || `admin set stage ${stage}` },
+        json: { stage, reason: reason.trim() || NO_REASON },
       });
       setMessage({ tone: 'ok', text: `Rollout stage updated to ${stage}%.` });
       refresh();
@@ -139,7 +164,7 @@ export default function AdminPage() {
     try {
       await api(`/api/rollout/${encodeURIComponent(ruleId)}/rollback`, {
         method: 'POST',
-        json: { reason: reason.trim() || 'admin rollback' },
+        json: { reason: reason.trim() || NO_REASON },
       });
       setMessage({ tone: 'ok', text: `Rolled back ${ruleId} to previous version.` });
       refresh();
@@ -178,18 +203,18 @@ export default function AdminPage() {
   const openIssues = rawIssues?.filter(
     (i) => i.status === 'open' || i.status === 'acknowledged' || i.status === 'held',
   ).length;
-  const nothingStartedYet =
-    !q.isLoading && !rollout && (!all || all.length === 0) && (!ready || ready.length === 0);
+  // Only the rollout list can say there is none. A list that could not be read leaves it unknown.
+  const noRollout = !q.isLoading && !rollout && all !== undefined && all.length === 0;
 
   return (
     <Scene>
-      <div className="mx-auto max-w-[1320px] space-y-6">
+      <div className="mx-auto max-w-[1320px] space-y-10">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#6C747C]">Admin</div>
+            <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#6C747C]">Dashboard · admin</div>
             <div className="mt-1 flex flex-wrap items-center gap-3">
               <h1 className="font-display text-[30px] font-medium leading-tight text-[#1F2E4A]">
-                Admin Authorisation
+                Rollout, monitors &amp; governance
               </h1>
               {rollbackArmed && (
                 <Chip s="bad">
@@ -234,62 +259,56 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* KPI summary strip: distinguishes figure vs nothing yet vs unknown */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-[14px] border border-[#889098]/35 bg-white p-5 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_10px_28px_-14px_rgba(31,46,74,0.10)]">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#6C747C]">Rollout state</span>
-            <div className="mt-2.5 font-display text-[26px] font-semibold leading-tight tabular-nums text-[#1F2E4A]">
-              {rollout ? `Stage ${rollout.stage}%` : nothingStartedYet ? 'No rollout yet' : 'Unknown'}
-            </div>
-            <p className="mt-1.5 text-xs text-[#6C747C]">
-              {rollout ? (
-                <>
-                  <Mono>{rollout.rule_id}</Mono> v{rollout.version}
-                </>
-              ) : nothingStartedYet ? (
-                <Link to="/new" className="font-medium text-[#1F2E4A] underline underline-offset-2">
-                  Start an analysis
-                </Link>
-              ) : (
-                'See rollout section below'
-              )}
-            </p>
-          </div>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            label="Rollout state"
+            tone={rollout && rollout.stage > 0 ? 'ok' : noRollout ? 'plain' : rollout ? 'plain' : 'unknown'}
+            value={rollout ? `Stage ${rollout.stage}%` : noRollout ? 'No rollout yet' : 'Unknown'}
+          >
+            {rollout ? (
+              <>
+                <Mono>{rollout.rule_id}</Mono> v{rollout.version}
+              </>
+            ) : noRollout ? (
+              'No rule has entered rollout'
+            ) : (
+              data?.rollout.reason ?? NOT_REPORTED
+            )}
+          </StatCard>
 
-          <div className="rounded-[14px] border border-[#889098]/35 bg-white p-5 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_10px_28px_-14px_rgba(31,46,74,0.10)]">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#6C747C]">Rulebook updates</span>
-            <div className="mt-2.5 font-display text-[26px] font-semibold leading-tight tabular-nums text-[#1F2E4A]">
-              {pendingUpdates ? pendingUpdates.length : 'Unknown'}
-            </div>
-            <p className="mt-1.5 text-xs text-[#6C747C]">
-              {pendingUpdates ? plural(pendingUpdates.length, 'update') + ' pending' : data?.pending_updates.reason ?? NOT_REPORTED}
-            </p>
-          </div>
+          <StatCard
+            label="Rulebook updates"
+            tone={!pendingUpdates ? 'unknown' : pendingUpdates.length > 0 ? 'warn' : 'plain'}
+            value={pendingUpdates ? pendingUpdates.length : 'Unknown'}
+          >
+            {pendingUpdates ? plural(pendingUpdates.length, 'update') + ' pending' : data?.pending_updates.reason ?? NOT_REPORTED}
+          </StatCard>
 
-          <div className="rounded-[14px] border border-[#889098]/35 bg-white p-5 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_10px_28px_-14px_rgba(31,46,74,0.10)]">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#6C747C]">Open issues</span>
-            <div className="mt-2.5 font-display text-[26px] font-semibold leading-tight tabular-nums text-[#1F2E4A]">
-              {openIssues !== undefined ? openIssues : 'Unknown'}
-            </div>
-            <p className="mt-1.5 text-xs text-[#6C747C]">
-              {openIssues !== undefined
-                ? rollbackArmed
-                  ? 'Critical issue requires attention'
-                  : 'Measured across active queue'
-                : data?.open_issues.reason ?? NOT_REPORTED}
-            </p>
-          </div>
+          <StatCard
+            label="Open issues"
+            tone={openIssues === undefined ? 'unknown' : openIssues > 0 ? 'bad' : 'ok'}
+            value={openIssues ?? 'Unknown'}
+          >
+            {openIssues !== undefined
+              ? rollbackArmed
+                ? 'Critical issue requires attention'
+                : 'Measured across active queue'
+              : data?.open_issues.reason ?? NOT_REPORTED}
+          </StatCard>
 
-          <div className="rounded-[14px] border border-[#889098]/35 bg-white p-5 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_10px_28px_-14px_rgba(31,46,74,0.10)]">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#6C747C]">Monitors</span>
-            <div className="mt-2.5 font-display text-[26px] font-semibold leading-tight tabular-nums text-[#1F2E4A]">
-              {monitors ? monitors.status : 'Unknown'}
-            </div>
-            <p className="mt-1.5 text-xs text-[#6C747C]">
-              {monitors ? `${monitors.monitors.length} monitors reported` : 'No active rollout monitors'}
-            </p>
-          </div>
+          <StatCard
+            label="Monitors"
+            tone={monitors?.status === 'green' ? 'ok' : monitors?.status === 'red' ? 'bad' : 'unknown'}
+            value={monitors ? monitors.status : !rollout ? 'Not running' : 'Unknown'}
+          >
+            {monitors ? `${monitors.monitors.length} monitors reported` : data?.monitors.reason ?? NOT_REPORTED}
+          </StatCard>
         </div>
+
+        <section aria-label="Latest three-way comparison" className="space-y-3">
+          <h2 className="font-display text-lg font-medium text-[#1F2E4A]">Latest three-way comparison</h2>
+          <ComparisonSection section={data?.comparison} />
+        </section>
 
         {/* Decision reason input attached to the decision sections */}
         <section aria-label="Decision audit reason" className="rounded-[14px] border border-[#889098]/35 bg-white p-4 shadow-[0_1px_3px_rgba(31,46,74,0.04)]">
@@ -400,7 +419,7 @@ export default function AdminPage() {
             </div>
             <div className="flex items-center gap-3">
               <MonitorsChip monitors={monitors} />
-              <HoldButton armed={rollbackArmed} disabled={!rollout} onConfirm={() => void rollback()}>
+              <HoldButton armed={rollbackArmed} disabled={!rollout || rollout.can_roll_back === false} onConfirm={() => void rollback()}>
                 Roll back
               </HoldButton>
             </div>
@@ -408,8 +427,8 @@ export default function AdminPage() {
 
           <StageTrack
             stages={stages}
-            currentStage={rollout?.stage ?? null}
-            onSelectStage={(s) => void setStage(s)}
+            currentStage={rollout?.stage ?? (noRollout ? 0 : null)}
+            onSelectStage={rollout ? (s) => void setStage(s) : undefined}
           />
           {stages.length === 0 && data?.stages.reason && (
             <p className="mt-2 text-xs text-[#6C747C]">{data.stages.reason}</p>

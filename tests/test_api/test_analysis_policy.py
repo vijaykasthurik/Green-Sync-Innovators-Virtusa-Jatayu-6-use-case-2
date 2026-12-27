@@ -89,7 +89,8 @@ def test_a_stored_policy_is_chosen_by_its_hash_and_kept_when_the_run_starts(read
     # What is compared is fixed again when the run starts. The person's choice must survive that.
     reference.use_current_reference(job, api_env["data"] / "runs" / run["run_id"])
     assert job["reference"]["policy_name"] == "Old"
-    assert start(ready).json()["reference"]["policy_name"] == "New"
+    assert start(ready).status_code == 422
+    assert start(ready).json()["code"] == "policy_choice_required"
     assert start(ready, policy_sha256="none").json()["reference"]["policy_included"] is False
 
 
@@ -150,17 +151,25 @@ def test_upload_from_url_stages_pdf_and_rejects_errors(ready, monkeypatch):
     assert r2.json()["code"] == "url_fetch_failed"
 
 
-def test_snapshot_includes_all_active_policies(ready, api_env):
+def test_snapshot_includes_only_chosen_policy_and_refuses_ambiguous_default(ready, api_env):
     store = PolicyStore(api_env["data"] / "policy_store")
-    p1, _ = store.register_upload(pdf("Policy one. "), name="Policy One", filename="p1.pdf", uploaded_by="admin")
-    p2, _ = store.register_upload(pdf("Policy two. "), name="Policy Two", filename="p2.pdf", uploaded_by="admin")
-    snap = reference.snapshot_for_run()
+    p1, _ = store.register_upload(
+        pdf("Policy one. "), name="Policy One", filename="p1.pdf", uploaded_by="admin"
+    )
+    store.register_upload(
+        pdf("Policy two. "), name="Policy Two", filename="p2.pdf", uploaded_by="admin"
+    )
+    ambiguous = reference.snapshot_for_run()
+    assert ambiguous["policy_included"] is False
+    assert "2 bank policies are active" in ambiguous["policy_reason"]
+
+    snap = reference.snapshot_for_run(choice=p1.sha256)
     assert snap["policy_included"] is True
-    assert set(snap["policy_names"]) == {"Policy One", "Policy Two"}
-    assert set(snap["policy_shas"]) == {p1.short_sha, p2.short_sha}
-    assert len(snap["policy_pdfs"]) == 2
+    assert snap["policy_names"] == ["Policy One"]
+    assert snap["policy_shas"] == [p1.short_sha]
+    assert len(snap["policy_pdfs"]) == 1
     cfg = reference.worker_config(snap)
-    assert len(cfg["policy_pdfs"]) == 2
+    assert len(cfg["policy_pdfs"]) == 1
 
 
 def test_policies_to_choose_reads_postgres_without_local_sqlite_file(ready, api_env, monkeypatch):

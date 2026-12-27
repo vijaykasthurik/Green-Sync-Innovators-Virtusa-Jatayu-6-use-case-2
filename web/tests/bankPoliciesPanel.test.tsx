@@ -184,4 +184,55 @@ describe('BankPoliciesPanel', () => {
     expect(await screen.findByText(/Parsing failed at stage "index"/i)).toBeInTheDocument();
     expect(screen.getByText('Bedrock quota exceeded')).toBeInTheDocument();
   });
+
+  it.each([
+    { parse_status: 'parsed', error: null },
+    { parse_status: 'failed', error: 'Bedrock quota exceeded' },
+  ])('shows an upload that ends $parse_status in the same panel', async ({ parse_status, error }) => {
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    const policy = { sha256: SHA, short_sha: 'abcdef123456', name: 'New Policy', version: 2, parse_status, error };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (init?.method === 'POST') return json({ ...policy, parsing: false, is_duplicate: false }, 201);
+      if (url.endsWith('/detail')) {
+        return json({
+          policy,
+          events: [],
+          clauses: [
+            {
+              clause_id: 'pol::chapter-3::9::a',
+              heading_path: ['Chapter 3', '9. Security', '(a)'],
+              heading: '(a)',
+              text: '(a) No collateral for loans up to Rs 25 lakh.',
+              page_start: 4,
+              page_end: 4,
+            },
+          ],
+        });
+      }
+      return json({ policies: [], active_sha256: null, has_any: false });
+    });
+
+    wrap(<BankPoliciesPanel />);
+    await userEvent.upload(
+      screen.getByLabelText('Policy PDF file'),
+      new File(['%PDF-1.4'], 'p.pdf', { type: 'application/pdf' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Upload policy' }));
+
+    if (error) {
+      expect(await screen.findByText(error)).toBeInTheDocument();
+      expect(screen.getByText('No clauses were extracted.')).toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: 'Extracted clauses' })).toBeNull();
+    } else {
+      const list = await screen.findByRole('list', { name: 'Extracted clauses' });
+      expect(list).toHaveTextContent('9(a)');
+      expect(list).toHaveTextContent('Security');
+      expect(list).toHaveTextContent('page 4');
+      expect(list).not.toHaveTextContent('abcdef');
+    }
+    // Still the same panel, with the upload control beside the result.
+    expect(screen.getByRole('button', { name: 'Upload policy' })).toBeInTheDocument();
+  });
 });

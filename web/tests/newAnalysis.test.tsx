@@ -112,3 +112,21 @@ it('when policy lookup fails it shows the failure instead of empty message', asy
   expect(screen.getByText(/Something went wrong on our side/i)).toBeInTheDocument();
   expect(screen.queryByText(/No bank policy is stored yet/)).not.toBeInTheDocument();
 });
+
+it('when multiple policies are active, requires choosing one before starting and sends only that hash', async () => {
+  const sha2 = 'c'.repeat(64);
+  const second = { ...POLICY, sha256: sha2, name: 'MSME policy v1', version: 1, pages: 6, pages_needing_ocr: 2 };
+  const sent = show([POLICY, second]);
+  expect(await screen.findByText('Lending policy')).toBeInTheDocument();
+  expect(screen.getByText('MSME policy v1')).toBeInTheDocument();
+  expect(screen.getByText(/2 policies are active\. Select one policy above/i)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Choose a circular PDF'), { target: { files: [new File(['x'], 'circular.pdf', { type: 'application/pdf' })] } });
+  expect(await screen.findByText('validated')).toBeInTheDocument();
+  expect(start()).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: /Lending policy/ }));
+  expect(await screen.findByText('3 of 3 comparisons will run.')).toBeInTheDocument();
+  expect(start()).toBeEnabled();
+  fireEvent.click(start());
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.get('policy_sha256')).toBe(SHA);
+});

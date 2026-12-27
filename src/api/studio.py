@@ -299,7 +299,14 @@ def _ts(s: str | None) -> float | None:
 
 
 def _store(run_id: str) -> dict[str, Any] | None:
-    f = RunPaths(run_id).run_store_file()
+    from src.api.storage import resolve_run_store_file
+
+    art = readmodels.load_artifact(run_id) or {}
+    f = resolve_run_store_file(
+        run_id,
+        trace_id=art.get("trace_id"),
+        audit_db_path=art.get("audit_db_path"),
+    )
     if f is None:
         return None
     return _store_cached(str(f), f.stat().st_mtime)

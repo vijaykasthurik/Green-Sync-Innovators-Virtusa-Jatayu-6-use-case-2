@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { Role } from '@/auth/access';
@@ -113,5 +113,23 @@ describe('RoleDashboard & Shell', () => {
     show(<SideNav />);
     expect(screen.getByRole('button', { name: 'Open navigation' })).toBeInTheDocument();
     spy.mockRestore();
+  });
+
+  it.each<[Role, string[]]>([
+    ['analyst', ['Home', 'New analysis', 'Runs', 'Dashboard']],
+    ['approver', ['Home', 'New analysis', 'Drafts', 'Runs', 'Dashboard']],
+    ['compliance', ['Sign', 'Runs', 'Dashboard']],
+    ['risk', ['Sign', 'Runs', 'Dashboard']],
+    ['it', ['Sign', 'Runs', 'Dashboard']],
+    ['admin', ['Dashboard', 'Policies', 'Users', 'Runs']],
+    ['viewer', ['Home', 'Runs', 'Dashboard']],
+  ])('SideNav shows exact rail items for %s', async (role, expectedLabels) => {
+    localStorage.clear();
+    authState.user = { id: `u-rail-${role}`, email: `${role}@gmail.com`, name: role, role };
+    show(<SideNav />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+    const nav = screen.getByRole('navigation');
+    const links = within(nav).getAllByRole('link').map((el) => el.textContent);
+    expect(links).toEqual(expectedLabels);
   });
 });

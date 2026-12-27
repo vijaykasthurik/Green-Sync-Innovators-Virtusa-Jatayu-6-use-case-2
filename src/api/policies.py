@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 
-from src.api import jobs, reference, schemas
+from src.api import jobs, readmodels, reference, schemas
 from src.api.auth import SessionCtx, require
 from src.api.config import get_settings
 from src.api.sanitize import clean_text
@@ -181,7 +181,12 @@ def _parse_policy_background(store_root: Path, sha256: str) -> None:
                 "detail": f"Ready — {len(pol_reg.clauses)} clauses stored",
             },
         )
+        if pstore.get(sha256) is None:  # deleted while it was being read
+            pstore.remove_files(sha256)
     except Exception as exc:
+        if pstore.get(sha256) is None:
+            pstore.remove_files(sha256)
+            return
         msg = f"{type(exc).__name__}: {exc}"
         pstore.mark_parse_error(sha256, msg)
         pstore.append_event(
@@ -267,6 +272,8 @@ async def upload_policy(
     )
 
     if is_new or not pstore.has_cached_parse(entry.sha256):
+        if not is_new:
+            pstore.reset_parse_attempt(entry.sha256)
         pstore.append_event(
             entry.sha256,
             {
@@ -339,7 +346,7 @@ def withdraw_policy(
 @router.delete("/{sha256}")
 def delete_policy(
     sha256: str,
-    _: SessionCtx = Depends(require("admin")),
+    ctx: SessionCtx = Depends(require("admin")),
 ) -> dict[str, Any]:
     pstore = _store()
     entry = pstore.get(sha256)
@@ -358,10 +365,19 @@ def delete_policy(
                 "used_by_runs": used_by,
             },
         )
-    # Per ADR 0006: never hard-delete stored policy bytes/clauses; mark withdrawn.
-    updated = pstore.withdraw(entry.sha256)
-    assert updated is not None
-    return _serialize(updated.to_dict(), jobs.list_jobs(), pstore)
+    # The record of the deletion is written first: if it cannot be, nothing is removed.
+    readmodels.actions_log().append(
+        {
+            "ts": jobs.now_iso(),
+            "user_id": ctx.user.id,
+            "user_name": ctx.user.name,
+            "action": "policy_deleted",
+            "detail": f"{entry.name} v{entry.version} ({entry.sha256})"[:500],
+            "run_id": None,
+        }
+    )
+    pstore.delete(entry.sha256)
+    return {"deleted": True, "sha256": entry.sha256, "name": entry.name}
 
 
 @router.get("/{sha256}/detail")
@@ -369,8 +385,6 @@ def policy_detail(
     sha256: str,
     _: SessionCtx = Depends(require("admin")),
 ) -> dict[str, Any]:
-    from src.api import readmodels
-
     pstore = _store()
     entry = pstore.get(sha256)
     if entry is None:

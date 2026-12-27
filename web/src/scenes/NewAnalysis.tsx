@@ -11,7 +11,7 @@ import type { ComparisonPlan, RunSummary, StoredPolicy, Upload } from '@/api/typ
 import { fmtBytes, fmtDate, plural } from '@/lib/format';
 import { adoptThumbs } from '@/lib/pdfThumbs';
 import { Scene } from '@/shell/Shell';
-import { Btn, Failure, Loading, Mono, useWait } from '@/ui/kit';
+import { Btn, Failure, Loading, useWait } from '@/ui/kit';
 
 const PAIRS: [keyof ComparisonPlan['pairs'], string][] = [
   ['circular_policy', 'Circular with policy'],
@@ -142,7 +142,7 @@ function opticalReading(u: Upload): ReactNode {
   return n ? `${n} of ${u.pages}` : 'none';
 }
 
-function FileFacts({ doc, status, seen, hash }: { doc: Staged; status: string; seen: ReactNode; hash?: boolean }) {
+function FileFacts({ doc, status, seen }: { doc: Staged; status: string; seen: ReactNode }) {
   const u = doc.found;
   const shownName = u?.display_name ?? doc.label ?? doc.file?.name;
   return (
@@ -161,25 +161,47 @@ function FileFacts({ doc, status, seen, hash }: { doc: Staged; status: string; s
         <div className="mt-3">
           <Rows rows={[['Pages', u.pages], ['Pages that need optical reading', opticalReading(u)], ['Size', fmtBytes(u.size_bytes)], ['Seen before', seen]]} />
           {u.classify_error && <p className="mt-2 text-sm text-warn-ink">{u.classify_error}</p>}
-          {hash && <Mono className="mt-2 block break-all text-xs text-ink-2" title="sha256 of the file">{u.sha256}</Mono>}
         </div>
       )}
     </div>
   );
 }
 
-function StoredFacts({ p }: { p: StoredPolicy }) {
+function StoredFacts({ policies }: { policies: StoredPolicy[] }) {
   const unread = 'not known until it is read';
+  const first = policies[0];
+  if (policies.length === 1 && first) {
+    const p = first;
+    return (
+      <>
+        <Rows
+          rows={[
+            ['Pages', p.pages ?? unread],
+            ['Pages that need optical reading', p.pages_needing_ocr === null || p.pages_needing_ocr === undefined ? unread : p.pages_needing_ocr || 'none'],
+            ['Seen before', p.already_read ? 'yes, and it will not be read again' : 'stored, not read yet'],
+          ]}
+        />
+        {p.error && <p className="mt-2 text-sm text-bad-ink">{p.error}</p>}
+      </>
+    );
+  }
+  const knownPages = policies.every((p) => p.pages !== null && p.pages !== undefined);
+  const totalPages = knownPages ? policies.reduce((acc, p) => acc + (p.pages ?? 0), 0) : unread;
+  const knownOcr = policies.every((p) => p.pages_needing_ocr !== null && p.pages_needing_ocr !== undefined);
+  const totalOcr = knownOcr ? policies.reduce((acc, p) => acc + (p.pages_needing_ocr ?? 0), 0) : unread;
+  const allRead = policies.every((p) => p.already_read);
+  const errors = policies.map((p) => p.error).filter((e): e is string => Boolean(e));
   return (
     <>
       <Rows
         rows={[
-          ['Pages', p.pages ?? unread],
-          ['Pages that need optical reading', p.pages_needing_ocr === null || p.pages_needing_ocr === undefined ? unread : p.pages_needing_ocr || 'none'],
-          ['Seen before', p.already_read ? 'yes, and it will not be read again' : 'stored, not read yet'],
+          ['Active policies compared', `${policies.length} active policies`],
+          ['Total pages', totalPages],
+          ['Pages that need optical reading', typeof totalOcr === 'number' ? totalOcr || 'none' : totalOcr],
+          ['Seen before', allRead ? 'yes, and they will not be read again' : 'some not read yet'],
         ]}
       />
-      {p.error && <p className="mt-2 text-sm text-bad-ink">{p.error}</p>}
+      {errors.map((e) => <p key={e} className="mt-2 text-sm text-bad-ink">{e}</p>)}
     </>
   );
 }
@@ -193,14 +215,32 @@ export default function NewAnalysis() {
   const waitStored = useWait(stored.isLoading);
   const circular = useStagedPdf();
   const [urlInput, setUrlInput] = useState('');
+  const [policyFilter, setPolicyFilter] = useState('');
+  const [pickedSha, setPickedSha] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(false);
+  const [showAllRules, setShowAllRules] = useState(false);
 
-  // Show only the bank's uploaded internal policies, defaulting to the active one.
+  // An analyst picks one policy to compare against; auto-select only when a single policy is active.
   const policies = stored.data?.items;
-  const choice = policies?.find((p) => p.status === 'active')?.sha256 ?? policies?.[0]?.sha256;
-  const chosen = policies?.find((p) => p.sha256 === choice);
+  const activePolicies = policies?.filter((p) => p.status === 'active') ?? [];
+  const multipleActive = activePolicies.length > 1;
+  const autoChoice =
+    activePolicies.length === 1
+      ? activePolicies[0]?.sha256
+      : !multipleActive && policies?.length === 1
+        ? policies[0]?.sha256
+        : undefined;
+  const chosenPolicy =
+    (pickedSha ? policies?.find((p) => p.sha256 === pickedSha) : undefined) ??
+    (autoChoice ? policies?.find((p) => p.sha256 === autoChoice) : undefined);
+  const choice = chosenPolicy?.sha256;
+  const filteredPolicies = policies?.filter((p) => {
+    const q = policyFilter.trim().toLowerCase();
+    return !q || p.name.toLowerCase().includes(q) || p.sha256.toLowerCase().startsWith(q);
+  });
+  const includedPolicies = chosenPolicy ? [chosenPolicy] : [];
   const plan = useComparisonPlan(choice ?? null);
 
   // A file handed over from another screen starts here at once.
@@ -220,13 +260,17 @@ export default function NewAnalysis() {
     setAgain(false);
     void circular.send(f);
   };
-  const missing = !circular.found
-    ? 'Add the circular to start.'
-    : !choice
+  const missing = stored.isError
+    ? 'Stored bank policies could not be loaded.'
+    : !policies?.length
       ? 'No bank policy is stored yet. Ask an admin to upload one.'
-      : !plan.data
-        ? 'Working out which comparisons will run.'
-        : null;
+      : !choice
+        ? `Choose which bank policy to compare against (${activePolicies.length} active).`
+        : !circular.found
+          ? 'Add the circular to start.'
+          : !plan.data
+            ? 'Working out which comparisons will run.'
+            : null;
 
   const start = async () => {
     if (missing || !circular.token || !choice) return;
@@ -277,9 +321,27 @@ export default function NewAnalysis() {
               </span>
               <h2 className="font-display text-lg font-semibold text-[#1F2E4A]">The bank’s policy</h2>
             </div>
-            {waitStored && <Loading wait={waitStored} label="Loading stored policies" size="small" />}
+            {waitStored && (
+              <div className="flex flex-1 items-center justify-center py-6">
+                <Loading wait={waitStored} label="Loading stored policies" size="small" />
+              </div>
+            )}
             {stored.isError && <Failure message={stored.error.message} onRetry={() => void stored.refetch()} />}
-            <div className="scroll-panel max-h-[190px] space-y-2 p-0.5">
+            {!waitStored && (
+              <>
+                {policies && policies.length > 6 && (
+                  <div className="mb-2.5">
+                    <input
+                      type="search"
+                      value={policyFilter}
+                      onChange={(e) => setPolicyFilter(e.target.value)}
+                      placeholder="Filter stored policies by name…"
+                      aria-label="Filter stored policies"
+                      className="h-8 w-full rounded-lg border border-[#889098]/60 bg-[#F8F9FA] px-3 text-xs text-[#343A40] placeholder:text-[#6C747C] focus:border-[#1F2E4A] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                )}
+                <div className="scroll-panel max-h-[190px] space-y-2 p-0.5">
               {policies && policies.length === 0 && (
                 <div className="rounded-[12px] border border-dashed border-[#889098]/50 bg-[#F8F9FA] px-5 py-6 text-center">
                   <p className="text-sm text-[#343A40]">
@@ -289,24 +351,74 @@ export default function NewAnalysis() {
                   </p>
                 </div>
               )}
-              {policies?.map((p) => (
-                <div
-                  key={p.sha256}
-                  className={clsx(
-                    'rounded-[10px] border px-3.5 py-3 transition-colors',
-                    choice === p.sha256 ? 'border-[#1F2E4A]/40 bg-[#1F2E4A]/[0.04]' : 'border-[#889098]/35 bg-white',
-                  )}
-                >
-                  <span className="block text-sm font-semibold text-[#1F2E4A]">{p.name}</span>
-                  <span className="mt-0.5 block text-xs text-[#6C747C]">
-                    {`version ${p.version}, ${p.status === 'active' ? 'the bank’s active policy' : 'not the active one'}, stored ${fmtDate(p.uploaded_at)}`}
-                  </span>
+              {filteredPolicies?.map((p) => {
+                const selected = choice === p.sha256;
+                const interactive = policies && policies.length > 1;
+                if (!interactive) {
+                  return (
+                    <div
+                      key={p.sha256}
+                      className={clsx(
+                        'rounded-[10px] border px-3.5 py-3 transition-colors',
+                        selected ? 'border-[#1F2E4A]/40 bg-[#1F2E4A]/[0.04]' : 'border-[#889098]/35 bg-white',
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="block text-sm font-semibold text-[#1F2E4A]">{p.name}</span>
+                        {selected && (
+                          <span className="shrink-0 rounded-full bg-[#1F2E4A]/10 px-2 py-0.5 text-[11px] font-medium text-[#1F2E4A]">
+                            Included
+                          </span>
+                        )}
+                      </div>
+                      <span className="mt-0.5 block text-xs text-[#6C747C]">
+                        {`version ${p.version}, ${p.status === 'active' ? 'active policy' : 'not active'}, stored ${fmtDate(p.uploaded_at)}`}
+                      </span>
+                    </div>
+                  );
+                }
+                return (
+                  <button
+                    key={p.sha256}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setPickedSha(p.sha256)}
+                    className={clsx(
+                      'w-full rounded-[10px] border px-3.5 py-3 text-left transition-colors',
+                      selected
+                        ? 'border-[#1F2E4A] bg-[#1F2E4A]/[0.06] ring-1 ring-[#1F2E4A]/20'
+                        : 'border-[#889098]/35 bg-white hover:border-[#1F2E4A]/50 hover:bg-[#F8F9FA]',
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="block text-sm font-semibold text-[#1F2E4A]">{p.name}</span>
+                      <span
+                        className={clsx(
+                          'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium',
+                          selected ? 'bg-[#1F2E4A] text-white' : 'bg-[#F8F9FA] text-[#6C747C]',
+                        )}
+                      >
+                        {selected ? 'Selected' : 'Choose'}
+                      </span>
+                    </div>
+                    <span className="mt-0.5 block text-xs text-[#6C747C]">
+                      {`version ${p.version}, ${p.status === 'active' ? 'active policy' : 'not active'}, stored ${fmtDate(p.uploaded_at)}`}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+                <div className="mt-3 flex min-h-0 flex-1 flex-col">
+                  {includedPolicies.length > 0 ? (
+                    <StoredFacts policies={includedPolicies} />
+                  ) : policies && policies.length > 1 ? (
+                    <p className="rounded-lg border border-dashed border-[#889098]/45 bg-[#F8F9FA] px-3 py-2.5 text-xs text-[#343A40]">
+                      {`${activePolicies.length} policies are active. Select one policy above to compare against.`}
+                    </p>
+                  ) : null}
                 </div>
-              ))}
-            </div>
-            <div className="mt-3 flex min-h-0 flex-1 flex-col">
-              {chosen && <StoredFacts p={chosen} />}
-            </div>
+              </>
+            )}
           </section>
 
           <section aria-label="The circular" className={card}>
@@ -320,7 +432,6 @@ export default function NewAnalysis() {
               <FileFacts
                 doc={circular}
                 status="validated"
-                hash
                 seen={
                   dup ? (
                     <>Same sha256 analysed on {fmtDate(dup.created_at)}. <Link className="underline underline-offset-2" to={`/runs/${dup.run_id}`}>Open that check</Link></>
@@ -377,18 +488,48 @@ export default function NewAnalysis() {
           aria-label="Compared against"
           className="rounded-[14px] border border-[#889098]/35 bg-white p-6 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_10px_28px_-14px_rgba(31,46,74,0.10)]"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#889098]/25 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#889098]/25 pb-3">
             <h2 className="font-display text-lg font-semibold text-[#1F2E4A]">Compared against</h2>
-            <p className="text-xs text-[#6C747C]">
-              {reference.isError
-                ? `The live rules could not be read: ${reference.error.message}`
-                : rules
-                  ? rules.length
-                    ? `${plural(rules.length, 'live rule')}: ${rules.map((r) => `${r.rule_id} ${r.version}`).join(', ')}`
-                    : 'No rule is live.'
-                  : 'Reading the live rules.'}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#6C747C]">
+              {reference.isError ? (
+                <span>{`The live rules could not be read: ${reference.error.message}`}</span>
+              ) : rules ? (
+                rules.length ? (
+                  <>
+                    <span className="inline-flex items-center rounded-full border border-[#889098]/30 bg-[#F8F9FA] px-2.5 py-0.5 font-medium text-[#1F2E4A]">
+                      {plural(rules.length, 'live rule')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowAllRules((v) => !v)}
+                      className="rounded-md px-2 py-0.5 text-xs font-medium text-[#1F2E4A] underline-offset-2 hover:bg-[#1F2E4A]/[0.05] hover:underline"
+                    >
+                      {showAllRules ? 'Hide rule list' : 'View rule list'}
+                    </button>
+                  </>
+                ) : (
+                  <span>No rule is live.</span>
+                )
+              ) : (
+                <span>Reading the live rules.</span>
+              )}
+            </div>
           </div>
+          {showAllRules && rules && rules.length > 0 && (
+            <div className="scroll-panel mt-3 max-h-[180px] rounded-[10px] border border-[#889098]/25 bg-[#F8F9FA] p-3">
+              <div className="flex flex-wrap gap-1.5">
+                {rules.map((r) => (
+                  <span
+                    key={`${r.rule_id}-${r.version}`}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#889098]/30 bg-white px-2 py-0.5 font-mono text-[11px] text-[#1F2E4A]"
+                  >
+                    <span>{r.rule_id}</span>
+                    <span className="text-[#6C747C]">{r.version}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           {plan.isError && <div className="mt-3"><Failure message={plan.error.message} onRetry={() => void plan.refetch()} /></div>}
           <ul className="mt-4 grid gap-3 md:grid-cols-3">
             {PAIRS.map(([key, name]) => {

@@ -100,6 +100,8 @@ class TrackBRunResult(BaseModel):
     dispute_details: dict[str, dict[str, Any]] = Field(default_factory=dict)
     quarantined_obligations: list[dict[str, Any]] = Field(default_factory=list)
     annex_summary_links: list[dict[str, str]] = Field(default_factory=list)
+    extraction_incomplete: bool = False
+    failed_page_details: list[dict[str, Any]] = Field(default_factory=list)
     blocked: bool = False
     findings: list[Finding] = Field(default_factory=list)
     pdf_path: str | None = None

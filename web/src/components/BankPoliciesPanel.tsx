@@ -93,7 +93,11 @@ interface PolicyDetailResponse {
 
 function ClauseStatusCell({ p }: { p: PolicyItem }) {
   if (p.error || p.parse_status === 'failed') {
-    return <span className="text-xs font-medium text-[#A32D2D]">Parse failed</span>;
+    return (
+      <span className="text-xs font-medium text-[#A32D2D]" title={p.error ?? undefined}>
+        Parse failed
+      </span>
+    );
   }
   if (p.parse_status === 'running') {
     return <span className="text-xs text-[#8A5A05]">Parsing…</span>;
@@ -182,12 +186,14 @@ function PolicyDetailView({
     );
   }
 
-  const parseState: 'parsed' | 'running' | 'failed' =
+  const parseState: 'parsed' | 'running' | 'pending' | 'failed' =
     p.error || p.parse_status === 'failed'
       ? 'failed'
       : clauses.length > 0 || p.parse_status === 'parsed'
         ? 'parsed'
-        : 'running';
+        : p.parse_status === 'pending'
+          ? 'pending'
+          : 'running';
 
   const failedEvent = [...events].reverse().find((ev) => ev.status === 'error');
 
@@ -290,6 +296,13 @@ function PolicyDetailView({
             <span>Parsing failed{failedEvent ? ` at stage "${failedEvent.stage}"` : ''}</span>
           </div>
           <p className="mt-2 text-sm">{p.error ?? failedEvent?.detail ?? 'The document could not be parsed.'}</p>
+        </section>
+      ) : parseState === 'pending' ? (
+        <section className="rounded-[14px] border border-[#889098]/35 bg-white p-6">
+          <h3 className="font-display text-base font-semibold text-[#1F2E4A]">Not parsed yet</h3>
+          <p className="mt-1.5 text-sm text-[#6C747C]">
+            This policy has been stored, and clause extraction has not started yet.
+          </p>
         </section>
       ) : parseState === 'running' ? (
         <section className="rounded-[14px] border border-[#889098]/35 bg-white p-6">
@@ -476,6 +489,122 @@ function PolicyDetailView({
   );
 }
 
+/** "Chapter 3" / "2. Collateral…" / "(a)" → the number a reader would quote, and the nearest title. */
+function clauseLabel(c: PolicyClause): { number: string; heading: string; firstLine: string } {
+  const path = c.heading_path.length ? c.heading_path : [c.heading];
+  const split = (h: string) => /^(Chapter\s+\S+|\d+(?:\.\d+)*\.?|\([A-Za-z0-9]+\))\s*(.*)$/.exec(h);
+  const last = split(path[path.length - 1] ?? '');
+  let number = last?.[1]?.replace(/\.$/, '') ?? '—';
+  let heading = last ? (last[2] ?? '') : (path[path.length - 1] ?? '');
+  if (number.startsWith('(') && path.length > 1) {
+    const parent = split(path[path.length - 2] ?? '');
+    if (parent?.[1]) number = `${parent[1].replace(/\.$/, '')}${number}`;
+    heading = heading || (parent?.[2] ?? '');
+  }
+  const lines = c.text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const firstLine = lines.find((l) => l !== path[path.length - 1]) ?? lines[0] ?? '';
+  return { number, heading, firstLine };
+}
+
+function ReadingLog({ events }: { events: PolicyEvent[] }) {
+  return (
+    <ul className="mt-2 space-y-1 text-xs text-[#343A40]">
+      {events.map((ev, i) => (
+        <li key={i} className="flex flex-wrap items-center gap-2">
+          <span className="font-medium text-[#1F2E4A]">{ev.stage}</span>
+          {ev.page != null && <span className="text-[#6C747C]">page {ev.page}</span>}
+          <span className="text-[#6C747C]">{ev.status}</span>
+          {/* Hashes belong in the details view, not here. */}
+          <span>{ev.detail.replace(/\s*\((?:v\d+, )?[0-9a-f]{12}\)/g, '')}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What the upload became, shown where it was started: the log while reading, then the clauses. */
+function UploadResult({
+  sha256,
+  name,
+  events,
+  onClose,
+}: {
+  sha256: string;
+  name: string;
+  events: PolicyEvent[];
+  onClose: () => void;
+}) {
+  const q = useQuery<PolicyDetailResponse>({
+    queryKey: ['admin-policy-detail', sha256],
+    queryFn: () => api<PolicyDetailResponse>(`/api/admin/policies/${encodeURIComponent(sha256)}/detail`),
+    // The stream can drop; the stored state is asked again until reading has ended.
+    refetchInterval: (query) => {
+      const state = query.state.data?.policy.parse_status;
+      return state === 'parsed' || state === 'failed' ? false : 2000;
+    },
+  });
+  const state = q.data?.policy.parse_status;
+  const failedEvent = [...(q.data?.events ?? []), ...events].reverse().find((e) => e.status === 'error');
+  const failed = state === 'failed' || events.some((e) => e.status === 'error');
+  const done = !failed && state === 'parsed';
+  const log = q.data?.events?.length ? q.data.events : events;
+  const clauses = done ? (q.data?.clauses ?? []) : [];
+
+  return (
+    <div aria-label="Uploaded policy" className="mb-6 rounded-[12px] border border-[#889098]/40 bg-[#F8F9FA] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <h3 className="font-display text-base font-semibold text-[#1F2E4A]">{name}</h3>
+          <Chip s={failed ? 'bad' : done ? 'ok' : 'idle'}>
+            {failed ? 'reading failed' : done ? `${clauses.length} ${clauses.length === 1 ? 'clause' : 'clauses'} read` : 'reading'}
+          </Chip>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close upload result" className="rounded-md p-1 text-[#6C747C] hover:text-[#1F2E4A]">
+          <X className="h-4 w-4" strokeWidth={1.75} />
+        </button>
+      </div>
+
+      {failed ? (
+        <div role="alert" className="mt-3 text-sm text-[#A32D2D]">
+          <p>{q.data?.policy.error ?? failedEvent?.detail ?? 'The document could not be read.'}</p>
+          <p className="mt-1 text-xs">No clauses were extracted.</p>
+        </div>
+      ) : done ? (
+        <>
+          <details className="mt-3">
+            <summary className="cursor-pointer text-xs text-[#6C747C]">Reading log ({log.length} lines)</summary>
+            <ReadingLog events={log} />
+          </details>
+          {clauses.length === 0 ? (
+            <p className="mt-3 text-sm text-[#343A40]">The document was read and no clauses were found in it.</p>
+          ) : (
+            <ul aria-label="Extracted clauses" className="mt-3 max-h-[420px] divide-y divide-[#889098]/25 overflow-y-auto">
+              {clauses.map((c) => {
+                const label = clauseLabel(c);
+                return (
+                  <li key={c.clause_id} className="grid grid-cols-[72px_minmax(0,1fr)_auto] gap-3 py-2.5 text-sm">
+                    <span className="font-medium text-[#1F2E4A]">{label.number}</span>
+                    <span className="min-w-0">
+                      <span className="block font-medium text-[#1F2E4A]">{label.heading}</span>
+                      <span className="block truncate text-xs text-[#343A40]">{label.firstLine}</span>
+                    </span>
+                    <span className="whitespace-nowrap text-xs text-[#6C747C]">page {c.page_start}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      ) : (
+        <div aria-label="Policy parsing stream" className="mt-2 max-h-44 overflow-y-auto">
+          {q.isError && <p role="alert" className="text-xs text-[#A32D2D]">The reading state could not be fetched. Trying again.</p>}
+          <ReadingLog events={log} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function BankPoliciesPanel() {
   const qc = useQueryClient();
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -487,6 +616,7 @@ export function BankPoliciesPanel() {
   const [streamingSha, setStreamingSha] = useState<string | null>(null);
   const [events, setEvents] = useState<PolicyEvent[]>([]);
   const [confirmTarget, setConfirmTarget] = useState<PolicyItem | null>(null);
+  const [uploaded, setUploaded] = useState<{ sha256: string; name: string } | null>(null);
   const [selected, setSelected] = useState<{ sha256: string; tab: 'clauses' | 'analysis' } | null>(null);
 
   const q = useQuery<PoliciesResponse>({
@@ -509,9 +639,6 @@ export function BankPoliciesPanel() {
           setStreamingSha(null);
           void qc.invalidateQueries({ queryKey: ['admin-policies'] });
           void qc.invalidateQueries({ queryKey: ['admin-policy-detail', streamingSha] });
-          if (parsed.stage === 'done') {
-            setSelected({ sha256: streamingSha, tab: 'clauses' });
-          }
         }
       } catch {
         // Ignore malformed SSE lines.
@@ -532,6 +659,7 @@ export function BankPoliciesPanel() {
     }
     setBusy(true);
     setEvents([]);
+    setUploaded(null);
     try {
       const fd = new FormData();
       fd.append('file', file);
@@ -543,20 +671,11 @@ export function BankPoliciesPanel() {
       setName('');
       setFile(null);
       if (fileRef.current) fileRef.current.value = '';
-      if (res.parsing) {
-        setStreamingSha(res.sha256);
-        setNotice({
-          tone: 'ok',
-          text: `Uploaded ${res.name} (v${res.version}). Extracting clauses…`,
-        });
-      } else {
-        setNotice({
-          tone: 'ok',
-          text: res.is_duplicate
-            ? `${res.name} matches an already-parsed document — marked active.`
-            : `Stored ${res.name} (v${res.version}).`,
-        });
-        setSelected({ sha256: res.sha256, tab: 'clauses' });
+      setUploaded({ sha256: res.sha256, name: res.name });
+      void qc.invalidateQueries({ queryKey: ['admin-policy-detail', res.sha256] });
+      if (res.parsing) setStreamingSha(res.sha256);
+      if (res.is_duplicate && !res.parsing) {
+        setNotice({ tone: 'ok', text: `${res.name} matches a document already read — marked active.` });
       }
       void qc.invalidateQueries({ queryKey: ['admin-policies'] });
     } catch (err) {
@@ -590,12 +709,13 @@ export function BankPoliciesPanel() {
     setNotice(null);
     setBusySha(sha256);
     try {
-      const res = await api<PolicyItem>(`/api/admin/policies/${encodeURIComponent(sha256)}`, {
+      const res = await api<{ name: string }>(`/api/admin/policies/${encodeURIComponent(sha256)}`, {
         method: 'DELETE',
       });
+      if (uploaded?.sha256 === sha256) setUploaded(null);
       setNotice({
         tone: 'ok',
-        text: `Withdrew ${res.name} — bytes retained per audit policy.`,
+        text: `Deleted ${res.name} and its clauses. The audit record keeps who deleted it and when.`,
       });
       void qc.invalidateQueries({ queryKey: ['admin-policies'] });
     } catch (err) {
@@ -666,28 +786,8 @@ export function BankPoliciesPanel() {
         </div>
       )}
 
-      {events.length > 0 && (
-        <div
-          aria-label="Policy parsing stream"
-          className="mb-4 max-h-44 overflow-y-auto rounded-lg border border-[#889098]/40 bg-[#F8F9FA] p-3.5"
-        >
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6C747C]">
-              Live policy ingestion
-            </span>
-            {streamingSha && <Chip s="warn">parsing</Chip>}
-          </div>
-          <ul className="space-y-1 text-xs text-[#343A40]">
-            {events.map((ev, i) => (
-              <li key={i} className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-[#1F2E4A]">{ev.stage}</span>
-                {ev.page != null && <span className="text-[#6C747C]">page {ev.page}</span>}
-                <span className="text-[#6C747C]">{ev.status}</span>
-                <span>{ev.detail}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {uploaded && (
+        <UploadResult sha256={uploaded.sha256} name={uploaded.name} events={events} onClose={() => setUploaded(null)} />
       )}
 
       {wait && <Loading wait={wait} label="Loading stored policies" size="small" />}
@@ -762,26 +862,23 @@ export function BankPoliciesPanel() {
                         </Btn>
                       )}
                       {p.status !== 'withdrawn' ? (
-                        <>
-                          <HoldButton
-                            disabled={busySha === p.sha256}
-                            subLabel="Hold"
-                            className="!h-8 !px-3 !text-xs"
-                            onConfirm={() => void withdraw(p.sha256)}
-                          >
-                            Withdraw
-                          </HoldButton>
-                          <Btn
-                            size="sm"
-                            disabled={busySha === p.sha256}
-                            onClick={() => setConfirmTarget(p)}
-                          >
-                            Delete
-                          </Btn>
-                        </>
-                      ) : (
-                        <span className="text-xs text-[#6C747C]">Audit retained</span>
-                      )}
+                        <HoldButton
+                          disabled={busySha === p.sha256}
+                          subLabel="Hold"
+                          className="!h-8 !px-3 !text-xs"
+                          onConfirm={() => void withdraw(p.sha256)}
+                        >
+                          Withdraw
+                        </HoldButton>
+                      ) : null}
+                      <Btn
+                        size="sm"
+                        disabled={busySha === p.sha256 || p.used_by_runs.length > 0}
+                        title={p.used_by_runs.length > 0 ? 'Past checks compared against this policy, so it can only be withdrawn' : undefined}
+                        onClick={() => setConfirmTarget(p)}
+                      >
+                        Delete
+                      </Btn>
                     </div>
                   </td>
                 </tr>
@@ -797,7 +894,7 @@ export function BankPoliciesPanel() {
           <Dialog.Content className="fixed left-1/2 top-1/2 z-[91] w-[440px] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 rounded-[16px] border border-[#889098]/35 bg-white p-6 shadow-[0_20px_50px_-15px_rgba(31,46,74,0.22)] outline-none">
             <div className="flex items-start justify-between gap-3">
               <Dialog.Title className="font-display text-lg font-semibold text-[#1F2E4A]">
-                Withdraw “{confirmTarget?.name}”?
+                Delete “{confirmTarget?.name}”?
               </Dialog.Title>
               <button
                 type="button"
@@ -809,8 +906,8 @@ export function BankPoliciesPanel() {
               </button>
             </div>
             <Dialog.Description className="mt-2.5 text-sm leading-relaxed text-[#343A40]">
-              This will mark version v{confirmTarget?.version} as withdrawn so future analyses cannot use it.
-              The document and its hash (<Mono>{confirmTarget?.short_sha}</Mono>) stay preserved for audit traceability.
+              This removes version v{confirmTarget?.version}, its PDF and its extracted clauses. It cannot be undone.
+              The audit record keeps who deleted it and when. To keep the document, withdraw it instead.
             </Dialog.Description>
             <div className="mt-6 flex items-center justify-end gap-2.5">
               <Btn size="sm" onClick={() => setConfirmTarget(null)}>
@@ -822,7 +919,7 @@ export function BankPoliciesPanel() {
                 busy={busySha === confirmTarget?.sha256}
                 onClick={() => confirmTarget && void remove(confirmTarget.sha256)}
               >
-                Withdraw policy
+                Delete policy
               </Btn>
             </div>
           </Dialog.Content>

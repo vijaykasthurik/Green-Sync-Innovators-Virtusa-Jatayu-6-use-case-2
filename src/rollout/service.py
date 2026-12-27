@@ -23,7 +23,7 @@ from src.rollout.ledger import Ledger, event
 from src.rollout.lifecycle_store import UNAVAILABLE, require_rollout_store, supports_rollout
 from src.rollout.monitors import Monitor, Status, overall, read_monitors
 from src.shadow.service import shadow_result
-from src.store.rules import NotAuthorised, RuleStore
+from src.store.rules import GateBlocked, NotAuthorised, RuleStore
 
 log = logging.getLogger("rollout")
 
@@ -124,6 +124,44 @@ def _promotion_blocks(store: RuleStore, ledger: Ledger, rule: RuleVersion) -> di
     }
 
 
+def _source_run_incomplete_reason(rule: RuleVersion) -> str | None:
+    """Block promotion to live when the rule was drafted from an incomplete extraction."""
+    if not rule.source_run:
+        return None
+    failed_pages: list[int] = []
+    incomplete = False
+    try:
+        from src.api.storage import RunPaths
+        from src.db.stores.factory import get_stores
+        from src.report.store import RunStore
+
+        stores = get_stores()
+        art = stores.runs.get_artifact(rule.source_run) if stores.runs is not None else None
+        if art is None:
+            store_file = RunPaths(rule.source_run).run_store_file()
+            if store_file is not None:
+                loaded = RunStore(runs_dir=store_file.parent).load(
+                    str(rule.source_run)
+                )
+                if loaded is not None:
+                    incomplete = bool(loaded.extraction_incomplete)
+                    if loaded.document_record is not None:
+                        failed_pages = list(loaded.document_record.failed_pages or [])
+        else:
+            incomplete = bool(art.get("extraction_incomplete"))
+            doc_rec = art.get("document_record") or {}
+            failed_pages = [int(p) for p in (doc_rec.get("failed_pages") or [])]
+    except Exception:
+        return None
+    if incomplete or failed_pages:
+        pages_txt = ", ".join(str(p) for p in failed_pages) if failed_pages else "unknown"
+        return (
+            f"source extraction for run {rule.source_run} was incomplete "
+            f"(unreadable pages: {pages_txt}); rules from incomplete extractions cannot reach live"
+        )
+    return None
+
+
 def _why_not_up(
     store: RuleStore,
     ledger: Ledger,
@@ -136,6 +174,9 @@ def _why_not_up(
     if issue.blocks:
         return issue.reason  # an open critical issue, or no way to know
     if rule.status == RuleStatus.SHADOW:
+        incomplete_why = _source_run_incomplete_reason(rule)
+        if incomplete_why:
+            return incomplete_why
         return next((w for w in _promotion_blocks(store, ledger, rule).values() if w), None)
     if stage == 0:
         # Stopped at zero: nobody receives the version, so there is no traffic to judge.
@@ -237,6 +278,9 @@ def change_stage(
             )
         )
         if rule.status == RuleStatus.SHADOW:
+            incomplete_why = _source_run_incomplete_reason(rule)
+            if incomplete_why:
+                raise GateBlocked("complete_extraction", incomplete_why)
             gates = _promotion_blocks(store, ledger, rule)
             return rollout.promote_candidate(
                 rule_id,

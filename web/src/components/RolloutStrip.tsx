@@ -14,7 +14,7 @@ export interface RolloutStripState {
   rolledBackToVersion?: number | null;
 }
 
-const STAGES = [5, 25, 50, 100] as const;
+const STAGES = [0, 5, 25, 50, 100] as const;
 
 const MONITOR_DOT_CLASS: Record<MonitorHealth, string> = {
   green: 'bg-ok',
@@ -133,7 +133,7 @@ export function RolloutStrip({
             v{state.version}
           </Chip>
 
-          {/* Read-only 4-dot stage track (never interactive) */}
+          {/* Read-only stage track (never interactive) */}
           <div
             role="img"
             aria-label={`Read-only rollout stage ${state.stage} percent`}

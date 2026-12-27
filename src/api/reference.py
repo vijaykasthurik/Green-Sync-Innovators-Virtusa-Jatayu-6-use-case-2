@@ -193,9 +193,20 @@ def live_rules() -> LiveRules:
 def _chosen_policy(choice: str | None) -> tuple[PolicyEntry | None, Path | None, str | None]:
     """The policy a person chose for this run: a stored one by its full hash, or none at all.
 
-    ``None`` means nobody chose, and then the active policy is used.
+    ``None`` means nobody chose: allowed when at most one active policy is stored; refused when
+    more than one is active so a run never silently picks among competing policies.
     """
     if choice is None:
+        active = all_active_policies()
+        if len(active) > 1:
+            return (
+                None,
+                None,
+                f"{len(active)} bank policies are active — choose one policy to compare against",
+            )
+        if len(active) == 1:
+            e, p = active[0]
+            return e, p, None
         return _active_policy()
     if choice == NO_POLICY:
         return None, None, "this check was started without a bank policy"
@@ -258,13 +269,14 @@ def snapshot_for_run(rules: LiveRules | None = None, choice: str | None = None) 
     s = get_settings()
     include_policy, reason = policy_decision(choice)
     entry, pol_path, _ = _chosen_policy(choice)
-    active_list = all_active_policies() if include_policy else []
-    if include_policy and entry is not None and pol_path is not None:
-        if all(e.sha256 != entry.sha256 for e, _ in active_list):
-            active_list.insert(0, (entry, pol_path))
-    policy_pdfs = [str(p) for _, p in active_list] if include_policy else []
-    policy_shas = [e.short_sha for e, _ in active_list] if include_policy else []
-    policy_names = [e.name for e, _ in active_list] if include_policy else []
+    chosen_list: list[tuple[PolicyEntry, Path]] = (
+        [(entry, pol_path)]
+        if (include_policy and entry is not None and pol_path is not None)
+        else []
+    )
+    policy_pdfs = [str(p) for _, p in chosen_list]
+    policy_shas = [e.short_sha for e, _ in chosen_list]
+    policy_names = [e.name for e, _ in chosen_list]
     rules = rules or live_rules()
     act_ok = s.reference_active_obligations is not None and s.reference_active_obligations.is_file()
     profile_name = None
@@ -305,7 +317,9 @@ def worker_config(snap: dict[str, Any]) -> dict[str, Any]:
         "ingestion_db": str(s.ingestion_db),
         "profile": str(s.reference_profile),
         "policy_pdf": snap["policy_pdf"],
-        "policy_pdfs": snap.get("policy_pdfs") or ([snap["policy_pdf"]] if snap["policy_pdf"] else []),
+        "policy_pdfs": (
+            snap.get("policy_pdfs") or ([snap["policy_pdf"]] if snap["policy_pdf"] else [])
+        ),
         "policy_store_dir": str(s.data_dir / "policy_store"),
         "rules": None,  # set when the run starts, see use_current_reference
         "active_obligations": (

@@ -71,6 +71,10 @@ export interface LiveChange {
   seq: number;
 }
 
+/** Said for every step that will never run. "Not run yet" would promise it is coming. */
+export const NOT_RUN = 'Did not run — the check stopped earlier';
+export const notRun = (reason: string | null | undefined) => (reason ? `${NOT_RUN}: ${reason}` : NOT_RUN);
+
 export interface RunPhase {
   status: 'queued' | 'starting' | 'running' | 'done' | 'failed' | 'cancelled';
   message: string;
@@ -85,7 +89,12 @@ export interface LiveState {
   stages: Record<StageKey, { status: StageStatus; startedAt: string | null; endedAt: string | null; reason: string | null }>;
   pages: PageTile[];
   totalPages: number | null;
+  /** The page the reading engine last reported working on. */
+  currentPage: number | null;
+  /** Why the check stopped before its end, once it has. */
+  stopped: string | null;
   pagesRead: number;
+  failedPages: { page: number; reason: string }[];
   scannedDone: number;
   scannedTotal: number;
   clauses: number | null;
@@ -120,7 +129,10 @@ export function initialState(): LiveState {
     stages,
     pages: [],
     totalPages: null,
+    currentPage: null,
+    stopped: null,
     pagesRead: 0,
+    failedPages: [],
     scannedDone: 0,
     scannedTotal: 0,
     clauses: null,
@@ -215,6 +227,7 @@ function apply(s: LiveState, e: UiEvent) {
   const d = (e.detail ?? {}) as Record<string, unknown>;
   const ts = e.ts;
   if (e.stage !== 'run') s.sealed += 1;
+  if (e.stage === 'read' && e.page) s.currentPage = e.page;
   if (s.phase.status === 'queued' || s.phase.status === 'starting') {
     if (e.stage !== 'run') s.phase.status = 'running';
   }
@@ -252,7 +265,7 @@ function apply(s: LiveState, e: UiEvent) {
       for (const k of STAGES) {
         const st = s.stages[k];
         if (st.status === 'active') setStage(s, k, 'done', ts);
-        else if (st.status === 'waiting') setStage(s, k, 'skipped', ts, 'Not needed for this circular');
+        else if (st.status === 'waiting') setStage(s, k, 'skipped', ts, s.stopped ? notRun(s.stopped) : 'Not needed for this circular');
       }
       for (const r of ROLE_KEYS) if (s.roles[r].state === 'working') s.roles[r].state = 'done';
       role(s, 'audit', 'done', `Sealed ${s.sealed} steps`);
@@ -262,12 +275,14 @@ function apply(s: LiveState, e: UiEvent) {
       s.phase.status = e.kind === 'run_failed' ? 'failed' : 'cancelled';
       s.phase.endedAt = ts;
       s.phase.message = e.message;
+      s.stopped = s.stopped ?? e.message;
       const active = STAGES.find((k) => s.stages[k].status === 'active');
       if (active) setStage(s, active, 'failed', ts, e.message);
       else if (e.kind === 'run_failed') {
         const next = STAGES.find((k) => s.stages[k].status === 'waiting');
         if (next) setStage(s, next, 'failed', ts, e.message);
       }
+      for (const k of STAGES) if (s.stages[k].status === 'waiting') setStage(s, k, 'skipped', ts, notRun(s.stopped));
       for (const r of ROLE_KEYS) if (s.roles[r].state === 'working') s.roles[r] = { state: 'failed', text: 'Stopped' };
       break;
     }
@@ -300,6 +315,10 @@ function apply(s: LiveState, e: UiEvent) {
         const kind = str(d.route) as PageTile['kind'] | null;
         t.kind = kind ?? 'unknown';
         if (t.kind === 'scanned' || t.kind === 'mixed') s.scannedTotal += 1;
+        else if (!t.read) {
+          t.read = true;
+          s.pagesRead += 1;
+        }
       }
       break;
     case 'page_ocr_prep':
@@ -314,6 +333,10 @@ function apply(s: LiveState, e: UiEvent) {
         const t = tile(s, e.page);
         if (t.ocr !== 'done') s.scannedDone += 1;
         t.ocr = 'done';
+        if (!t.read) {
+          t.read = true;
+          s.pagesRead += 1;
+        }
       }
       break;
     case 'page_ocr_failed':
@@ -322,6 +345,14 @@ function apply(s: LiveState, e: UiEvent) {
         const t = tile(s, e.page);
         t.ocr = t.kind === 'scanned' ? 'failed' : t.ocr;
         t.warn = true;
+        if (!t.read) {
+          t.read = true;
+          s.pagesRead += 1;
+        }
+        const reason = str(d.reason) ?? e.message;
+        if (!s.failedPages.some((fp) => fp.page === e.page)) {
+          s.failedPages.push({ page: e.page, reason });
+        }
       }
       break;
     case 'page_ocr_checked':
@@ -414,6 +445,14 @@ function apply(s: LiveState, e: UiEvent) {
       break;
     case 'run_halted':
       setStage(s, 'readers', 'failed', ts, e.message);
+      s.phase.status = 'failed';
+      s.phase.endedAt = ts;
+      s.phase.message = e.message;
+      s.stopped = e.message;
+      for (const k of STAGES) {
+        if (s.stages[k].status === 'waiting') setStage(s, k, 'skipped', ts, notRun(e.message));
+      }
+      for (const r of ROLE_KEYS) if (s.roles[r].state === 'working') s.roles[r] = { state: 'failed', text: 'Stopped' };
       break;
 
     // ---- per requirement: second opinion, compare, changes

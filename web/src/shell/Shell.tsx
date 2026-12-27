@@ -3,7 +3,7 @@ import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import clsx from 'clsx';
 import { Command } from 'cmdk';
 import { motion } from 'framer-motion';
-import { ChevronDown, FileSearch, FileText, Home, LayoutDashboard, LayoutGrid, LogOut, Menu, PanelLeftClose, Plus, ScanLine, Search, ShieldCheck, Users, FileCode2, X } from 'lucide-react';
+import { ChevronDown, FileSearch, FileText, Home, LayoutDashboard, LayoutGrid, ListChecks, LogOut, Menu, PanelLeftClose, Plus, ScanLine, Search, ShieldCheck, Users, FileCode2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useRun, useRuns } from '@/api/queries';
@@ -24,7 +24,7 @@ export function depthOf(pathname: string): number {
 export function parentOf(pathname: string): string | null {
   const m = /^\/runs\/([^/]+)\/(pages|obligations)\//.exec(pathname);
   if (m) return `/runs/${m[1]}`;
-  if (pathname.startsWith('/runs/') || pathname === '/new') return '/';
+  if (pathname.startsWith('/runs/') || pathname === '/new' || pathname === '/runs') return '/';
   return null;
 }
 
@@ -81,16 +81,25 @@ export function SideNav() {
     writeNavOpen(user.id, next);
   };
 
-  const isSigner = user.role === 'compliance' || user.role === 'risk' || user.role === 'it';
+  const isSigner = roleCan(user.role, 'sign_gate2');
+  const isAdmin = roleCan(user.role, 'move_rollout');
+  const isApprover = user.role === 'approver';
+  // Exact role rail per Master Work Order Section 3 (permissions read via roleCan):
+  // - analyst:    Home · New analysis · Runs · Dashboard
+  // - approver:   Home · New analysis · Drafts · Runs · Dashboard
+  // - compliance / risk / it: Sign · Runs · Dashboard
+  // - admin:      Dashboard · Policies · Users · Runs
+  // - viewer:     Home · Runs · Dashboard
   const items = [
-    { to: '/', label: HOME_NAME[user.role], icon: Home, show: user.role !== 'admin' },
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, show: user.role !== 'admin' },
-    { to: '/new', label: 'New analysis', icon: Plus, show: roleCan(user.role, 'start_run') },
-    { to: '/drafts', label: 'Drafts', icon: FileCode2, show: roleCan(user.role, 'draft_rule') },
-    { to: '/sign', label: 'Gate 2 sign-off', icon: ShieldCheck, show: roleCan(user.role, 'sign_gate2') },
-    { to: '/users', label: 'Users', icon: Users, show: true },
-    { to: '/admin', label: 'Admin', icon: LayoutGrid, show: roleCan(user.role, 'move_rollout') },
-    { to: '/admin/policies', label: 'Policies', icon: FileText, show: roleCan(user.role, 'move_rollout') },
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, show: isAdmin },
+    { to: '/admin/policies', label: 'Policies', icon: FileText, show: isAdmin },
+    { to: '/users', label: 'Users', icon: Users, show: isAdmin },
+    { to: '/', label: 'Home', icon: Home, show: !isAdmin && !isSigner },
+    { to: '/sign', label: 'Sign', icon: ShieldCheck, show: isSigner },
+    { to: '/new', label: 'New analysis', icon: Plus, show: roleCan(user.role, 'start_run') && !isAdmin },
+    { to: '/drafts', label: 'Drafts', icon: FileCode2, show: roleCan(user.role, 'draft_rule') && isApprover },
+    { to: '/runs', label: 'Runs', icon: ListChecks, show: true },
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, show: !isAdmin },
   ].filter((item) => item.show);
 
   return (
@@ -131,8 +140,8 @@ export function SideNav() {
             const active =
               to === '/'
                 ? loc.pathname === '/'
-                : to === '/admin'
-                  ? loc.pathname === '/admin'
+                : to === '/sign'
+                  ? loc.pathname === '/' || loc.pathname.startsWith('/sign')
                   : loc.pathname.startsWith(to);
             return (
               <Link
@@ -144,7 +153,7 @@ export function SideNav() {
                   'flex h-10 items-center gap-3 rounded-lg px-2.5 text-sm font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8F9FA]',
                   !open && 'justify-center px-0',
                   active
-                    ? 'border-l-[3px] border-[#F8F9FA] bg-white/[0.12] text-[#F8F9FA] ring-1 ring-inset ring-[#CED4DA]/45'
+                    ? 'border-l-[3px] border-[#F8F9FA] bg-white/[0.12] text-[#F8F9FA] ring-1 ring-inset ring-[#CED4DA]/75'
                     : 'text-[#CED4DA] hover:bg-white/[0.08] hover:text-[#F8F9FA]',
                 )}
               >
@@ -155,7 +164,7 @@ export function SideNav() {
           })}
         </nav>
 
-        {open && !isSigner && (
+        {open && !isSigner && (!isAdmin || loc.pathname.startsWith('/runs/')) && (
           <div className="border-t border-[#889098]/40 p-3">
             <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-[#9AA7BC]">Active run</div>
             <RunSwitcher />
@@ -323,7 +332,7 @@ function Palette({
               <Command.Empty className="px-3 py-6 text-center text-sm text-ink-2">No match</Command.Empty>
               <Command.Group heading="Actions" className="[&_[cmdk-group-heading]]:label [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2">
                 <Command.Item className={item} onSelect={() => go('/')}><LayoutGrid className="h-4 w-4" strokeWidth={1.5} />{user ? HOME_NAME[user.role] : 'Home'}</Command.Item>
-                {can('start_run') && (
+                {can('start_run') && user?.role !== 'admin' && (
                   <Command.Item className={item} onSelect={() => go('/new')}><Plus className="h-4 w-4" strokeWidth={1.5} />New analysis</Command.Item>
                 )}
               </Command.Group>

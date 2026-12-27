@@ -60,7 +60,7 @@ export function AuthSectionOne({
   const fieldWrap =
     'group flex h-12 w-full items-center gap-3 rounded-[12px] border border-[color:var(--field-edge)]/80 bg-white/80 px-4 transition-all duration-150 hover:border-[color:var(--label)] focus-within:border-[color:var(--pine)] focus-within:bg-white focus-within:ring-2 focus-within:ring-[color:var(--pine)]/15';
   const fieldInput =
-    'h-full w-full bg-transparent text-[15px] text-[color:var(--label)] placeholder:text-[color:var(--placeholder)] placeholder:opacity-100 focus:outline-none';
+    'h-full w-full bg-transparent text-[15px] text-[color:var(--label)] placeholder:text-[color:var(--placeholder)] placeholder:opacity-100 focus:outline-none [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] [&:-webkit-autofill]:[-webkit-text-fill-color:var(--label)]';
   const fieldLabel = 'mb-2 block text-[13px] font-medium tracking-[0.01em] text-[color:var(--label)]';
 
   return (

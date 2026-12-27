@@ -61,11 +61,19 @@ def decide(
                     "message": "A decision has already been recorded.",
                 },
             )
-        paths = RunPaths(run_id)
-        db = paths.audit_db()
-        store_file = paths.run_store_file()
-        trace_id = job.get("trace_id")
-        if db is None or store_file is None or not trace_id:
+        trace_id, log = rule_drafts.open_audit_log(job)
+        if not trace_id or log is None:
+            raise HTTPException(
+                409,
+                detail={
+                    "code": "no_record",
+                    "message": "The run's record is missing; the decision was not saved.",
+                },
+            )
+        from src.db.connection import is_postgres
+
+        if not is_postgres() and RunPaths(run_id).run_store_file() is None:
+            log.close()
             raise HTTPException(
                 409,
                 detail={
@@ -74,11 +82,12 @@ def decide(
                 },
             )
 
-        from src.audit.c6 import AuditLog
         from src.report.findings import record_decision_2
 
-        finding = rule_drafts.load_finding(job, finding_json.get("obligation_id"))
+        job_ctx = job if job.get("trace_id") == trace_id else {**job, "trace_id": trace_id}
+        finding = rule_drafts.load_finding(job_ctx, finding_json.get("obligation_id"))
         if finding is None:
+            log.close()
             raise HTTPException(
                 409,
                 detail={
@@ -88,11 +97,10 @@ def decide(
             )
         # Worked out before anything is sealed: if this fails, no decision is half recorded.
         proposal = (
-            rule_drafts.propose(job, change_id, user=user, accepted=True)
+            rule_drafts.propose(job_ctx, change_id, user=user, accepted=True)
             if body.decision == "approve"
             else None
         )
-        log = AuditLog(db_path=db)
         try:
             audit_hash = record_decision_2(
                 finding,
@@ -102,7 +110,7 @@ def decide(
                 trace_id=trace_id,
             )
             if proposal is not None:
-                rule_drafts.seal_proposal(log, job, proposal)
+                rule_drafts.seal_proposal(log, job_ctx, proposal)
         finally:
             log.close()
 

@@ -8,22 +8,21 @@
 
 import clsx from 'clsx';
 import { motion } from 'framer-motion';
-import { AlertTriangle, CheckCircle2, Clock, FileCheck2, HelpCircle, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, FileCheck2 } from 'lucide-react';
 import { type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { useAllChanges, useRulePaths, useRules, useRuns, useRollouts } from '@/api/queries';
+import { useAllChanges, useRulePaths, useRules, useRuns } from '@/api/queries';
 import type { ChangeRow, Gate2WaitingItem, RulePath, RunSummary } from '@/api/types';
 import { roleCan, type Role } from '@/auth/access';
 import { useAuth } from '@/auth/AuthContext';
-import { MonitorList } from '@/components/MonitorList';
 import { fmtDateTime, plural } from '@/lib/format';
 import { humanLabel } from '@/lib/labels';
 import { EASE } from '@/lib/motion';
 import { liveUrl, reviewUrl } from '@/lib/routes';
-import { useAdminDashboard } from '@/scenes/DemoDashboard';
+import AdminPage from '@/scenes/AdminPage';
 import { useGate2Waiting } from '@/scenes/SignGate2Page';
 import { Scene } from '@/shell/Shell';
-import { Chip, Mono, NOT_REPORTED, StageTrack, ThreeWayCompare } from '@/ui/kit';
+import { Chip, NOT_REPORTED } from '@/ui/kit';
 
 // ------------------------------------------------------------------ shared Corbel-derived KPI primitives
 
@@ -482,8 +481,22 @@ function SignerDashboard({ leg }: { leg: 'compliance' | 'risk' | 'it' }) {
         <KpiCard
           label="Waiting with no backtest"
           tone={noBacktest && noBacktest.length > 0 ? 'bad' : 'ok'}
-          value={q.isLoading ? 'Loading…' : q.isError ? 'Unavailable' : noBacktest ? noBacktest.length : NOT_REPORTED}
-          detail="Requires attention before signing"
+          value={
+            q.isLoading
+              ? 'Loading…'
+              : q.isError
+                ? 'Unavailable'
+                : waitingForMe?.length === 0
+                  ? 'None waiting'
+                  : noBacktest
+                    ? noBacktest.length
+                    : NOT_REPORTED
+          }
+          detail={
+            waitingForMe?.length === 0
+              ? 'No versions waiting for your leg'
+              : 'Requires attention before signing'
+          }
           icon={<AlertTriangle className="h-4 w-4" strokeWidth={1.75} aria-hidden />}
         />
       </div>
@@ -541,232 +554,6 @@ function SignerDashboard({ leg }: { leg: 'compliance' | 'risk' | 'it' }) {
                 );
               })}
             </ul>
-          )}
-        </Panel>
-      </div>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ 6. Admin Dashboard
-
-function AdminDashboard() {
-  const q = useAdminDashboard();
-  const rollouts = useRollouts();
-  const d = q.data;
-
-  const updates = d?.pending_updates.value;
-  const issues = d?.open_issues.value;
-  const criticalIssues = issues?.filter((i) => i.severity === 'critical');
-  const rollout = d?.rollout.value;
-  const stages = d?.stages.value;
-  const monitors = d?.monitors.value;
-  const comparison = d?.comparison.value;
-
-  const monitorStates = monitors?.monitors.map((m) => m.status);
-  const unknownMonitors = monitorStates?.filter((s) => s === 'unknown').length;
-  const nothingInRollout = !q.isLoading && !rollout && (!rollouts.data || rollouts.data.items.length === 0);
-
-  return (
-    <div>
-      <DashboardHeader
-        role="admin"
-        title="Rollout, monitors & governance"
-        subtitle="Active rollout stages, stage blockers, monitor health, critical issues, and pending rulebook updates."
-      />
-
-      {q.isLoading && <Unavailable text="Loading dashboard…" />}
-      {q.isError && (
-        <div role="alert" className="mb-6 rounded-card border border-[#A32D2D] bg-[#F8EEEE] p-4 text-sm text-[#A32D2D]">
-          Dashboard data could not be loaded.
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard
-          label="Rules in rollout"
-          tone={rollouts.data && rollouts.data.items.length > 0 ? 'navy' : 'unknown'}
-          value={
-            rollouts.isLoading
-              ? 'Loading…'
-              : rollouts.isError
-                ? 'Unavailable'
-                : nothingInRollout
-                  ? 'Nothing yet'
-                  : rollouts.data
-                    ? rollouts.data.items.length
-                    : NOT_REPORTED
-          }
-          detail={
-            rollout ? (
-              `Active rollout stage: ${rollout.stage}%`
-            ) : nothingInRollout ? (
-              <Link to="/new" className="font-medium text-[#1F2E4A] underline underline-offset-2">
-                Start an analysis
-              </Link>
-            ) : (
-              'See rollout section below'
-            )
-          }
-        />
-        <KpiCard
-          label="Open critical issues"
-          tone={criticalIssues ? (criticalIssues.length > 0 ? 'bad' : 'ok') : 'unknown'}
-          value={criticalIssues ? criticalIssues.length : 'Unknown'}
-          detail={issues ? `${issues.length} total open issues` : d?.open_issues.reason ?? NOT_REPORTED}
-          icon={<ShieldAlert className="h-4 w-4" strokeWidth={1.75} aria-hidden />}
-        />
-        <KpiCard
-          label="Pending rulebook updates"
-          tone={updates ? (updates.length > 0 ? 'warn' : 'ok') : 'unknown'}
-          value={updates ? updates.length : 'Unknown'}
-          detail={updates ? 'Awaiting admin decision' : d?.pending_updates.reason ?? NOT_REPORTED}
-        />
-        <KpiCard
-          label="Monitors"
-          tone={unknownMonitors === undefined ? 'unknown' : unknownMonitors > 0 ? 'unknown' : 'ok'}
-          value={
-            unknownMonitors !== undefined
-              ? unknownMonitors > 0
-                ? `${unknownMonitors} unknown`
-                : 'Healthy'
-              : 'Unknown'
-          }
-          detail={
-            monitors
-              ? `${monitors.monitors.length} monitors tracked`
-              : d?.monitors.reason && d.monitors.reason !== d?.rollout.reason
-                ? d.monitors.reason
-                : 'No active rollout monitors'
-          }
-          icon={<HelpCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden />}
-        />
-      </div>
-
-      <div className="mt-6 space-y-6">
-        <Panel
-          title="Rollout & stage blockers"
-          action={
-            roleCan('admin', 'move_rollout') ? (
-              <Link to="/admin" className="text-xs font-medium text-[#1F2E4A] underline underline-offset-2">
-                Open Admin
-              </Link>
-            ) : undefined
-          }
-        >
-          {rollout && stages ? (
-            <>
-              <p className="mb-4 text-sm text-[#343A40]">
-                Active rollout stage: {rollout.stage}% · <Mono>{rollout.rule_id}</Mono> v{rollout.version}
-              </p>
-              <StageTrack
-                currentStage={rollout.stage}
-                stages={stages.map((s) => ({
-                  stage: s.stage,
-                  userCount: s.users,
-                  blockedBy: rollout.blocked_gates?.[String(s.stage)],
-                }))}
-              />
-            </>
-          ) : (
-            <Unavailable text={d?.rollout.reason ?? d?.stages.reason ?? NOT_REPORTED} />
-          )}
-
-          {rollouts.data && rollouts.data.items.length > 0 && (
-            <div className="mt-5 border-t border-[#889098]/40 pt-4">
-              <p className="text-xs font-medium uppercase tracking-wider text-[#6C747C]">All rules in rollout</p>
-              <ul className="mt-2 divide-y divide-[#889098]/30">
-                {rollouts.data.items.map((r) => (
-                  <li key={`${r.rule_id}:${r.version}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                    <span className="text-[#1F2E4A]">
-                      <Mono>{r.rule_id}</Mono> v{r.version}
-                    </span>
-                    <span className="text-xs text-[#343A40]">
-                      Stage {r.stage}% · {r.status ?? NOT_REPORTED}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </Panel>
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Panel title="Monitors">
-            {monitors ? (
-              <MonitorList monitors={monitors} reason={d?.monitors.reason} />
-            ) : (
-              <Unavailable
-                text={
-                  d?.monitors.reason && d.monitors.reason !== d?.rollout.reason
-                    ? d.monitors.reason
-                    : 'No rollout monitors are active.'
-                }
-              />
-            )}
-          </Panel>
-
-          <Panel title="Open issues & rulebook updates">
-            <div className="space-y-4">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-[#6C747C]">Open issues</p>
-                {issues ? (
-                  issues.length === 0 ? (
-                    <p className="mt-1 text-sm text-[#6C747C]">No open issues.</p>
-                  ) : (
-                    <ul className="mt-2 space-y-2">
-                      {issues.map((i) => (
-                        <li key={i.issue_id} className="flex items-center justify-between gap-2 text-sm">
-                          <span className="truncate text-[#343A40]">
-                            <Mono>{i.issue_id}</Mono> · {i.description}
-                          </span>
-                          <Chip s={i.severity === 'critical' ? 'bad' : 'warn'}>{i.severity}</Chip>
-                        </li>
-                      ))}
-                    </ul>
-                  )
-                ) : (
-                  <p className="mt-1 text-sm text-[#6C747C]">{d?.open_issues.reason ?? NOT_REPORTED}</p>
-                )}
-              </div>
-
-              <div className="border-t border-[#889098]/40 pt-3">
-                <p className="text-xs font-medium uppercase tracking-wider text-[#6C747C]">Pending rulebook updates</p>
-                {updates ? (
-                  updates.length === 0 ? (
-                    <p className="mt-1 text-sm text-[#6C747C]">No pending rulebook updates.</p>
-                  ) : (
-                    <ul className="mt-2 space-y-2">
-                      {updates.map((u) => (
-                        <li key={u.update_id} className="text-sm text-[#343A40]">
-                          <Mono>{u.rule_id}</Mono>: {u.diff}
-                        </li>
-                      ))}
-                    </ul>
-                  )
-                ) : (
-                  <p className="mt-1 text-sm text-[#6C747C]">{d?.pending_updates.reason ?? NOT_REPORTED}</p>
-                )}
-              </div>
-            </div>
-          </Panel>
-        </div>
-
-        <Panel title="Latest three-way comparison">
-          {comparison ? (
-            <ThreeWayCompare
-              circularValue={comparison.circular.value}
-              circularSource={comparison.circular.source ?? undefined}
-              policyValue={comparison.policy.value}
-              policySource={comparison.policy.source ?? undefined}
-              ruleValue={comparison.rule.value}
-              ruleSource={comparison.rule.source ?? undefined}
-              circularVsPolicyStatus={comparison.pairs.circular_policy.status}
-              policyVsRuleStatus={comparison.pairs.policy_rule.status}
-              policyVsRuleDiffers={(comparison.pairs.policy_rule.differences?.length ?? 0) > 0}
-            />
-          ) : (
-            <Unavailable text={d?.comparison.reason ?? NOT_REPORTED} />
           )}
         </Panel>
       </div>
@@ -903,14 +690,15 @@ function ViewerDashboard() {
 export default function RoleDashboard() {
   const { user } = useAuth();
   if (!user) return null;
+  // The administrator's dashboard is the one page for rollout, monitors, issues and rulebook updates.
+  if (user.role === 'admin') return <AdminPage />;
 
   let content: ReactNode;
   if (user.role === 'analyst') content = <AnalystDashboard />;
   else if (user.role === 'approver') content = <ApproverDashboard />;
   else if (user.role === 'compliance' || user.role === 'risk' || user.role === 'it') {
     content = <SignerDashboard leg={user.role} />;
-  } else if (user.role === 'admin') content = <AdminDashboard />;
-  else content = <ViewerDashboard />;
+  } else content = <ViewerDashboard />;
 
   return (
     <Scene>

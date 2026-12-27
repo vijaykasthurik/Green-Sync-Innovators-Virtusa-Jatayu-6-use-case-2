@@ -12,7 +12,7 @@ const HOME: Record<string, string> = {
   risk: 'Risk sign-off',
   it: 'IT sign-off',
   approver: 'Changes waiting for review',
-  admin: 'Admin Authorisation',
+  admin: 'Rollout, monitors & governance',
 };
 
 /** The controls each action has on screen: the page to look at, and the name of the control. */

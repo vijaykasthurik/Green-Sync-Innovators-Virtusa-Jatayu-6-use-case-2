@@ -210,6 +210,7 @@ export default function DesignSystem() {
           ruleSource="SPECIMEN-RULE-01"
           circularVsPolicyStatus="compared"
           policyVsRuleStatus="compared"
+          circularVsPolicyDiffers={false}
           policyVsRuleDiffers
         />
         <div className="space-y-3">

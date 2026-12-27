@@ -507,7 +507,20 @@ def create_app() -> FastAPI:
                         "message": "Only an admin can upload bank policies.",
                     },
                 )
-            elif choice not in (None, reference.NO_POLICY):
+            elif choice is None:
+                active = reference.all_active_policies()
+                if len(active) > 1:
+                    raise HTTPException(
+                        422,
+                        detail={
+                            "code": "policy_choice_required",
+                            "message": (
+                                f"{len(active)} bank policies are active. "
+                                "Choose one bank policy to compare against."
+                            ),
+                        },
+                    )
+            elif choice != reference.NO_POLICY:
                 chosen = policies.find_stored(choice)
                 if chosen is None or chosen.status == "withdrawn":
                     raise uploads.UploadRejected(
@@ -535,6 +548,8 @@ def create_app() -> FastAPI:
             "created_at": jobs.now_iso(),
             "queued_at": jobs.now_iso(),
             "status": "queued",
+            "owner_instance": jobs.instance_id(),
+            "owner_root": str(jobs.REPO_ROOT),
             "reference": snap,
             "policy_choice": choice,  # None: nobody chose, so the active policy is used
             "worker_config": reference.worker_config(snap),

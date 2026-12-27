@@ -61,15 +61,24 @@ function buildDag(
   const bySlot = Object.fromEntries(agents.map((a) => [a.slot, a])) as Record<string, AgentRecord>;
   const stOf = (slot: string): AgentStatus => bySlot[slot]?.status ?? 'pending'; // not reported is not finished
 
-  const nativeCount = s.pages.filter((p) => p.kind === 'digital').length;
-  const ocrCount = s.pages.filter((p) => p.kind === 'scanned' || p.kind === 'mixed').length;
+  const nativeCount =
+    s.pages.length > 0
+      ? s.pages.filter((p) => p.kind === 'digital').length
+      : m?.pages_total != null && m?.ocr_pages != null
+        ? Math.max(0, m.pages_total - m.ocr_pages)
+        : 0;
+  const ocrCount =
+    s.pages.length > 0
+      ? s.pages.filter((p) => p.kind === 'scanned' || p.kind === 'mixed').length
+      : (m?.ocr_pages ?? 0);
   const verifiedKnown = m?.verified ?? s.agreed;
   const verifiedN = verifiedKnown ?? 0;
   const disputedN = m?.disputed ?? s.needsReview.length;
   const quarantinedN = m?.quarantined ?? s.setAside;
-
-  const flagged = s.coverage.flagged ?? 0; // for the colour; a missing number is written out as missing
-  const gapTone = flagged > 0 ? 'disputed' : s.coverage.flagged === null ? 'skipped' : 'ok';
+  const flaggedCount = m?.coverage_flags ?? s.coverage.flagged;
+  const coverageMeasured = m?.coverage_flags != null || s.coverage.done;
+  const flagged = flaggedCount ?? 0; // for the colour; a missing number is written out as missing
+  const gapTone = flagged > 0 ? 'disputed' : flaggedCount === null ? 'skipped' : 'ok';
 
   const nodes: DagNodeData[] = [];
   const edges: DagEdgeData[] = [];
@@ -187,21 +196,23 @@ function buildDag(
     fields: ['clause_id', 'text'],
   });
 
+  const runStopped = ['failed', 'cancelled'].includes(s.phase.status);
+  const gapsSkipped = !coverageMeasured && (stOf('mid') === 'skipped' || runStopped);
   addNode({
     id: 'gaps',
     label: 'Review (gap flags)',
-    sub: s.coverage.done ? countOf(s.coverage.flagged, 'flagged') : 'not checked yet',
-    status: flagged > 0 ? 'disputed' : s.coverage.flagged === null ? 'pending' : 'completed',
+    sub: gapsSkipped ? 'did not run' : coverageMeasured ? countOf(flaggedCount, 'flagged') : 'not checked yet',
+    status: gapsSkipped ? 'skipped' : flagged > 0 ? 'disputed' : flaggedCount === null ? 'pending' : 'completed',
     tone: gapTone,
-    detail: { flagged_clauses: s.coverage.flagged },
+    detail: { flagged_clauses: flaggedCount },
   });
   edges.push({
     id: 'e-mid-gaps',
     source: 'mid',
     target: 'gaps',
     tone: gapTone,
-    flowLabel: s.coverage.done ? countOf(s.coverage.flagged, 'flagged clauses') : 'not checked yet',
-    count: s.coverage.flagged ?? undefined,
+    flowLabel: gapsSkipped ? 'did not run' : coverageMeasured ? countOf(flaggedCount, 'flagged clauses') : 'not checked yet',
+    count: flaggedCount ?? undefined,
     fields: ['clause_id', 'status', 'reason'],
   });
 
@@ -244,31 +255,32 @@ function buildDag(
     tone: stOf('compare') === 'failed' ? 'failed' : 'brand',
   });
 
-  if (verifiedN > 0 || disputedN === 0) {
+  if ((verifiedN > 0 || disputedN === 0) && (verifiedKnown !== null || !runStopped)) {
+    const verSkipped = verifiedKnown === null && stOf('C3') === 'skipped';
     addNode({
       id: 'verified',
       label: 'VERIFIED',
-      sub: verifiedKnown === null ? 'not counted yet' : String(verifiedN),
-      status: verifiedKnown === null ? 'pending' : 'completed',
-      tone: 'ok',
+      sub: verifiedKnown === null ? (verSkipped ? 'did not run' : 'not counted yet') : String(verifiedN),
+      status: verifiedKnown === null ? (verSkipped ? 'skipped' : 'pending') : 'completed',
+      tone: verSkipped ? 'skipped' : 'ok',
       detail: { count: verifiedKnown },
     });
     edges.push({
       id: 'e-C3-verified',
       source: 'C3',
       target: 'verified',
-      tone: 'ok',
-      flowLabel: `${verifiedN} obligations · a1 = a2`,
-      count: verifiedN,
+      tone: verSkipped ? 'skipped' : 'ok',
+      flowLabel: verifiedKnown === null ? 'not counted' : `${verifiedN} obligations · a1 = a2`,
+      count: verifiedKnown ?? undefined,
       fields: ['obligation_id', 'quote', 'action', 'threshold'],
     });
     edges.push({
       id: 'e-verified-compare',
       source: 'verified',
       target: 'compare',
-      tone: 'ok',
-      flowLabel: `${verifiedN} verified obligations`,
-      count: verifiedN,
+      tone: verSkipped ? 'skipped' : 'ok',
+      flowLabel: verifiedKnown === null ? 'not counted' : `${verifiedN} verified obligations`,
+      count: verifiedKnown ?? undefined,
       fields: ['obligation_id', 'requirement'],
     });
   }
@@ -369,15 +381,16 @@ function buildDag(
   const diffSources: string[] = [];
   for (const c of compRows) {
     const id = `comp-${c.key}`;
+    const compareStopped = stOf('compare') === 'skipped' || runStopped;
     // Before the comparison ends, nothing compared only means it has not got there yet.
-    const pending = !m && c.compared === 0 && s.stages.compare.status !== 'done' && s.stages.compare.status !== 'skipped';
+    const pending = !m && !compareStopped && c.compared === 0 && s.stages.compare.status !== 'done' && s.stages.compare.status !== 'skipped';
     const skipped = c.compared === 0;
     const hasDiff = c.differences > 0;
     addNode({
       id,
       label: c.key,
-      sub: pending ? 'not run yet' : skipped ? 'not_compared' : hasDiff ? `${c.differences} diff` : 'clean',
-      status: pending ? 'pending' : skipped ? 'skipped' : hasDiff ? 'disputed' : 'completed',
+      sub: compareStopped && c.compared === 0 ? 'did not run' : pending ? 'not run yet' : skipped ? 'not_compared' : hasDiff ? `${c.differences} diff` : 'clean',
+      status: compareStopped && c.compared === 0 ? 'skipped' : pending ? 'pending' : skipped ? 'skipped' : hasDiff ? 'disputed' : 'completed',
       tone: skipped ? 'skipped' : hasDiff ? 'disputed' : 'ok',
       detail: c,
     });
@@ -697,6 +710,20 @@ export function LiveExecutionTree({
             const dimmed = relatedSet && !relatedSet.has(d.id);
             const statusLabel = d.status === 'completed' ? 'done' : d.status;
             const aria = d.slot && d.role ? `${d.slot} ${d.role}: ${statusLabel}` : `${d.label}: ${statusLabel}`;
+            const agentHue =
+              d.slot === 'a1'
+                ? PALETTE.agents.a1.light
+                : d.slot === 'a2'
+                  ? PALETTE.agents.a2.light
+                  : d.slot === 'a3'
+                    ? PALETTE.agents.a3.light
+                    : d.slot === 'a4'
+                      ? PALETTE.agents.a4.light
+                      : d.slot === 'a5'
+                        ? PALETTE.agents.a5.light
+                        : d.slot === 'mid'
+                          ? PALETTE.agents.a6.light
+                          : undefined;
             return (
               <button
                 key={d.id}
@@ -710,7 +737,13 @@ export function LiveExecutionTree({
                   setSelectedEdge(null);
                   setSelectedNode(d);
                 }}
-                style={{ left: d.x, top: d.y, width: d.w, height: d.h }}
+                style={{
+                  left: d.x,
+                  top: d.y,
+                  width: d.w,
+                  height: d.h,
+                  ...(agentHue && d.status !== 'skipped' ? { borderLeftWidth: 3, borderLeftColor: agentHue } : {}),
+                }}
                 className={clsx(
                   'absolute flex items-center gap-2 whitespace-nowrap rounded-card border px-[14px] transition-opacity hover:border-pine',
                   BRANCH_STATE[stateOf(d.status)].box,

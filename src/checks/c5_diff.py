@@ -416,8 +416,8 @@ _BOILERPLATE_TOKENS = frozenset(
 )
 
 _DOMAIN_ALIASES: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"\bmicro,?\s+small\s+and\s+medium\s+enterprises?\b"), "mse"),
-    (re.compile(r"\bmicro\s+and\s+small\s+enterprises?\b"), "mse"),
+    (re.compile(r"\bmicro,?\s+small\s+(?:and|or)\s+medium\s+enterprises?\b"), "mse"),
+    (re.compile(r"\bmicro\s+(?:and|or)\s+small\s+enterprises?\b"), "mse"),
     (re.compile(r"\bm\.?s\.?m\.?e\.?s?\b"), "mse"),
     (re.compile(r"\bm\.?s\.?e\.?s?\b"), "mse"),
     (re.compile(r"\bpre[\s-]+payments?\b"), "prepayment"),

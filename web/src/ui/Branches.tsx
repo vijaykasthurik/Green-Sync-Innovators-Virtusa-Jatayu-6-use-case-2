@@ -19,14 +19,54 @@ function NotEqual({ className }: { className?: string }) {
 
 /** How each state looks and what it is called. The word is always on screen: colour never says it alone. */
 export const BRANCH_STATE: Record<BranchState, { word: string; Icon: LucideIcon | typeof NotEqual; box: string; mark: string }> = {
-  waiting: { word: 'Not run yet', Icon: Circle, box: 'border-dashed border-foam bg-ivory-light', mark: 'text-ink-3' },
-  working: { word: 'Working', Icon: Loader2, box: 'border-pine bg-white ring-1 ring-pine', mark: 'text-pine' },
-  done: { word: 'Done', Icon: Check, box: 'border-foam bg-white', mark: 'text-compliant-fg' },
-  empty: { word: 'Ran, found nothing', Icon: Minus, box: 'border-foam bg-white', mark: 'text-ink-3' },
-  differs: { word: 'Differs', Icon: NotEqual, box: 'border-pending-fg bg-pending-bg', mark: 'text-pending-fg' },
-  failed: { word: 'Failed', Icon: X, box: 'border-action-fg bg-action-bg', mark: 'text-action-fg' },
-  skipped: { word: 'Skipped', Icon: CircleSlash, box: 'border-dashed border-foam bg-ivory-medium', mark: 'text-ink-3' },
-  'not-recorded': { word: 'Not recorded', Icon: HelpCircle, box: 'border-dotted border-foam bg-ivory-light', mark: 'text-ink-3' },
+  waiting: {
+    word: 'Not run yet',
+    Icon: Circle,
+    box: 'border-dashed border-slate-300 bg-gradient-to-br from-[#F8FAFC] to-[#EFF4FA] shadow-[0_1px_2px_rgba(15,23,42,0.04)]',
+    mark: 'text-slate-400',
+  },
+  working: {
+    word: 'Working',
+    Icon: Loader2,
+    box: 'border-pine bg-gradient-to-br from-white via-[#F3F7FB] to-[#EDF3F0] ring-2 ring-pine/15 shadow-[0_6px_16px_-6px_rgba(31,46,74,0.26)]',
+    mark: 'text-pine',
+  },
+  done: {
+    word: 'Done',
+    Icon: Check,
+    box: 'border-emerald-300/90 bg-gradient-to-br from-white to-[#ECF7F1] shadow-[0_3px_10px_-4px_rgba(27,107,69,0.2)]',
+    mark: 'text-compliant-fg',
+  },
+  empty: {
+    word: 'Ran, found nothing',
+    Icon: Minus,
+    box: 'border-slate-300 bg-gradient-to-br from-white to-slate-50 shadow-sm',
+    mark: 'text-slate-400',
+  },
+  differs: {
+    word: 'Differs',
+    Icon: NotEqual,
+    box: 'border-amber-300 bg-gradient-to-br from-[#FFFDF7] to-[#FDF3DF] shadow-[0_3px_10px_-4px_rgba(138,90,5,0.2)]',
+    mark: 'text-pending-fg',
+  },
+  failed: {
+    word: 'Failed',
+    Icon: X,
+    box: 'border-rose-300 bg-gradient-to-br from-[#FFFDFD] to-[#FDECEC] ring-1 ring-rose-200/80 shadow-[0_4px_12px_-4px_rgba(163,45,45,0.2)]',
+    mark: 'text-action-fg',
+  },
+  skipped: {
+    word: 'Skipped',
+    Icon: CircleSlash,
+    box: 'border-dashed border-slate-200 bg-slate-100/75 opacity-80',
+    mark: 'text-slate-400',
+  },
+  'not-recorded': {
+    word: 'Not recorded',
+    Icon: HelpCircle,
+    box: 'border-dotted border-indigo-200 bg-indigo-50/45',
+    mark: 'text-indigo-400',
+  },
 };
 
 export function BranchMark({ state, className = 'h-4 w-4' }: { state: BranchState; className?: string }) {
@@ -40,7 +80,7 @@ export type EdgeTone = 'plain' | 'differs' | 'failed' | 'not-run';
 export function edgeLine(tone: EdgeTone): { stroke: string; dash?: string } {
   if (tone === 'differs') return { stroke: PALETTE.review };
   if (tone === 'failed') return { stroke: PALETTE.danger };
-  if (tone === 'not-run') return { stroke: PALETTE.foam, dash: '4 4' };
+  if (tone === 'not-run') return { stroke: '#94A3B8', dash: '5 5' };
   return { stroke: PALETTE.pine };
 }
 
@@ -110,6 +150,8 @@ export interface BranchNode {
   link?: StepLink;
   /** The work stands here now. */
   here?: boolean;
+  /** Optional agent hue accent (used only in the run view). */
+  accent?: string;
   /** Replaces the name read out, where a longer one is clearer. */
   name?: string;
 }
@@ -132,7 +174,7 @@ function toneOf(from: BranchNode, to: BranchNode): EdgeTone {
 
 const SIZE = {
   full: { h: 62, across: 168, gapAlong: 40, gapStrand: 18, maxW: 230 },
-  compact: { h: 46, across: 112, gapAlong: 12, gapStrand: 10, maxW: 210 },
+  compact: { h: 46, across: 112, gapAlong: 36, gapStrand: 14, maxW: 210 },
 };
 
 export function Branches({
@@ -218,7 +260,40 @@ export function Branches({
               ? branchPath(a.x + w / 2, a.y + s.h, b.x + w / 2, b.y, true)
               : branchPath(a.x + w, a.y + s.h / 2, b.x, b.y + s.h / 2);
             const line = edgeLine(e.tone ?? toneOf(from, to));
-            return <path key={`${e.from}-${e.to}`} data-branch-edge={`${e.from}-${e.to}`} d={d} fill="none" stroke={line.stroke} strokeWidth={1.5} strokeDasharray={line.dash} />;
+            return (
+              <g key={`${e.from}-${e.to}`}>
+                {!line.dash && (
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke={line.stroke}
+                    strokeWidth={5}
+                    strokeLinecap="round"
+                    className="opacity-10"
+                  />
+                )}
+                <path
+                  data-branch-edge={`${e.from}-${e.to}`}
+                  d={d}
+                  fill="none"
+                  stroke={line.stroke}
+                  strokeWidth={line.dash ? 1.5 : 1.75}
+                  strokeDasharray={line.dash}
+                  className={line.dash ? 'branch-line-flow-slow opacity-75' : undefined}
+                />
+                {!line.dash && (
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke={line.stroke === PALETTE.pine ? PALETTE.success : line.stroke}
+                    strokeWidth={2.25}
+                    strokeDasharray="6 10"
+                    strokeLinecap="round"
+                    className="branch-line-flow opacity-65"
+                  />
+                )}
+              </g>
+            );
           })}
           {extras && edges.map((e) => {
             const a = at.get(e.from);
@@ -248,10 +323,16 @@ export function Branches({
           const shared = {
             'data-branch-node': n.id,
             'data-state': n.state,
-            style: { left: p.x, top: p.y, width: w, height: s.h },
+            style: {
+              left: p.x,
+              top: p.y,
+              width: w,
+              height: s.h,
+              ...(n.accent ? { borderLeftWidth: 3, borderLeftColor: n.accent } : {}),
+            },
             title: `${n.label}: ${sub}`,
           };
-          const skin = clsx('absolute flex items-center rounded-card border text-left', size === 'full' ? 'gap-2 px-3' : 'gap-1.5 px-2', look.box);
+          const skin = clsx('absolute flex items-center rounded-[11px] border text-left transition-all duration-150', size === 'full' ? 'gap-2.5 px-3' : 'gap-2 px-2.5', look.box);
           if (!pickable && !outside) {
             return (
               <div key={n.id} {...shared} className={skin} aria-current={n.here ? 'step' : undefined}>
