@@ -45,6 +45,17 @@ def add_user(email: str, name: str, role: str, password: str) -> dict:
         raise SystemExit(str(exc)) from exc
 
 
+def set_password(email: str, password: str) -> tuple[dict, int]:
+    if len(password) < 10:
+        raise SystemExit("password must be at least 10 characters")
+    auth_store = get_stores().auth
+    updated = auth_store.update_password(email, hash_password(password))
+    if updated is None:
+        raise SystemExit(f"user not found: {email}")
+    revoked = auth_store.delete_user_sessions(updated["id"])
+    return updated, revoked
+
+
 def _can_prompt() -> bool:
     if not sys.stdin.isatty():
         return False
@@ -77,11 +88,17 @@ def main() -> None:
     a.add_argument("--name", required=True)
     a.add_argument("--role", required=True, choices=sorted(ROLE_RANK))
     a.add_argument("--password-stdin", action="store_true", help="read it from standard input")
+    sp = sub.add_parser("set-password")
+    sp.add_argument("email")
+    sp.add_argument("--password-stdin", action="store_true", help="read it from standard input")
     sub.add_parser("list")
     args = ap.parse_args()
     if args.cmd == "add":
         u = add_user(args.email, args.name, args.role, _new_password(args.password_stdin))
         print(f"added {u['email']} ({u['role']}) id={u['id']}")
+    elif args.cmd == "set-password":
+        u, revoked = set_password(args.email, _new_password(args.password_stdin))
+        print(f"updated password for {u['email']} (revoked {revoked} session(s))")
     else:
         for u in _load()["users"]:
             print(f"{u['id']}  {u['role']:9s} {u['email']}  {u['name']}")

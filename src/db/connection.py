@@ -35,6 +35,7 @@ def _get_pool(target: str) -> Any:
             min_size=1,
             max_size=5,
             timeout=30.0,
+            check=ConnectionPool.check_connection,
             kwargs={"autocommit": False, "prepare_threshold": None},
             open=True,
         )

@@ -1,0 +1,15 @@
+.git
+.env
+.env.*
+!.env.example
+.venv
+**/node_modules
+web/dist
+storage
+docs
+evaluation
+e2e
+**/__pycache__
+*.db
+*.sqlite*
+*.log

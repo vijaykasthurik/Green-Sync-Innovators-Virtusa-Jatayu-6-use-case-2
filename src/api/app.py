@@ -538,6 +538,7 @@ def create_app() -> FastAPI:
         uploads.consume_staged(upload_token, ctx.user.id, paths.upload)
         job = {
             "run_id": run_id,
+            "owner": jobs.owner_id(),
             "display_name": meta["display_name"],
             "sha256": meta["sha256"],
             "size_bytes": meta["size_bytes"],
@@ -852,11 +853,13 @@ def main() -> None:
 
     load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
 
+    port = int(os.environ.get("PORT") or os.environ.get("API_PORT") or "8000")
     uvicorn.run(
         "src.api.app:app",
         host=os.environ.get("API_HOST", "127.0.0.1"),
-        port=int(os.environ.get("API_PORT", "8000")),
+        port=port,
         log_config=None,
+        timeout_graceful_shutdown=3,
     )
 
 

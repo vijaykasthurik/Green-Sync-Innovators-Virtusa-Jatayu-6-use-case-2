@@ -16,7 +16,6 @@ from src.knowledge.embed import EmbeddingUnavailableError, EmbedEntry
 def _fake_settings(policy_pdf: Path) -> SimpleNamespace:
     return SimpleNamespace(
         policy_mode="auto",
-        reference_policy_pdf=policy_pdf,
         reference_profile=policy_pdf,
         reference_rules=None,
         reference_active_obligations=None,
