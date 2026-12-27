@@ -98,7 +98,9 @@ def test_a_withdrawn_or_unknown_policy_is_refused(ready, api_env):
     body = pdf("Withdrawn. ")
     gone, _ = store.register_upload(body, name="Gone", filename="g.pdf", uploaded_by="a")
     store.withdraw(gone.sha256)
-    assert ready.get("/api/analysis/policies").json()["items"] == []
+    res = ready.get("/api/analysis/policies").json()
+    assert res["items"] == []
+    assert res["all_withdrawn"] is True
     assert start(ready, policy_sha256=gone.sha256).json()["code"] == "policy_unavailable"
     assert start(ready, policy_sha256="f" * 64).json()["code"] == "policy_unavailable"
     token = stage(ready, body, "g.pdf")["token"]
@@ -159,3 +161,67 @@ def test_snapshot_includes_all_active_policies(ready, api_env):
     assert len(snap["policy_pdfs"]) == 2
     cfg = reference.worker_config(snap)
     assert len(cfg["policy_pdfs"]) == 2
+
+
+def test_policies_to_choose_reads_postgres_without_local_sqlite_file(ready, api_env, monkeypatch):
+    from types import SimpleNamespace
+
+    from src.db.stores import factory
+    from src.knowledge.policy_store import PolicyEntry
+
+    pg_entry = PolicyEntry(
+        sha256="c" * 64,
+        short_sha="c" * 12,
+        name="PG Bank Policy",
+        filename="pg_policy.pdf",
+        version=1,
+        status="active",
+        uploaded_at="2026-12-27T00:00:00Z",
+        uploaded_by="Admin",
+        page_count=10,
+        clause_count=25,
+    )
+
+    class FakePgPolicyStore:
+        def __init__(self, root):
+            self.root = root
+
+        def list_policies(self):
+            return [pg_entry]
+
+        def get_active(self):
+            return pg_entry
+
+        def has_any(self):
+            return True
+
+        def has_cached_parse(self, sha256):
+            return False
+
+        def pdf_path(self, sha256):
+            return self.root / f"{sha256}.pdf"
+
+    assert not (api_env["data"] / "policy_store" / "policies.sqlite3").exists()
+    monkeypatch.setattr(
+        factory, "get_stores", lambda: SimpleNamespace(backend="postgres", policies=None)
+    )
+    monkeypatch.setattr(reference, "PolicyStore", FakePgPolicyStore)
+    r = ready.get("/api/analysis/policies")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert len(body["items"]) == 1
+    assert body["items"][0]["name"] == "PG Bank Policy"
+    assert body["items"][0]["status"] == "active"
+    assert body["all_withdrawn"] is False
+
+
+def test_policies_to_choose_reports_store_error_instead_of_empty(ready, monkeypatch):
+    from src.db.stores import factory
+
+    def broken_stores():
+        raise RuntimeError("database unreachable")
+
+    monkeypatch.setattr(factory, "get_stores", broken_stores)
+    r = ready.get("/api/analysis/policies")
+    assert r.status_code == 503
+    assert r.json()["code"] == "error"

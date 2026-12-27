@@ -2,7 +2,7 @@
 // and which comparisons will not run, is on the screen before anyone commits.
 import { useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, FileUp, Landmark, UploadCloud, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, isApiError } from '@/api/client';
@@ -95,12 +95,15 @@ function Drop({ label, hint, onFile }: { label: string; hint: string; onFile: (f
         if (f) onFile(f);
       }}
       className={clsx(
-        'flex flex-1 flex-col items-center justify-center gap-4 rounded-card border border-dashed p-6 text-center transition-colors',
-        over ? 'border-pine bg-ivory-medium' : 'border-line',
+        'flex flex-1 flex-col items-center justify-center gap-3 rounded-[12px] border border-dashed p-6 text-center transition-all duration-150',
+        over ? 'border-[#1F2E4A] bg-[#1F2E4A]/[0.04]' : 'border-[#889098]/60 bg-[#F8F9FA]/70 hover:border-[#1F2E4A]/50',
       )}
     >
-      <p className="text-sm text-ink-2">{hint}</p>
-      <Btn onClick={() => input.current?.click()}>Choose a file</Btn>
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1F2E4A]/[0.07] text-[#1F2E4A]" aria-hidden>
+        <UploadCloud className="h-5 w-5" strokeWidth={1.75} />
+      </span>
+      <p className="max-w-[34ch] text-sm text-[#343A40]">{hint}</p>
+      <Btn size="sm" onClick={() => input.current?.click()}>Choose a file</Btn>
       <input
         ref={input}
         type="file"
@@ -250,37 +253,52 @@ export default function NewAnalysis() {
   const dup = circular.found?.duplicate_of;
   const rules = reference.data?.rules.filter((r) => r.status === 'live');
   const willRun = plan.data && PAIRS.filter(([k]) => plan.data.pairs[k]?.will_run).length;
-  const card = 'flex min-h-[340px] flex-col rounded-card border border-line bg-white p-5';
+  const card =
+    'flex min-h-[340px] flex-col rounded-[14px] border border-[#889098]/35 bg-white p-6 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_10px_28px_-14px_rgba(31,46,74,0.10)]';
 
   return (
     <Scene>
-      <div className="mx-auto w-full max-w-[1160px] space-y-5 px-2 py-2 sm:px-6">
-        <div>
-          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">New analysis</h1>
-          <p className="mt-1 text-base text-ink-2">Two documents are compared: the bank’s policy and the regulator’s circular.</p>
-        </div>
+      <div className="mx-auto w-full max-w-[1200px] space-y-6 px-2 py-2 sm:px-6">
+        <header className="border-b border-[#889098]/25 pb-5">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6C747C]">Analysis</div>
+          <h1 className="mt-1 font-display text-[28px] font-semibold tracking-[-0.025em] text-[#1F2E4A]">
+            New analysis
+          </h1>
+          <p className="mt-1 text-sm text-[#343A40]">
+            Two documents are compared: the bank’s policy and the regulator’s circular.
+          </p>
+        </header>
 
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
           <section aria-label="The bank’s policy" className={card}>
-            <h2 className="mb-3 font-sans text-lg font-medium text-ink">The bank’s policy</h2>
+            <div className="mb-4 flex items-center gap-2.5 border-b border-[#889098]/25 pb-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1F2E4A]/[0.07] text-[#1F2E4A]" aria-hidden>
+                <Landmark className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+              <h2 className="font-display text-lg font-semibold text-[#1F2E4A]">The bank’s policy</h2>
+            </div>
             {waitStored && <Loading wait={waitStored} label="Loading stored policies" size="small" />}
             {stored.isError && <Failure message={stored.error.message} onRetry={() => void stored.refetch()} />}
             <div className="scroll-panel max-h-[190px] space-y-2 p-0.5">
               {policies && policies.length === 0 && (
-                <p className="rounded-card border border-line bg-ivory-light px-3 py-2.5 text-sm text-ink-2">
-                  No bank policy is stored yet. Ask an admin to upload one.
-                </p>
+                <div className="rounded-[12px] border border-dashed border-[#889098]/50 bg-[#F8F9FA] px-5 py-6 text-center">
+                  <p className="text-sm text-[#343A40]">
+                    {stored.data?.all_withdrawn
+                      ? 'All stored bank policies have been withdrawn. Ask an admin to upload or restore a policy.'
+                      : 'No bank policy is stored yet. Ask an admin to upload one.'}
+                  </p>
+                </div>
               )}
               {policies?.map((p) => (
                 <div
                   key={p.sha256}
                   className={clsx(
-                    'rounded-card border px-3 py-2.5',
-                    choice === p.sha256 ? 'border-pine bg-ivory-medium' : 'border-line bg-white',
+                    'rounded-[10px] border px-3.5 py-3 transition-colors',
+                    choice === p.sha256 ? 'border-[#1F2E4A]/40 bg-[#1F2E4A]/[0.04]' : 'border-[#889098]/35 bg-white',
                   )}
                 >
-                  <span className="block text-sm font-medium text-ink">{p.name}</span>
-                  <span className="block text-sm text-ink-2">
+                  <span className="block text-sm font-semibold text-[#1F2E4A]">{p.name}</span>
+                  <span className="mt-0.5 block text-xs text-[#6C747C]">
                     {`version ${p.version}, ${p.status === 'active' ? 'the bank’s active policy' : 'not the active one'}, stored ${fmtDate(p.uploaded_at)}`}
                   </span>
                 </div>
@@ -292,7 +310,12 @@ export default function NewAnalysis() {
           </section>
 
           <section aria-label="The circular" className={card}>
-            <h2 className="mb-3 font-sans text-lg font-medium text-ink">The circular</h2>
+            <div className="mb-4 flex items-center gap-2.5 border-b border-[#889098]/25 pb-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1F2E4A]/[0.07] text-[#1F2E4A]" aria-hidden>
+                <FileUp className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+              <h2 className="font-display text-lg font-semibold text-[#1F2E4A]">The circular</h2>
+            </div>
             {circular.file || circular.label ? (
               <FileFacts
                 doc={circular}
@@ -307,10 +330,10 @@ export default function NewAnalysis() {
                 }
               />
             ) : (
-              <div className="flex flex-1 flex-col gap-3">
+              <div className="flex flex-1 flex-col gap-3.5">
                 <Drop label="Choose a circular PDF" hint="Drop the circular here, as a PDF. Scanned pages are read too." onFile={sendCircular} />
-                <div className="border-t border-hair pt-3">
-                  <label htmlFor="circular-url-input" className="mb-1.5 block text-xs font-medium text-ink-2">
+                <div className="border-t border-[#889098]/25 pt-3.5">
+                  <label htmlFor="circular-url-input" className="mb-1.5 block text-xs font-medium text-[#343A40]">
                     Or paste a circular PDF URL
                   </label>
                   <div className="flex gap-2">
@@ -327,9 +350,10 @@ export default function NewAnalysis() {
                         }
                       }}
                       placeholder="https://example.org/circular.pdf"
-                      className="min-w-0 flex-1 rounded-chip border border-line bg-white px-3 py-1.5 text-sm text-ink placeholder:text-ink-3 focus:border-pine focus:outline-none"
+                      className="h-9 min-w-0 flex-1 rounded-lg border border-[#889098] bg-white px-3 text-sm text-[#343A40] placeholder:text-[#6C747C] focus:border-[#1F2E4A] focus:outline-none"
                     />
                     <Btn
+                      size="sm"
                       disabled={!urlInput.trim()}
                       onClick={() => {
                         setErr(null);
@@ -340,7 +364,7 @@ export default function NewAnalysis() {
                       Fetch
                     </Btn>
                   </div>
-                  <p className="mt-1.5 text-xs text-ink-3">
+                  <p className="mt-1.5 text-xs text-[#6C747C]">
                     Public HTTPS PDF links only. Sites with anti-bot protection (such as rbidocs.rbi.org.in) cannot be fetched automatically — download and upload the PDF instead.
                   </p>
                 </div>
@@ -349,25 +373,42 @@ export default function NewAnalysis() {
           </section>
         </div>
 
-        <section aria-label="Compared against" className="rounded-card border border-line bg-white p-5">
-          <h2 className="font-sans text-lg font-medium text-ink">Compared against</h2>
-          <p className="mt-1 text-sm text-ink-2">
-            {reference.isError
-              ? `The live rules could not be read: ${reference.error.message}`
-              : rules
-                ? rules.length
-                  ? `${plural(rules.length, 'live rule')}: ${rules.map((r) => `${r.rule_id} ${r.version}`).join(', ')}`
-                  : 'No rule is live.'
-                : 'Reading the live rules.'}
-          </p>
+        <section
+          aria-label="Compared against"
+          className="rounded-[14px] border border-[#889098]/35 bg-white p-6 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_10px_28px_-14px_rgba(31,46,74,0.10)]"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#889098]/25 pb-3">
+            <h2 className="font-display text-lg font-semibold text-[#1F2E4A]">Compared against</h2>
+            <p className="text-xs text-[#6C747C]">
+              {reference.isError
+                ? `The live rules could not be read: ${reference.error.message}`
+                : rules
+                  ? rules.length
+                    ? `${plural(rules.length, 'live rule')}: ${rules.map((r) => `${r.rule_id} ${r.version}`).join(', ')}`
+                    : 'No rule is live.'
+                  : 'Reading the live rules.'}
+            </p>
+          </div>
           {plan.isError && <div className="mt-3"><Failure message={plan.error.message} onRetry={() => void plan.refetch()} /></div>}
-          <ul className="mt-3 grid gap-x-6 gap-y-3 md:grid-cols-3">
+          <ul className="mt-4 grid gap-3 md:grid-cols-3">
             {PAIRS.map(([key, name]) => {
               const pair = plan.data?.pairs[key];
               return (
-                <li key={key} data-pair={key} className={clsx('border-t-2 pt-2 text-sm', pair?.will_run ? 'border-pine' : 'border-dashed border-line')}>
-                  <p className="font-medium text-ink">{name}</p>
-                  <p className="text-ink-2">
+                <li
+                  key={key}
+                  data-pair={key}
+                  className={clsx(
+                    'rounded-[10px] border px-4 py-3 text-sm',
+                    pair?.will_run
+                      ? 'border-[#1B6B45]/30 bg-[#EDF3F0]/45'
+                      : 'border-dashed border-[#889098]/50 bg-[#F8F9FA]',
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-medium text-[#1F2E4A]">{name}</p>
+                    {pair?.will_run && <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1B6B45]" strokeWidth={1.75} aria-hidden />}
+                  </div>
+                  <p className="mt-1 text-xs text-[#343A40]">
                     {!pair ? 'not worked out yet' : pair.will_run ? 'will run' : <>will not run: {pair.reason ?? 'the reason was not reported'}</>}
                   </p>
                 </li>
@@ -377,8 +418,8 @@ export default function NewAnalysis() {
         </section>
 
         {err && <Failure message={err} />}
-        <div className="flex flex-wrap items-center justify-end gap-4">
-          <p className="text-sm text-ink-2" role="status">
+        <div className="flex flex-wrap items-center justify-end gap-4 pt-1">
+          <p className="text-sm text-[#6C747C]" role="status">
             {again ? 'This circular was analysed before. Start it again?' : (missing ?? `${willRun} of ${PAIRS.length} comparisons will run.`)}
           </p>
           <Btn kind="primary" icon={ArrowRight} disabled={!!missing} busy={busy} onClick={() => void start()}>

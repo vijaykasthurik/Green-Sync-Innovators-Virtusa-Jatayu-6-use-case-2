@@ -64,11 +64,14 @@ export default function DesignSystem() {
   return (
     <div className="mx-auto max-w-[1280px] space-y-12 px-6 py-10">
       <header className="border-b border-foam pb-6">
-        <Label>VINCARA OS · Design System</Label>
+        <Label>VINCARA OS · Design System (SPECIMEN ONLY)</Label>
         <h1 className="mt-2 font-display text-display font-medium text-black">Instrument specification</h1>
         <p className="mt-2 max-w-[68ch] text-base text-ink-2">
           Near-white surfaces and hairlines, one action colour (<Mono>{pine}</Mono>), pale blue-grey (<Mono>{yellow}</Mono>) for accents only,
           status pills with a dot and a word, and self-hosted Cabinet Grotesk, Switzer, and JetBrains Mono.
+        </p>
+        <p className="mt-3 inline-block rounded-sm border border-foam bg-white px-3 py-1.5 text-xs font-medium text-ink-2">
+          SPECIMEN PAGE — Illustrative UI components only; not live bank, policy, or regulatory data.
         </p>
       </header>
 
@@ -145,7 +148,7 @@ export default function DesignSystem() {
           <div className="pt-2"><span className="label mr-4">--t-h2 · 30px</span><span className="font-display text-2xl">Pending Rulebook Updates</span></div>
           <div className="pt-2"><span className="label mr-4">--t-h3 · 23px</span><span className="font-display text-xl">Collateral Requirement</span></div>
           <div className="pt-2"><span className="label mr-4">--t-body · 15px</span><span className="text-base">Plain code verifies every extracted claim before a person authorises it.</span></div>
-          <div className="pt-2"><span className="label mr-4">--t-num · mono</span><span className="mono text-[15px]">₹25,00,000 · 45,000 rows · {NOT_REPORTED}</span></div>
+          <div className="pt-2"><span className="label mr-4">--t-num · mono</span><span className="mono text-[15px]">SPECIMEN · 00,000 rows · {NOT_REPORTED}</span></div>
         </div>
       </section>
 
@@ -166,15 +169,15 @@ export default function DesignSystem() {
 
       {/* StageTrack */}
       <section className="space-y-4 rounded-card border border-foam bg-white p-6">
-        <Label>StageTrack (Animated Single Connected Track)</Label>
+        <Label>StageTrack (Specimen)</Label>
         <StageTrack
           currentStage={stage}
           onSelectStage={setStage}
           stages={[
             { stage: 5, userCount: 1 },
             { stage: 25, userCount: 2 },
-            { stage: 50, userCount: 3, blockedBy: 'open_critical_issue: ISS-0007' },
-            { stage: 100, userCount: 5, blockedBy: 'stage_50_window_incomplete' },
+            { stage: 50, userCount: 3, blockedBy: 'specimen_gate_blocked' },
+            { stage: 100, userCount: 5, blockedBy: 'specimen_window_incomplete' },
           ]}
         />
         <p className="text-xs text-ink-2">Current stage: <Mono>{stage}%</Mono>. Hover 50% or 100% to see the 409 gate tooltip.</p>
@@ -182,29 +185,29 @@ export default function DesignSystem() {
 
       {/* EvidenceCard */}
       <section className="space-y-4">
-        <Label>EvidenceCard</Label>
+        <Label>EvidenceCard (Specimen)</Label>
         <EvidenceCard
-          obligationId="OBL-0117"
-          title="MSE borrowers — collateral-free limit"
-          valueLabel="₹25,00,000"
-          quote="Banks shall extend collateral-free loans up to Rs. 25 lakh to all units in the Micro and Small Enterprises (MSE) sector."
-          sourceRef="RBI/2026-27/118"
-          page={4}
-          charStart={1203}
-          charEnd={1298}
+          obligationId="SPECIMEN-OBL-01"
+          title="Specimen obligation title"
+          valueLabel="SPECIMEN-VALUE"
+          quote="Specimen quote text — illustrative layout only, not a real regulatory clause."
+          sourceRef="SPECIMEN-REF"
+          page={1}
+          charStart={0}
+          charEnd={64}
         />
       </section>
 
       {/* ThreeWayCompare — all 6 real statuses */}
       <section className="space-y-4">
-        <Label>ThreeWayCompare (All 6 Real ComparisonStatus Values)</Label>
+        <Label>ThreeWayCompare (Specimen — All 6 ComparisonStatus Values)</Label>
         <ThreeWayCompare
-          circularValue="collateral_free <= ₹25,00,000"
-          circularSource="RBI/2026-27/118 · p.4"
-          policyValue="collateral_free <= ₹25,00,000"
-          policySource="MSME-POLICY · para 9(a)"
-          ruleValue="facility_amount > ₹5,00,000"
-          ruleSource="RULE-MSE-COLLATERAL-01 v7"
+          circularValue="specimen_circular_value"
+          circularSource="SPECIMEN-CIRCULAR · p.1"
+          policyValue="specimen_policy_value"
+          policySource="SPECIMEN-POLICY · sec.1"
+          ruleValue="specimen_rule_value"
+          ruleSource="SPECIMEN-RULE-01"
           circularVsPolicyStatus="compared"
           policyVsRuleStatus="compared"
           policyVsRuleDiffers
@@ -213,9 +216,9 @@ export default function DesignSystem() {
           {ALL_STATUSES.map((st) => (
             <ThreeWayCompare
               key={st}
-              circularValue="collateral_free <= ₹25,00,000"
-              policyValue={st.includes('policy') || st.includes('both') ? null : 'collateral_free <= ₹25,00,000'}
-              ruleValue={st.includes('rule') || st.includes('both') ? null : 'collateral_free <= ₹25,00,000'}
+              circularValue="specimen_circular_value"
+              policyValue={st.includes('policy') || st.includes('both') ? null : 'specimen_policy_value'}
+              ruleValue={st.includes('rule') || st.includes('both') ? null : 'specimen_rule_value'}
               circularVsPolicyStatus={st}
               policyVsRuleStatus={st}
             />

@@ -26,17 +26,55 @@ def _store() -> PolicyStore:
     return PolicyStore(get_settings().data_dir / "policy_store")
 
 
-def _serialize(entry_dict: dict[str, Any], all_jobs: list[dict[str, Any]]) -> dict[str, Any]:
+def _parse_meta(pstore: PolicyStore, entry_dict: dict[str, Any]) -> dict[str, Any]:
+    sha = entry_dict["sha256"]
+    has_parse = pstore.has_cached_parse(sha)
+    effective_date: str | None = None
+    is_thin_structure = False
+    if has_parse:
+        try:
+            rec, reg = pstore.load_parse(sha)
+            if rec.effective_date is not None:
+                effective_date = str(rec.effective_date)
+            elif rec.issue_date is not None:
+                effective_date = str(rec.issue_date)
+            pages = rec.page_count or entry_dict.get("page_count") or 0
+            levels = {len(c.heading_path) for c in reg.clauses if c.heading_path}
+            if pages > 1 and (len(reg.clauses) <= 1 or len(levels) <= 1):
+                is_thin_structure = True
+        except Exception:
+            pass
+    if has_parse:
+        parse_status = "parsed"
+    elif entry_dict.get("error"):
+        parse_status = "failed"
+    elif pstore.read_events(sha):
+        parse_status = "running"
+    else:
+        parse_status = "pending"
+    return {
+        "effective_date": effective_date,
+        "parse_status": parse_status,
+        "is_thin_structure": is_thin_structure,
+    }
+
+
+def _serialize(
+    entry_dict: dict[str, Any],
+    all_jobs: list[dict[str, Any]],
+    pstore: PolicyStore | None = None,
+) -> dict[str, Any]:
     used_by = PolicyStore.referencing_runs(entry_dict["sha256"], all_jobs)
-    return {**entry_dict, "used_by_runs": used_by}
+    extra = _parse_meta(pstore, entry_dict) if pstore is not None else {}
+    return {**entry_dict, "used_by_runs": used_by, **extra}
 
 
-def describe(entry: PolicyEntry) -> schemas.StoredPolicy:
-    pstore = _store()
+def describe(entry: PolicyEntry, pstore: PolicyStore | None = None) -> schemas.StoredPolicy:
+    store = pstore or _store()
     ocr_pages = None
-    already_read = pstore.has_cached_parse(entry.sha256)
+    already_read = store.has_cached_parse(entry.sha256)
     if already_read:
-        record, _ = pstore.load_parse(entry.sha256)
+        record, _ = store.load_parse(entry.sha256)
         ocr_pages = record.ocr_page_count
     return schemas.StoredPolicy(
         sha256=entry.sha256,
@@ -54,10 +92,10 @@ def describe(entry: PolicyEntry) -> schemas.StoredPolicy:
 
 
 def find_stored(sha256: str) -> schemas.StoredPolicy | None:
-    root = get_settings().data_dir / "policy_store"
-    if not (root / "policies.sqlite3").is_file():  # looking must not create a store
+    snap = reference.read_policy_store()
+    if snap.error is not None:
         return None
-    entry = _store().get(sha256)
+    entry = next((e for e in snap.entries if e.sha256 == sha256), None)
     return describe(entry) if entry is not None else None
 
 
@@ -160,12 +198,15 @@ def _parse_policy_background(store_root: Path, sha256: str) -> None:
 @analysis_router.get("/policies", response_model=schemas.StoredPolicies)
 def policies_to_choose(_: SessionCtx = Depends(require("analyst"))):
     """The stored policies a new check may be compared with. Withdrawn ones are left out."""
-    root = get_settings().data_dir / "policy_store"
-    if not (root / "policies.sqlite3").is_file():
-        return schemas.StoredPolicies(items=[])
-    entries = [e for e in _store().list_policies() if e.status != "withdrawn"]
+    snap = reference.read_policy_store()
+    if snap.error is not None:
+        raise HTTPException(status_code=503, detail=snap.error)
+    entries = [e for e in snap.entries if e.status != "withdrawn"]
     entries.sort(key=lambda e: (e.status != "active", -e.version))
-    return schemas.StoredPolicies(items=[describe(e) for e in entries])
+    return schemas.StoredPolicies(
+        items=[describe(e, snap.store) for e in entries],
+        all_withdrawn=snap.has_any and not entries,
+    )
 
 
 @analysis_router.get("/plan", response_model=schemas.ComparisonPlan)
@@ -180,14 +221,17 @@ def plan(
 
 @router.get("")
 def list_policies(_: SessionCtx = Depends(require("admin"))) -> dict[str, Any]:
-    pstore = _store()
+    snap = reference.read_policy_store()
+    if snap.error is not None:
+        raise HTTPException(status_code=503, detail=snap.error)
+    if snap.store is None:
+        return {"policies": [], "active_sha256": None, "has_any": False}
     all_jobs = jobs.list_jobs()
-    items = [_serialize(e.to_dict(), all_jobs) for e in pstore.list_policies()]
-    active = pstore.get_active()
+    items = [_serialize(e.to_dict(), all_jobs, snap.store) for e in snap.entries]
     return {
         "policies": items,
-        "active_sha256": active.sha256 if active else None,
-        "has_any": pstore.has_any(),
+        "active_sha256": snap.active.sha256 if snap.active else None,
+        "has_any": snap.has_any,
     }
 
 
@@ -244,7 +288,7 @@ async def upload_policy(
 
     all_jobs = jobs.list_jobs()
     return {
-        **_serialize(entry.to_dict(), all_jobs),
+        **_serialize(entry.to_dict(), all_jobs, pstore),
         "is_duplicate": not is_new,
         "parsing": parsing,
     }
@@ -289,7 +333,7 @@ def withdraw_policy(
     entry = pstore.withdraw(sha256)
     if entry is None:
         raise HTTPException(404, detail={"code": "not_found", "message": "Policy not found."})
-    return _serialize(entry.to_dict(), jobs.list_jobs())
+    return _serialize(entry.to_dict(), jobs.list_jobs(), pstore)
 
 
 @router.delete("/{sha256}")
@@ -317,4 +361,120 @@ def delete_policy(
     # Per ADR 0006: never hard-delete stored policy bytes/clauses; mark withdrawn.
     updated = pstore.withdraw(entry.sha256)
     assert updated is not None
-    return _serialize(updated.to_dict(), jobs.list_jobs())
+    return _serialize(updated.to_dict(), jobs.list_jobs(), pstore)
+
+
+@router.get("/{sha256}/detail")
+def policy_detail(
+    sha256: str,
+    _: SessionCtx = Depends(require("admin")),
+) -> dict[str, Any]:
+    from src.api import readmodels
+
+    pstore = _store()
+    entry = pstore.get(sha256)
+    if entry is None:
+        raise HTTPException(404, detail={"code": "not_found", "message": "Policy not found."})
+    all_jobs = jobs.list_jobs()
+    policy_out = _serialize(entry.to_dict(), all_jobs, pstore)
+    events = pstore.read_events(entry.sha256)
+
+    clauses_out: list[dict[str, Any]] = []
+    if pstore.has_cached_parse(entry.sha256):
+        _, reg = pstore.load_parse(entry.sha256)
+        for c in reg.clauses:
+            clauses_out.append(
+                {
+                    "clause_id": c.clause_id,
+                    "heading_path": list(c.heading_path),
+                    "heading": c.heading_path[-1] if c.heading_path else c.clause_id,
+                    "text": c.text,
+                    "page_start": c.page_start,
+                    "page_end": c.page_end,
+                    "char_start": c.char_start,
+                    "char_end": c.char_end,
+                    "requires_review": c.requires_review,
+                    "review_reasons": list(c.review_reasons),
+                }
+            )
+
+    jobs_by_id = {j.get("run_id"): j for j in all_jobs}
+    used_runs: list[dict[str, Any]] = []
+    matches: list[dict[str, Any]] = []
+    matched_ids: set[str] = set()
+    for rid in policy_out.get("used_by_runs") or []:
+        job = jobs_by_id.get(rid) or {}
+        run_name = job.get("display_name") or rid
+        used_runs.append(
+            {
+                "run_id": rid,
+                "display_name": run_name,
+                "status": job.get("status"),
+                "created_at": job.get("created_at"),
+            }
+        )
+        art = readmodels.load_artifact(rid)
+        if not art:
+            continue
+        for f in art.get("findings") or []:
+            diff = f.get("diff") or {}
+            cvp_status = diff.get("circular_vs_policy_status") or "not_recorded"
+            cvp_diffs = diff.get("circular_vs_policy") or []
+            diff_count = len(cvp_diffs) if isinstance(cvp_diffs, list) else int(cvp_diffs or 0)
+            ob = f.get("obligation") or {}
+            ob_id = f.get("obligation_id") or ob.get("obligation_id") or f.get("finding_id") or ""
+            raw_title = (
+                f.get("subject")
+                or ob.get("subject")
+                or f.get("quote")
+                or ob.get("quote")
+                or ob_id
+            )
+            ob_title = clean_text(str(raw_title))[:160]
+
+            cids: list[str] = []
+            if f.get("policy_clause_id"):
+                cids.append(str(f["policy_clause_id"]))
+            for ci in f.get("change_intents") or []:
+                tgt = ci.get("target") or {}
+                if tgt.get("kind") == "policy" and tgt.get("id"):
+                    cids.append(str(tgt["id"]))
+            rr = f.get("rule_resolution") or {}
+            if rr.get("linked_policy_clause"):
+                cids.append(str(rr["linked_policy_clause"]))
+
+            verdict = (
+                "aligned"
+                if cvp_status == "compared" and diff_count == 0
+                else "divergent"
+                if cvp_status == "compared" and diff_count > 0
+                else str(cvp_status)
+            )
+            for cid in dict.fromkeys(cids):
+                if cid == "unmatched-policy":
+                    continue
+                matched_ids.add(cid)
+                matches.append(
+                    {
+                        "clause_id": cid,
+                        "run_id": rid,
+                        "run_name": run_name,
+                        "finding_id": f.get("finding_id") or ob_id,
+                        "obligation_id": ob_id,
+                        "obligation_title": ob_title,
+                        "verdict": verdict,
+                        "diff_count": diff_count,
+                    }
+                )
+
+    unmatched_ids = [c["clause_id"] for c in clauses_out if c["clause_id"] not in matched_ids]
+    return {
+        "policy": policy_out,
+        "clauses": clauses_out,
+        "events": events,
+        "analysis": {
+            "runs": used_runs,
+            "matches": matches,
+            "unmatched_clause_ids": unmatched_ids,
+        },
+    }

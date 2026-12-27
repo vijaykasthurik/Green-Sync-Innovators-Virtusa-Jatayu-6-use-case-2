@@ -256,7 +256,7 @@ _SKILLS: list[dict[str, Any]] = [
 # Routes intentionally excluded from A2A agent skills (documented in report):
 # - /api/auth/login, /api/auth/logout, /api/auth/me, /api/auth/session (human session auth)
 # - /api/health (infrastructure probe)
-# - /api/demo/users (UI sign-in demo picker)
+# - /api/demo/users (borrower cohort list for rollout UI)
 # - /api/studio/runs/{run_id}/pages/{page}/image (binary PNG image for UI viewer)
 # - /{full_path:path} (SPA catch-all)
 # - /.well-known/agent-card.json, /a2a (this A2A facade itself)

@@ -6,7 +6,7 @@ import { useAuth } from './auth/AuthContext';
 import { Guard as AuthGuard } from './auth/Guard';
 import { useReducedMotionPref } from './lib/env';
 import { reducedScene, sceneVariants } from './lib/motion';
-import { DemoRolloutStrip, depthOf, TopBar } from './shell/Shell';
+import { DemoRolloutStrip, depthOf, SideNav, TopBar } from './shell/Shell';
 import { SignIn } from './scenes/SignIn';
 import { PageShown, PreloaderGate } from './scenes/Preloader';
 import { Background } from './shell/Background';
@@ -36,9 +36,10 @@ function lazyWithRetry<T extends ComponentType<unknown>>(factory: () => Promise<
 }
 
 const AdminPage = lazyWithRetry(() => import('./scenes/AdminPage'));
+const AdminPoliciesPage = lazyWithRetry(() => import('./scenes/AdminPoliciesPage'));
 const ApproverHome = lazyWithRetry(() => import('./scenes/ApproverHome'));
 const CommandCenter = lazyWithRetry(() => import('./scenes/CommandCenter'));
-const DemoDashboard = lazyWithRetry(() => import('./scenes/DemoDashboard'));
+const RoleDashboard = lazyWithRetry(() => import('./scenes/RoleDashboard'));
 const DesignSystem = lazyWithRetry(() => import('./scenes/DesignSystem'));
 const DraftsPage = lazyWithRetry(() => import('./scenes/DraftsPage'));
 const NewAnalysis = lazyWithRetry(() => import('./scenes/NewAnalysis'));
@@ -76,11 +77,14 @@ export function App() {
   const key = loc.pathname;
   const refused = Object.values(AREAS).some((a) => a.path === loc.pathname && !can(a.needs));
 
+  const showChrome = Boolean(user && loc.pathname !== '/signin');
+
   return (
     <Background>
       <PreloaderGate path={key} session={loading ? 'loading' : user ? 'in' : 'out'}>
-      <div className="relative z-10 flex min-h-screen flex-col">
-        {user && loc.pathname !== '/signin' && (
+      {showChrome && <SideNav />}
+      <div className={showChrome ? 'relative z-10 flex min-h-screen flex-col pl-14' : 'relative z-10 flex min-h-screen flex-col'}>
+        {showChrome && (
           <>
             <TopBar />
             {!refused && <DemoRolloutStrip />}
@@ -102,8 +106,9 @@ export function App() {
                 <Routes location={loc}>
                   <Route path="/signin" element={<SignIn />} />
                   <Route path="/design" element={<DesignSystem />} />
-                  <Route path="/dashboard" element={<Guard><DemoDashboard /></Guard>} />
+                  <Route path="/dashboard" element={<Guard><RoleDashboard /></Guard>} />
                   <Route path="/admin" element={<Guard area="admin"><AdminPage /></Guard>} />
+                  <Route path="/admin/policies" element={<Guard area="admin"><AdminPoliciesPage /></Guard>} />
                   <Route path="/sign" element={<Guard area="sign"><SignGate2Page /></Guard>} />
                   <Route path="/sign/:rule/:version" element={<Guard area="sign"><SignGate2Page /></Guard>} />
                   <Route path="/drafts" element={<Guard area="drafts"><DraftsPage /></Guard>} />

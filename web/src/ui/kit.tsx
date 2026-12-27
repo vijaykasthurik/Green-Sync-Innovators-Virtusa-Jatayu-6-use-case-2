@@ -461,13 +461,15 @@ export function HoldButton({
       }}
       onBlur={cancelHold}
       className={clsx(
-        'relative inline-flex h-10 select-none items-center justify-center gap-2 overflow-hidden rounded-sm px-4 text-sm font-medium transition-[transform,box-shadow,background-color] duration-150 ease-e-out disabled:cursor-not-allowed disabled:opacity-50',
-        tone === 'primary'
-          ? 'btn-primary-key'
-          : armed
-            ? 'border border-action-fg bg-action-bg text-action-fg shadow-1'
-            : 'border border-black bg-black text-white hover:ring-1 hover:ring-action-fg hover:ring-offset-1',
-        holding && 'scale-[0.985]',
+        'relative inline-flex h-10 select-none items-center justify-center gap-2 overflow-hidden rounded-sm px-4 text-sm font-medium transition-[transform,box-shadow,background-color] duration-150 ease-e-out',
+        disabled
+          ? 'cursor-not-allowed border border-[#889098]/50 bg-transparent text-[#6C747C] opacity-60'
+          : tone === 'primary'
+            ? 'btn-primary-key'
+            : armed
+              ? 'border border-action-fg bg-action-bg text-action-fg shadow-1'
+              : 'border border-black bg-black text-white hover:ring-1 hover:ring-action-fg hover:ring-offset-1',
+        !disabled && holding && 'scale-[0.985]',
         className,
       )}
     >
@@ -497,8 +499,8 @@ export function HoldButton({
       </svg>
       <span className="relative z-10 inline-flex items-center gap-2">
         <span>{children}</span>
-        {subLabel && (
-          <span className={clsx('mono text-[10px] uppercase tracking-[0.08em]', tone === 'primary' || armed ? 'opacity-75' : 'text-foam')}>
+        {subLabel && !disabled && (
+          <span className={clsx('text-[10px] uppercase tracking-[0.08em]', tone === 'primary' || armed ? 'opacity-75' : 'text-foam')}>
             {holding ? `${Math.round(progress * 100)}%` : subLabel}
           </span>
         )}
@@ -541,7 +543,7 @@ export function StageTrack({
         data-stage-unknown={isUnknown ? 'true' : undefined}
         className={clsx(
           'relative isolate grid overflow-hidden rounded-pill border bg-white p-0.5',
-          isUnknown ? 'border-dashed border-foam' : 'border-foam',
+          isUnknown ? 'border-dashed border-foam opacity-50' : 'border-foam',
         )}
         style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
       >
@@ -575,7 +577,7 @@ export function StageTrack({
           );
           const text = (
             <>
-              <span className="mono text-[15px] leading-tight">{item.stage}%</span>
+              <span className="text-[15px] font-medium leading-tight">{item.stage}%</span>
               <span className="label mt-0.5 !text-[10px]">
                 {item.userCount} {item.userCount === 1 ? 'user' : 'users'}
                 {onSelectStage && isPromoteAll ? ' · hold' : ''}
@@ -648,7 +650,7 @@ export function StageTrack({
         })}
       </div>
       {isUnknown && (
-        <p className="mono text-xs italic text-ink-3">stage not known</p>
+        <p className="text-xs italic text-ink-3">stage not known</p>
       )}
       {(() => {
         const reasons = Array.from(

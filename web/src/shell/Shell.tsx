@@ -3,14 +3,14 @@ import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import clsx from 'clsx';
 import { Command } from 'cmdk';
 import { motion } from 'framer-motion';
-import { ChevronDown, FileSearch, LayoutGrid, LogOut, Plus, ScanLine, Search, X } from 'lucide-react';
+import { ChevronDown, FileSearch, FileText, Home, LayoutDashboard, LayoutGrid, LogOut, Menu, PanelLeftClose, Plus, ScanLine, Search, ShieldCheck, Users, FileCode2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useRun, useRuns } from '@/api/queries';
 import { useObligations } from '@/api/studio';
-import { HOME_NAME } from '@/auth/access';
+import { HOME_NAME, roleCan } from '@/auth/access';
 import { useAuth } from '@/auth/AuthContext';
-import { Btn, Kbd, Wordmark } from '@/ui/kit';
+import { Kbd, Wordmark } from '@/ui/kit';
 import { RolloutStrip } from '@/components/RolloutStrip';
 
 // ------------------------------------------------------------------ depth model
@@ -28,32 +28,145 @@ export function parentOf(pathname: string): string | null {
   return null;
 }
 
-// ------------------------------------------------------------------ breadcrumb
+// ------------------------------------------------------------------ side navigation (collapsed rail, overlays when open)
 
-function PageTitle() {
-  const loc = useLocation();
-  const params = new URLSearchParams(loc.search);
-  const { user } = useAuth();
-  let title = user ? HOME_NAME[user.role] : '';
-  if (loc.pathname === '/new') title = 'New analysis';
-  else if (loc.pathname === '/dashboard') title = 'Demo dashboard';
-  else if (loc.pathname === '/admin') title = 'Admin';
-  else if (loc.pathname === '/users') title = 'Users';
-  else if (loc.pathname === '/drafts') title = 'Rule drafts';
-  else if (loc.pathname === '/design') title = 'Design system';
-  else if (/^\/runs\/[^/]+\/live/.test(loc.pathname)) title = 'Live analysis';
-  else if (/^\/runs\/[^/]+\/pages\//.test(loc.pathname)) title = 'Page inspector';
-  else if (/^\/runs\/[^/]+/.test(loc.pathname)) {
-    title = params.get('tab') === 'audit' ? 'Audit' : 'Review';
+const SIDENAV_STORAGE_PREFIX = 'vincara_sidenav_open:';
+
+function readNavOpen(userId: string): boolean {
+  try {
+    return window.localStorage.getItem(`${SIDENAV_STORAGE_PREFIX}${userId}`) === '1';
+  } catch {
+    return false;
   }
+}
+
+function writeNavOpen(userId: string, open: boolean): void {
+  try {
+    window.localStorage.setItem(`${SIDENAV_STORAGE_PREFIX}${userId}`, open ? '1' : '0');
+  } catch {
+    // Ignore storage errors (private browsing / quota / disabled storage).
+  }
+}
+
+export function SideNav() {
+  const { user } = useAuth();
+  const loc = useLocation();
+  const [open, setOpen] = useState<boolean>(() => (user ? readNavOpen(user.id) : false));
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (user) setOpen(readNavOpen(user.id));
+    else setOpen(false);
+  }, [user]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+        if (user) writeNavOpen(user.id, false);
+        toggleRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, user]);
+
+  if (!user) return null;
+
+  const toggle = () => {
+    const next = !open;
+    setOpen(next);
+    writeNavOpen(user.id, next);
+  };
+
+  const isSigner = user.role === 'compliance' || user.role === 'risk' || user.role === 'it';
+  const items = [
+    { to: '/', label: HOME_NAME[user.role], icon: Home, show: user.role !== 'admin' },
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, show: user.role !== 'admin' },
+    { to: '/new', label: 'New analysis', icon: Plus, show: roleCan(user.role, 'start_run') },
+    { to: '/drafts', label: 'Drafts', icon: FileCode2, show: roleCan(user.role, 'draft_rule') },
+    { to: '/sign', label: 'Gate 2 sign-off', icon: ShieldCheck, show: roleCan(user.role, 'sign_gate2') },
+    { to: '/users', label: 'Users', icon: Users, show: true },
+    { to: '/admin', label: 'Admin', icon: LayoutGrid, show: roleCan(user.role, 'move_rollout') },
+    { to: '/admin/policies', label: 'Policies', icon: FileText, show: roleCan(user.role, 'move_rollout') },
+  ].filter((item) => item.show);
+
   return (
-    <span className="hidden truncate font-display text-[18px] font-medium text-ivory-light xl:block">
-      {title}
-    </span>
+    <>
+      {open && (
+        <div
+          aria-hidden
+          onClick={() => {
+            setOpen(false);
+            writeNavOpen(user.id, false);
+          }}
+          className="fixed inset-0 z-40 bg-[#1F2E4A]/15"
+        />
+      )}
+      <aside
+        aria-label="Side navigation"
+        className={clsx(
+          'on-dark fixed bottom-0 left-0 top-0 z-50 flex flex-col border-r border-[#889098]/40 bg-[#1F2E4A] text-[#CED4DA] transition-[width] duration-200 ease-out',
+          open ? 'w-64 shadow-lift' : 'w-14',
+        )}
+      >
+        <div className={clsx('flex h-16 shrink-0 items-center border-b border-[#889098]/40', open ? 'justify-between px-3.5' : 'justify-center')}>
+          {open && <Wordmark size="lg" align="left" to="/" />}
+          <button
+            ref={toggleRef}
+            type="button"
+            onClick={toggle}
+            aria-expanded={open}
+            aria-label={open ? 'Close navigation' : 'Open navigation'}
+            className="flex h-9 w-9 items-center justify-center rounded-sm text-[#F8F9FA] transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8F9FA]"
+          >
+            {open ? <PanelLeftClose className="h-4 w-4" strokeWidth={1.75} aria-hidden /> : <Menu className="h-4 w-4" strokeWidth={1.75} aria-hidden />}
+          </button>
+        </div>
+
+        <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-3">
+          {items.map(({ to, label, icon: Icon }) => {
+            const active =
+              to === '/'
+                ? loc.pathname === '/'
+                : to === '/admin'
+                  ? loc.pathname === '/admin'
+                  : loc.pathname.startsWith(to);
+            return (
+              <Link
+                key={to}
+                to={to}
+                title={open ? undefined : label}
+                aria-current={active ? 'page' : undefined}
+                className={clsx(
+                  'flex h-10 items-center gap-3 rounded-lg px-2.5 text-sm font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8F9FA]',
+                  !open && 'justify-center px-0',
+                  active
+                    ? 'border-l-[3px] border-[#F8F9FA] bg-white/[0.12] text-[#F8F9FA] ring-1 ring-inset ring-[#CED4DA]/45'
+                    : 'text-[#CED4DA] hover:bg-white/[0.08] hover:text-[#F8F9FA]',
+                )}
+              >
+                <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
+                {open && <span className="truncate">{label}</span>}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {open && !isSigner && (
+          <div className="border-t border-[#889098]/40 p-3">
+            <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-[#9AA7BC]">Active run</div>
+            <RunSwitcher />
+          </div>
+        )}
+      </aside>
+    </>
   );
 }
 
-// ------------------------------------------------------------------ run switcher (shared Dialog primitive)
+// ------------------------------------------------------------------ run switcher (inside SideNav)
 
 function RunSwitcher() {
   const { user } = useAuth();
@@ -76,14 +189,14 @@ function RunSwitcher() {
         <button
           ref={triggerRef}
           type="button"
-          className="flex h-10 w-[180px] items-center gap-2.5 rounded-sm border border-ink-500 bg-ink-800 px-3.5 text-sm text-ivory-light transition-colors hover:bg-ink-700 xl:w-[260px] min-[1440px]:w-[360px]"
+          className="flex h-9 w-full items-center gap-2 rounded-sm border border-[#889098] bg-white px-2.5 text-xs text-[#343A40] transition-colors hover:border-[#1F2E4A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F2E4A]"
           title="Switch run"
           aria-expanded={open}
           aria-haspopup="menu"
         >
-          <span className="label shrink-0 !text-[10px] !text-foam">Run</span>
-          <span className="min-w-0 flex-1 truncate text-left text-ivory-light">{sel ? sel.display_name : 'No runs yet'}</span>
-          <ChevronDown className="h-4 w-4 shrink-0 text-foam" strokeWidth={1.5} aria-hidden />
+          <span className="label shrink-0 !text-[10px] !text-[#6C747C]">Run</span>
+          <span className="min-w-0 flex-1 truncate text-left text-[#1F2E4A]">{sel ? sel.display_name : 'No runs yet'}</span>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#343A40]" strokeWidth={1.5} aria-hidden />
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -292,20 +405,40 @@ function UserMenu() {
   if (!user) return null;
   return (
     <Dropdown.Root>
-      <Dropdown.Trigger className="flex h-10 items-center gap-2.5 rounded-sm border border-ink-500 bg-ink-800 px-3 text-ivory-light transition-colors hover:bg-ink-700" aria-label="Account menu">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-yellow text-xs font-semibold text-black">{user.name.slice(0, 1)}</span>
-        <span className="hidden text-sm min-[1440px]:block">{user.name}</span>
+      <Dropdown.Trigger
+        className="flex h-10 items-center gap-2.5 rounded-lg border border-[#889098]/70 bg-white px-2.5 pr-3.5 text-[#1F2E4A] shadow-[0_1px_2px_rgba(31,46,74,0.04)] transition-all duration-150 hover:border-[#1F2E4A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F2E4A]"
+        aria-label="Account menu"
+      >
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#1F2E4A] text-xs font-semibold text-[#F8F9FA]">
+          {user.name.slice(0, 1)}
+        </span>
+        <span className="text-sm font-medium text-[#343A40]">{user.name}</span>
+        <ChevronDown className="h-3.5 w-3.5 text-[#6C747C]" strokeWidth={1.75} aria-hidden />
       </Dropdown.Trigger>
       <Dropdown.Portal>
-        <Dropdown.Content align="end" sideOffset={8} className="glass z-[70] min-w-[240px] rounded-card p-1.5">
-          <div className="px-3 py-2">
-            <div className="text-sm text-ink">{user.name}</div>
-            <div className="mono text-xs text-ink-2">{user.email}</div>
-            <div className="mono mt-1 text-xs text-ink-2">role={user.role}</div>
+        <Dropdown.Content
+          align="end"
+          sideOffset={8}
+          className="z-[70] min-w-[256px] rounded-[14px] border border-[#889098]/35 bg-white p-1.5 shadow-[0_12px_36px_-8px_rgba(31,46,74,0.16),0_2px_6px_-1px_rgba(31,46,74,0.06)] outline-none"
+        >
+          <div className="flex items-start gap-3 px-3 py-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1F2E4A] text-sm font-semibold text-[#F8F9FA]">
+              {user.name.slice(0, 1)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold text-[#1F2E4A]">{user.name}</div>
+              <div className="truncate text-xs text-[#6C747C]">{user.email}</div>
+              <span className="mt-1.5 inline-flex items-center rounded-md bg-[#1F2E4A]/[0.07] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#1F2E4A]">
+                {user.role}
+              </span>
+            </div>
           </div>
-          <Dropdown.Separator className="my-1 h-px bg-hair" />
-          <Dropdown.Item onSelect={() => void logout().then(() => nav('/signin', { replace: true, state: null }))} className="flex cursor-pointer items-center gap-2 rounded-chip px-3 py-2 text-sm outline-none data-[highlighted]:bg-white/80">
-            <LogOut className="h-4 w-4" strokeWidth={1.5} /> Sign out
+          <Dropdown.Separator className="my-1.5 h-px bg-[#889098]/25" />
+          <Dropdown.Item
+            onSelect={() => void logout().then(() => nav('/signin', { replace: true, state: null }))}
+            className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-[#A32D2D] outline-none transition-colors data-[highlighted]:bg-[#F8EEEE]"
+          >
+            <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden /> Sign out
           </Dropdown.Item>
         </Dropdown.Content>
       </Dropdown.Portal>
@@ -316,8 +449,6 @@ function UserMenu() {
 export function TopBar() {
   const nav = useNavigate();
   const loc = useLocation();
-  const { user, can } = useAuth();
-  const isSigner = user?.role === 'compliance' || user?.role === 'risk' || user?.role === 'it';
   const [palette, setPalette] = useState(false);
   const [keys, setKeys] = useState(false);
   const searchBtnRef = useRef<HTMLButtonElement>(null);
@@ -353,82 +484,23 @@ export function TopBar() {
   }, []);
 
   return (
-    <header className="on-dark sticky top-0 z-40 h-[72px] shrink-0 border-b border-ink-500 bg-ink-900 text-ivory-light">
-      <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-2 px-4 xl:gap-4 xl:px-10">
-        {/* Left: product wordmark + divider + page title */}
-        <div className="flex min-w-0 shrink-0 items-center gap-3 xl:gap-4">
-          <Wordmark size="lg" align="left" to="/" />
-          <div className="hidden h-6 w-px bg-ink-500 xl:block" aria-hidden />
-          <PageTitle />
-        </div>
+    <header className="sticky top-0 z-30 h-16 shrink-0 border-b border-[#889098]/35 bg-[#F8F9FA]/90 text-[#343A40] backdrop-blur-md">
+      <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-3 px-4 xl:px-10">
+        {/* Search */}
+        <button
+          ref={searchBtnRef}
+          type="button"
+          onClick={() => setPalette(true)}
+          className="flex h-10 items-center gap-2.5 rounded-lg border border-[#889098]/70 bg-white px-3.5 text-sm text-[#343A40] shadow-[0_1px_2px_rgba(31,46,74,0.04)] transition-all duration-150 hover:border-[#1F2E4A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F2E4A]"
+          aria-label="Open command palette"
+        >
+          <Search className="h-4 w-4 shrink-0 text-[#1F2E4A]" strokeWidth={1.75} aria-hidden />
+          <span className="text-sm text-[#6C747C]">Search</span>
+          <span className="rounded-md border border-[#889098]/50 bg-[#F8F9FA] px-1.5 py-0.5 text-[11px] font-medium text-[#343A40]">⌘K</span>
+        </button>
 
-        {/* Centre: Run switcher + Search/⌘K button (hidden for Gate 2 signers per flow.md) */}
-        {!isSigner && (
-          <div className="flex shrink-0 items-center gap-3">
-            <RunSwitcher />
-            <button
-              ref={searchBtnRef}
-              type="button"
-              onClick={() => setPalette(true)}
-              className="flex h-10 items-center gap-2 rounded-sm border border-ink-500 bg-ink-800 px-3 text-sm text-ivory-light transition-colors hover:bg-ink-700"
-              aria-label="Open command palette"
-            >
-              <Search className="h-4 w-4 shrink-0 text-foam" strokeWidth={1.5} aria-hidden />
-              <span className="mono rounded border border-ink-500 bg-ink-700 px-1.5 py-0.5 text-[11px] text-ivory-light">⌘K</span>
-            </button>
-          </div>
-        )}
-
-        {/* Right: Role-appropriate links + User chip (API stays the only enforcer) */}
-        <div className="flex shrink-0 items-center gap-3">
-          {isSigner ? (
-            <Link
-              to="/"
-              className="rounded-sm px-2.5 py-1.5 text-xs font-medium text-foam transition-colors hover:text-ivory-light"
-            >
-              Home
-            </Link>
-          ) : (
-            <>
-              <Link
-                to="/dashboard"
-                className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light lg:inline-flex"
-              >
-                Dashboard
-              </Link>
-              {can('draft_rule') && (
-                <Link
-                  to="/drafts"
-                  className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light lg:inline-flex"
-                >
-                  Drafts
-                </Link>
-              )}
-              {can('move_rollout') && (
-                <Link
-                  to="/users"
-                  className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light lg:inline-flex"
-                >
-                  Users
-                </Link>
-              )}
-              {can('move_rollout') && (
-                <Link
-                  to="/admin"
-                  className="hidden rounded-sm px-1.5 py-1.5 text-xs font-medium xl:px-2.5 text-foam transition-colors hover:text-ivory-light lg:inline-flex"
-                >
-                  Admin
-                </Link>
-              )}
-              {can('start_run') && (
-                <Btn kind="solid" className="!border-ink-500 !bg-ink-800 !text-ivory-light hover:!bg-ink-700" icon={Plus} onClick={() => nav('/new')}>
-                  <span className="max-xl:sr-only">New analysis</span>
-                </Btn>
-              )}
-            </>
-          )}
-          <UserMenu />
-        </div>
+        {/* Signed-in person's name */}
+        <UserMenu />
       </div>
 
       <Palette open={palette} onOpenChange={setPalette} returnFocusRef={searchBtnRef} />
