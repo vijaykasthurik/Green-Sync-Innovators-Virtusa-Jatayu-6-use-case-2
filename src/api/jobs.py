@@ -378,13 +378,16 @@ class Supervisor:
                 self.cancel(job["run_id"], req.read_text(encoding="utf-8").strip() or "unknown")
                 changed = True
         with self._lock:
-            jobs = list_jobs()
+            if changed:
+                jobs = [j for j in list_non_terminal_jobs(owner=me) if _is_owned(j)]
             active = [j for j in jobs if j.get("status") in ACTIVE and _owns_active(j)]
             for job in active:
                 self._pump(job)
-            running = sum(
-                1 for j in list_jobs() if j.get("status") in ACTIVE and _owns_active(j)
-            )
+            if active:
+                jobs = [j for j in list_non_terminal_jobs(owner=me) if _is_owned(j)]
+                running = sum(1 for j in jobs if j.get("status") in ACTIVE and _owns_active(j))
+            else:
+                running = 0
             capacity = max(1, get_settings().concurrency) - running
             if capacity > 0:
                 queued = sorted(

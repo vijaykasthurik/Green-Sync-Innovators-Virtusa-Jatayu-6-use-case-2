@@ -37,6 +37,9 @@ def test_active_and_chosen_policy_return_missing_reason_on_postgres(
         def get_active(self) -> PolicyEntry:
             return entry
 
+        def list_policies(self) -> list[PolicyEntry]:
+            return [entry]
+
         def has_any(self) -> bool:
             return True
 

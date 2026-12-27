@@ -127,14 +127,16 @@ def read_policy_store() -> PolicyStoreSnapshot:
             has_any=bool(entries),
             error=None,
         )
-    except Exception:
+    except (AttributeError, TypeError, NameError):
+        raise
+    except Exception as exc:
         return PolicyStoreSnapshot(
             store=None,
             is_pg=is_pg,
             entries=[],
             active=None,
             has_any=False,
-            error="the policy store could not be read",
+            error=f"the policy store could not be read ({type(exc).__name__})",
         )
 
 
@@ -147,10 +149,11 @@ def _resolve_policy_pdf(
             return pdf, None
     s = get_settings()
     # On Postgres without local policy_store, allow reference_policy_pdf ONLY if SHA-256 matches.
-    if snap.is_pg and s.reference_policy_pdf is not None and s.reference_policy_pdf.is_file():
-        ref_sha = hashlib.sha256(s.reference_policy_pdf.read_bytes()).hexdigest()
+    ref_pdf = getattr(s, "reference_policy_pdf", None)
+    if snap.is_pg and ref_pdf is not None and ref_pdf.is_file():
+        ref_sha = hashlib.sha256(ref_pdf.read_bytes()).hexdigest()
         if ref_sha == entry.sha256:
-            return s.reference_policy_pdf, None
+            return ref_pdf, None
     return None, missing_label
 
 
