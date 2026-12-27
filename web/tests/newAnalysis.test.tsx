@@ -75,3 +75,58 @@ it('when no policy is stored it asks for an admin and keeps start disabled', asy
   expect(await screen.findByText('No bank policy is stored yet. Ask an admin to upload one.')).toBeInTheDocument();
   expect(start()).toBeDisabled();
 });
+
+it('when all policies are withdrawn it says so distinctly', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    const u = String(url);
+    const body = u.includes('/api/analysis/policies') ? { items: [], all_withdrawn: true }
+      : u.includes('/api/analysis/plan') ? plan(false)
+      : { items: [], rules: [] };
+    return { ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: async () => body, text: async () => JSON.stringify(body) };
+  }));
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/new']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><NewAnalysis /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText('All stored bank policies have been withdrawn. Ask an admin to upload or restore a policy.')).toBeInTheDocument();
+  expect(start()).toBeDisabled();
+});
+
+it('when policy lookup fails it shows the failure instead of empty message', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    const u = String(url);
+    if (u.includes('/api/analysis/policies')) {
+      const body = { detail: 'the policy store could not be read' };
+      return { ok: false, status: 503, headers: new Headers({ 'content-type': 'application/json' }), json: async () => body, text: async () => JSON.stringify(body) };
+    }
+    const body = u.includes('/api/analysis/plan') ? plan(false) : { items: [], rules: [] };
+    return { ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: async () => body, text: async () => JSON.stringify(body) };
+  }));
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/new']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><NewAnalysis /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  expect(screen.getByText(/Something went wrong on our side/i)).toBeInTheDocument();
+  expect(screen.queryByText(/No bank policy is stored yet/)).not.toBeInTheDocument();
+});
+
+it('when multiple policies are active, requires choosing one before starting and sends only that hash', async () => {
+  const sha2 = 'c'.repeat(64);
+  const second = { ...POLICY, sha256: sha2, name: 'MSME policy v1', version: 1, pages: 6, pages_needing_ocr: 2 };
+  const sent = show([POLICY, second]);
+  expect(await screen.findByText('Lending policy')).toBeInTheDocument();
+  expect(screen.getByText('MSME policy v1')).toBeInTheDocument();
+  expect(screen.getByText(/2 policies are active\. Select one policy above/i)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Choose a circular PDF'), { target: { files: [new File(['x'], 'circular.pdf', { type: 'application/pdf' })] } });
+  expect(await screen.findByText('validated')).toBeInTheDocument();
+  expect(start()).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: /Lending policy/ }));
+  expect(await screen.findByText('3 of 3 comparisons will run.')).toBeInTheDocument();
+  expect(start()).toBeEnabled();
+  fireEvent.click(start());
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.get('policy_sha256')).toBe(SHA);
+});

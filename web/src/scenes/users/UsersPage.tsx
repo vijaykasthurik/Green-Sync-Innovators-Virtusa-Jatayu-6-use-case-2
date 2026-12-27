@@ -101,9 +101,9 @@ export function UsersPage({
   if (usersQuery.isError) {
     return (
       <section className="p-6">
-        <h1 id="users-page-heading" className="mb-4 font-display text-3xl font-medium text-black">
-          Users Page
-        </h1>
+        <h2 id="users-page-heading" className="mb-4 font-display text-3xl font-medium text-black">
+          Borrower cohort
+        </h2>
         <Failure
           message="Could not load borrower accounts from the backend."
           detail={usersQuery.error instanceof Error ? usersQuery.error.message : String(usersQuery.error)}
@@ -116,10 +116,10 @@ export function UsersPage({
   if (initialUsers === undefined && rolloutStage === null) {
     return (
       <section aria-labelledby="users-page-heading" className="space-y-4 p-6">
-        <h1 id="users-page-heading" className="font-display text-3xl font-medium text-black">
-          Users Page
-        </h1>
-        <p className="mono text-sm italic text-ink-3">
+        <h2 id="users-page-heading" className="font-display text-3xl font-medium text-black">
+          Borrower cohort
+        </h2>
+        <p className="text-sm italic text-ink-3">
           stage not known — no active rollout is reported by the backend, so cohort membership cannot be computed.
         </p>
       </section>
@@ -129,9 +129,9 @@ export function UsersPage({
   if (users.length === 0) {
     return (
       <section aria-labelledby="users-page-heading" className="p-6">
-        <h1 id="users-page-heading" className="mb-4 font-display text-3xl font-medium text-black">
-          Users Page
-        </h1>
+        <h2 id="users-page-heading" className="mb-4 font-display text-3xl font-medium text-black">
+          Borrower cohort
+        </h2>
         <Empty title="No borrower accounts are seeded yet. Run the demo seed or check /api/demo/users." />
       </section>
     );
@@ -145,9 +145,9 @@ export function UsersPage({
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-foam pb-4">
         <div>
           <Label>Demo rollout · Borrower view</Label>
-          <h1 id="users-page-heading" className="mt-1 font-display text-3xl font-medium text-black">
-            Users Page
-          </h1>
+          <h2 id="users-page-heading" className="mt-1 font-display text-3xl font-medium text-black">
+            Borrower cohort
+          </h2>
           <p className="mt-1 text-sm text-ink-2">
             {knownStage !== null ? (
               <>

@@ -37,6 +37,11 @@ export const AREAS = {
     needs: 'draft_rule',
     purpose: 'Rule drafts are created from accepted changes and backtested here.',
   },
+  users: {
+    path: '/users',
+    needs: 'move_rollout',
+    purpose: 'Rollout cohort accounts and reported issues are managed here.',
+  },
 } as const satisfies Record<string, { path: string; needs: Action; purpose: string }>;
 
 export type AreaName = keyof typeof AREAS;

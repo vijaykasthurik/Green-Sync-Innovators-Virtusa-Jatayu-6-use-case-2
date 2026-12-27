@@ -34,7 +34,7 @@ it('lists other people’s runs with undecided changes, and your own separately'
   show([row('r-other', false), row('r-mine', true), row('r-done', false, { history: decided }), row('r-plain', false, { needs_approval: false })]);
   const yours = await screen.findByRole('region', { name: 'Ready for your decision' });
   expect(await within(yours).findByRole('heading', { name: 'Ready for your decision (2)' })).toBeInTheDocument();
-  expect(within(yours).getByText('Change from r-other')).toBeInTheDocument();
+  expect(await within(yours).findByText('Change from r-other')).toBeInTheDocument();
   expect(screen.getByText('2 changes wait for your decision.')).toBeInTheDocument();
   const others = screen.getByRole('region', { name: 'For another approver' });
   expect(within(others).getByText('Change from r-mine')).toBeInTheDocument();

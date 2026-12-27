@@ -74,7 +74,9 @@ describe('live pipeline graph on REAL recorded streams', () => {
   });
 
   it('C3 reflects real event state: done, failed, skipped, or no result (never fake done)', () => {
-    const c3 = NODES.find((n) => n.k === 'c3')!;
+    const c3 = NODES.find((n) => n.k === 'c3');
+    expect(c3).toBeDefined();
+    if (!c3) return;
 
     const doneSt = initialState();
     doneSt.analysisDone = true;

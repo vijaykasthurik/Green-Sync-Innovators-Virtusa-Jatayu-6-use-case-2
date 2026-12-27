@@ -228,3 +228,26 @@ def test_embed_never_rescues_below_015_band() -> None:
     ]
     # Even with cosine_score=0.95, Jaccard < 0.15 and no heading match -> MUST REJECT!
     assert select_best_policy_hit(ob, hits) == "unmatched-policy"
+
+
+def test_micro_or_small_enterprise_phrase_matches_mse_rule() -> None:
+    from pathlib import Path
+
+    from src.checks.c5_diff import load_rule_repository
+
+    rf_map, rec_map = load_rule_repository(Path("tests/fixtures/standalone/rule_repository.json"))
+    ob = _ob(
+        "ob-micro-or-small",
+        "DOC::2a",
+        (
+            "collateral security for a credit facility of up to Rs. 20,00,000 "
+            "sanctioned to a micro or small enterprise"
+        ),
+        (
+            "Banks shall not require collateral security for a credit facility of up to "
+            "Rs. 20,00,000 (Rupees twenty lakh only) sanctioned to a micro or small enterprise."
+        ),
+        threshold={"value": 2000000, "unit": "INR", "comparator": "<="},
+    )
+    matched, _, res = resolve_rule_for_obligation(ob, "unmatched-policy", rf_map, rec_map)
+    assert matched is not None and res.matched is True and res.rule_id == "RULE-MSE-COLLATERAL-01"

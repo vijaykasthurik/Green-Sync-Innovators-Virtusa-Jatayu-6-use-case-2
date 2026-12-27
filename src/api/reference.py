@@ -6,9 +6,8 @@ import concurrent.futures
 import hashlib
 import json
 import os
-import sqlite3
 import time
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -89,49 +88,103 @@ def embed_service_up() -> bool:
     return ok
 
 
-def _active_policy() -> tuple[PolicyEntry | None, Path | None, str | None]:
-    """(entry, pdf, reason it cannot be used). Source: Postgres or SQLite policy store."""
+@dataclass(frozen=True)
+class PolicyStoreSnapshot:
+    """Single backend-aware read of the policy store (Postgres or SQLite)."""
+
+    store: PolicyStore | None
+    is_pg: bool
+    entries: list[PolicyEntry]
+    active: PolicyEntry | None
+    has_any: bool
+    error: str | None = None
+
+
+def read_policy_store() -> PolicyStoreSnapshot:
+    """Read stored policies from Postgres or SQLite without creating an empty SQLite file.
+
+    Never returns an empty snapshot when the store could not be read: ``error`` is set instead.
+    """
     from src.db.stores.factory import get_stores
 
     s = get_settings()
     root = s.data_dir / "policy_store"
-    is_pg = get_stores().backend == "postgres"
-    if not is_pg and not (root / "policies.sqlite3").is_file():
-        return None, None, "no bank policy has been uploaded"
+    is_pg = False
     try:
+        is_pg = get_stores().backend == "postgres"
+        if not is_pg and not (root / "policies.sqlite3").is_file():
+            return PolicyStoreSnapshot(
+                store=None, is_pg=False, entries=[], active=None, has_any=False, error=None
+            )
         store = PolicyStore(root)
-        active, any_stored = store.get_active(), store.has_any()
-    except sqlite3.Error:
-        return None, None, "the policy store could not be read"
-    if active is None:
-        if any_stored:
+        entries = store.list_policies()
+        active = store.get_active()
+        return PolicyStoreSnapshot(
+            store=store,
+            is_pg=is_pg,
+            entries=entries,
+            active=active,
+            has_any=bool(entries),
+            error=None,
+        )
+    except (AttributeError, TypeError, NameError):
+        raise
+    except Exception as exc:
+        return PolicyStoreSnapshot(
+            store=None,
+            is_pg=is_pg,
+            entries=[],
+            active=None,
+            has_any=False,
+            error=f"the policy store could not be read ({type(exc).__name__})",
+        )
+
+
+def _resolve_policy_pdf(
+    snap: PolicyStoreSnapshot, entry: PolicyEntry, *, missing_label: str
+) -> tuple[Path | None, str | None]:
+    if snap.store is not None:
+        pdf = snap.store.pdf_path(entry.sha256)
+        if pdf.is_file():
+            return pdf, None
+    s = get_settings()
+    # On Postgres without local policy_store, allow reference_policy_pdf ONLY if SHA-256 matches.
+    ref_pdf = getattr(s, "reference_policy_pdf", None)
+    if snap.is_pg and ref_pdf is not None and ref_pdf.is_file():
+        ref_sha = hashlib.sha256(ref_pdf.read_bytes()).hexdigest()
+        if ref_sha == entry.sha256:
+            return ref_pdf, None
+    return None, missing_label
+
+
+def _active_policy() -> tuple[PolicyEntry | None, Path | None, str | None]:
+    """(entry, pdf, reason it cannot be used). Source: Postgres or SQLite policy store."""
+    snap = read_policy_store()
+    if snap.error is not None:
+        return None, None, snap.error
+    if snap.active is None:
+        if snap.has_any:
             return None, None, "no active bank policy is stored (all policies withdrawn)"
         return None, None, "no bank policy has been uploaded"
-    pdf = store.pdf_path(active.sha256)
-    if pdf.is_file():
-        return active, pdf, None
-    return active, None, "the active stored bank policy file is missing"
+    pdf, reason = _resolve_policy_pdf(
+        snap, snap.active, missing_label="the active stored bank policy file is missing"
+    )
+    return snap.active, pdf, reason
 
 
 def all_active_policies() -> list[tuple[PolicyEntry, Path]]:
     """Return all active policies whose PDF file is present (newest version first)."""
-    from src.db.stores.factory import get_stores
-
-    s = get_settings()
-    root = s.data_dir / "policy_store"
-    is_pg = get_stores().backend == "postgres"
-    if not is_pg and not (root / "policies.sqlite3").is_file():
+    snap = read_policy_store()
+    if snap.error is not None:
         return []
-    try:
-        store = PolicyStore(root)
-        entries = [e for e in store.list_policies() if e.status == "active"]
-    except sqlite3.Error:
-        return []
-    entries.sort(key=lambda e: -e.version)
+    entries = sorted(
+        (e for e in snap.entries if e.status == "active"),
+        key=lambda e: -e.version,
+    )
     out: list[tuple[PolicyEntry, Path]] = []
     for e in entries:
-        pdf = store.pdf_path(e.sha256)
-        if pdf.is_file():
+        pdf, _ = _resolve_policy_pdf(snap, e, missing_label="missing")
+        if pdf is not None:
             out.append((e, pdf))
     return out
 
@@ -143,33 +196,35 @@ def live_rules() -> LiveRules:
 def _chosen_policy(choice: str | None) -> tuple[PolicyEntry | None, Path | None, str | None]:
     """The policy a person chose for this run: a stored one by its full hash, or none at all.
 
-    ``None`` means nobody chose, and then the active policy is used.
+    ``None`` means nobody chose: allowed when at most one active policy is stored; refused when
+    more than one is active so a run never silently picks among competing policies.
     """
     if choice is None:
+        active = all_active_policies()
+        if len(active) > 1:
+            return (
+                None,
+                None,
+                f"{len(active)} bank policies are active — choose one policy to compare against",
+            )
+        if len(active) == 1:
+            e, p = active[0]
+            return e, p, None
         return _active_policy()
     if choice == NO_POLICY:
         return None, None, "this check was started without a bank policy"
-    from src.db.stores.factory import get_stores
-
-    s = get_settings()
-    root = s.data_dir / "policy_store"
-    is_pg = get_stores().backend == "postgres"
-    try:
-        entry = (
-            PolicyStore(root).get(choice)
-            if (is_pg or (root / "policies.sqlite3").is_file())
-            else None
-        )
-    except sqlite3.Error:
-        return None, None, "the policy store could not be read"
+    snap = read_policy_store()
+    if snap.error is not None:
+        return None, None, snap.error
+    entry = next((e for e in snap.entries if e.sha256 == choice), None)
     if entry is None:
         return None, None, "the chosen bank policy is not stored"
     if entry.status == "withdrawn":
         return entry, None, "the chosen bank policy has been withdrawn"
-    pdf = PolicyStore(root).pdf_path(entry.sha256)
-    if pdf.is_file():
-        return entry, pdf, None
-    return entry, None, "the chosen bank policy file is missing"
+    pdf, reason = _resolve_policy_pdf(
+        snap, entry, missing_label="the chosen bank policy file is missing"
+    )
+    return entry, pdf, reason
 
 
 def policy_decision(choice: str | None = None) -> tuple[bool, str | None]:
@@ -217,13 +272,14 @@ def snapshot_for_run(rules: LiveRules | None = None, choice: str | None = None) 
     s = get_settings()
     include_policy, reason = policy_decision(choice)
     entry, pol_path, _ = _chosen_policy(choice)
-    active_list = all_active_policies() if include_policy else []
-    if include_policy and entry is not None and pol_path is not None:
-        if all(e.sha256 != entry.sha256 for e, _ in active_list):
-            active_list.insert(0, (entry, pol_path))
-    policy_pdfs = [str(p) for _, p in active_list] if include_policy else []
-    policy_shas = [e.short_sha for e, _ in active_list] if include_policy else []
-    policy_names = [e.name for e, _ in active_list] if include_policy else []
+    chosen_list: list[tuple[PolicyEntry, Path]] = (
+        [(entry, pol_path)]
+        if (include_policy and entry is not None and pol_path is not None)
+        else []
+    )
+    policy_pdfs = [str(p) for _, p in chosen_list]
+    policy_shas = [e.short_sha for e, _ in chosen_list]
+    policy_names = [e.name for e, _ in chosen_list]
     rules = rules or live_rules()
     act_ok = s.reference_active_obligations is not None and s.reference_active_obligations.is_file()
     profile_name = None
@@ -264,7 +320,9 @@ def worker_config(snap: dict[str, Any]) -> dict[str, Any]:
         "ingestion_db": str(s.ingestion_db),
         "profile": str(s.reference_profile),
         "policy_pdf": snap["policy_pdf"],
-        "policy_pdfs": snap.get("policy_pdfs") or ([snap["policy_pdf"]] if snap["policy_pdf"] else []),
+        "policy_pdfs": (
+            snap.get("policy_pdfs") or ([snap["policy_pdf"]] if snap["policy_pdf"] else [])
+        ),
         "policy_store_dir": str(s.data_dir / "policy_store"),
         "rules": None,  # set when the run starts, see use_current_reference
         "active_obligations": (

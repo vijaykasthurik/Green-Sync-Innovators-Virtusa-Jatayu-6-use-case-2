@@ -71,6 +71,7 @@ class StoredPolicy(BaseModel):
 
 class StoredPolicies(BaseModel):
     items: list[StoredPolicy]
+    all_withdrawn: bool = False
 
 
 class PlannedPair(BaseModel):

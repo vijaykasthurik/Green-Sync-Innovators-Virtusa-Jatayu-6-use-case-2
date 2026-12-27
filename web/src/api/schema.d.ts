@@ -3462,6 +3462,8 @@ export interface components {
         StoredPolicies: {
             /** Items */
             items: components["schemas"]["StoredPolicy"][];
+            /** All Withdrawn */
+            all_withdrawn?: boolean;
         };
         /**
          * StoredPolicy

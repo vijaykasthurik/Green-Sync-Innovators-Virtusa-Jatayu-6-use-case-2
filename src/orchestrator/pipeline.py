@@ -558,6 +558,24 @@ class TrackBOrchestrator:
                 payload={"document_id": registry.document_id, "clauses": len(registry.clauses)},
             )
         )
+        failed_pages = list(record.failed_pages) if record is not None else []
+        extraction_incomplete = bool(failed_pages)
+        failed_page_details: list[dict[str, Any]] = []
+        if failed_pages and record is not None:
+            for pno in failed_pages:
+                prefix = f"page {pno} "
+                reasons = [w for w in (record.warnings or []) if w.startswith(prefix)]
+                failed_page_details.append({"page": pno, "reasons": reasons})
+            self.audit_log.append(
+                AuditEvent(
+                    trace_id=tid,
+                    span_id="extraction-incomplete",
+                    actor="Orchestrator",
+                    action="extraction_incomplete",
+                    outcome="INCOMPLETE",
+                    payload={"failed_pages": failed_pages, "details": failed_page_details},
+                )
+            )
 
         # Layer 3: A1 -> C1 -> ContextPack -> A2 -> C3 -> post-Layer-3 C3_coverage
         l3 = self.machine.run_layer3(registry, record=record, trace_id=tid)
@@ -671,6 +689,8 @@ class TrackBOrchestrator:
                 disagreed_clauses=l3.disagreed_clauses,
                 dispute_details=l3.dispute_details,
                 quarantined_obligations=quar_dump,
+                extraction_incomplete=extraction_incomplete,
+                failed_page_details=failed_page_details,
                 blocked=True,
                 findings=[],
                 pdf_path=str(pdf_path) if pdf_path else None,
@@ -1569,6 +1589,8 @@ class TrackBOrchestrator:
             dispute_details=l3.dispute_details,
             quarantined_obligations=quar_dump,
             annex_summary_links=annex_links,
+            extraction_incomplete=extraction_incomplete,
+            failed_page_details=failed_page_details,
             blocked=False,
             findings=findings,
             pdf_path=str(pdf_path) if pdf_path else None,

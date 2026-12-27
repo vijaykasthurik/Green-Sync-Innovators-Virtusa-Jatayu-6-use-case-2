@@ -17,9 +17,16 @@ from fastapi import HTTPException
 
 from src.api import readmodels, schemas
 from src.api.jobs import now_iso
-from src.api.storage import RunPaths, data_path, lock_for
+from src.api.storage import (
+    RunPaths,
+    data_path,
+    lock_for,
+    resolve_audit_db,
+    resolve_run_store_file,
+)
 from src.audit.c6 import AuditEvent, AuditLog
 from src.contracts.rule import RuleVersion
+from src.db import connection as _db_conn
 from src.report.findings import Finding
 from src.rules.writer import DraftRefused, draft_from_change_intent
 from src.store.rules import RuleStore
@@ -50,17 +57,139 @@ def find_change(run_id: str, change_id: str) -> tuple[dict[str, Any], dict[str, 
     raise _problem(404, "not_found", "Suggested change not found.")
 
 
+class _PgAuditLogAdapter:
+    """Expose AuditLog.append/close over PgAuditStore for Gate 1 & rule draft sealing."""
+
+    def __init__(self, pg_audit: Any) -> None:
+        self._pg = pg_audit
+
+    def append(self, event: AuditEvent) -> str:
+        return str(self._pg.append(event))
+
+    def close(self) -> None:
+        return None
+
+
+def open_audit_log(job: dict[str, Any]) -> tuple[str | None, Any]:
+    """Open the run's C6 audit writer (PgAuditStore in Postgres mode, SQLite AuditLog otherwise)."""
+    run_id = job["run_id"]
+    trace_id = job.get("trace_id")
+    if _db_conn.is_postgres():
+        art = readmodels.load_artifact(run_id) or {}
+        if not trace_id:
+            trace_id = art.get("trace_id")
+        if not trace_id:
+            return None, None
+        from src.db.stores import get_stores
+
+        pg_audit = get_stores().audit
+        has_pg = bool(pg_audit.list_events(trace_id=trace_id, after_seq=0, limit=1))
+        if not has_pg:
+            db = resolve_audit_db(run_id, audit_db_path=art.get("audit_db_path"))
+            if db is None:
+                return None, None
+            from src.api.worker import _sync_audit_db_to_postgres
+
+            _sync_audit_db_to_postgres(str(db), trace_id)
+            if not pg_audit.list_events(trace_id=trace_id, after_seq=0, limit=1):
+                return None, None
+        return str(trace_id), _PgAuditLogAdapter(pg_audit)
+
+    db = RunPaths(run_id).audit_db()
+    if db is None or not trace_id:
+        return None, None
+    return str(trace_id), AuditLog(db_path=db)
+
+
+def _finding_from_artifact(
+    art: dict[str, Any], trace_id: str, obligation_id: str
+) -> Finding | None:
+    """Reconstruct a typed Finding from a Postgres run artifact when RunStore JSON is absent."""
+    f_dict = next(
+        (f for f in art.get("findings") or [] if f.get("obligation_id") == obligation_id),
+        None,
+    )
+    if f_dict is None:
+        return None
+    ob_dict = next(
+        (
+            o
+            for o in art.get("verified_obligations") or []
+            if o.get("obligation_id") == obligation_id
+        ),
+        None,
+    )
+    if ob_dict is None:
+        ob_dict = {
+            "obligation_id": obligation_id,
+            "document_id": (art.get("document_record") or {}).get("document_id") or trace_id,
+            "clause_id": f_dict.get("clause_id") or "",
+            "quote": f_dict.get("quote") or "",
+            "subject": f_dict.get("subject") or "",
+            "action": f_dict.get("action") or "require",
+            "threshold": f_dict.get("threshold"),
+            "effective_date": f_dict.get("effective_date"),
+            "has_ocr": f_dict.get("source_kind") == "OCR",
+            "min_confidence": float(
+                f_dict["min_confidence"] if f_dict.get("min_confidence") is not None else 1.0
+            ),
+            "verified_by": f_dict.get("verified_by") or "maker_checker",
+        }
+    return Finding.model_validate(
+        {
+            "finding_id": f_dict["finding_id"],
+            "obligation": ob_dict,
+            "diff": f_dict["diff"],
+            "change_intents": f_dict.get("change_intents") or [],
+            "risk_score": f_dict["risk_score"],
+            "is_drift": f_dict["is_drift"],
+            "source_kind": f_dict["source_kind"],
+            "min_confidence": f_dict["min_confidence"],
+            "verified_by": f_dict["verified_by"],
+            "page": f_dict.get("page"),
+            "bbox": f_dict.get("bbox"),
+            "applicability": f_dict.get("applicability"),
+            "debate": f_dict.get("debate"),
+            "conflicts": f_dict.get("conflicts") or [],
+            "regulatory_conflicts": f_dict.get("regulatory_conflicts") or [],
+            "l3_disagreements": f_dict.get("l3_disagreements") or [],
+            "gate_blocks": f_dict.get("gate_blocks") or [],
+            "rule_resolution": f_dict.get("rule_resolution"),
+            "requires_review": f_dict.get("requires_review", False),
+            "can_auto_pass": f_dict.get("can_auto_pass", True),
+            "a5_ruling": f_dict.get("a5_ruling"),
+            "a5_confidence": f_dict.get("a5_confidence"),
+            "l3_dispute_detail": f_dict.get("l3_dispute_detail"),
+            "decision_1": f_dict.get("decision_1", "pending"),
+            "decision_2": f_dict.get("decision_2", "pending"),
+        }
+    )
+
+
 def load_finding(job: dict[str, Any], obligation_id: str | None) -> Finding | None:
     """The full finding, with its typed obligation, from the run's own record."""
     from src.report.store import RunStore
 
-    store_file = RunPaths(job["run_id"]).run_store_file()
-    if store_file is None or not job.get("trace_id"):
+    run_id = job["run_id"]
+    art = readmodels.load_artifact(run_id) or {}
+    trace_id = job.get("trace_id") or art.get("trace_id")
+    if not trace_id:
         return None
-    result = RunStore(runs_dir=store_file.parent).load(job["trace_id"])
-    if result is None:
+    store_file = resolve_run_store_file(
+        run_id,
+        trace_id=trace_id,
+        audit_db_path=art.get("audit_db_path"),
+    )
+    if store_file is not None:
+        result = RunStore(runs_dir=store_file.parent).load(trace_id)
+        if result is not None:
+            return next(
+                (f for f in result.findings if f.obligation.obligation_id == obligation_id),
+                None,
+            )
+    if not _db_conn.is_postgres() or not obligation_id:
         return None
-    return next((f for f in result.findings if f.obligation.obligation_id == obligation_id), None)
+    return _finding_from_artifact(art, str(trace_id), obligation_id)
 
 
 def _created(store: RuleStore, run_id: str, intent: dict[str, Any]) -> RuleVersion | None:
@@ -233,31 +362,31 @@ def confirm(
                 "draft_changed",
                 "The live rule changed after this draft was shown. Read the new draft first.",
             )
-        db = RunPaths(job["run_id"]).audit_db()
-        if db is None or not job.get("trace_id"):
+        trace_id, log = open_audit_log(job)
+        if not trace_id or log is None:
             raise _problem(
                 409, "no_record", "The run's record is missing; no draft was created."
             )
 
+        job_ctx = job if job.get("trace_id") == trace_id else {**job, "trace_id": trace_id}
         intent, finding_json = find_change(job["run_id"], change_id)
-        finding = load_finding(job, finding_json.get("obligation_id"))
+        finding = load_finding(job_ctx, finding_json.get("obligation_id"))
         store = _store()
-        _, draft = _write(store, job, intent, finding, user.id)
+        _, draft = _write(store, job_ctx, intent, finding, user.id)
         actor = f"human:{user.id}"
-        log = AuditLog(db_path=db)
         try:
             # The person's decision is sealed first: if creating fails, the record says both.
-            _seal(log, job, out, actor, "rule_draft_confirmed", "confirmed")
+            _seal(log, job_ctx, out, actor, "rule_draft_confirmed", "confirmed")
             try:
                 saved = store.create_draft(draft, actor=user.id, role=user.role)
             except sqlite3.Error as exc:
                 out.reason_code = "not_saved"
                 out.reason = "The rule store did not save the draft."
-                _seal(log, job, out, "rule_store", "rule_draft_created", "failed")
+                _seal(log, job_ctx, out, "rule_store", "rule_draft_created", "failed")
                 raise _problem(
                     409, "not_saved", "The draft was not saved. Nothing was created. Try again."
                 ) from exc
-            _seal(log, job, out, actor, "rule_draft_created", "created")
+            _seal(log, job_ctx, out, actor, "rule_draft_created", "created")
         finally:
             log.close()
             readmodels._audit_cached.cache_clear()

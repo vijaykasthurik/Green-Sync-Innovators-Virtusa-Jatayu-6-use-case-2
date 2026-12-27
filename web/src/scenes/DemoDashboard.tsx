@@ -44,6 +44,7 @@ export interface RolloutSummary {
   stage: number;
   users?: { user_id: string; name: string; in_cohort: boolean }[];
   blocked_gates?: Record<string, string>;
+  can_roll_back?: boolean;
 }
 
 export interface IssueSummary {
@@ -110,7 +111,7 @@ export function stageItems(data: AdminDashboardResponse | undefined): RolloutSta
   }));
 }
 
-function ComparisonSection({ section }: { section: Section<DashboardComparison> | undefined }) {
+export function ComparisonSection({ section }: { section: Section<DashboardComparison> | undefined }) {
   const c = section?.value;
   if (!c) return <p className="text-xs italic text-ink-3">{section?.reason ?? NOT_REPORTED}</p>;
   const { circular_policy: cp, policy_rule: pr, circular_rule: cr } = c.pairs;
@@ -128,16 +129,18 @@ function ComparisonSection({ section }: { section: Section<DashboardComparison> 
         ruleReason={c.rule.reason}
         circularVsPolicyStatus={cp.status}
         circularVsPolicyReason={cp.reason}
-        circularVsPolicyDiffers={Boolean(cp.differences?.length)}
+        circularVsPolicyDiffers={cp.differences ? cp.differences.length > 0 : undefined}
+        circularVsPolicyFields={cp.differences?.map((d) => d.field)}
         policyVsRuleStatus={pr.status}
         policyVsRuleReason={pr.reason}
-        policyVsRuleDiffers={Boolean(pr.differences?.length)}
+        policyVsRuleDiffers={pr.differences ? pr.differences.length > 0 : undefined}
+        policyVsRuleFields={pr.differences?.map((d) => d.field)}
       />
       <p data-pair="circular-rule" className="text-xs text-ink-2">
         <span className="font-medium text-black">Circular ↔ Live rule:</span>{' '}
-        {cr.status !== 'compared'
-          ? cr.reason
-          : cr.differences?.length
+        {cr.status !== 'compared' || !cr.differences
+          ? `not compared: ${cr.reason ?? NOT_REPORTED}`
+          : cr.differences.length
             ? `differs in ${cr.differences.map((d) => d.field.replace(/_/g, ' ')).join(', ')}`
             : 'aligned'}
       </p>

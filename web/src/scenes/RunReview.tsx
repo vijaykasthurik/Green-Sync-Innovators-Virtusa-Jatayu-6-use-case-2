@@ -82,15 +82,15 @@ export default function RunReview() {
   }
 
   const allObs = obs.data ?? [];
-  const changesCount = changes.data?.items.length ?? 0;
-  const gapsCount = gaps.data?.flagged_clauses.length ?? 0;
+  const changesCount = changes.data ? changes.data.items.length : null;
+  const gapsCount = gaps.data ? gaps.data.flagged_clauses.length : null;
   const auditCount = audit.data?.event_count ?? null;
 
   const tabCounts: Record<ReviewTab, number | null> = {
     obligations: obs.data ? allObs.length : null,
     comparisons: obs.data ? PAIRS.length : null,
-    changes: changes.data ? changesCount : null,
-    gaps: gaps.data ? gapsCount : null,
+    changes: changesCount,
+    gaps: gapsCount,
     audit: auditCount,
   };
 

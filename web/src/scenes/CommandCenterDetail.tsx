@@ -409,9 +409,9 @@ export function ExpandedTileDialog({
             <div className="space-y-6">
               <Donut size={200} parts={[{ label: 'VERIFIED', value: d.verified ?? 0, color: PALETTE.success }, { label: 'DISPUTED', value: d.disputed ?? 0, color: PALETTE.review }, { label: 'QUARANTINED', value: d.quarantined ?? 0, color: PALETTE.danger }]} />
               <div className="space-y-1">
-                <KV k="VERIFIED" v={`${d.verified ?? 0} (${d.obligations ? pct((d.verified ?? 0) / d.obligations) : '—'})`} />
-                <KV k="DISPUTED" v={`${d.disputed ?? 0} (${d.obligations ? pct((d.disputed ?? 0) / d.obligations) : '—'})`} />
-                <KV k="QUARANTINED" v={`${d.quarantined ?? 0} (${d.obligations ? pct((d.quarantined ?? 0) / d.obligations) : '—'})`} />
+                <KV k="VERIFIED" v={d.verified == null ? NOT_REPORTED : `${d.verified} (${d.obligations ? pct(d.verified / d.obligations) : '—'})`} />
+                <KV k="DISPUTED" v={d.disputed == null ? NOT_REPORTED : `${d.disputed} (${d.obligations ? pct(d.disputed / d.obligations) : '—'})`} />
+                <KV k="QUARANTINED" v={d.quarantined == null ? NOT_REPORTED : `${d.quarantined} (${d.obligations ? pct(d.quarantined / d.obligations) : '—'})`} />
               </div>
             </div>
           )}

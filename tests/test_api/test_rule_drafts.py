@@ -217,3 +217,81 @@ def test_a_store_that_cannot_save_leaves_no_draft_and_says_so(
     assert r.status_code == 409 and r.json()["code"] == "not_saved"
     assert [o for _, o, _ in sealed(client)] == ["offered", "confirmed", "failed"]
     assert shown(client, changes["rule"])["state"] == "offered"
+
+
+def test_postgres_run_without_backend_dir_decides_drafts_and_seals_audit(
+    client, api_env, live_rules, changes, monkeypatch, tmp_path
+):
+    import shutil
+    from types import SimpleNamespace
+
+    from src.api import audit_reader
+    from src.audit.c6 import AuditLog
+    from src.db.stores import get_stores
+
+    cid = changes["rule"]
+    run_dir = api_env["data"] / "runs" / RUN
+    job = json.loads((run_dir / "job.json").read_text(encoding="utf-8"))
+    art = json.loads((run_dir / "artifact.json").read_text(encoding="utf-8"))
+    src_db = next((run_dir / "backend" / "audit").glob("*.db"))
+    pg_db = tmp_path / "pg_audit_mirror.db"
+    shutil.copy2(src_db, pg_db)
+    # Remove per-run backend/ to simulate Postgres run with no backend/runs or backend/audit on disk
+    shutil.rmtree(run_dir / "backend")
+
+    base_stores = get_stores()
+
+    class _FakePgAudit:
+        def append(self, event):
+            log = AuditLog(db_path=pg_db)
+            try:
+                return log.append(event)
+            finally:
+                log.close()
+
+        def list_events(self, trace_id=None, after_seq=0, limit=1_000_000):
+            return audit_reader.read_events(pg_db, after_seq, limit=limit)
+
+        def verify_events(self, events):
+            return audit_reader.verify(pg_db)
+
+    class _FakePgRuns:
+        def get_job(self, run_id):
+            return job if run_id == RUN else None
+
+        def get_artifact(self, run_id):
+            return art if run_id == RUN else None
+
+        def read_events(self, run_id, after=0):
+            return base_stores.runs.read_events(run_id, after=after)
+
+        def list_jobs(self):
+            return [job]
+
+    fake_bundle = SimpleNamespace(
+        backend="postgres",
+        runs=_FakePgRuns(),
+        audit=_FakePgAudit(),
+        auth=base_stores.auth,
+        embeddings=base_stores.embeddings,
+        policies=None,
+    )
+    import src.db.connection as db_conn
+    import src.db.stores as db_stores
+
+    monkeypatch.setattr(db_conn, "is_postgres", lambda *_a, **_k: True)
+    monkeypatch.setattr(db_stores, "get_stores", lambda *_a, **_k: fake_bundle)
+
+    accept(client, cid)
+    offer = shown(client, cid)
+    assert (offer["state"], offer["can_create"]) == ("offered", True)
+    assert offer["dsl"] == WANTED and offer["version"] == 8
+
+    r = confirm(client, cid, offer)
+    assert r.status_code == 201, r.text
+    assert (r.json()["state"], r.json()["rule_status"]) == ("created", "draft")
+    assert [(a, o) for a, o, _ in sealed(client)] == [
+        ("rule_draft_proposed", "offered"),
+        ("rule_draft_confirmed", "confirmed"),
+        ("rule_draft_created", "created"),
+    ]

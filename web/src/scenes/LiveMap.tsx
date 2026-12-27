@@ -1,63 +1,107 @@
-import { useReducedMotion } from 'framer-motion';
-import { useMemo } from 'react';
-import type { AgentRecord } from '@/lib/agentRegistry';
-import { liveBranches } from '@/lib/liveBranches';
+// The run as the six agents and the checks between them. A1 and A2 are two paths that do not touch
+// until C3, because neither reader sees the other's answer.
+import clsx from 'clsx';
+import { agentMap, type MapId, type MapNode } from '@/lib/agentMap';
 import type { LiveState } from '@/lib/runState';
-import { PALETTE } from '@/theme/palette';
-import { Branches } from '@/ui/Branches';
+import type { UiEvent } from '@/api/types';
 
-/** The run as branches, top to bottom, beside the step being looked at. */
-export function LiveMap({
-  agents,
-  state,
-  fileName,
-  selectedSlot,
-  onSelectSlot,
-}: {
-  agents: AgentRecord[];
-  state?: LiveState;
-  fileName?: string;
-  selectedSlot?: string | null;
-  onSelectSlot: (slot: string) => void;
-}) {
-  const still = useReducedMotion();
-  const { nodes, edges } = useMemo(() => liveBranches(agents, state), [agents, state]);
-  const status = useMemo(() => new Map(agents.map((a) => [a.slot, a.status])), [agents]);
-  const quiet = !agents.some((a) => a.eventCount > 0 || a.status !== 'pending');
+const WORD: Record<MapNode['state'], string> = {
+  waiting: 'Waiting',
+  working: 'Working',
+  done: 'Done',
+  blocked: 'Blocked',
+  'not-run': 'Did not run',
+};
 
+function Node({ node, picked, onPick }: { node: MapNode; picked: boolean; onPick: (id: MapId) => void }) {
+  const { state, hue } = node;
   return (
-    <div data-live-map="true" className="flex h-full min-h-0 flex-col rounded-card border border-foam bg-white p-4">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <span className="label">Live map</span>
-        {fileName && <span className="max-w-[180px] truncate text-xs text-ink-2" title={fileName}>{fileName}</span>}
-      </div>
-      {quiet && (
-        <p role="status" data-live-quiet="true" className="mb-3 rounded-chip border border-dashed border-foam px-3 py-2 text-xs text-ink-2">
+    <button
+      type="button"
+      data-map-node={node.id}
+      data-state={state}
+      aria-pressed={picked}
+      aria-label={`${node.code} ${node.name}: ${WORD[state]}${node.text ? `. ${node.text}` : ''}`.trim()}
+      onClick={() => onPick(node.id)}
+      className={clsx(
+        'w-full min-w-0 rounded-lg border-2 px-3 py-2 text-left',
+        state === 'waiting' && 'border-[#889098] bg-white',
+        state === 'not-run' && 'border-dashed border-[#889098] bg-[#F8F9FA]',
+        state === 'working' && 'bg-white motion-safe:animate-pulse',
+        state === 'blocked' && 'border-[#A32D2D] bg-white',
+        picked && 'ring-2 ring-offset-2 ring-[#343A40]',
+      )}
+      style={
+        state === 'working' ? { borderColor: hue } : state === 'done' ? { borderColor: hue, backgroundColor: `${hue}14` } : undefined
+      }
+    >
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="truncate text-[13px] font-medium" style={{ color: state === 'waiting' || state === 'not-run' ? '#343A40' : hue }}>
+          {node.code && <span className="mono mr-1.5">{node.code}</span>}
+          {node.name}
+        </span>
+        <span className={clsx('shrink-0 text-[11px]', state === 'blocked' ? 'text-[#A32D2D]' : 'text-[#6C747C]')}>{WORD[state]}</span>
+      </span>
+      {node.text && (
+        <span className={clsx('mt-1 block break-words text-[11px] leading-4', state === 'blocked' ? 'text-[#A32D2D]' : 'text-[#343A40]')}>
+          {node.text}
+        </span>
+      )}
+    </button>
+  );
+}
+
+const Down = () => <span aria-hidden className="mx-auto block h-3 w-px bg-[#889098]" />;
+
+export function LiveMap({
+  state,
+  events,
+  picked,
+  onPick,
+}: {
+  state: LiveState;
+  events: UiEvent[];
+  picked: MapId | null;
+  onPick: (id: MapId) => void;
+}) {
+  const map = agentMap(state, events);
+  const at = (id: MapId) => <Node node={map[id]} picked={picked === id} onPick={onPick} />;
+  return (
+    <div data-live-map="true" role="group" aria-label="The steps of this check" className="rounded-card border border-line bg-white p-4">
+      {events.length === 0 && (
+        <p role="status" data-live-quiet="true" className="mb-3 text-xs text-[#6C747C]">
           Backend is quiet. Nothing has been reported yet.
         </p>
       )}
-      <div tabIndex={0} role="group" aria-label="Live steps" className="scroll-panel -m-1 min-h-0 flex-1 p-1">
-        <Branches
-          label="The steps of this check"
-          size="compact"
-          direction="down"
-          nodes={nodes}
-          edges={edges}
-          picked={selectedSlot}
-          onPick={onSelectSlot}
-          canPick={(id) => !['pending', 'skipped'].includes(status.get(id) ?? 'pending')}
-          extras={(e, path) => {
-            if (status.get(e.to) === 'failed') return <g data-escalation-packet={e.to} />;
-            // Work is passing along this line now.
-            if (status.get(e.to) !== 'running' || status.get(e.from) !== 'completed') return null;
-            return (
-              <circle data-edge-packet={e.to} r={3} fill={PALETTE.pine} opacity={still ? 0 : 1}>
-                {!still && <animateMotion dur="1.4s" repeatCount="indefinite" path={path} />}
-              </circle>
-            );
-          }}
-        />
+      {at('ingest')}
+      <span aria-hidden className="mx-auto block h-3 w-1/2 border-x border-t border-[#889098]" />
+      <div className="grid grid-cols-2 gap-6">
+        <div data-lane="a1" className="min-w-0">
+          {at('a1')}
+          <Down />
+          {at('c1a')}
+        </div>
+        <div data-lane="a2" className="min-w-0">
+          {at('a2')}
+          <Down />
+          {at('c1b')}
+        </div>
       </div>
+      <span aria-hidden className="mx-auto block h-3 w-1/2 border-x border-b border-[#889098]" />
+      {at('c3')}
+      <Down />
+      <div className="grid grid-cols-2 gap-6">
+        {at('a3')}
+        {at('a4')}
+      </div>
+      <Down />
+      {at('a5')}
+      {(['c2', 'c4', 'c5', 'a6', 'c6'] as const).map((id) => (
+        <div key={id}>
+          <Down />
+          {at(id)}
+        </div>
+      ))}
     </div>
   );
 }

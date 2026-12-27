@@ -7,8 +7,8 @@ async function signIn(page: Page, who: string) {
   await page.getByLabel('Email').fill(`${who}@e2e.test`);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  // The admin's home sends them on to /admin.
-  await expect(page).toHaveURL(who === 'admin' ? /\/admin$/ : /\/$/);
+  // The admin's home sends them on to /dashboard.
+  await expect(page).toHaveURL(who === 'admin' ? /\/dashboard$/ : /\/$/);
 }
 
 /**
@@ -26,7 +26,7 @@ test.describe('Users -> Critical Issue -> Admin Queue -> Rollout Gate', () => {
     await signIn(page, 'analyst');
 
     await page.goto('/users');
-    await expect(page.getByRole('heading', { name: 'Users Page' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Borrower cohort' })).toBeVisible();
 
     // Open the issue report flow for the first user
     await page.getByRole('button', { name: /Report an issue for/i }).first().click();

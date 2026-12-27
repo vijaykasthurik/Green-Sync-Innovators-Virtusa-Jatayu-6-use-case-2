@@ -103,8 +103,20 @@ _NEUTRAL_WORDS = frozenset(
 )
 
 
+_AMOUNT_WORDS = (
+    r"zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|"
+    r"fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|"
+    r"eighty|ninety|hundred|thousand|lakhs?|lacs?|crores?|and|only"
+)
+_PAREN_RUPEE_WORDS_RE = re.compile(
+    rf"\(\s*(?:rupees?|rs\.?|inr)\s+(?:(?:{_AMOUNT_WORDS})[\s,-]*)+\)",
+    re.IGNORECASE,
+)
+
+
 def _strip_amounts(text: str) -> str:
     """The sentence without its amount wording, so "not exceeding" is not read as a "not"."""
+    text = _PAREN_RUPEE_WORDS_RE.sub(" ", text)
     for _, pattern in _LIMITS:
         text = pattern.sub(" ", text)
     text = _AMOUNT_RE.sub(" ", text)

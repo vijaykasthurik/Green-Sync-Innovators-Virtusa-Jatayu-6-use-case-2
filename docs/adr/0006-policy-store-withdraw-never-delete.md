@@ -1,6 +1,6 @@
 # ADR 0006 — Bank Policies Are Withdrawn, Never Hard-Deleted
 
-**Status:** Accepted  
+**Status:** Accepted; delete behaviour amended 2026-12-27 (see Amendment)  
 **Date:** 2026-12-25  
 **Author:** Akash S M (`feat/policy-cache-and-admin-ui`)
 
@@ -21,3 +21,10 @@ We had to decide what happens when an admin removes a stored bank policy: hard-d
 - **Audit trail integrity:** Deleting a policy that a historical comparison relied on makes it impossible to verify what clauses or offsets produced the reported drift. Retaining the immutable SHA-256 snapshot preserves reproducibility indefinitely.
 - **Immutability for past runs:** Uploading a new policy version marks the previous active version `superseded` (never overwritten) and never re-points an old run at the newer policy.
 - **Honest absence state:** Returning `not compared, no policy` when all stored policies are withdrawn prevents a withdrawn policy or test fixture from silently masquerading as the bank's live policy.
+
+## Amendment — 2026-12-27: delete deletes
+
+Decision 2 no longer applies to `DELETE`. An unreferenced policy that is deleted loses its row,
+PDF, parsed clauses and index; a `policy_deleted` entry in the action log records its name,
+version, hash, who and when. `withdraw` is unchanged. Decision 1 stands: a policy that past runs
+compared against is still refused with `409` and can only be withdrawn.

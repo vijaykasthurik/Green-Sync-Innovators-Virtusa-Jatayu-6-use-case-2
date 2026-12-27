@@ -1,4 +1,5 @@
 import ast
+import re
 from datetime import date
 from typing import Any, Literal
 
@@ -214,6 +215,38 @@ _SCB_EXPR = (
     "'scheduled_commercial_bank_private', 'scheduled_commercial_bank_public')"
 )
 
+_PORTFOLIO_THRESHOLD_RE = re.compile(
+    r"(digital[\s-]*lending\s+)?(portfolio|asset\s+size|assets|loan\s+book)"
+    r"[^.;]{0,40}?\b(above|exceeding|exceeds|over|more\s+than|at\s+least|of\s+rs\.?|>=|>)\s*"
+    r"(?:₹|rs\.?|inr)?\s*(\d+(?:[.,]\d+)?)\s*(crore|cr|lakh|lac)?",
+    re.IGNORECASE,
+)
+
+
+def _portfolio_condition(text: str) -> tuple[str, str] | None:
+    """Extract an optional portfolio/asset threshold predicate so missing fields yield UNKNOWN."""
+    m = _PORTFOLIO_THRESHOLD_RE.search(text)
+    if not m:
+        return None
+    is_dl = bool(m.group(1))
+    kind = (m.group(2) or "").lower()
+    raw_num = m.group(4).replace(",", "")
+    unit = (m.group(5) or "").lower()
+    try:
+        val = float(raw_num)
+    except ValueError:
+        return None
+    mult = 10_000_000 if unit in ("crore", "cr") else 100_000 if unit in ("lakh", "lac") else 1
+    amount = int(round(val * mult))
+    field = (
+        "digital_lending_portfolio_inr"
+        if is_dl
+        else "asset_size_inr"
+        if "asset" in kind
+        else "portfolio_size_inr"
+    )
+    return field, f"{field} > {amount}"
+
 
 def build_predicate(
     ob: Obligation,
@@ -231,22 +264,38 @@ def build_predicate(
     def has_field(key: str) -> bool:
         return profile is not None and key in profile.fields
 
+    def _with_portfolio(pred: Predicate) -> Predicate:
+        extra = _portfolio_condition(text)
+        if extra is None:
+            return pred
+        fname, fexpr = extra
+        if fname in pred.fields:
+            return pred
+        return Predicate(
+            expression=f"({pred.expression}) and {fexpr}",
+            fields=[*pred.fields, fname],
+        )
+
     if (
         "urban co-operative" in text
         or "co-operative bank" in text
         or "ucb" in text
         or ucb_scoped_doc
     ) and has_field("is_cooperative_bank"):
-        return Predicate(
-            expression="is_cooperative_bank == True",
-            fields=["is_cooperative_bank"],
+        return _with_portfolio(
+            Predicate(
+                expression="is_cooperative_bank == True",
+                fields=["is_cooperative_bank"],
+            )
         )
     if ("pmegp" in text or "kvic" in text or "employment generation" in text) and has_field(
         "participates_pmegp"
     ):
-        return Predicate(
-            expression=f"{_SCB_EXPR} and participates_pmegp == True",
-            fields=["bank_category", "participates_pmegp"],
+        return _with_portfolio(
+            Predicate(
+                expression=f"{_SCB_EXPR} and participates_pmegp == True",
+                fields=["bank_category", "participates_pmegp"],
+            )
         )
     if "mse" in text or "msme" in text or "micro and small" in text:
         if (
@@ -254,20 +303,28 @@ def build_predicate(
             and "borrower_class" not in profile.fields
             and has_field("lends_to_mse")
         ):
-            return Predicate(
-                expression=f"{_SCB_EXPR} and lends_to_mse == True",
-                fields=["bank_category", "lends_to_mse"],
+            return _with_portfolio(
+                Predicate(
+                    expression=f"{_SCB_EXPR} and lends_to_mse == True",
+                    fields=["bank_category", "lends_to_mse"],
+                )
             )
         if "floating" in text:
-            return Predicate(
-                expression="borrower_class == 'MSE' and offers_floating_rate_mse_loans == True",
-                fields=["borrower_class", "offers_floating_rate_mse_loans"],
+            return _with_portfolio(
+                Predicate(
+                    expression="borrower_class == 'MSE' and offers_floating_rate_mse_loans == True",
+                    fields=["borrower_class", "offers_floating_rate_mse_loans"],
+                )
             )
-        return Predicate(
-            expression="borrower_class == 'MSE'",
-            fields=["borrower_class"],
+        return _with_portfolio(
+            Predicate(
+                expression="borrower_class == 'MSE'",
+                fields=["borrower_class"],
+            )
         )
-    return Predicate(
-        expression=_SCB_EXPR,
-        fields=["bank_category"],
+    return _with_portfolio(
+        Predicate(
+            expression=_SCB_EXPR,
+            fields=["bank_category"],
+        )
     )

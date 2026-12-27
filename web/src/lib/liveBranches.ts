@@ -1,8 +1,9 @@
 // The live run as branches: which step feeds which, and what each one has produced so far.
+import { PALETTE } from '@/theme/palette';
 import type { BranchEdge, BranchNode, BranchState, StepFacts, StepLink } from '@/ui/Branches';
 import { AGENT_BY_SLOT, type AgentRecord, type AgentStatus } from './agentRegistry';
 import { inspectorUrl, reviewUrl } from './routes';
-import type { LiveState } from './runState';
+import { NOT_RUN, type LiveState } from './runState';
 import { between } from './stepTimes';
 
 export const STATE_OF: Record<AgentStatus, BranchState> = {
@@ -94,6 +95,15 @@ export function liveLink(slot: string, runId: string, finished: boolean): StepLi
 
 export function liveBranches(agents: AgentRecord[], s?: LiveState): { nodes: BranchNode[]; edges: BranchEdge[] } {
   let extra = 7;
+const AGENT_HUE: Record<string, string> = {
+  a1: PALETTE.agents.a1.light,
+  a2: PALETTE.agents.a2.light,
+  a3: PALETTE.agents.a3.light,
+  a4: PALETTE.agents.a4.light,
+  a5: PALETTE.agents.a5.light,
+  mid: PALETTE.agents.a6.light,
+};
+
   const nodes = agents.map((a): BranchNode => {
     const [col, row, label] = PLACE[a.slot] ?? [extra++, 0.5, a.role];
     const made = s ? produced(a.slot, s) : null;
@@ -104,7 +114,15 @@ export function liveBranches(agents: AgentRecord[], s?: LiveState): { nodes: Bra
       row,
       label,
       state: state === 'done' && made?.count === 0 ? 'empty' : state,
-      sub: a.status === 'failed' ? 'Failed, routed to escalation' : a.status === 'skipped' ? `Not run: ${a.reason ?? 'the reason was not reported'}` : (made?.text ?? null),
+      accent: a.status !== 'pending' && a.status !== 'skipped' ? AGENT_HUE[a.slot] : undefined,
+      sub:
+        a.status === 'failed'
+          ? 'Failed, routed to escalation'
+          : a.status === 'skipped'
+            ? a.reason?.startsWith(NOT_RUN)
+              ? a.reason
+              : `Not run: ${a.reason ?? 'the reason was not reported'}`
+            : (made?.text ?? null),
       name: `${AGENT_BY_SLOT[a.slot]?.role ?? a.role}: ${a.status === 'completed' ? 'done' : a.status}`,
     };
   });
