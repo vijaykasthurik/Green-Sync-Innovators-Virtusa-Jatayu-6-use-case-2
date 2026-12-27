@@ -191,6 +191,7 @@ def main(run_dir: str) -> int:
             str(root / "upload.pdf"),
             cfg["profile"],
             policy_pdf_path=cfg.get("policy_pdf"),
+            policy_pdf_paths=cfg.get("policy_pdfs"),
             policy_store_dir=cfg.get("policy_store_dir"),
             rules_path=cfg.get("rules"),
             active_obligations_path=cfg.get("active_obligations"),

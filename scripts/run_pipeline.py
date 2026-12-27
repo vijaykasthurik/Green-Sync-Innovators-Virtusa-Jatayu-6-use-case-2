@@ -96,12 +96,52 @@ def _serialize_models(
     return build_independence_summary(records, configs, family_guard=family_guard)
 
 
+class _MultiPolicyIndex:
+    """Search across multiple cached per-policy HybridIndex instances without re-embedding."""
+
+    def __init__(self, indexes: list[HybridIndex]) -> None:
+        self._indexes = indexes
+
+    @property
+    def embedding_backend(self) -> str:
+        return self._indexes[0].embedding_backend if self._indexes else ""
+
+    @property
+    def last_search_backend(self) -> str | None:
+        backends = [
+            getattr(idx, "last_search_backend", None)
+            for idx in self._indexes
+            if getattr(idx, "last_search_backend", None)
+        ]
+        return ",".join(dict.fromkeys(backends)) if backends else None
+
+    def prefetch_queries(self, queries: list[str]) -> None:
+        for idx in self._indexes:
+            idx.prefetch_queries(queries)
+
+    def search(self, query: str, k: int = 5, kind: DocType | None = None) -> list[Any]:
+        hits: list[Any] = []
+        seen: set[str] = set()
+        for idx in self._indexes:
+            for h in idx.search(query, k=k, kind=kind):
+                if h.clause_id not in seen:
+                    seen.add(h.clause_id)
+                    hits.append(h)
+        hits.sort(key=lambda h: float(getattr(h, "score", 0.0)), reverse=True)
+        return hits[:k]
+
+    def close(self) -> None:
+        for idx in self._indexes:
+            idx.close()
+
+
 def run_end_to_end(
     pdf_path: str | Path,
     profile_path: str | Path,
     *,
     doc_type: DocType = DocType.CIRCULAR,
     policy_pdf_path: str | Path | None = None,
+    policy_pdf_paths: list[str | Path] | None = None,
     policy_store_dir: str | Path | None = None,
     rules_path: str | Path | None = None,
     active_obligations_path: str | Path | None = None,
@@ -168,139 +208,176 @@ def run_end_to_end(
     policy_clause_count: int | None = None
     policy_model_calls = 0
     policy_elapsed_ms: float | None = None
-    if policy_pdf_path is not None:
+    _pol_candidates: list[Path] = []
+    _seen_pol_shas: set[str] = set()
+    for _raw_p in (policy_pdf_paths if policy_pdf_paths else ([policy_pdf_path] if policy_pdf_path is not None else [])):
+        if _raw_p is None:
+            continue
+        _p = Path(_raw_p)
+        if not _p.is_file():
+            continue
+        _sha = sha256_file(_p)
+        if _sha not in _seen_pol_shas:
+            _seen_pol_shas.add(_sha)
+            _pol_candidates.append(_p)
+
+    if _pol_candidates:
         import time as _time
 
         t_pol0 = _time.perf_counter()
-        pol_file = Path(policy_pdf_path)
-        policy_sha256 = sha256_file(pol_file)
         pstore_root = (
             Path(policy_store_dir)
             if policy_store_dir is not None
             else (settings.storage_dir / "policy_store")
         )
         pstore = PolicyStore(pstore_root)
-        if pstore.get(policy_sha256) is None:
-            pstore.register_local_file(
-                pol_file, uploaded_by="pipeline", make_active=(pstore.get_active() is None)
-            )
         embedder = _load_embedder_from_config()
 
         from src.db.stores.factory import get_stores as _get_stores
 
         _stores = _get_stores()
-        _used_pgvector = False
-        if _stores.backend == "postgres" and pstore.has_pg_parse(policy_sha256):
-            pol_rec, pol_reg = pstore.load_parse(policy_sha256)
-            cids = [c.clause_id for c in pol_reg.clauses]
-            alias_counts = _stores.embeddings.model_aliases_for_sources("policy", cids)
-            matched_entry = None
-            for _entry in getattr(embedder, "chain", []):
-                if alias_counts.get(_entry.alias, 0) >= len(cids) and cids:
-                    matched_entry = _entry
-                    break
-            if matched_entry is not None:
-                embedder.active_alias = matched_entry.alias
-                embedder.active_dim = matched_entry.dim
-                actual_backend = f"cloud:{matched_entry.alias}:dim={matched_entry.dim}"
-                policy_index = HybridIndex(db_path=":memory:", embedder=embedder)
-                policy_index.hydrate_from_registry(
-                    pol_reg, DocType.POLICY, embedding_backend=actual_backend
+
+        def _load_one_policy(pol_file: Path) -> tuple[str, Any, ClauseRegistry, HybridIndex, bool]:
+            sha = sha256_file(pol_file)
+            if pstore.get(sha) is None:
+                pstore.register_local_file(
+                    pol_file, uploaded_by="pipeline", make_active=(pstore.get_active() is None)
                 )
-                policy_cache_hit = True
-                _used_pgvector = True
+            _used_pgvector = False
+            cache_hit = False
+            p_rec: Any = None
+            p_reg: ClauseRegistry | None = None
+            p_idx: HybridIndex | None = None
+            if _stores.backend == "postgres" and pstore.has_pg_parse(sha):
+                p_rec, p_reg = pstore.load_parse(sha)
+                cids = [c.clause_id for c in p_reg.clauses]
+                alias_counts = _stores.embeddings.model_aliases_for_sources("policy", cids)
+                matched_entry = None
+                for _entry in getattr(embedder, "chain", []):
+                    if alias_counts.get(_entry.alias, 0) >= len(cids) and cids:
+                        matched_entry = _entry
+                        break
+                if matched_entry is not None:
+                    embedder.active_alias = matched_entry.alias
+                    embedder.active_dim = matched_entry.dim
+                    actual_backend = f"cloud:{matched_entry.alias}:dim={matched_entry.dim}"
+                    p_idx = HybridIndex(db_path=":memory:", embedder=embedder)
+                    p_idx.hydrate_from_registry(
+                        p_reg, DocType.POLICY, embedding_backend=actual_backend
+                    )
+                    cache_hit = True
+                    _used_pgvector = True
 
-        idx_path = pstore.index_path(policy_sha256, embedding_backend=embedder.backend_id)
-        if not _used_pgvector and not idx_path.is_file():
-            # Reuse an already-cached index for any healthy entry in the configured chain,
-            # pinning the embedder to that exact alias so policy & query vectors always match.
-            for _entry in getattr(embedder, "chain", []):
-                _cand_backend = f"cloud:{_entry.alias}:dim={_entry.dim}"
-                _cand_path = pstore.index_path(policy_sha256, embedding_backend=_cand_backend)
-                if _cand_path.is_file():
-                    embedder.active_alias = _entry.alias
-                    embedder.active_dim = _entry.dim
-                    idx_path = _cand_path
-                    break
-        legacy_idx_path = pstore.index_path(policy_sha256)
-        if not _used_pgvector and not idx_path.is_file() and legacy_idx_path.is_file():
-            # Adopt legacy index.sqlite3 only if its stored backend matches live embedder.
-            try:
-                _probe = HybridIndex(db_path=legacy_idx_path, embedder=embedder)
-                _probe.close()
-                idx_path = legacy_idx_path
-            except ValueError:
+            idx_path = pstore.index_path(sha, embedding_backend=embedder.backend_id)
+            if not _used_pgvector and not idx_path.is_file():
+                for _entry in getattr(embedder, "chain", []):
+                    _cand_backend = f"cloud:{_entry.alias}:dim={_entry.dim}"
+                    _cand_path = pstore.index_path(sha, embedding_backend=_cand_backend)
+                    if _cand_path.is_file():
+                        embedder.active_alias = _entry.alias
+                        embedder.active_dim = _entry.dim
+                        idx_path = _cand_path
+                        break
+            legacy_idx_path = pstore.index_path(sha)
+            if not _used_pgvector and not idx_path.is_file() and legacy_idx_path.is_file():
+                try:
+                    _probe = HybridIndex(db_path=legacy_idx_path, embedder=embedder)
+                    _probe.close()
+                    idx_path = legacy_idx_path
+                except ValueError:
+                    pass
+
+            if _used_pgvector:
                 pass
+            elif (
+                pstore.record_path(sha).is_file()
+                and pstore.clauses_path(sha).is_file()
+                and idx_path.is_file()
+            ):
+                p_rec, p_reg = pstore.load_parse(sha)
+                try:
+                    p_idx = HybridIndex(db_path=idx_path, embedder=embedder)
+                    cache_hit = True
+                except ValueError:
+                    p_idx = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
+                    p_idx.add(p_reg, DocType.POLICY)
+                    cache_hit = False
+            elif pstore.record_path(sha).is_file() and pstore.clauses_path(sha).is_file():
+                p_rec, p_reg = pstore.load_parse(sha)
+                p_idx = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
+                p_idx.add(p_reg, DocType.POLICY)
+                actual_path = pstore.index_path(sha, embedding_backend=p_idx.embedding_backend)
+                if actual_path != idx_path:
+                    import shutil as _shutil
 
-        if _used_pgvector:
-            pass
-        elif (
-            pstore.record_path(policy_sha256).is_file()
-            and pstore.clauses_path(policy_sha256).is_file()
-            and idx_path.is_file()
-        ):
-            pol_rec, pol_reg = pstore.load_parse(policy_sha256)
-            try:
-                policy_index = HybridIndex(db_path=idx_path, embedder=embedder)
-                policy_cache_hit = True
-            except ValueError:
-                policy_index = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
-                policy_index.add(pol_reg, DocType.POLICY)
-                policy_cache_hit = False
-        elif (
-            pstore.record_path(policy_sha256).is_file()
-            and pstore.clauses_path(policy_sha256).is_file()
-        ):
-            pol_rec, pol_reg = pstore.load_parse(policy_sha256)
-            policy_index = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
-            policy_index.add(pol_reg, DocType.POLICY)
-            # If embedder fell back to a secondary alias, persist under its actual backend slug too.
-            actual_path = pstore.index_path(
-                policy_sha256, embedding_backend=policy_index.embedding_backend
-            )
-            if actual_path != idx_path:
-                import shutil as _shutil
+                    p_idx.close()
+                    _shutil.copy2(idx_path, actual_path)
+                    idx_path.unlink(missing_ok=True)
+                    p_idx = HybridIndex(db_path=actual_path, embedder=embedder)
+                cache_hit = False
+            else:
+                p_rec, p_reg = load_policy(str(pol_file), audit_log=audit, trace_id=trace_id)
+                p_idx = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
+                p_idx.add(p_reg, DocType.POLICY)
+                pstore.save_parse(
+                    sha,
+                    p_rec,
+                    p_reg,
+                    embedding_backend=p_idx.embedding_backend,
+                )
+                cache_hit = False
+            assert p_reg is not None and p_idx is not None
+            return sha, p_rec, p_reg, p_idx, cache_hit
 
-                policy_index.close()
-                _shutil.copy2(idx_path, actual_path)
-                idx_path.unlink(missing_ok=True)
-                policy_index = HybridIndex(db_path=actual_path, embedder=embedder)
-            policy_cache_hit = False
+        _loaded_policies = [_load_one_policy(pf) for pf in _pol_candidates]
+        policy_sha256 = _loaded_policies[0][0]
+        pol_rec = _loaded_policies[0][1]
+        policy_cache_hit = all(item[4] for item in _loaded_policies)
+
+        _clause_owner: dict[str, str] = {}
+        _all_pol_clauses: list[Clause] = []
+        for _sha, _, _preg, _, _ in _loaded_policies:
+            for _c in _preg.clauses:
+                _all_pol_clauses.append(_c)
+                _clause_owner[_c.clause_id] = _sha
+        if len(_loaded_policies) == 1:
+            pol_reg = _loaded_policies[0][2]
+            policy_index = _loaded_policies[0][3]
         else:
-            pol_rec, pol_reg = load_policy(str(pol_file), audit_log=audit, trace_id=trace_id)
-            policy_index = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
-            policy_index.add(pol_reg, DocType.POLICY)
-            pstore.save_parse(
-                policy_sha256,
-                pol_rec,
-                pol_reg,
-                embedding_backend=policy_index.embedding_backend,
+            pol_reg = ClauseRegistry(
+                document_id="ACTIVE-POLICIES",
+                clauses=_all_pol_clauses,
+                full_text="\n\n".join(_preg.full_text for _, _, _preg, _, _ in _loaded_policies),
             )
-            policy_cache_hit = False
+            policy_index = _MultiPolicyIndex([item[3] for item in _loaded_policies])  # type: ignore[assignment]
 
         policy_record_dict = pol_rec.model_dump(mode="json")
         policy_clause_count = len(pol_reg.clauses)
 
-        # Select candidate policy clauses relevant to the incoming circular.
-        target_clauses: list[Clause] = list(pol_reg.clauses)
-        if len(pol_reg.clauses) > 16:
-            policy_index.prefetch_queries([c.text[:800] for c in registry.clauses])
-            seen_cids: set[str] = set()
-            cand_clauses: list[Clause] = []
-            for circ_clause in registry.clauses:
-                hits = policy_index.search(circ_clause.text[:800], k=4, kind=DocType.POLICY)
-                for h in hits:
-                    if h.clause_id not in seen_cids:
-                        c_obj = pol_reg.get(h.clause_id)
-                        if c_obj is not None:
-                            seen_cids.add(h.clause_id)
-                            cand_clauses.append(c_obj)
-            if cand_clauses:
-                target_clauses = cand_clauses
+        # Select candidate policy clauses relevant to the incoming circular from EVERY active policy.
+        target_clauses: list[Clause] = []
+        seen_cids: set[str] = set()
+        _query_texts = [c.text[:800] for c in registry.clauses]
+        for _, _, _preg, _pidx, _ in _loaded_policies:
+            if len(_preg.clauses) <= 16:
+                for _c in _preg.clauses:
+                    if _c.clause_id not in seen_cids:
+                        seen_cids.add(_c.clause_id)
+                        target_clauses.append(_c)
+            else:
+                _pidx.prefetch_queries(_query_texts)
+                for _qt in _query_texts:
+                    hits = _pidx.search(_qt, k=4, kind=DocType.POLICY)
+                    for h in hits:
+                        if h.clause_id not in seen_cids:
+                            c_obj = _preg.get(h.clause_id)
+                            if c_obj is not None:
+                                seen_cids.add(h.clause_id)
+                                target_clauses.append(c_obj)
+        if not target_clauses:
+            target_clauses = list(pol_reg.clauses)
 
-        # Reuse cached A1 policy forms keyed by content hash + clause_id so identical
-        # policy bytes produce identical forms without repeated model calls.
-        # Also negatively cache zero-obligation clauses keyed by (clause_sha + prompt_version).
+        # Reuse cached A1 policy forms keyed by content hash + clause_id per policy.
         import hashlib as _hashlib
 
         _prompt_ver = _hashlib.sha256(
@@ -311,8 +388,19 @@ def run_end_to_end(
             _csha = _hashlib.sha256(c.text.encode("utf-8")).hexdigest()[:16]
             return f"{_csha}:{_prompt_ver}"
 
-        cached_forms = pstore.load_cached_forms(policy_sha256)
-        cached_empty_keys = pstore.load_cached_empty_keys(policy_sha256)
+        _cached_by_sha = {
+            _sha: pstore.load_cached_forms(_sha) for _sha, _, _, _, _ in _loaded_policies
+        }
+        _empty_by_sha = {
+            _sha: pstore.load_cached_empty_keys(_sha) for _sha, _, _, _, _ in _loaded_policies
+        }
+        cached_forms: dict[str, NormalisedForm] = {}
+        cached_empty_keys: set[str] = set()
+        for _cf in _cached_by_sha.values():
+            cached_forms.update(_cf)
+        for _ek in _empty_by_sha.values():
+            cached_empty_keys.update(_ek)
+
         policy_forms = {
             c.clause_id: cached_forms[c.clause_id]
             for c in target_clauses
@@ -338,16 +426,21 @@ def run_end_to_end(
                 quarantined_out=policy_quarantined,
             )
             policy_forms.update(new_forms)
-            merged_forms = {**cached_forms, **new_forms}
-            new_empty_keys = {
-                _empty_clause_key(c) for c in missing_clauses if c.clause_id not in new_forms
-            }
-            if new_forms or new_empty_keys:
-                pstore.save_cached_forms(
-                    policy_sha256,
-                    merged_forms,
-                    empty_keys=cached_empty_keys | new_empty_keys,
-                )
+            for _sha, _, _, _, _ in _loaded_policies:
+                _pol_new_forms = {
+                    cid: form for cid, form in new_forms.items() if _clause_owner.get(cid) == _sha
+                }
+                _pol_new_empty = {
+                    _empty_clause_key(c)
+                    for c in missing_clauses
+                    if _clause_owner.get(c.clause_id) == _sha and c.clause_id not in new_forms
+                }
+                if _pol_new_forms or _pol_new_empty:
+                    pstore.save_cached_forms(
+                        _sha,
+                        {**_cached_by_sha[_sha], **_pol_new_forms},
+                        empty_keys=_empty_by_sha[_sha] | _pol_new_empty,
+                    )
         policy_model_calls = len(llm_records) - llm_before
         policy_elapsed_ms = round((_time.perf_counter() - t_pol0) * 1000, 2)
 
@@ -360,6 +453,8 @@ def run_end_to_end(
                 outcome="reused" if policy_cache_hit else "stored",
                 payload={
                     "policy_sha256": policy_sha256,
+                    "policy_count": len(_loaded_policies),
+                    "policy_sha256s": [_sha for _sha, _, _, _, _ in _loaded_policies],
                     "clause_count": policy_clause_count,
                     "cached_forms_reused": sum(
                         1 for c in target_clauses if c.clause_id in cached_forms

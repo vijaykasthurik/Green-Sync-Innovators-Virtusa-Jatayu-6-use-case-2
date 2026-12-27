@@ -146,3 +146,16 @@ def test_upload_from_url_stages_pdf_and_rejects_errors(ready, monkeypatch):
     r2 = ready.post("/api/uploads/from-url", json={"url": "http://example.org/c.pdf"})
     assert r2.status_code == 422
     assert r2.json()["code"] == "url_fetch_failed"
+
+
+def test_snapshot_includes_all_active_policies(ready, api_env):
+    store = PolicyStore(api_env["data"] / "policy_store")
+    p1, _ = store.register_upload(pdf("Policy one. "), name="Policy One", filename="p1.pdf", uploaded_by="admin")
+    p2, _ = store.register_upload(pdf("Policy two. "), name="Policy Two", filename="p2.pdf", uploaded_by="admin")
+    snap = reference.snapshot_for_run()
+    assert snap["policy_included"] is True
+    assert set(snap["policy_names"]) == {"Policy One", "Policy Two"}
+    assert set(snap["policy_shas"]) == {p1.short_sha, p2.short_sha}
+    assert len(snap["policy_pdfs"]) == 2
+    cfg = reference.worker_config(snap)
+    assert len(cfg["policy_pdfs"]) == 2

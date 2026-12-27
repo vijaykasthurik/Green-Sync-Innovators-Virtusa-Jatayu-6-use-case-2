@@ -118,6 +118,29 @@ def _active_policy() -> tuple[PolicyEntry | None, Path | None, str | None]:
     return active, None, "the active stored bank policy file is missing"
 
 
+def all_active_policies() -> list[tuple[PolicyEntry, Path]]:
+    """Return all active policies whose PDF file is present (newest version first)."""
+    from src.db.stores.factory import get_stores
+
+    s = get_settings()
+    root = s.data_dir / "policy_store"
+    is_pg = get_stores().backend == "postgres"
+    if not is_pg and not (root / "policies.sqlite3").is_file():
+        return []
+    try:
+        store = PolicyStore(root)
+        entries = [e for e in store.list_policies() if e.status == "active"]
+    except sqlite3.Error:
+        return []
+    entries.sort(key=lambda e: -e.version)
+    out: list[tuple[PolicyEntry, Path]] = []
+    for e in entries:
+        pdf = store.pdf_path(e.sha256)
+        if pdf.is_file():
+            out.append((e, pdf))
+    return out
+
+
 def live_rules() -> LiveRules:
     return read_live_rules(get_settings().data_dir / "rules.sqlite3")
 
@@ -203,6 +226,13 @@ def snapshot_for_run(rules: LiveRules | None = None, choice: str | None = None) 
     s = get_settings()
     include_policy, reason = policy_decision(choice)
     entry, pol_path, _ = _chosen_policy(choice)
+    active_list = all_active_policies() if include_policy else []
+    if include_policy and entry is not None and pol_path is not None:
+        if all(e.sha256 != entry.sha256 for e, _ in active_list):
+            active_list.insert(0, (entry, pol_path))
+    policy_pdfs = [str(p) for _, p in active_list] if include_policy else []
+    policy_shas = [e.short_sha for e, _ in active_list] if include_policy else []
+    policy_names = [e.name for e, _ in active_list] if include_policy else []
     rules = rules or live_rules()
     act_ok = s.reference_active_obligations is not None and s.reference_active_obligations.is_file()
     profile_name = None
@@ -220,6 +250,9 @@ def snapshot_for_run(rules: LiveRules | None = None, choice: str | None = None) 
         "policy_sha": _sha(pol_path) if include_policy else None,
         "policy_name": entry.name if include_policy and entry is not None else None,
         "policy_pdf": str(pol_path) if include_policy and pol_path is not None else None,
+        "policy_shas": policy_shas,
+        "policy_names": policy_names,
+        "policy_pdfs": policy_pdfs,
         "rules_included": bool(rules.rules),
         "rules_reason": rules.reason,
         "rules_sha": rules.sha,
@@ -240,6 +273,7 @@ def worker_config(snap: dict[str, Any]) -> dict[str, Any]:
         "ingestion_db": str(s.ingestion_db),
         "profile": str(s.reference_profile),
         "policy_pdf": snap["policy_pdf"],
+        "policy_pdfs": snap.get("policy_pdfs") or ([snap["policy_pdf"]] if snap["policy_pdf"] else []),
         "policy_store_dir": str(s.data_dir / "policy_store"),
         "rules": None,  # set when the run starts, see use_current_reference
         "active_obligations": (

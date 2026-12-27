@@ -193,11 +193,16 @@ class HybridIndex:
         kind: DocType | None = None,
     ) -> list[SearchHit]:
         cur = self._conn.cursor()
-        # 1. Keyword (FTS5 BM25) ranking
-        tokens = [t for t in query.replace('"', " ").split() if t.isalnum()]
+        # 1. Keyword (FTS5 BM25) ranking — quote tokens so words like AND/OR/NOT/NEAR
+        # never trigger FTS5 syntax errors.
+        tokens = [
+            t
+            for t in query.replace('"', " ").split()
+            if t.isalnum() and t.upper() not in ("AND", "OR", "NOT", "NEAR")
+        ]
         fts_ranks: dict[str, int] = {}
         if tokens:
-            fts_q = " OR ".join(tokens)
+            fts_q = " OR ".join(f'"{t}"' for t in tokens)
             if kind is not None:
                 rows = cur.execute(
                     "SELECT clause_id FROM kb_fts WHERE kb_fts MATCH ? AND doc_type = ? "
