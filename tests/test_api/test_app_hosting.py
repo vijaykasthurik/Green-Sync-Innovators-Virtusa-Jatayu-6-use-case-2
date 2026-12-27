@@ -30,3 +30,12 @@ def test_main_falls_back_to_api_port_then_8000(monkeypatch) -> None:
     monkeypatch.delenv("API_PORT", raising=False)
     api_app.main()
     assert captured["kw"]["port"] == 8000
+
+
+def test_main_sets_graceful_shutdown_timeout(monkeypatch) -> None:
+    captured: dict = {}
+    monkeypatch.setattr(uvicorn, "run", lambda *a, **kw: captured.update({"args": a, "kw": kw}))
+
+    api_app.main()
+
+    assert captured["kw"]["timeout_graceful_shutdown"] == 3

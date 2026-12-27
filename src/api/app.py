@@ -834,6 +834,7 @@ def main() -> None:
         host=os.environ.get("API_HOST", "127.0.0.1"),
         port=port,
         log_config=None,
+        timeout_graceful_shutdown=3,
     )
 
 
