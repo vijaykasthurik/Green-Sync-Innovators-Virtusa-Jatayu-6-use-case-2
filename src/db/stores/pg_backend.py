@@ -102,6 +102,28 @@ class PgRunStore:
         out.sort(key=lambda j: j.get("created_at", ""), reverse=True)
         return out
 
+    def list_non_terminal_jobs(self, owner: str | None = None) -> list[dict[str, Any]]:
+        with self._connect() as con:
+            if owner is not None:
+                rows = con.execute(
+                    "SELECT job_meta FROM runs "
+                    "WHERE job_meta IS NOT NULL "
+                    "AND status IN ('queued', 'starting', 'running') "
+                    "AND job_meta->>'owner' = %s "
+                    "ORDER BY COALESCE(created_at, '') DESC",
+                    (owner,),
+                ).fetchall()
+            else:
+                rows = con.execute(
+                    "SELECT job_meta FROM runs "
+                    "WHERE job_meta IS NOT NULL "
+                    "AND status IN ('queued', 'starting', 'running') "
+                    "ORDER BY COALESCE(created_at, '') DESC"
+                ).fetchall()
+        out = [dict(r[0]) if isinstance(r[0], dict) else json.loads(r[0]) for r in rows]
+        out.sort(key=lambda j: j.get("created_at", ""), reverse=True)
+        return out
+
     def list_summary_rows(
         self, run_id: str | None = None
     ) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
@@ -564,6 +586,25 @@ class PgAuthStore:
             con.commit()
         return dict(user)
 
+    def update_password(self, email: str, password_hash: str) -> dict[str, Any] | None:
+        key = email.strip().lower()
+        with self._connect() as con:
+            row = con.execute(
+                "UPDATE users SET password_hash = %s WHERE LOWER(email) = %s "
+                "RETURNING id, email, name, role, password_hash",
+                (password_hash, key),
+            ).fetchone()
+            con.commit()
+        if not row:
+            return None
+        return {
+            "id": row[0],
+            "email": row[1],
+            "name": row[2],
+            "role": row[3],
+            "password_hash": row[4],
+        }
+
     def create_session(
         self, sid_hash: str, user_id: str, csrf: str, created: float, expires: float
     ) -> None:
@@ -589,6 +630,12 @@ class PgAuthStore:
         with self._connect() as con:
             con.execute("DELETE FROM sessions WHERE sid_hash = %s", (sid_hash,))
             con.commit()
+
+    def delete_user_sessions(self, user_id: str) -> int:
+        with self._connect() as con:
+            cur = con.execute("DELETE FROM sessions WHERE user_id = %s", (user_id,))
+            con.commit()
+            return int(cur.rowcount or 0)
 
     def append_user_action(self, record: dict[str, Any]) -> dict[str, Any]:
         with self._connect() as con:

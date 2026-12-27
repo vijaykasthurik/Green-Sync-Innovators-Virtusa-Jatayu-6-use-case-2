@@ -108,7 +108,12 @@ def check_ocria_weights(model_dir: Path | str | None = None) -> OcriaAvailabilit
             model_dir=target_dir,
         )
 
-    missing = [rel for rel in OCRIA_NANO_SHA256 if not (target_dir / rel).is_file()]
+    expected = {
+        rel: sha
+        for rel, sha in OCRIA_NANO_SHA256.items()
+        if os.name == "nt" or not rel.endswith(".dll")
+    }
+    missing = [rel for rel in expected if not (target_dir / rel).is_file()]
     if missing:
         sample = ", ".join(missing[:3])
         return OcriaAvailability(
@@ -136,7 +141,7 @@ def check_ocria_weights(model_dir: Path | str | None = None) -> OcriaAvailabilit
             model_dir=target_dir,
         )
 
-    for rel, expected_sha in OCRIA_NANO_SHA256.items():
+    for rel, expected_sha in expected.items():
         actual_sha = _sha256_file(target_dir / rel)
         if actual_sha != expected_sha:
             return OcriaAvailability(

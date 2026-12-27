@@ -39,6 +39,10 @@ class FileRunStore:
         out.sort(key=lambda j: j.get("created_at", ""), reverse=True)
         return out
 
+    def list_non_terminal_jobs(self) -> list[dict[str, Any]]:
+        non_terminal = {"queued", "starting", "running"}
+        return [j for j in self.list_jobs() if j.get("status") in non_terminal]
+
     def get_artifact(self, run_id: str) -> dict[str, Any] | None:
         try:
             p = RunPaths(run_id).artifact
@@ -193,6 +197,27 @@ class FileAuthStore:
             self._cache = None
         return dict(user)
 
+    def update_password(self, email: str, password_hash: str) -> dict[str, Any] | None:
+        key = email.strip().lower()
+        with self._lock:
+            path = get_settings().resolved_users_file
+            if not path.is_file():
+                return None
+            data = json.loads(path.read_text(encoding="utf-8"))
+            users = list(data.get("users", []))
+            updated: dict[str, Any] | None = None
+            for u in users:
+                if str(u.get("email", "")).strip().lower() == key:
+                    u["password_hash"] = password_hash
+                    updated = dict(u)
+                    break
+            if updated is None:
+                return None
+            data["users"] = users
+            write_json_atomic(path, data)
+            self._cache = None
+        return updated
+
     def _db(self) -> sqlite3.Connection:
         p = data_path("sessions.sqlite3")
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -231,6 +256,15 @@ class FileAuthStore:
             con.execute("DELETE FROM sessions WHERE sid_hash = ?", (sid_hash,))
             con.commit()
             con.close()
+
+    def delete_user_sessions(self, user_id: str) -> int:
+        with self._lock:
+            con = self._db()
+            cur = con.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+            con.commit()
+            deleted = int(cur.rowcount or 0)
+            con.close()
+        return deleted
 
     def append_user_action(self, record: dict[str, Any]) -> dict[str, Any]:
         return ChainedLog(data_path("user_actions.jsonl")).append(record)

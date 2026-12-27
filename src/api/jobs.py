@@ -11,6 +11,7 @@ import logging
 import os
 import secrets
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -79,6 +80,37 @@ def list_jobs() -> list[dict[str, Any]]:
             if j:
                 out.append(j)
     out.sort(key=lambda j: j.get("created_at", ""), reverse=True)
+    return out
+
+
+def owner_id() -> str:
+    """Stable identifier for this API instance so shared DBs never cross-manage jobs."""
+    return (
+        os.environ.get("API_INSTANCE_ID", "").strip()
+        or os.environ.get("K_REVISION", "").strip()
+        or socket.gethostname()
+    )
+
+
+def _is_owned(job: dict[str, Any]) -> bool:
+    """Return True if this instance owns job (unowned legacy jobs stay owned on file backend)."""
+    owner = job.get("owner")
+    if owner:
+        return str(owner) == owner_id()
+    from src.db.connection import is_postgres
+
+    return not is_postgres()
+
+
+def list_non_terminal_jobs(owner: str | None = None) -> list[dict[str, Any]]:
+    from src.db.connection import is_postgres
+    if is_postgres():
+        from src.db.stores import get_stores
+        return get_stores().runs.list_non_terminal_jobs(owner=owner)
+    non_terminal = {"queued", "starting", "running"}
+    out = [j for j in list_jobs() if j.get("status") in non_terminal]
+    if owner is not None:
+        out = [j for j in out if j.get("owner") == owner]
     return out
 
 
@@ -211,7 +243,9 @@ class Supervisor:
 
     def _recover(self) -> None:
         """After an API restart: re-adopt live workers, fail dead ones. Never leave 'running'."""
-        for job in list_jobs():
+        for job in list_non_terminal_jobs():
+            if not _is_owned(job):
+                continue
             if job.get("status") in ACTIVE:
                 paths = RunPaths(job["run_id"])
                 if paths.result.exists():
@@ -226,8 +260,9 @@ class Supervisor:
     # loop -----------------------------------------------------------------
     def _loop(self) -> None:
         while not self._stop.is_set():
+            busy = False
             try:
-                self.tick()
+                busy = bool(self.tick())
             except Exception:  # noqa: BLE001
                 log.exception("supervisor tick failed")
             self.last_tick = time.time()
@@ -236,20 +271,26 @@ class Supervisor:
                 hb.write_text(str(self.last_tick), encoding="utf-8")
             except OSError:
                 log.warning("supervisor heartbeat not writable")
-            self._stop.wait(0.5)
+            self._stop.wait(0.5 if busy else 2.0)
 
-    def tick(self) -> None:
+    def tick(self) -> bool:
+        me = owner_id()
+        jobs = [j for j in list_non_terminal_jobs(owner=me) if _is_owned(j)]
+        changed = False
         # Cancels requested by an API process that does not run the supervisor (split deployment).
-        for job in list_jobs():
+        for job in jobs:
             req = RunPaths(job["run_id"]).root / "cancel.request"
             if job.get("status") not in TERMINAL and req.exists():
                 self.cancel(job["run_id"], req.read_text(encoding="utf-8").strip() or "unknown")
+                changed = True
         with self._lock:
-            jobs = list_jobs()
+            if changed:
+                jobs = [j for j in list_non_terminal_jobs(owner=me) if _is_owned(j)]
+                changed = False
             active = [j for j in jobs if j.get("status") in ACTIVE]
             for job in active:
                 self._pump(job)
-            running = sum(1 for j in list_jobs() if j.get("status") in ACTIVE)
+            running = len(active)
             capacity = max(1, get_settings().concurrency) - running
             if capacity > 0:
                 queued = sorted(
@@ -258,9 +299,16 @@ class Supervisor:
                 )
                 for job in queued[:capacity]:
                     self._launch(job)
+                    changed = True
+            if changed:
+                jobs = [j for j in list_non_terminal_jobs(owner=me) if _is_owned(j)]
+        return bool(jobs)
 
     # launching ------------------------------------------------------------
     def _launch(self, job: dict[str, Any]) -> None:
+        if not _is_owned(job):
+            return
+        job.setdefault("owner", owner_id())
         s = get_settings()
         paths = RunPaths(job["run_id"])
         # What to compare with is fixed now, not when the run was queued: rules may have changed.

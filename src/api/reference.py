@@ -110,11 +110,6 @@ def _active_policy() -> tuple[PolicyEntry | None, Path | None, str | None]:
     pdf = store.pdf_path(active.sha256)
     if pdf.is_file():
         return active, pdf, None
-    # On Postgres without local policy_store, allow reference_policy_pdf ONLY if SHA-256 matches.
-    if is_pg and s.reference_policy_pdf is not None and s.reference_policy_pdf.is_file():
-        ref_sha = hashlib.sha256(s.reference_policy_pdf.read_bytes()).hexdigest()
-        if ref_sha == active.sha256:
-            return active, s.reference_policy_pdf, None
     return active, None, "the active stored bank policy file is missing"
 
 
@@ -174,10 +169,6 @@ def _chosen_policy(choice: str | None) -> tuple[PolicyEntry | None, Path | None,
     pdf = PolicyStore(root).pdf_path(entry.sha256)
     if pdf.is_file():
         return entry, pdf, None
-    if is_pg and s.reference_policy_pdf is not None and s.reference_policy_pdf.is_file():
-        ref_sha = hashlib.sha256(s.reference_policy_pdf.read_bytes()).hexdigest()
-        if ref_sha == entry.sha256:
-            return entry, s.reference_policy_pdf, None
     return entry, None, "the chosen bank policy file is missing"
 
 

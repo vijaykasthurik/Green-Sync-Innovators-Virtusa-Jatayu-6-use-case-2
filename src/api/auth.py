@@ -270,9 +270,34 @@ class RateLimiter:
 LIMITER = RateLimiter()
 
 
+_USER_NAMES_TTL_S = 60.0
+_user_names_cache: tuple[float, dict[str, str]] | None = None
+_user_names_lock = threading.Lock()
+
+
 def user_names() -> dict[str, str]:
     """Each account's name by its id, to show a person instead of an id."""
-    out: dict[str, str] = {}
+    global _user_names_cache
+    from src.db.connection import is_postgres
+
+    if is_postgres():
+        now = time.monotonic()
+        with _user_names_lock:
+            if _user_names_cache and (now - _user_names_cache[0]) < _USER_NAMES_TTL_S:
+                return dict(_user_names_cache[1])
+        out: dict[str, str] = {}
+        try:
+            from src.db.stores import get_stores
+
+            for u in get_stores().auth.list_users():
+                out[u["id"]] = u.get("name") or u["email"]
+        except Exception:
+            return dict(_user_names_cache[1]) if _user_names_cache else {}
+        with _user_names_lock:
+            _user_names_cache = (now, out)
+        return dict(out)
+
+    out = {}
     try:
         data = json.loads(get_settings().resolved_users_file.read_text(encoding="utf-8"))
         for u in data.get("users", []):
