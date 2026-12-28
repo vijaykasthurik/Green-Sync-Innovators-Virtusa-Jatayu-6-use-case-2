@@ -6,6 +6,7 @@ import base64
 import json
 
 import pymupdf
+import pytest
 
 from src.api.sanitize import forbidden_terms
 from tests.test_api.conftest import login
@@ -271,7 +272,7 @@ def test_unmapped_status_is_not_reported_as_failed(client, monkeypatch):
     assert "failed" not in body["error"]["message"].lower()
 
 
-def test_duplicate_file_rejected_and_allow_duplicate_overrides(client):
+def test_duplicate_file_returns_the_earlier_task_unless_allowed(client):
     login(client, "analyst")
     pdf = _sample_pdf_bytes()
     r1 = _send_pdf(client, pdf, req_id=40)
@@ -279,10 +280,9 @@ def test_duplicate_file_rejected_and_allow_duplicate_overrides(client):
     first_id = r1.json()["result"]["id"]
 
     r2 = _send_pdf(client, pdf, req_id=41, allow_duplicate=False)
-    assert r2.status_code == 409
-    err = r2.json()["error"]
-    assert err["data"]["code"] == "duplicate"
-    assert err["data"]["run_id"] == first_id
+    assert r2.status_code == 200
+    assert r2.json()["result"]["id"] == first_id
+    assert r2.json()["result"]["metadata"]["duplicate"] is True
 
     r3 = _send_pdf(client, pdf, req_id=42, allow_duplicate=True)
     assert r3.status_code == 200
@@ -522,9 +522,7 @@ def test_sanitize_models_used_aliased_only_in_telemetry(monkeypatch):
         "service-c/model-abc123",
         "service-a/model-def456",
     ]
-    assert safe["metadata"]["telemetry"]["agents"][0]["models_used"] == [
-        "service-c/model-abc123"
-    ]
+    assert safe["metadata"]["telemetry"]["agents"][0]["models_used"] == ["service-c/model-abc123"]
 
     # Bare slot name or raw model name inside metadata.telemetry is still dropped when flag is off.
     raw_inside = clean_obj(
@@ -599,3 +597,29 @@ def test_task_telemetry_mirrored_at_both_paths(client, monkeypatch):
     assert t1 == t2
     assert t1["models_used"] == ["openai.gpt-oss-120b"]
     assert t1["duration_ms"] == 1234
+
+
+def _bearer_call(client, monkeypatch, method: str, params: dict):
+    monkeypatch.setenv("A2A_BEARER_TOKEN", "test-token")
+    return client.post(
+        "/a2a",
+        headers={"Authorization": "Bearer test-token"},
+        json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+    )
+
+
+@pytest.mark.parametrize(
+    ("skill", "action"),
+    [
+        ("role_overview_and_metrics", "paths"),
+        ("role_overview_and_metrics", "rollouts"),
+        ("rulebook_monitoring", "updates"),
+    ],
+)
+def test_advertised_list_actions_answer(client, live_rules, monkeypatch, skill, action):
+    r = _bearer_call(client, monkeypatch, "message/send", {"skill": skill, "action": action})
+    assert r.status_code == 200
+    data = r.json()["result"]["message"]["parts"][1]["data"]
+    assert isinstance(data["items"], list)
+    if action == "paths":
+        assert len(data["items"]) == 3
