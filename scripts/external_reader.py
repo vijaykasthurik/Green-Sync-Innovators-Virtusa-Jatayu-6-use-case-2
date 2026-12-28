@@ -20,6 +20,18 @@ ENGINE = "external:antigravity"
 WARNING = "read outside this project; confidence was not measured"
 
 
+def _no_nul(value: Any) -> Any:
+    """Postgres cannot store U+0000, which some PDFs hold in place of a character. It becomes
+    U+FFFD, the "unreadable character" sign: one for one, so every clause position still fits."""
+    if isinstance(value, str):
+        return value.replace("\x00", "\ufffd")
+    if isinstance(value, dict):
+        return {k: _no_nul(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return type(value)(_no_nul(v) for v in value)
+    return value
+
+
 def parse(pdf_path: str, transcription: Path | None = None) -> tuple[Any, Any, list[int]]:
     """(record, registry, pages with a region that nobody transcribed)."""
     pages: dict[int, list[str]] = {}
@@ -65,4 +77,6 @@ def parse(pdf_path: str, transcription: Path | None = None) -> tuple[Any, Any, l
         record, registry = api.process_document(pdf_path, DocType.POLICY)
     finally:
         api._run_ocr_regions, api.create_cascade = kept
+    record = type(record).model_validate(_no_nul(record.model_dump()))
+    registry = type(registry).model_validate(_no_nul(registry.model_dump()))
     return record, registry, sorted(set(unread))

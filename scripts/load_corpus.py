@@ -13,30 +13,67 @@ import csv
 import json
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
-# These titles are wrong in manifest.csv: they came from a reused Word template.
+# These titles are wrong in manifest.csv: they came from a reused Word template. The names below
+# follow the first page of each PDF.
 TITLES = {
-    "policy-on-co-lending-to-priority-sector.pdf": "Policy on Co-lending to Priority Sector",
+    "policy-on-co-lending-to-priority-sector.pdf": "Policy on Co-Lending to Priority Sector 2025",
     "policy-on-co-lending-for-priority-sector-2023-website.pdf": (
-        "Policy on Co-lending for Priority Sector 2023"
+        "Policy on Co-Lending by Banks and NBFCs to Priority Sector"
     ),
-    "credit-card-policy-retail-2022.pdf": "Credit Card Policy - Retail 2022",
+    "credit-card-policy-retail-2022.pdf": "Retail Credit Card Policy 2021",
     "grievance-redressal-policy.pdf": "Grievance Redressal Policy",
     "rights-of-depositors.pdf": "Rights of Depositors",
-    "policy-on-deposits.pdf": "Policy on Deposits",
+    "policy-on-deposits.pdf": "Deposit Policy 2024-25",
     "service-charges.pdf": "Service Charges",
-    "collection-of-debts.pdf": "Policy on Collection of Debts",
-    "citizen-charter-for-forex-transaction.pdf": "Citizen Charter for Forex Transaction",
-    "kvb-corporate-cc-fair-practices-booklet.pdf": (
-        "KVB Corporate Credit Card Fair Practices Booklet"
-    ),
+    "collection-of-debts.pdf": "Policy on Collection of Dues and Repossession of Security",
+    "citizen-charter-for-forex-transaction.pdf": "Citizens Charter - Forex Transactions",
+    "kvb-corporate-cc-fair-practices-booklet.pdf": "Fair Practices Code for Credit Card Business",
     "handbook-on-sanction-of-export-credit.pdf": "Handbook on Sanction of Export Credit",
 }
+
+# A list of properties for sale, not a policy. It is stored, but marked withdrawn, because every
+# analysis reads all active policies and one of its "clauses" is over 100,000 characters long.
+NOT_A_POLICY = {"information-on-secured-assets-under-sarfaesi-act.pdf"}
+SAFE_CHARS = 16_000  # a longer text can be refused by the embedding model
+
+
+class OneModelEmbedder:
+    """Every policy gets vectors from the same model, the last in the chain, which takes the
+    longest text. Vectors of two models cannot be compared, and one analysis reads all policies.
+    A text that is refused for its length is embedded by its first SAFE_CHARS characters."""
+
+    def __init__(self) -> None:
+        from src.knowledge.embed import CloudEmbedderChain, load_embed_chain
+
+        self._chain = CloudEmbedderChain(load_embed_chain()[-1:])
+        self.shortened = 0
+
+    @property
+    def backend_id(self) -> str:
+        return self._chain.backend_id
+
+    def _one(self, text: str) -> list[float]:
+        from src.knowledge.embed import EmbeddingUnavailableError
+
+        try:
+            return self._chain.encode([text])[0]
+        except EmbeddingUnavailableError:
+            if len(text) <= SAFE_CHARS:
+                raise
+            vector = self._chain.encode([text[:SAFE_CHARS]])[0]
+            self.shortened += 1
+            return vector
+
+    def encode(self, texts: list[str]) -> list[list[float]]:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            return list(pool.map(self._one, texts))
 
 
 def rows(corpus: Path) -> list[dict[str, str]]:
@@ -74,7 +111,6 @@ def check(corpus: Path, transcripts: Path, only: str | None) -> int:
 
 def load(corpus: Path, transcripts: Path, only: str | None) -> int:
     from scripts.external_reader import ENGINE, parse
-    from scripts.run_pipeline import _load_embedder_from_config
     from src.api.config import get_settings
     from src.contracts.enums import DocType
     from src.db.stores.factory import get_stores
@@ -91,6 +127,8 @@ def load(corpus: Path, transcripts: Path, only: str | None) -> int:
             path.read_bytes(), name=title, filename=path.name, uploaded_by="corpus-seed"
         )
         sha = entry.sha256
+        if path.name in NOT_A_POLICY:
+            store.withdraw(sha)
         if store.has_pg_parse(sha):
             print(f"{path.name}: already in the database")
             continue
@@ -102,9 +140,8 @@ def load(corpus: Path, transcripts: Path, only: str | None) -> int:
                 raise ValueError("no clauses were found")
             if unread:
                 record.warnings.append(f"pages {unread} have areas that nobody read")
-            index = HybridIndex(
-                db_path=store.index_path(sha), embedder=_load_embedder_from_config(), rebuild=True
-            )
+            embedder = OneModelEmbedder()
+            index = HybridIndex(db_path=store.index_path(sha), embedder=embedder, rebuild=True)
             index.add(registry, DocType.POLICY)
             index.close()
             # HybridIndex hides a failed vector write, so count what really arrived.
@@ -133,6 +170,8 @@ def load(corpus: Path, transcripts: Path, only: str | None) -> int:
             )
             store.save_parse(sha, record, registry, embedding_backend=index.embedding_backend)
             print(f"{path.name}: {len(registry.clauses)} clauses, outside OCR on {outside}")
+            if embedder.shortened:
+                print(f"  {embedder.shortened} long clauses: vector made from the first part only")
         except Exception as exc:
             store.mark_parse_error(sha, f"{type(exc).__name__}: {exc}")
             failed.append(path.name)
