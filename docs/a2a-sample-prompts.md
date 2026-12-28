@@ -466,6 +466,26 @@ data: {"jsonrpc":"2.0","id":7,"result":{"statusUpdate":{"state":"completed","fin
 }
 ```
 
+## 10. Plain sentences and A2A 1.0 names
+
+`SendMessage`, `SendStreamingMessage`, `GetTask`, `CancelTask`, `ListTasks` and `SubscribeToTask`
+work beside the older names and answer in the A2A 1.0 shape. A sentence is enough for the common
+questions:
+
+```json
+{"jsonrpc":"2.0","id":9,"method":"SendMessage","params":{"message":{"messageId":"1","role":"ROLE_USER","parts":[{"text":"List the bank's rules"}]}}}
+```
+
+Others that work: "Which bank policies do you have?", "Show the obligations of the latest analysis",
+"Compare circular, policy and rule", "Is the audit record intact?", and "Analyse https://..." with
+a public link. A sentence can never approve, sign, roll out or roll back anything.
+
+A stream now follows a new analysis to its end. A file that was already analysed returns the earlier
+task, with `metadata.duplicate: true`; send `allowDuplicate: true` to analyse it again.
+
+If a web page links to a PDF that the site does not give to programs, the text of that web page is
+analysed and `metadata.source_note` says so. A direct link to a blocked PDF is still refused.
+
 ---
 
 ## Live Results for Mentor's Three Example URLs

@@ -23,6 +23,8 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 
+from src.api.page_text import page_as_pdf
+
 MAX_REDIRECTS = 3
 MAX_BYTES = 25 * 1024 * 1024  # 25 MiB (matches upload limit)
 TIMEOUT_S = 20.0
@@ -42,6 +44,7 @@ class FetchedPdf:
     final_url: str
     source_page_url: str | None = None
     redirects: int = 0
+    from_page_text: bool = False  # the PDF was made from the text of a web page
 
 
 def _validate_public_ip(raw_ip: str) -> None:
@@ -181,6 +184,7 @@ def fetch_public_pdf(
     timeout_s: float = TIMEOUT_S,
     max_redirects: int = MAX_REDIRECTS,
     client: httpx.Client | None = None,
+    allow_page_text: bool = False,
 ) -> FetchedPdf:
     """Fetch a PDF from a public HTTPS URL (following one HTML->PDF link hop if needed)."""
     url = url.strip()
@@ -206,28 +210,46 @@ def fetch_public_pdf(
     if is_html:
         html_text = data.decode("utf-8", errors="replace")
         pdf_links = _extract_pdf_links(html_text, final_url)
-        if not pdf_links:
-            raise UrlFetchError(
-                "URL returned an HTML page containing no linked https:// PDF document."
-            )
-        pdf_url = pdf_links[0]
-        pdf_data, pdf_final, _, pdf_redirects = _download_checked(
-            pdf_url,
-            max_bytes=max_bytes,
-            timeout_s=timeout_s,
-            max_redirects=max_redirects,
-            client=client,
-        )
-        if pdf_data[:5] != _PDF_MAGIC:
-            raise UrlFetchError(
+        problem = "URL returned an HTML page containing no linked https:// PDF document."
+        if pdf_links:
+            problem = (
                 "Followed PDF link from HTML page, but the downloaded bytes are not a valid PDF."
             )
-        return FetchedPdf(
-            data=pdf_data,
-            filename=_guess_filename(pdf_final),
-            final_url=pdf_final,
-            source_page_url=final_url,
-            redirects=redirects + pdf_redirects,
+            try:
+                pdf_data, pdf_final, _, pdf_redirects = _download_checked(
+                    pdf_links[0],
+                    max_bytes=max_bytes,
+                    timeout_s=timeout_s,
+                    max_redirects=max_redirects,
+                    client=client,
+                )
+            except UrlFetchError as exc:
+                if not allow_page_text:
+                    raise
+                problem = str(exc)
+            else:
+                if pdf_data[:5] == _PDF_MAGIC:
+                    return FetchedPdf(
+                        data=pdf_data,
+                        filename=_guess_filename(pdf_final),
+                        final_url=pdf_final,
+                        source_page_url=final_url,
+                        redirects=redirects + pdf_redirects,
+                    )
+        if allow_page_text:
+            made = page_as_pdf(html_text, final_url)
+            if made is not None:
+                return FetchedPdf(
+                    data=made,
+                    filename="web_page_text.pdf",
+                    final_url=final_url,
+                    source_page_url=final_url,
+                    redirects=redirects,
+                    from_page_text=True,
+                )
+        raise UrlFetchError(
+            f"{problem} The website may block automated downloads. Open the link in a browser, "
+            "save the PDF, and send it as a base64 file part."
         )
 
     raise UrlFetchError("Downloaded content is not a valid PDF (missing %PDF- header).")

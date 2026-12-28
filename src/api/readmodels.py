@@ -621,6 +621,8 @@ def not_compared_reason(status: str, ref: dict[str, Any], finding: dict[str, Any
     text = vocab.NOT_COMPARED.get(status, "Not checked — the check did not record this comparison")
     policy, rules = ref.get("policy_reason"), ref.get("rules_reason")
     both = status == "not_compared_missing_both"
+    if status == "not_compared_missing_policy" and not policy and ref.get("policy_included"):
+        text = "Not checked — no bank policy clause on this subject was found"
     if policy and (both or status == "not_compared_missing_policy"):
         text = f"Not checked — {policy}"
     if rules and (both or status == "not_compared_missing_rule"):

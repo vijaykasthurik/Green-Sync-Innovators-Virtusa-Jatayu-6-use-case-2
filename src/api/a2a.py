@@ -27,6 +27,7 @@ import logging
 import os
 import time
 from collections.abc import AsyncIterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import Any
 
@@ -34,6 +35,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from src.api import (
+    a2a_compat,
     admin,
     auth,
     issues,
@@ -58,8 +60,13 @@ from src.audit.alias import PROVIDERS, _model_alias
 log = logging.getLogger("api.a2a")
 router = APIRouter(tags=["a2a"])
 
+STREAM_POLL_S = 2.0
+STREAM_MAX_S = 1800.0  # after this the stream ends and the caller asks tasks/get
+KEEPALIVE_S = 15.0
+PAGES_WAIT_S = 15.0
+
 PROTOCOL_VERSION = "1.0"
-AGENT_VERSION = "1.1.0"
+AGENT_VERSION = "1.2.0"
 
 _STATE_MAP: dict[str, str] = {
     "queued": "submitted",
@@ -71,6 +78,7 @@ _STATE_MAP: dict[str, str] = {
 }
 
 _TERMINAL_STATES = {"completed", "canceled", "failed"}
+_REUSABLE_STATES = {"submitted", "working", "completed"}
 
 _SKILLS: list[dict[str, Any]] = [
     {
@@ -362,9 +370,14 @@ def _require_role(ctx: SessionCtx, role: str, req_id: Any) -> JSONResponse | Non
 
 def _find_duplicate(sha256: str) -> dict[str, Any] | None:
     for j in jobs.list_jobs():
-        if j.get("sha256") == sha256:
+        if j.get("sha256") == sha256 and _STATE_MAP.get(j.get("status", "")) in _REUSABLE_STATES:
             return j
     return None
+
+
+def _latest_finished() -> str | None:
+    done = [j for j in jobs.list_jobs() if j.get("status") == "succeeded"]
+    return max(done, key=lambda j: j.get("created_at", ""))["run_id"] if done else None
 
 
 # ---------------------------------------------------------------------- Telemetry
@@ -403,9 +416,7 @@ def _alias_to_real_model_map() -> dict[str, str]:
     return rev
 
 
-def _resolved_model_labels(
-    rec: dict[str, Any], art_models: dict[str, Any]
-) -> list[str]:
+def _resolved_model_labels(rec: dict[str, Any], art_models: dict[str, Any]) -> list[str]:
     """Return real (aliased by default) model labels for an llm_record.
 
     Never falls back to the bare slot name (e.g. 'a1'). Reads ``rec['model']``
@@ -656,7 +667,9 @@ def _build_agent_card(request: Request) -> dict[str, Any]:
             "registry and drafts, backtest scoring, Gate 2 three-signature approvals, shadow runs, "
             "staged rollout and rollback, bank policy store, rulebook monitoring, compliance "
             "issues, per-role overviews, page diagnostics, and SHA-256 hash-chained audit "
-            "verification."
+            "verification. Send a plain sentence, a public https:// link to a circular, or the "
+            "fields 'skill', 'action', 'taskId' and 'ruleId' (in params, in message.metadata or "
+            "in a data part). Reading and analysing only: approvals and rollout need a person."
         ),
         "version": AGENT_VERSION,
         "supportedInterfaces": [
@@ -872,6 +885,21 @@ def _extract_url(params: dict[str, Any]) -> str | None:
     return None
 
 
+def _wait_for_pages(run_id: str, ctx: SessionCtx) -> Any:
+    """The page table. The first call starts the work, so wait a little for it to finish."""
+    job = jobs.load_job(run_id) or {}
+    if job.get("pdf_object_key"):
+        from src.db.stores.pg_blobs import materialize_blob
+
+        materialize_blob(job["pdf_object_key"], RunPaths(run_id).upload)
+    table = studio.pages_table(run_id, ctx)
+    deadline = time.monotonic() + PAGES_WAIT_S
+    while not table.ready and RunPaths(run_id).upload.is_file() and time.monotonic() < deadline:
+        time.sleep(0.5)
+        table = studio.pages_table(run_id, ctx)
+    return table
+
+
 def _dispatch_skill_query(
     skill: str,
     params: dict[str, Any],
@@ -947,7 +975,7 @@ def _dispatch_skill_query(
 
         if skill == "rulebook_monitoring":
             if action == "updates":
-                data = rulebook.list_updates(status=params.get("status"), ctx=ctx)
+                data = rulebook.list_updates(decision=params.get("status"), ctx=ctx)
                 text = "Returned rulebook updates."
             else:
                 data = rulebook.list_entries(ctx)
@@ -968,10 +996,12 @@ def _dispatch_skill_query(
 
         if skill == "role_overview_and_metrics":
             if action == "paths":
-                data = overview.rule_paths(ctx)
+                with contextmanager(lifecycle.get_ledger)() as ledger:
+                    data = overview.rule_paths(ctx, lifecycle.get_store(), ledger)
                 text = "Returned rule lifecycle paths."
             elif action == "rollouts":
-                data = overview.all_rollouts(ctx)
+                with contextmanager(lifecycle.get_ledger)() as ledger:
+                    data = overview.all_rollouts(ctx, lifecycle.get_store(), ledger)
                 text = "Returned active rollouts."
             elif action == "trend":
                 data = studio.trend(ctx)
@@ -1004,11 +1034,18 @@ def _dispatch_skill_query(
 
         if skill == "page_inspection" and isinstance(task_id, str) and task_id:
             page_num = params.get("page")
-            if isinstance(page_num, int) and page_num >= 1:
+            table = _wait_for_pages(task_id, ctx)
+            if not table.ready:
+                data = table
+                text = (
+                    f"Page details for {task_id} are not ready. If a second call in a minute is "
+                    "also empty, the PDF of this analysis is not stored on this server."
+                )
+            elif isinstance(page_num, int) and page_num >= 1:
                 data = studio.page_detail(task_id, page_num, ctx)
                 text = f"Returned page {page_num} diagnostics for {task_id}."
             else:
-                data = studio.pages_table(task_id, ctx)
+                data = table
                 text = f"Returned page diagnostics table for {task_id}."
             tel = _build_telemetry(started_mono)
             return _make_message_result(text, data, tel, skill=skill), None
@@ -1019,14 +1056,34 @@ def _dispatch_skill_query(
             params.get("_req_id"),
             -32002,
             str(detail.get("message") or detail),
-            http_status=exc.status_code,
+            # "Not found" and "not ready" are answers. A 4xx would hide them from A2A clients.
+            http_status=200 if exc.status_code in (404, 409) else exc.status_code,
         )
 
+    known = ", ".join(s["id"] for s in _SKILLS)
     return None, _rpc_error(
         params.get("_req_id"),
         -32602,
-        f"Unsupported skill/action combination: skill={skill!r}, action={action!r}.",
+        f"Unsupported skill/action combination: skill={skill!r}, action={action!r}. "
+        f"Known skills: {known}.",
     )
+
+
+def _existing_task(
+    job: dict[str, Any],
+    ctx: SessionCtx,
+    params: dict[str, Any],
+    extra_meta: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any] | None, str | None]:
+    skill = params.get("skill") if isinstance(params.get("skill"), str) else None
+    if params.get("_used_latest"):
+        extra_meta = {**(extra_meta or {}), "note": "No taskId was given: latest finished task."}
+    tel = _build_telemetry(
+        time.monotonic(),
+        run_id=job["run_id"],
+        include_run_llm=(job.get("status") == "succeeded"),
+    )
+    return _task_payload(job, ctx.user, skill=skill, telemetry=tel, extra_meta=extra_meta)
 
 
 async def _start_run_from_bytes(
@@ -1048,16 +1105,23 @@ async def _start_run_from_bytes(
     except uploads.UploadRejected as exc:
         return None, _rpc_error(req_id, -32602, exc.message)
 
-    allow_duplicate = bool(params.get("allowDuplicate", False))
-    dup = _find_duplicate(meta["sha256"])
-    if dup and not allow_duplicate:
-        return None, _rpc_error(
-            req_id,
-            -32004,
-            "This exact file was already checked. Open the earlier result or check it again.",
-            http_status=409,
-            data={"code": "duplicate", "run_id": dup["run_id"]},
-        )
+    if str(params.get("allowDuplicate", "")).lower() not in ("true", "1"):
+        dup = await asyncio.to_thread(_find_duplicate, meta["sha256"])
+        if dup:
+            # An agent that asks twice wants the result, not a refusal.
+            payload, err = await asyncio.to_thread(
+                _existing_task,
+                dup,
+                ctx,
+                params,
+                {
+                    **(extra_meta or {}),
+                    "duplicate": True,
+                    "note": "This exact file was already analysed, so this is the earlier task. "
+                    "Send allowDuplicate: true to analyse it again.",
+                },
+            )
+            return (None, _rpc_error(req_id, -32002, err)) if err else (payload, None)
 
     snap = reference.snapshot_for_run()
     run_id = jobs.new_run_id()
@@ -1158,278 +1222,300 @@ async def a2a_rpc(request: Request):
     ):
         return _rpc_error(req_id, -32600, "Invalid Request.", http_status=400)
 
-    method = body["method"]
-    params = dict(body.get("params")) if isinstance(body.get("params"), dict) else {}
-    params["_req_id"] = req_id
+    raw_params = body.get("params") if isinstance(body.get("params"), dict) else {}
+    try:
+        method, params, v1 = a2a_compat.normalise(body["method"], raw_params)
+        params["_req_id"] = req_id
+        if method in ("message/stream", "tasks/resubscribe"):
+            if method == "tasks/resubscribe":
+                params = {"taskId": params.get("id"), "_req_id": req_id}
+            return StreamingResponse(
+                _stream(params, ctx, req_id, started_mono, v1),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            )
+        result, err_resp = await _serve(method, params, ctx, req_id, started_mono)
+        if err_resp is not None:
+            return err_resp
+        return _rpc_ok(req_id, a2a_compat.to_v1(result, method) if v1 else result)
+    except Exception:
+        log.exception("a2a call failed")
+        return _rpc_error(req_id, -32603, "Internal error. The call failed on our side.")
 
-    if method == "tasks/get":
-        task_id = params.get("id")
-        if not isinstance(task_id, str) or not task_id:
-            return _rpc_error(req_id, -32602, "Invalid params: 'id' is required.")
-        job = jobs.load_job(task_id)
-        if job is None:
-            return _rpc_error(req_id, -32001, f"Task not found: {task_id}")
-        skill = params.get("skill") if isinstance(params.get("skill"), str) else None
-        tel = _build_telemetry(
-            started_mono,
-            run_id=task_id,
-            include_run_llm=(job.get("status") == "succeeded"),
+
+def _need_task(params: dict[str, Any], req_id: Any) -> JSONResponse | None:
+    """Give a question about "the analysis" the latest finished one when none was named."""
+    skill, action = params.get("skill"), params.get("action")
+    about_a_task = (
+        (skill in a2a_compat.TASK_SKILLS and action != "lifecycle_audit")
+        or (skill == "role_overview_and_metrics" and action in ("metrics", "calls", "costs"))
+        or params.get("_latest")
+    )
+    if params.get("taskId") or not about_a_task:
+        return None
+    latest = _latest_finished()
+    if latest is None:
+        return _rpc_error(
+            req_id,
+            -32602,
+            "There is no finished analysis yet. Send a PDF or a public https:// URL.",
         )
-        payload, err = _task_payload(job, ctx.user, skill=skill, telemetry=tel)
-        if err:
-            return _rpc_error(req_id, -32002, err)
-        return _rpc_ok(req_id, payload)
+    params["taskId"], params["_used_latest"] = latest, True
+    return None
+
+
+# These skills answer from their own store, even when a task is named beside them.
+_DIRECT_SKILLS = frozenset(
+    {
+        "rule_registry_and_drafts",
+        "rule_lifecycle_rollout",
+        "bank_policy_store",
+        "rulebook_monitoring",
+        "compliance_issues",
+        "role_overview_and_metrics",
+        "page_inspection",
+    }
+)
+
+
+def _get_task(
+    task_id: Any, params: dict[str, Any], ctx: SessionCtx, req_id: Any
+) -> tuple[dict[str, Any] | None, JSONResponse | None]:
+    if not isinstance(task_id, str) or not task_id:
+        return None, _rpc_error(req_id, -32602, "Invalid params: 'id' is required.")
+    job = jobs.load_job(task_id)
+    if job is None:
+        return None, _rpc_error(req_id, -32001, f"Task not found: {task_id}")
+    payload, err = _existing_task(job, ctx, params)
+    return (None, _rpc_error(req_id, -32002, err)) if err else (payload, None)
+
+
+def _list_tasks(params: dict[str, Any]) -> dict[str, Any]:
+    items = sorted(jobs.list_jobs(), key=lambda j: j.get("created_at", ""), reverse=True)
+    size = params.get("pageSize")
+    size = min(int(size), 50) if isinstance(size, (int, float)) and size >= 1 else 20
+    shown = [
+        {
+            "id": j["run_id"],
+            "status": {
+                "state": _STATE_MAP.get(j.get("status", ""), "working"),
+                "timestamp": j.get("finished_at") or j.get("started_at") or j.get("created_at"),
+                "message": None,
+            },
+            "artifacts": [],
+            "metadata": {"display_name": j.get("display_name")},
+        }
+        for j in items[:size]
+    ]
+    return {"tasks": shown, "nextPageToken": "", "pageSize": size, "totalSize": len(items)}
+
+
+def _answer_without_run(
+    params: dict[str, Any], ctx: SessionCtx, req_id: Any, started_mono: float
+) -> tuple[dict[str, Any] | None, JSONResponse | None]:
+    """Answer a question from stored results. Runs in a worker thread: it reads the database."""
+    note = params.get("_refusal") or params.get("_help")
+    if note:
+        skills = [{"id": s["id"], "name": s["name"]} for s in _SKILLS]
+        return _make_message_result(note, {"skills": skills}, _build_telemetry(started_mono)), None
+    for field in ("version", "page"):
+        if params.get(field) is not None:
+            try:
+                params[field] = int(params[field])
+            except (TypeError, ValueError):
+                return None, _rpc_error(req_id, -32602, f"'{field}' must be a whole number.")
+    missing = _need_task(params, req_id)
+    if missing is not None:
+        return None, missing
+    skill, task_id = params.get("skill"), params.get("taskId")
+    if not isinstance(skill, str):
+        skill = None
+    if skill == "document_ingest_ocr" and not task_id:
+        return None, _rpc_error(
+            req_id, -32602, "This skill needs a base64 PDF file part or a public https:// URL."
+        )
+    if skill and (not task_id or skill in _DIRECT_SKILLS):
+        return _dispatch_skill_query(skill, params, ctx, started_mono)
+    return _get_task(task_id, params, ctx, req_id)
+
+
+async def _start_run(
+    params: dict[str, Any], ctx: SessionCtx, req_id: Any, started_mono: float
+) -> tuple[dict[str, Any] | None, JSONResponse | None]:
+    """Start a run from a base64 PDF or a public URL. This costs model calls: analyst only."""
+    denied = _require_role(ctx, "analyst", req_id)
+    if denied is not None:
+        return None, denied
+    pdf, url = _extract_pdf_part(params), _extract_url(params)
+    extra_meta: dict[str, Any] | None = None
+    if pdf is not None:
+        raw_bytes, name = pdf
+    elif url:
+        try:
+            fetched = await asyncio.to_thread(url_fetch.fetch_public_pdf, url, allow_page_text=True)
+        except url_fetch.UrlFetchError as exc:
+            return None, _rpc_error(req_id, -32602, str(exc))
+        raw_bytes, name = fetched.data, fetched.filename
+        extra_meta = {
+            "source_url": url,
+            "final_url": fetched.final_url,
+            "source_page_url": fetched.source_page_url,
+            "redirects": fetched.redirects,
+        }
+        if fetched.from_page_text:
+            extra_meta["source_note"] = (
+                "The site did not give the PDF to our program, so the text of the web page itself "
+                "was analysed. Tables and annexes that are only in the PDF are not covered."
+            )
+    else:
+        return None, _rpc_error(
+            req_id,
+            -32602,
+            "Invalid params: provide a base64 PDF file part, a public https:// URL, "
+            "a skill query, or an existing taskId.",
+        )
+    return await _start_run_from_bytes(
+        raw_bytes, name, params, ctx, req_id, started_mono, extra_meta=extra_meta
+    )
+
+
+def _starts_run(params: dict[str, Any]) -> bool:
+    if params.get("taskId") or params.get("_refusal") or params.get("_help"):
+        return False
+    if _extract_pdf_part(params) is not None or _extract_url(params):
+        return True
+    return not params.get("skill") and not params.get("_latest")
+
+
+async def _serve(
+    method: str, params: dict[str, Any], ctx: SessionCtx, req_id: Any, started_mono: float
+) -> tuple[Any, JSONResponse | None]:
+    if method == "tasks/get":
+        return await asyncio.to_thread(_get_task, params.get("id"), params, ctx, req_id)
+
+    if method == "tasks/list":
+        return await asyncio.to_thread(_list_tasks, params), None
 
     if method == "tasks/cancel":
         denied = _require_role(ctx, "analyst", req_id)
         if denied is not None:
-            return denied
-        task_id = params.get("id")
-        if not isinstance(task_id, str) or not task_id:
-            return _rpc_error(req_id, -32602, "Invalid params: 'id' is required.")
-        job = jobs.load_job(task_id)
-        if job is None:
-            return _rpc_error(req_id, -32001, f"Task not found: {task_id}")
-        jobs.request_cancel(task_id, ctx.user.id)
-        _record_action(ctx.user, "cancel", "", run_id=task_id)
-        updated = jobs.load_job(task_id) or job
-        tel = _build_telemetry(started_mono)
-        payload, err = _task_payload(updated, ctx.user, telemetry=tel)
-        if err:
-            return _rpc_error(req_id, -32002, err)
-        return _rpc_ok(req_id, payload)
+            return None, denied
 
-    if method == "message/stream":
-        skill = params.get("skill") if isinstance(params.get("skill"), str) else None
-        existing_id = params.get("taskId") or (params.get("message") or {}).get("taskId")
+        def cancel() -> tuple[dict[str, Any] | None, JSONResponse | None]:
+            task_id = params.get("id")
+            if isinstance(task_id, str) and jobs.load_job(task_id) is not None:
+                jobs.request_cancel(task_id, ctx.user.id)
+                _record_action(ctx.user, "cancel", "", run_id=task_id)
+            return _get_task(task_id, params, ctx, req_id)
 
-        async def _stream() -> AsyncIterator[str]:
-            if (
-                skill
-                and not existing_id
-                and _extract_pdf_part(params) is None
-                and not _extract_url(params)
-            ):
-                res, err_resp = _dispatch_skill_query(skill, params, ctx, started_mono)
-                if err_resp is not None:
-                    err_body = json.loads(err_resp.body.decode("utf-8"))
-                    err_obj = err_body.get("error") or {}
-                    yield _sse_error_frame(
-                        req_id,
-                        int(err_obj.get("code", -32002)),
-                        str(err_obj.get("message", "error")),
-                    )
-                    return
-                yield _sse_frame(
-                    req_id,
-                    {
-                        "statusUpdate": {
-                            "state": "working",
-                            "final": False,
-                            "timestamp": jobs.now_iso(),
-                        }
-                    },
-                )
-                msg = (res or {}).get("message") or {}
-                yield _sse_frame(
-                    req_id,
-                    {
-                        "artifactUpdate": {
-                            "artifact": {
-                                "artifactId": f"skill:{skill}",
-                                "name": skill,
-                                "parts": msg.get("parts") or [],
-                            }
-                        }
-                    },
-                )
-                final_tel = _build_telemetry(started_mono)
-                yield _sse_frame(
-                    req_id,
-                    {
-                        "statusUpdate": {
-                            "state": "completed",
-                            "final": True,
-                            "timestamp": jobs.now_iso(),
-                            "metadata": {"telemetry": final_tel},
-                        }
-                    },
-                )
-                return
-
-            run_id: str | None = (
-                existing_id if isinstance(existing_id, str) and existing_id else None
-            )
-            if run_id is None:
-                denied = _require_role(ctx, "analyst", req_id)
-                if denied is not None:
-                    yield _sse_error_frame(req_id, -32003, "Your role does not allow this.")
-                    return
-                pdf = _extract_pdf_part(params)
-                url = _extract_url(params)
-                extra_meta: dict[str, Any] = {}
-                if pdf is not None:
-                    raw_bytes, name = pdf
-                elif url:
-                    try:
-                        fetched = await asyncio.to_thread(url_fetch.fetch_public_pdf, url)
-                    except url_fetch.UrlFetchError as exc:
-                        yield _sse_error_frame(req_id, -32602, str(exc))
-                        return
-                    raw_bytes, name = fetched.data, fetched.filename
-                    extra_meta = {
-                        "source_url": url,
-                        "final_url": fetched.final_url,
-                        "source_page_url": fetched.source_page_url,
-                        "redirects": fetched.redirects,
-                    }
-                else:
-                    yield _sse_error_frame(
-                        req_id,
-                        -32602,
-                        "Invalid params: provide a base64 PDF, public https:// URL, "
-                        "skill, or taskId.",
-                    )
-                    return
-                task_obj, start_err = await _start_run_from_bytes(
-                    raw_bytes, name, params, ctx, req_id, started_mono, extra_meta=extra_meta
-                )
-                if start_err is not None or task_obj is None:
-                    err_body = json.loads(start_err.body.decode("utf-8")) if start_err else {}
-                    err_obj = err_body.get("error") or {}
-                    yield _sse_error_frame(
-                        req_id,
-                        int(err_obj.get("code", -32002)),
-                        str(err_obj.get("message", "error")),
-                    )
-                    return
-                run_id = task_obj["id"]
-
-            job = jobs.load_job(run_id)
-            if job is None:
-                yield _sse_error_frame(req_id, -32001, f"Task not found: {run_id}")
-                return
-            state = _STATE_MAP.get(job.get("status", ""), "working")
-            yield _sse_frame(
-                req_id,
-                {
-                    "statusUpdate": {
-                        "taskId": run_id,
-                        "state": state,
-                        "final": False,
-                        "timestamp": jobs.now_iso(),
-                    }
-                },
-            )
-            payload, err = _task_payload(job, ctx.user, skill=skill)
-            if err is None and payload and payload.get("artifacts"):
-                for art in payload["artifacts"]:
-                    yield _sse_frame(
-                        req_id, {"artifactUpdate": {"taskId": run_id, "artifact": art}}
-                    )
-            final_tel = _build_telemetry(
-                started_mono,
-                run_id=run_id,
-                include_run_llm=(job.get("status") == "succeeded"),
-            )
-            yield _sse_frame(
-                req_id,
-                {
-                    "statusUpdate": {
-                        "taskId": run_id,
-                        "state": state if state in _TERMINAL_STATES else state,
-                        "final": True,
-                        "timestamp": jobs.now_iso(),
-                        "metadata": {"telemetry": final_tel},
-                    }
-                },
-            )
-
-        return StreamingResponse(
-            _stream(),
-            media_type="text/event-stream",
-            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-        )
+        return await asyncio.to_thread(cancel)
 
     if method == "message/send":
-        skill = params.get("skill") if isinstance(params.get("skill"), str) else None
-        existing_id = params.get("taskId") or (params.get("message") or {}).get("taskId")
+        if _starts_run(params):
+            return await _start_run(params, ctx, req_id, started_mono)
+        return await asyncio.to_thread(_answer_without_run, params, ctx, req_id, started_mono)
 
-        # Direct skill query (read-only capabilities) -> Message with metadata.telemetry
-        if (
-            skill
-            and not existing_id
-            and _extract_pdf_part(params) is None
-            and not _extract_url(params)
-        ):
-            res, err_resp = _dispatch_skill_query(skill, params, ctx, started_mono)
-            if err_resp is not None:
-                return err_resp
-            return _rpc_ok(req_id, res)
+    return None, _rpc_error(req_id, -32601, f"Method not found: {method}")
 
-        # Read-only reference to an existing task
-        if isinstance(existing_id, str) and existing_id:
-            if skill in (
-                "rule_registry_and_drafts",
-                "rule_lifecycle_rollout",
-                "bank_policy_store",
-                "rulebook_monitoring",
-                "compliance_issues",
-                "role_overview_and_metrics",
-                "page_inspection",
-            ):
-                res, err_resp = _dispatch_skill_query(skill, params, ctx, started_mono)
-                if err_resp is not None:
-                    return err_resp
-                return _rpc_ok(req_id, res)
-            job = jobs.load_job(existing_id)
-            if job is None:
-                return _rpc_error(req_id, -32001, f"Task not found: {existing_id}")
-            tel = _build_telemetry(
-                started_mono,
-                run_id=existing_id,
-                include_run_llm=(job.get("status") == "succeeded"),
+
+async def _stream(
+    params: dict[str, Any], ctx: SessionCtx, req_id: Any, started_mono: float, v1: bool
+) -> AsyncIterator[str]:
+    """Server-sent events. A failure becomes an error event, never a broken connection."""
+    try:
+        async for frame in _stream_frames(params, ctx, req_id, started_mono, v1):
+            yield frame
+    except Exception:
+        log.exception("a2a stream failed")
+        yield _sse_error_frame(req_id, -32603, "Internal error. The call failed on our side.")
+
+
+async def _stream_frames(
+    params: dict[str, Any], ctx: SessionCtx, req_id: Any, started_mono: float, v1: bool
+) -> AsyncIterator[str]:
+    def error(resp: JSONResponse) -> str:
+        err = json.loads(resp.body)["error"]
+        return _sse_error_frame(req_id, int(err["code"]), str(err["message"]))
+
+    def status(task_id: str | None, state: str, final: bool, text: Any = None, tel: Any = None):
+        now, meta = jobs.now_iso(), {"telemetry": tel} if tel is not None else None
+        if v1:
+            return _sse_frame(
+                req_id, a2a_compat.v1_status_update(task_id or "", state, now, text, meta)
             )
-            payload, err = _task_payload(job, ctx.user, skill=skill, telemetry=tel)
-            if err:
-                return _rpc_error(req_id, -32002, err)
-            return _rpc_ok(req_id, payload)
+        update: dict[str, Any] = {"state": state, "final": final, "timestamp": now}
+        if task_id:
+            update = {"taskId": task_id, **update}
+        if text:
+            update["message"] = text
+        if meta:
+            update["metadata"] = meta
+        return _sse_frame(req_id, {"statusUpdate": update})
 
-        # Mutating path (starts a new run from base64 PDF or public HTTPS URL): requires analyst.
-        denied = _require_role(ctx, "analyst", req_id)
-        if denied is not None:
-            return denied
+    def artifact(task_id: str | None, art: dict[str, Any]) -> str:
+        if v1:
+            return _sse_frame(req_id, a2a_compat.v1_artifact_update(task_id or "", art))
+        update: dict[str, Any] = {"artifact": art}
+        if task_id:
+            update = {"taskId": task_id, **update}
+        return _sse_frame(req_id, {"artifactUpdate": update})
 
-        pdf = _extract_pdf_part(params)
-        url = _extract_url(params)
-        extra_meta: dict[str, Any] | None = None
-        if pdf is not None:
-            raw_bytes, name = pdf
-        elif url:
-            try:
-                fetched = await asyncio.to_thread(url_fetch.fetch_public_pdf, url)
-            except url_fetch.UrlFetchError as exc:
-                return _rpc_error(req_id, -32602, str(exc))
-            raw_bytes, name = fetched.data, fetched.filename
-            extra_meta = {
-                "source_url": url,
-                "final_url": fetched.final_url,
-                "source_page_url": fetched.source_page_url,
-                "redirects": fetched.redirects,
-            }
-        else:
-            return _rpc_error(
-                req_id,
-                -32602,
-                "Invalid params: provide a base64 PDF file part, a public https:// URL, "
-                "a skill query, or an existing taskId.",
-            )
-
-        payload, start_err = await _start_run_from_bytes(
-            raw_bytes, name, params, ctx, req_id, started_mono, extra_meta=extra_meta
+    if _starts_run(params):
+        result, err_resp = await _start_run(params, ctx, req_id, started_mono)
+    else:
+        result, err_resp = await asyncio.to_thread(
+            _answer_without_run, params, ctx, req_id, started_mono
         )
-        if start_err is not None:
-            return start_err
-        return _rpc_ok(req_id, payload)
+    if err_resp is not None or result is None:
+        yield error(err_resp) if err_resp is not None else _sse_error_frame(req_id, -32603, "error")
+        return
 
-    return _rpc_error(req_id, -32601, f"Method not found: {method}")
+    if "id" not in result:  # a direct answer, not a task
+        if v1:
+            yield _sse_frame(req_id, a2a_compat.to_v1(result, "message/stream"))
+            return
+        msg, skill = result["message"], params.get("skill") or "help"
+        yield status(None, "working", False)
+        yield artifact(
+            None, {"artifactId": f"skill:{skill}", "name": skill, "parts": msg.get("parts") or []}
+        )
+        yield status(None, "completed", True, tel=_build_telemetry(started_mono))
+        return
+
+    task_id = result["id"]
+    state = result["status"]["state"]
+    if v1:
+        yield _sse_frame(req_id, a2a_compat.to_v1({**result, "artifacts": []}, "message/stream"))
+    else:
+        yield status(task_id, state, False)
+
+    seq = max((e.get("seq") or 0 for e in result["history"]), default=0)
+    started = last_sent = time.monotonic()
+    while state not in _TERMINAL_STATES and time.monotonic() - started < STREAM_MAX_S:
+        await asyncio.sleep(STREAM_POLL_S)
+        job = await asyncio.to_thread(jobs.load_job, task_id)
+        if job is None:
+            break
+        events = await asyncio.to_thread(jobs.read_events, task_id, seq)
+        new_state = _STATE_MAP.get(job.get("status", ""), "working")
+        if events:
+            seq = max(e.get("seq") or 0 for e in events)
+        if new_state not in _TERMINAL_STATES and (events or new_state != state):
+            yield status(task_id, new_state, False, (events or [{}])[-1].get("message"))
+            last_sent = time.monotonic()
+        elif time.monotonic() - last_sent > KEEPALIVE_S:
+            yield ": still working\n\n"
+            last_sent = time.monotonic()
+        state = new_state
+
+    done, err_resp = await asyncio.to_thread(_get_task, task_id, params, ctx, req_id)
+    if err_resp is not None or done is None:
+        yield error(err_resp) if err_resp is not None else _sse_error_frame(req_id, -32603, "error")
+        return
+    state = done["status"]["state"]
+    for art in done["artifacts"]:
+        yield artifact(task_id, art)
+    text = done["status"].get("message")
+    if state not in _TERMINAL_STATES:
+        text = "Still running. Ask tasks/get for the result."
+    yield status(task_id, state, True, text, done["metadata"].get("telemetry"))
