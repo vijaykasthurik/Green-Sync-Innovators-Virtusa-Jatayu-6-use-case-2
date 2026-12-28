@@ -1,7 +1,7 @@
 """Hosting-safe database connection helper.
 
 Reads ``DATABASE_URL`` exclusively from environment/config. Supports both:
-- Postgres (Neon / any cloud Postgres) with ``pool_pre_ping=True`` and retry
+- Postgres (Cloud SQL / any cloud Postgres) with ``pool_pre_ping=True`` and retry
   backoff (1s, 3s, 6s) for sleeping free-tier databases.
 - SQLite (unchanged local behavior when ``DATABASE_URL`` starts with ``sqlite:``).
 

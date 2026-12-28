@@ -148,7 +148,7 @@ def _sync_audit_db_to_postgres(audit_db_path: str | None, trace_id: str | None) 
 
 def main(run_dir: str) -> int:
     root = Path(run_dir).resolve()
-    # Load .env before checking DATABASE_URL so spawned workers always see Neon config.
+    # Load .env before checking DATABASE_URL so spawned workers always see Cloud SQL config.
     repo_root_hint = Path(__file__).resolve().parents[2]
     try:
         from dotenv import load_dotenv
