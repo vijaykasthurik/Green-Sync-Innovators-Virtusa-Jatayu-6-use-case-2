@@ -32,6 +32,7 @@ from src.rulebook import (
     fetch_updates,
 )
 from src.rulebook.store import MissingSourceQuoteError
+from src.store.open_rules import open_rule_store
 from src.store.rules import RuleStore
 
 router = APIRouter(prefix="/api/rulebook", tags=["rulebook"])
@@ -58,7 +59,7 @@ class RuleStoreDraftCreator:
         return (
             self._explicit_store
             if self._explicit_store is not None
-            else RuleStore(data_path("rules.sqlite3"))
+            else open_rule_store(data_path("rules.sqlite3"))
         )
 
     def create_draft(

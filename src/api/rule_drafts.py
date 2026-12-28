@@ -10,7 +10,6 @@ Nothing in this module can change a live rule.
 
 from __future__ import annotations
 
-import sqlite3
 from typing import Any
 
 from fastapi import HTTPException
@@ -22,6 +21,7 @@ from src.audit.c6 import AuditEvent, AuditLog
 from src.contracts.rule import RuleVersion
 from src.report.findings import Finding
 from src.rules.writer import DraftRefused, draft_from_change_intent
+from src.store.open_rules import STORE_ERRORS, open_rule_store
 from src.store.rules import RuleStore
 
 _NOT_A_RULE_CHANGE = {
@@ -35,7 +35,7 @@ _NOT_A_RULE_CHANGE = {
 
 
 def _store() -> RuleStore:
-    return RuleStore(data_path("rules.sqlite3"))
+    return open_rule_store(data_path("rules.sqlite3"))
 
 
 def _problem(status: int, code: str, message: str) -> HTTPException:
@@ -142,7 +142,7 @@ def propose(
     except DraftRefused as exc:
         out.state, out.reason_code, out.reason = "refused", exc.code, str(exc)
         return out
-    except sqlite3.Error:
+    except STORE_ERRORS:
         # Not a refusal: the question was never answered.
         out.state, out.reason_code = "unavailable", "rule_store_unreadable"
         out.reason = (
@@ -250,7 +250,7 @@ def confirm(
             _seal(log, job, out, actor, "rule_draft_confirmed", "confirmed")
             try:
                 saved = store.create_draft(draft, actor=user.id, role=user.role)
-            except sqlite3.Error as exc:
+            except STORE_ERRORS as exc:
                 out.reason_code = "not_saved"
                 out.reason = "The rule store did not save the draft."
                 _seal(log, job, out, "rule_store", "rule_draft_created", "failed")

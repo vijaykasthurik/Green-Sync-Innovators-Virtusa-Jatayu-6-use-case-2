@@ -7,7 +7,6 @@ be that same user: otherwise anyone could sign in somebody else's name.
 
 from __future__ import annotations
 
-import sqlite3
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -54,13 +53,19 @@ from src.rollout.service import (
     rollout_state,
 )
 from src.shadow.service import ShadowResult, shadow_result, start_shadow
+from src.store.open_rules import (
+    DUPLICATE_ERRORS,
+    STORE_ERRORS,
+    open_rule_store,
+    rules_in_postgres,
+)
 from src.store.rules import GateBlocked, IllegalTransition, NotAuthorised, RuleStore
 
 router = APIRouter(tags=["rule lifecycle"])
 
 
 def _store() -> RuleStore:
-    return RuleStore(data_path("rules.sqlite3"))
+    return open_rule_store(data_path("rules.sqlite3"))
 
 
 def get_store() -> RuleStore:
@@ -413,7 +418,7 @@ def revise_gate2(
                 actor_role=ctx.user.role,
                 **body.changes.given(),
             )
-        except sqlite3.IntegrityError as exc:
+        except DUPLICATE_ERRORS as exc:
             raise _problem(
                 409, "version_exists", "Someone else just created the next version. Try again."
             ) from exc
@@ -585,18 +590,19 @@ def get_lifecycle_audit(ctx: SessionCtx = Depends(current_session)):
 
     def check(record: Any, file: str, verify: Any) -> ChainCheck:
         path = data_path(file)
-        if not path.is_file():  # looking must not create a store
+        in_file = record != "rules" or not rules_in_postgres()
+        if in_file and not path.is_file():  # looking must not create a store
             return ChainCheck(record=record, verified=None, events=0, note="nothing recorded yet")
         try:
             ok, events = verify(path)
-        except sqlite3.Error:
+        except STORE_ERRORS:
             return ChainCheck(record=record, verified=False, events=0, note="could not be read")
         return ChainCheck(
             record=record, verified=ok, events=events, note=None if ok else "has been altered"
         )
 
     def rules(path: Any) -> tuple[bool, int]:
-        store = RuleStore(path)
+        store = open_rule_store(path)
         rule_ids = {r.rule_id for r in store.list_by_status(*RuleStatus)}
         return store.verify_audit_chain()[0], sum(len(store.list_audit(r)) for r in rule_ids)
 

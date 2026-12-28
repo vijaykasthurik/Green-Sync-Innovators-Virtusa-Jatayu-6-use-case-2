@@ -26,6 +26,19 @@ def _store() -> PolicyStore:
     return PolicyStore(get_settings().data_dir / "policy_store")
 
 
+def _already_read(pstore: PolicyStore, sha: str) -> bool:
+    """Read on this machine, or read elsewhere and kept in the shared database."""
+    return pstore.has_cached_parse(sha) or pstore.has_pg_parse(sha)
+
+
+def _nothing_stored() -> bool:
+    """No local policy file and no shared database. Looking must not create a store."""
+    from src.db.stores.factory import get_stores
+
+    root = get_settings().data_dir / "policy_store"
+    return get_stores().backend != "postgres" and not (root / "policies.sqlite3").is_file()
+
+
 def _serialize(entry_dict: dict[str, Any], all_jobs: list[dict[str, Any]]) -> dict[str, Any]:
     used_by = PolicyStore.referencing_runs(entry_dict["sha256"], all_jobs)
     return {**entry_dict, "used_by_runs": used_by}
@@ -34,7 +47,7 @@ def _serialize(entry_dict: dict[str, Any], all_jobs: list[dict[str, Any]]) -> di
 def describe(entry: PolicyEntry) -> schemas.StoredPolicy:
     pstore = _store()
     ocr_pages = None
-    already_read = pstore.has_cached_parse(entry.sha256)
+    already_read = _already_read(pstore, entry.sha256)
     if already_read:
         record, _ = pstore.load_parse(entry.sha256)
         ocr_pages = record.ocr_page_count
@@ -54,8 +67,7 @@ def describe(entry: PolicyEntry) -> schemas.StoredPolicy:
 
 
 def find_stored(sha256: str) -> schemas.StoredPolicy | None:
-    root = get_settings().data_dir / "policy_store"
-    if not (root / "policies.sqlite3").is_file():  # looking must not create a store
+    if _nothing_stored():
         return None
     entry = _store().get(sha256)
     return describe(entry) if entry is not None else None
@@ -160,8 +172,7 @@ def _parse_policy_background(store_root: Path, sha256: str) -> None:
 @analysis_router.get("/policies", response_model=schemas.StoredPolicies)
 def policies_to_choose(_: SessionCtx = Depends(require("analyst"))):
     """The stored policies a new check may be compared with. Withdrawn ones are left out."""
-    root = get_settings().data_dir / "policy_store"
-    if not (root / "policies.sqlite3").is_file():
+    if _nothing_stored():
         return schemas.StoredPolicies(items=[])
     entries = [e for e in _store().list_policies() if e.status != "withdrawn"]
     entries.sort(key=lambda e: (e.status != "active", -e.version))
@@ -222,7 +233,7 @@ async def upload_policy(
         make_active=True,
     )
 
-    if is_new or not pstore.has_cached_parse(entry.sha256):
+    if is_new or not _already_read(pstore, entry.sha256):
         pstore.append_event(
             entry.sha256,
             {

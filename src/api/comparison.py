@@ -13,6 +13,7 @@ from src.api.sanitize import clean_text
 from src.api.storage import data_path
 from src.contracts.rule import RuleVersion
 from src.rollout.summary import shown_rule_id
+from src.store.open_rules import open_rule_store
 from src.store.rules import RuleStore
 
 PAIRS = {
@@ -114,7 +115,7 @@ def _not_checked(rule_id: str, store: RuleStore) -> dict[str, Any]:
 def latest_comparison() -> dict[str, Any]:
     """A dashboard section: ``{"value": ..., "reason": ...}``."""
     rule_id = shown_rule_id()
-    store = RuleStore(data_path("rules.sqlite3"))
+    store = open_rule_store(data_path("rules.sqlite3"))
     for job in jobs.list_jobs():
         if job.get("status") != "succeeded":
             continue

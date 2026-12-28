@@ -25,13 +25,14 @@ from src.backtest.service import latest_scoring
 from src.contracts.obligation import ThresholdSpec
 from src.contracts.rule import RuleStatus, RuleVersion
 from src.rollout.ledger import Ledger
+from src.store.open_rules import open_rule_store
 from src.store.rules import GateBlocked, IllegalTransition, NotAuthorised, RuleStore
 
 router = APIRouter(prefix="/api/rules", tags=["rules"])
 
 
 def _store() -> RuleStore:
-    return RuleStore(data_path("rules.sqlite3"))
+    return open_rule_store(data_path("rules.sqlite3"))
 
 
 class CreateDraftRequest(BaseModel):
