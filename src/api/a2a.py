@@ -1064,8 +1064,14 @@ async def _start_run_from_bytes(
     paths = RunPaths(run_id)
     paths.root.mkdir(parents=True, exist_ok=True)
     uploads.consume_staged(meta["token"], ctx.user.id, paths.upload)
+    from src.db.stores.pg_blobs import put_blob, run_pdf_key
+
+    pdf_key = run_pdf_key(run_id)
+    stored_blob = put_blob(pdf_key, paths.upload.read_bytes(), content_type="application/pdf")
     job = {
         "run_id": run_id,
+        "owner": jobs.owner_id(),
+        "pdf_object_key": pdf_key if stored_blob else None,
         "display_name": meta["display_name"],
         "sha256": meta["sha256"],
         "size_bytes": meta["size_bytes"],

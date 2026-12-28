@@ -109,7 +109,8 @@ class PgRunStore:
                     "SELECT job_meta FROM runs "
                     "WHERE job_meta IS NOT NULL "
                     "AND status IN ('queued', 'starting', 'running') "
-                    "AND job_meta->>'owner' = %s "
+                    "AND (job_meta->>'owner' = %s OR job_meta->>'owner' IS NULL "
+                    "OR job_meta->>'owner' = '') "
                     "ORDER BY COALESCE(created_at, '') DESC",
                     (owner,),
                 ).fetchall()
@@ -747,6 +748,28 @@ class PgEmbeddingStore:
             for r in rows
         ]
 
+    def aliases_by_source(
+        self,
+        source_type: str,
+        source_ids: list[str],
+    ) -> dict[str, set[str]]:
+        """Batch-return {source_id: {model_alias, ...}} in one query."""
+        if not source_ids:
+            return {}
+        with self._connect() as con:
+            rows = con.execute(
+                """
+                SELECT source_id, model_alias
+                FROM embeddings
+                WHERE source_type = %s AND source_id = ANY(%s)
+                """,
+                (source_type, source_ids),
+            ).fetchall()
+        out: dict[str, set[str]] = {}
+        for sid, alias in rows:
+            out.setdefault(str(sid), set()).add(str(alias))
+        return out
+
     def model_aliases_for_sources(
         self,
         source_type: str,
@@ -932,6 +955,40 @@ class PgPolicyStore:
                 (sha256,),
             ).fetchone()
         return row is not None
+
+    def load_all_parses(
+        self, sha256s: list[str]
+    ) -> dict[str, tuple[dict[str, Any], dict[str, Any]]]:
+        """Batch-load record_json + clauses_json for many policies in one query."""
+        if not sha256s:
+            return {}
+        with self._connect() as con:
+            rows = con.execute(
+                "SELECT sha256, record_json, clauses_json FROM policy_cache "
+                "WHERE sha256 = ANY(%s) AND record_json IS NOT NULL AND clauses_json IS NOT NULL",
+                (sha256s,),
+            ).fetchall()
+        out: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
+        for sha, r0, r1 in rows:
+            rec = r0 if isinstance(r0, dict) else json.loads(r0)
+            reg = r1 if isinstance(r1, dict) else json.loads(r1)
+            out[str(sha)] = (rec, reg)
+        return out
+
+    def load_all_forms(self, sha256s: list[str]) -> dict[str, dict[str, Any]]:
+        """Batch-load forms_json for many policies in one query."""
+        if not sha256s:
+            return {}
+        with self._connect() as con:
+            rows = con.execute(
+                "SELECT sha256, forms_json FROM policy_cache "
+                "WHERE sha256 = ANY(%s) AND forms_json IS NOT NULL",
+                (sha256s,),
+            ).fetchall()
+        out: dict[str, dict[str, Any]] = {}
+        for sha, raw in rows:
+            out[str(sha)] = raw if isinstance(raw, dict) else json.loads(raw)
+        return out
 
     def load_parse(self, sha256: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
         with self._connect() as con:

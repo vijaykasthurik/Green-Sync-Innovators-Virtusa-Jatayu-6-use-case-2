@@ -15,7 +15,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-EXPECTED_TABLES = 23
+EXPECTED_TABLES = 24
 
 
 def main() -> int:

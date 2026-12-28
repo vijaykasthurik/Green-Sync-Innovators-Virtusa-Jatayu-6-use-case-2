@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import shutil
 import time
 from contextlib import asynccontextmanager
@@ -72,7 +73,8 @@ async def lifespan(_: FastAPI):
     from src.users import seed_demo_users
 
     data_dir = get_settings().data_dir
-    seed_demo_users(data_dir / "demo_users.db")
+    if os.environ.get("ENV", "").strip().lower() != "production":
+        seed_demo_users(data_dir / "demo_users.db")
     issue_store = open_issue_store(data_dir / "issues.db", data_dir / "issues_chain.jsonl")
     set_default_store(issue_store)
     issues.set_rollback_caller(lifecycle.rollback_for_issue)
@@ -515,9 +517,14 @@ def create_app() -> FastAPI:
         paths = RunPaths(run_id)
         paths.root.mkdir(parents=True, exist_ok=True)
         uploads.consume_staged(upload_token, ctx.user.id, paths.upload)
+        from src.db.stores.pg_blobs import put_blob, run_pdf_key
+
+        pdf_key = run_pdf_key(run_id)
+        stored_blob = put_blob(pdf_key, paths.upload.read_bytes(), content_type="application/pdf")
         job = {
             "run_id": run_id,
             "owner": jobs.owner_id(),
+            "pdf_object_key": pdf_key if stored_blob else None,
             "display_name": meta["display_name"],
             "sha256": meta["sha256"],
             "size_bytes": meta["size_bytes"],
@@ -742,8 +749,12 @@ def create_app() -> FastAPI:
         responses={200: {"content": {"application/pdf": {}}}},
     )
     def run_document(run_id: str, ctx: SessionCtx = Depends(current_session)):
-        _job_or_404(run_id)
+        job = _job_or_404(run_id)
         p = RunPaths(run_id).upload
+        if not p.is_file():
+            from src.db.stores.pg_blobs import materialize_blob, run_pdf_key
+
+            materialize_blob(job.get("pdf_object_key") or run_pdf_key(run_id), p)
         if not p.is_file():
             raise HTTPException(404, detail={"code": "not_found", "message": "Document not found."})
         return FileResponse(

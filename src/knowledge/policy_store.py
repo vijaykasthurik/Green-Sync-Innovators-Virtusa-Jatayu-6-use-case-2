@@ -243,6 +243,9 @@ class PolicyStore:
 
         pg = self._pg()
         if pg is not None:
+            from src.db.stores.pg_blobs import policy_pdf_key, put_blob
+
+            put_blob(policy_pdf_key(digest), pdf_bytes, content_type="application/pdf")
             d, is_new = pg.register(
                 sha256=digest,
                 name=name,

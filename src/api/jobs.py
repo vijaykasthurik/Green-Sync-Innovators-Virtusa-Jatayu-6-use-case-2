@@ -93,13 +93,11 @@ def owner_id() -> str:
 
 
 def _is_owned(job: dict[str, Any]) -> bool:
-    """Return True if this instance owns job (unowned legacy jobs stay owned on file backend)."""
+    """Return True if this instance owns job (legacy owner-less jobs are claimed too)."""
     owner = job.get("owner")
     if owner:
         return str(owner) == owner_id()
-    from src.db.connection import is_postgres
-
-    return not is_postgres()
+    return True
 
 
 def list_non_terminal_jobs(owner: str | None = None) -> list[dict[str, Any]]:
@@ -110,7 +108,7 @@ def list_non_terminal_jobs(owner: str | None = None) -> list[dict[str, Any]]:
     non_terminal = {"queued", "starting", "running"}
     out = [j for j in list_jobs() if j.get("status") in non_terminal]
     if owner is not None:
-        out = [j for j in out if j.get("owner") == owner]
+        out = [j for j in out if j.get("owner") == owner or not j.get("owner")]
     return out
 
 

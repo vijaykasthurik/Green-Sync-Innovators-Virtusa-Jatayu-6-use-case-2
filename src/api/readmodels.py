@@ -18,7 +18,7 @@ from src.api.config import get_settings
 from src.api.jobs import queue_position, read_events
 from src.api.normalise import STAGE_LABELS, STAGES, clause_label
 from src.api.sanitize import clean_obj, clean_text
-from src.api.storage import ChainedLog, RunPaths, data_path
+from src.api.storage import RunPaths, data_path
 
 # ----------------------------------------------------------------------------- loading
 
@@ -65,12 +65,22 @@ def load_audit(run_id: str) -> list[dict[str, Any]]:
         return []
 
 
-def decisions_log() -> ChainedLog:
-    return ChainedLog(data_path("decisions.jsonl"))
+def decisions_log() -> Any:
+    from src.db.stores.pg_logs import open_decisions_log
+
+    return open_decisions_log(data_path("decisions.jsonl"))
 
 
-def actions_log() -> ChainedLog:
-    return ChainedLog(data_path("user_actions.jsonl"))
+def reviews_log() -> Any:
+    from src.db.stores.pg_logs import open_reviews_log
+
+    return open_reviews_log(data_path("reviews.jsonl"))
+
+
+def actions_log() -> Any:
+    from src.db.stores.pg_logs import open_actions_log
+
+    return open_actions_log(data_path("user_actions.jsonl"))
 
 
 # ----------------------------------------------------------------------------- formatting

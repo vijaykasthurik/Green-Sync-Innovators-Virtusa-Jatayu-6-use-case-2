@@ -27,7 +27,7 @@ from src.api.auth import SessionCtx, current_session, require
 from src.api.config import get_settings
 from src.api.normalise import clause_label
 from src.api.sanitize import clean_obj, clean_text, key_alias
-from src.api.storage import ChainedLog, RunPaths, data_path, read_json, write_json_atomic
+from src.api.storage import RunPaths, read_json, write_json_atomic
 
 router = APIRouter(prefix="/api/studio", tags=["studio"])
 
@@ -720,7 +720,7 @@ def _fragments_by_page(run_id: str) -> dict[int, list[Fragment]]:
 def _reviews(run_id: str) -> ReviewState:
     pages: dict[int, bool] = {}
     by: dict[int, str] = {}
-    for r in ChainedLog(data_path("reviews.jsonl")).iter_raw():
+    for r in readmodels.reviews_log().iter_raw():
         if r.get("run_id") == run_id:
             pages[int(r["page"])] = bool(r["reviewed"])
             by[int(r["page"])] = r.get("user_name", "")
@@ -859,8 +859,13 @@ def page_image(
     paths = RunPaths(run_id)
     cache = paths.root / "studio_png" / f"p{page}-{dpi}.png"
     if not cache.is_file():
+        from src.db.stores.pg_blobs import materialize_blob, run_pdf_key
         from src.docintel.inspector import render_page_png_bytes
 
+        if not paths.upload.is_file():
+            materialize_blob(
+                job.get("pdf_object_key") or run_pdf_key(run_id), paths.upload
+            )
         try:
             png = render_page_png_bytes(str(paths.upload), page, dpi=dpi)
         except (IndexError, ValueError) as exc:
@@ -1167,7 +1172,7 @@ def set_review(
     job = _job(run_id)
     if body.page < 1 or body.page > int(job.get("pages") or 0):
         raise HTTPException(422, detail={"code": "invalid", "message": "No such page."})
-    ChainedLog(data_path("reviews.jsonl")).append(
+    readmodels.reviews_log().append(
         {
             "ts": jobs.now_iso(),
             "run_id": run_id,

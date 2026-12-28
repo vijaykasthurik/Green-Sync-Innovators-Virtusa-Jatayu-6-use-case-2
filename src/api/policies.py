@@ -149,6 +149,30 @@ def _parse_policy_background(store_root: Path, sha256: str) -> None:
         pstore.append_event(
             sha256,
             {
+                "stage": "forms",
+                "page": None,
+                "status": "running",
+                "detail": f"Precomputing policy forms for {len(pol_reg.clauses)} clauses",
+            },
+        )
+        from scripts.precompute_policy_forms import precompute_one_policy
+
+        form_res = precompute_one_policy(pstore, sha256)
+        pstore.append_event(
+            sha256,
+            {
+                "stage": "forms",
+                "page": None,
+                "status": "done",
+                "detail": (
+                    f"Precomputed {form_res['new_forms']} forms, "
+                    f"{form_res['new_empty']} empty, {len(form_res['failed'])} failed"
+                ),
+            },
+        )
+        pstore.append_event(
+            sha256,
+            {
                 "stage": "done",
                 "page": pol_rec.page_count,
                 "status": "done",

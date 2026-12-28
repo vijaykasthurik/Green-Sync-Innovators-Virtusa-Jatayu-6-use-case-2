@@ -18,8 +18,8 @@ No passwords, API keys, or full database addresses appear in this document.
 | `DATABASE_URL` secret versions | Version `1` only (`enabled`, created `2026-12-27T20:17:51` — old Neon) |
 | Container Postgres packages | `docker/requirements.lock` already includes `pgvector==0.5.1`, `psycopg==3.3.11`, `psycopg-binary==3.3.11`, `psycopg-pool==3.3.4` |
 | `db/postgres/` in Docker image? | **No** (`docker/api.Dockerfile` does not copy `db/postgres/`; migrations must be applied through the Auth Proxy before switching) |
-| Production DB `vincara` | 17 tables (`schema.sql` + `002`–`007`), 42 policies (41 active, 1 withdrawn), 1,442 clauses, 1,442 `embed_secondary` vectors, 3 users, 0 runs, 3 live bank rules (`Akash`), **89 corpus rules not yet imported** |
-| Test DB `vincara_test` | 23 tables (`schema.sql` + `002`–`008`); golden + lifecycle + issues + rulebook Postgres tests passed |
+| Production DB `vincara` | 23 tables (`schema.sql` + `002`–`008`), 42 policies (41 active, 1 withdrawn), 1,442 clauses, 1,442 `embed_secondary` vectors, 3 users (`admin`, `analyst`, `approver`), 0 runs, **92 live rules** (`3` `Akash` + `89` `corpus-seed`, `rule_audit` verified with 184 events). **Still needs `009_append_only_logs_and_blobs.sql` before switch.** |
+| Test DB `vincara_test` | 24 tables (`schema.sql` + `002`–`009`); all Postgres suites passed |
 
 ## 2. Cloud Run Runtime Configuration (`cloudbuild.yaml`)
 
@@ -43,6 +43,7 @@ No passwords, API keys, or full database addresses appear in this document.
 ### Environment Variables (`--set-env-vars`)
 | Variable | Value | Purpose |
 |---|---|---|
+| `ENV` | `production` | Disables demo borrower DB seeding (`demo_users.db`) on startup |
 | `API_DATA_DIR` | `/app/storage/api` | Local working directory synced with `STATE_BUCKET` |
 | `API_LLM_CACHE_DIR` | `/app/storage/llm_cache` | Worker LLM cache path (unused while `LLM_CACHE=0`) |
 | `API_OCR_CACHE_DIR` | `/app/storage/ocr_cache` | Worker OCR cache path |
@@ -78,15 +79,23 @@ On a **brand-new empty** Postgres database, `python scripts/apply_schema.py --ex
 6. `db/postgres/migrations/006_rule_versions_finding_id.sql`
 7. `db/postgres/migrations/007_rule_versions_row_seq.sql`
 8. `db/postgres/migrations/008_lifecycle_and_rulebook.sql` (`scorings`, `gate2_signatures`, `shadow_evaluations`, `served_decisions` with append-only `BEFORE UPDATE`/`BEFORE DELETE` triggers + `rulebook_entries`, `rulebook_updates`)
+9. `db/postgres/migrations/009_append_only_logs_and_blobs.sql` (append-only triggers on `decisions`, `reviews`, `user_actions` + `blob_objects` BYTEA table for raw PDFs)
 
-### For the Existing `vincara` Database (Currently at 17 Tables)
-`vincara` already has `schema.sql` and `002`–`007`. Do **not** re-run `apply_schema.py` (it stops when tables already exist). Instead, through the Auth Proxy (`127.0.0.1:5433`), apply **only** `008_lifecycle_and_rulebook.sql` inside one transaction after asserting `current_database() = 'vincara'`, then verify `23` tables exist and `python scripts/db_health.py` prints `db: ok`, `vector: ok`, `chain: ok`.
+### For the Existing `vincara` Database (Currently at 23 Tables)
+`vincara` already has `schema.sql` and `002`–`008`. Do **not** re-run `apply_schema.py` (it stops when tables already exist). Instead, through the Auth Proxy (`127.0.0.1:5433`), apply **only** `009_append_only_logs_and_blobs.sql` inside one transaction after asserting `current_database() = 'vincara'`, then verify `24` tables exist and `python scripts/db_health.py` prints `db: ok`, `vector: ok`, `chain: ok`.
 
-### Files Remaining on Disk / GCS `STATE_BUCKET`
-After `008` is live, rules, lifecycle ledger (`scorings`, `gate2_signatures`, `shadow_evaluations`, `served_decisions`), issues (`issues`, `issues_chain`), rulebook (`rulebook_entries`, `rulebook_updates`), runs, events, audit events, users, sessions, policies, and embeddings all live in Cloud SQL. Remaining local/GCS-synced files:
-- `runs/<run_id>/upload.pdf` and `policy_store/<sha>/policy.pdf` (binary PDFs; `src/api/reference.py:133-135` checks `store.pdf_path(e.sha256).is_file()`, so `policy_store/<sha>/policy.pdf` originals **must** be present in `STATE_BUCKET` or Cloud Run workers will silently omit those policies from comparison)
-- `demo_users.db` (re-seeded idempotently on startup by `src/api/app.py`)
-- Fallback `.db`/`.jsonl` files are untouched when `DATABASE_URL` is SQLite.
+### Durability After Restarts
+After `008` and `009` are live, rules, lifecycle ledger (`scorings`, `gate2_signatures`, `shadow_evaluations`, `served_decisions`), issues (`issues`, `issues_chain`), rulebook (`rulebook_entries`, `rulebook_updates`), chained logs (`decisions`, `reviews`, `user_actions`), runs, events, audit events, users, sessions, policies, policy forms cache, embeddings, and raw PDFs (`blob_objects`: `runs/<id>/upload.pdf` and `policies/<sha>/policy.pdf`) all live in Cloud SQL.
+- `reference.py` loads active policies directly from Postgres `policy_cache` even when `policy.pdf` is absent on disk.
+- `GET /api/runs/{run_id}/document`, `page_image`, and workers materialize missing `upload.pdf` from `blob_objects`.
+- `demo_users.db` is skipped when `ENV=production`.
+- `STATE_BUCKET` remains enabled as an extra snapshot backup for local working files.
+
+### Accounts Needed Before Full Gate 2 Demo
+`vincara` currently has `admin`, `analyst`, and `approver`. Gate 2 sign-off requires three separate accounts (do not seed demo accounts in production):
+- `compliance` role (signs the `compliance` leg)
+- `risk` role (signs the `risk` leg)
+- `it` role (signs the `it` leg)
 
 ## 4. Cutover Procedure (When Approved)
 

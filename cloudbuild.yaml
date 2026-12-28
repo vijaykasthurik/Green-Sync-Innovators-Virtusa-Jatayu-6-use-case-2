@@ -51,4 +51,4 @@ steps:
       - --set-cloudsql-instances=${_CLOUDSQL_INSTANCE}
       - --allow-unauthenticated
       - --set-secrets=${_SECRETS}
-      - --set-env-vars=API_DATA_DIR=/app/storage/api,API_LLM_CACHE_DIR=/app/storage/llm_cache,API_OCR_CACHE_DIR=/app/storage/ocr_cache,API_INGESTION_DB=/app/storage/pipeline.db,API_SECURE_COOKIES=true,API_CONCURRENCY=1,API_MAX_UPLOAD_MB=30,LLM_CACHE=0,FORWARDED_ALLOW_IPS=*,STATE_BUCKET=${_STATE_BUCKET}
+      - --set-env-vars=ENV=production,API_DATA_DIR=/app/storage/api,API_LLM_CACHE_DIR=/app/storage/llm_cache,API_OCR_CACHE_DIR=/app/storage/ocr_cache,API_INGESTION_DB=/app/storage/pipeline.db,API_SECURE_COOKIES=true,API_CONCURRENCY=1,API_MAX_UPLOAD_MB=30,LLM_CACHE=0,FORWARDED_ALLOW_IPS=*,STATE_BUCKET=${_STATE_BUCKET}
