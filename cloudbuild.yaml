@@ -4,6 +4,7 @@ substitutions:
   _REPO: vincara
   _STATE_BUCKET: project-01a42d0a-7ae3-4bc7-95c-vincara-state
   _RUN_SA: vincara-run@project-01a42d0a-7ae3-4bc7-95c.iam.gserviceaccount.com
+  _CLOUDSQL_INSTANCE: vincara-db:asia-southeast1:vincara-db
   _SECRETS: A2A_BEARER_TOKEN=A2A_BEARER_TOKEN:latest,API_SESSION_SECRET=API_SESSION_SECRET:latest,BEDROCK_API_KEY_1=BEDROCK_API_KEY_1:latest,BEDROCK_API_KEY_2=BEDROCK_API_KEY_2:latest,BEDROCK_API_KEY_3=BEDROCK_API_KEY_3:latest,BEDROCK_API_KEY_4=BEDROCK_API_KEY_4:latest,BEDROCK_API_KEY_5=BEDROCK_API_KEY_5:latest,DATABASE_URL=DATABASE_URL:latest,NVIDIA_API_KEY=NVIDIA_API_KEY:latest,TYPHOON_API_KEY_1=TYPHOON_API_KEY_1:latest,TYPHOON_API_KEY_2=TYPHOON_API_KEY_2:latest,TYPHOON_API_KEY_3=TYPHOON_API_KEY_3:latest,TYPHOON_API_KEY_4=TYPHOON_API_KEY_4:latest
 
 options:
@@ -47,6 +48,7 @@ steps:
       - --timeout=3600
       - --startup-probe=httpGet.path=/api/health,httpGet.port=8080,periodSeconds=10,timeoutSeconds=5,failureThreshold=24
       - --service-account=${_RUN_SA}
+      - --set-cloudsql-instances=${_CLOUDSQL_INSTANCE}
       - --allow-unauthenticated
       - --set-secrets=${_SECRETS}
       - --set-env-vars=API_DATA_DIR=/app/storage/api,API_LLM_CACHE_DIR=/app/storage/llm_cache,API_OCR_CACHE_DIR=/app/storage/ocr_cache,API_INGESTION_DB=/app/storage/pipeline.db,API_SECURE_COOKIES=true,API_CONCURRENCY=1,API_MAX_UPLOAD_MB=30,LLM_CACHE=0,FORWARDED_ALLOW_IPS=*,STATE_BUCKET=${_STATE_BUCKET}
