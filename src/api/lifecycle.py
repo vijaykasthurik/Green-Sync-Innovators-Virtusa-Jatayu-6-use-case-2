@@ -16,11 +16,11 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from src.api import jobs
+from src.api import jobs, readmodels
 from src.api.admin import publish_admin_event
 from src.api.auth import PROVIDER, SessionCtx, current_session, require
 from src.api.lifecycle_artifact import ArtifactCopy, publish
-from src.api.storage import ChainedLog, RunPaths, data_path, read_json
+from src.api.storage import ChainedLog, data_path
 from src.backtest.service import (
     NotScorable,
     Scoring,
@@ -156,7 +156,7 @@ def _registry_for(document_id: str | None) -> ClauseRegistry | None:
     if not document_id:
         return None
     for job in jobs.list_jobs():
-        art = read_json(RunPaths(job["run_id"]).artifact)
+        art = readmodels.load_artifact(job["run_id"])
         if not art or (art.get("document_record") or {}).get("document_id") != document_id:
             continue
         return ClauseRegistry(
