@@ -84,7 +84,9 @@ def _disagreement(ledger: Ledger, rule_id: str, version: int, since: str) -> Mon
     earlier stages.
     """
     name = "disagreement"
-    pair = "FROM served_decisions WHERE rule_id = ? AND live_version = ? AND other_effect NOTNULL"
+    pair = (
+        "FROM served_decisions WHERE rule_id = ? AND live_version = ? AND other_effect IS NOT NULL"
+    )
     differs = "AND effect != other_effect"
     key = (rule_id, version)
     shadow = "FROM shadow_evaluations WHERE rule_id = ? AND version = ?"

@@ -7,6 +7,7 @@ be that same user: otherwise anyone could sign in somebody else's name.
 
 from __future__ import annotations
 
+import os
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -38,11 +39,17 @@ from src.gate2.signatures import (
     revise_rejected,
     sign,
 )
+from src.issues.pg_store import (
+    count_pg_issues_chain,
+    issues_in_postgres,
+    verify_pg_issues_chain,
+)
 from src.mockbank import app as bank
 from src.mockbank.history import HistoryUnavailable
 from src.rollout.cohorts import DEMO_USERS
 from src.rollout.ledger import Ledger
 from src.rollout.lifecycle_store import RolloutUnavailable
+from src.rollout.pg_ledger import ledger_in_postgres, open_ledger
 from src.rollout.service import (
     NothingToRollBack,
     RolloutState,
@@ -73,7 +80,7 @@ def get_store() -> RuleStore:
 
 
 def get_ledger() -> Iterator[Ledger]:
-    ledger = Ledger(data_path("lifecycle.db"))
+    ledger = open_ledger(data_path("lifecycle.db"))
     try:
         yield ledger
     finally:
@@ -557,7 +564,7 @@ def rollback_for_issue(rule_id: str, reason: str, actor: str, issue_id: str) -> 
     user = PROVIDER.get(actor)
     if user is None or user.role != "admin":
         raise _problem(403, "not_authorised", "The person named is not an admin.")
-    ledger = Ledger(data_path("lifecycle.db"))
+    ledger = open_ledger(data_path("lifecycle.db"))
     try:
         ctx = SessionCtx(user=user, csrf="")
         body = RollbackRequest(reason=reason, issue_id=issue_id)
@@ -588,9 +595,15 @@ def get_lifecycle_audit(ctx: SessionCtx = Depends(current_session)):
     A run's own record is checked by ``/api/runs/{run_id}/audit``.
     """
 
+    pg_records = {
+        "rules": rules_in_postgres(),
+        "lifecycle": ledger_in_postgres(),
+        "issues": issues_in_postgres(),
+    }
+
     def check(record: Any, file: str, verify: Any) -> ChainCheck:
         path = data_path(file)
-        in_file = record != "rules" or not rules_in_postgres()
+        in_file = not pg_records[record]
         if in_file and not path.is_file():  # looking must not create a store
             return ChainCheck(record=record, verified=None, events=0, note="nothing recorded yet")
         try:
@@ -607,13 +620,22 @@ def get_lifecycle_audit(ctx: SessionCtx = Depends(current_session)):
         return store.verify_audit_chain()[0], sum(len(store.list_audit(r)) for r in rule_ids)
 
     def lifecycle(path: Any) -> tuple[bool, int]:
-        ledger = Ledger(path)
+        ledger = open_ledger(path)
         try:
-            return ledger.verify_chain(), ledger.count("SELECT COUNT(*) FROM audit_events")
+            if ledger_in_postgres():
+                events = ledger.count(
+                    "SELECT COUNT(*) FROM audit_events WHERE trace_id LIKE %s", ("rule:%",)
+                )
+            else:
+                events = ledger.count("SELECT COUNT(*) FROM audit_events")
+            return ledger.verify_chain(), events
         finally:
             ledger.close()
 
     def issues(path: Any) -> tuple[bool, int]:
+        if issues_in_postgres():
+            url = os.environ.get("DATABASE_URL", "")
+            return verify_pg_issues_chain(url)[0], count_pg_issues_chain(url)
         chain = ChainedLog(path)
         return chain.verify()[0], sum(1 for _ in chain.iter_raw())
 

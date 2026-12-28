@@ -15,8 +15,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from src.api.auth import SessionCtx, current_session, require
 from src.api.config import get_settings
-from src.audit.c6 import AuditLog
+from src.audit.pg_audit import open_audit_log
 from src.issues.models import Issue, IssueActionIn, IssueCreate, IssueQueueOut, IssueStatus
+from src.issues.pg_store import open_issue_store
 from src.issues.store import IssueStore
 
 router = APIRouter(prefix="/api/issues", tags=["issues"])
@@ -43,10 +44,10 @@ def _get_store() -> tuple[IssueStore, bool]:
     if _store_override is not None:
         return _store_override, False
     data_dir = get_settings().data_dir
-    audit = AuditLog(db_path=data_dir / "issues_audit.db")
-    store = IssueStore(
-        db_path=data_dir / "issues.db",
-        log_path=data_dir / "issues_chain.jsonl",
+    audit = open_audit_log(data_dir / "issues_audit.db", trace_id="issues")
+    store = open_issue_store(
+        data_dir / "issues.db",
+        data_dir / "issues_chain.jsonl",
         audit_log=audit,
         trace_id="issues",
     )

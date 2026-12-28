@@ -17,6 +17,7 @@ from src.rollout import service
 from src.rollout.cohorts import DEMO_COHORTS, DEMO_USERS, STAGES
 from src.rollout.issues_adapter import check_issues
 from src.rollout.ledger import Ledger
+from src.rollout.pg_ledger import open_ledger
 from src.store.open_rules import open_rule_store
 from src.store.rules import RuleStore
 
@@ -29,7 +30,7 @@ class NothingToShow(RuntimeError):
 def _data() -> Iterator[tuple[RuleStore, Ledger]]:
     from src.api.storage import data_path  # the same files the lifecycle API uses
 
-    ledger = Ledger(data_path("lifecycle.db"))
+    ledger = open_ledger(data_path("lifecycle.db"))
     try:
         yield open_rule_store(data_path("rules.sqlite3")), ledger
     finally:

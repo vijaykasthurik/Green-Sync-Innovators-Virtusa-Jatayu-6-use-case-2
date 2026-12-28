@@ -24,7 +24,7 @@ from src.api.storage import data_path
 from src.backtest.service import latest_scoring
 from src.contracts.obligation import ThresholdSpec
 from src.contracts.rule import RuleStatus, RuleVersion
-from src.rollout.ledger import Ledger
+from src.rollout.pg_ledger import open_ledger
 from src.store.open_rules import open_rule_store
 from src.store.rules import GateBlocked, IllegalTransition, NotAuthorised, RuleStore
 
@@ -82,7 +82,7 @@ def _compute_server_gates(
     current = store.get_version(rule_id, version)
     if current is None:
         return {}
-    ledger = Ledger(data_path("lifecycle.db"))
+    ledger = open_ledger(data_path("lifecycle.db"))
     try:
         if (current.status, new_status) == (RuleStatus.DRAFT, RuleStatus.SHADOW):
             scoring = latest_scoring(ledger, rule_id, version)
