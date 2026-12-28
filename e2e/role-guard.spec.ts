@@ -30,8 +30,7 @@ for (const [who, openTo] of Object.entries({
     await signInHere(page, who);
     for (const [path, title] of Object.entries(REFUSED)) {
       if (path !== '/admin') await page.goto(path);
-      // An admin asking for /admin is sent on to the dashboard; anyone else is refused where they are.
-      await expect(page).toHaveURL(new RegExp(who === 'admin' && path === '/admin' ? '/dashboard$' : `${path}$`));
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
       const refusal = page.getByRole('heading', { name: title });
       if (openTo.includes(path)) {
         await expect(page.locator('main h1, main input[type=file]').first()).toBeAttached();
@@ -71,6 +70,6 @@ test('a refused person can change account and land on the page they wanted', asy
   await page.getByRole('button', { name: 'Sign in as someone else' }).click();
   await expect(page).toHaveURL(/\/signin$/);
   await signInHere(page, 'admin');
-  await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole('heading', { name: 'Rollout, monitors & governance' })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole('heading', { name: 'Admin Authorisation' })).toBeVisible();
 });

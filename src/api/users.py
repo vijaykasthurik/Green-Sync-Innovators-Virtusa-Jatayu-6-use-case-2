@@ -13,14 +13,13 @@ import getpass
 import os
 import secrets
 import sys
-from pathlib import Path
 
 from dotenv import load_dotenv
 
 from src.api.auth import ROLE_RANK, hash_password
 from src.db.stores import get_stores
 
-load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
+load_dotenv()
 
 
 def _load() -> dict:

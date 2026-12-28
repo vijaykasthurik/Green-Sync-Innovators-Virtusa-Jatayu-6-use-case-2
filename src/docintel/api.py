@@ -1,8 +1,6 @@
 import hashlib
 import logging
-import os
 import re
-import threading
 import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -147,24 +145,7 @@ class OcrTraceEntry:
     ocr_backend: str = ""
     ocr_backend_licence: str = ""
     used_fallback: bool = False
-    fallback_reason: str | None = None
     quality_warnings: list[str] = field(default_factory=list)
-
-
-def _derive_fallback_reason(
-    fell_back: bool,
-    primary_failures: list[str],
-    selection_reason: str,
-) -> str | None:
-    """Return a non-empty fallback reason whenever OCR fallback ran."""
-    if not fell_back:
-        return None
-    cleaned = [str(f).strip() for f in primary_failures if str(f).strip()]
-    if cleaned:
-        return "; ".join(dict.fromkeys(cleaned))
-    if selection_reason.strip():
-        return selection_reason.strip()
-    return "fallback_triggered"
 
 
 def _lookup_licence(backend: str) -> str:
@@ -205,7 +186,6 @@ class Layer2Artifacts:
     ocr_backend: str = ""
     ocr_backend_licence: str = ""
     used_fallback: bool = False
-    fallback_reason: str | None = None
 
 
 def _parse_calendar_date(text: str) -> date | None:
@@ -473,26 +453,18 @@ def _run_with_watchdog(
     fn,
     *args,
     timeout_seconds: float | None,
-    pool: ThreadPoolExecutor | None = None,
 ):
     """Run CPU work on a worker thread with non-blocking timeout cleanup."""
     if timeout_seconds is None:
         return fn(*args)
-    if pool is not None:
-        future = pool.submit(fn, *args)
-        try:
-            return future.result(timeout=timeout_seconds)
-        except FuturesTimeoutError:
-            future.cancel()
-            raise
-    own_pool = ThreadPoolExecutor(max_workers=1)
-    future = own_pool.submit(fn, *args)
+    pool = ThreadPoolExecutor(max_workers=1)
+    future = pool.submit(fn, *args)
     try:
         result = future.result(timeout=timeout_seconds)
-        own_pool.shutdown(wait=True)
+        pool.shutdown(wait=True)
         return result
     except FuturesTimeoutError:
-        own_pool.shutdown(wait=False, cancel_futures=True)
+        pool.shutdown(wait=False, cancel_futures=True)
         raise
 
 
@@ -529,16 +501,12 @@ def _run_ocr_regions(
             for ln in gate_for_diag.low_confidence_lines
         ]
 
-        if not ocr_results and not any("empty" in g.lower() for g in gate_failures):
-            gate_failures.append(f"[{engine_name}] empty OCR result")
         # A region is usable iff it returned non-empty OCR units and passed the junk check.
         usable = bool(ocr_results) and gate_checks.get("junk", True)
         page_quality_warnings = (
             [FALLBACK_CURRENCY_WARNING] if (fell_back and engine_name == "rapidocr") else []
         )
         page_licence = _lookup_licence(engine_name)
-        primary_fails = list(trace.primary_failures) if trace is not None else gate_failures
-        page_fallback_reason = _derive_fallback_reason(fell_back, primary_fails, selection_reason)
         if not usable:
             traces.append(
                 OcrTraceEntry(
@@ -558,7 +526,6 @@ def _run_ocr_regions(
                     ocr_backend=engine_name,
                     ocr_backend_licence=page_licence,
                     used_fallback=fell_back,
-                    fallback_reason=page_fallback_reason,
                     quality_warnings=list(page_quality_warnings),
                 )
             )
@@ -593,7 +560,6 @@ def _run_ocr_regions(
                 ocr_backend=engine_name,
                 ocr_backend_licence=page_licence,
                 used_fallback=fell_back,
-                fallback_reason=page_fallback_reason,
                 quality_warnings=list(page_quality_warnings),
             )
         )
@@ -621,119 +587,6 @@ def _run_ocr_regions(
     return ocr_frags, traces, unusable_escalations
 
 
-def _extract_ocr_page(
-    *,
-    decision: PageDecision,
-    scanned_doc: bool,
-    native: list[TextFragment],
-    styles: StyleLookup,
-    work_img: Any,
-    declared_rot: int,
-    cascade: OcrCascade,
-    emit: EventCallback,
-    page_timeout_seconds: float | None = 120.0,
-    watchdog_pool: ThreadPoolExecutor | None = None,
-) -> tuple[list[TextFragment], StyleLookup, list[OcrTraceEntry], list[OcrEscalation], str | None]:
-    """Run preprocess + OCR cascade for one pre-rendered page with its own watchdog budget."""
-    needs_prep = should_preprocess(decision, scanned_doc)
-    t_page_start = time.perf_counter()
-
-    if needs_prep:
-        emit(
-            PipelineEvent(
-                stage="preprocess",
-                page=decision.page,
-                status="started",
-                detail="deskew & denoise",
-            )
-        )
-        try:
-            work_img = _run_with_watchdog(
-                preprocess_image,
-                work_img,
-                declared_rot,
-                timeout_seconds=page_timeout_seconds,
-                pool=watchdog_pool,
-            )
-        except FuturesTimeoutError:
-            reason = f"watchdog timeout after {page_timeout_seconds:.2f}s; page skipped"
-            logger.warning("Page %d skipped by watchdog: %s", decision.page, reason)
-            emit(
-                PipelineEvent(
-                    stage="preprocess",
-                    page=decision.page,
-                    status="skipped",
-                    detail=reason,
-                )
-            )
-            return merge_page(native, []), styles, [], [], reason
-        emit(
-            PipelineEvent(
-                stage="preprocess",
-                page=decision.page,
-                status="completed",
-                detail="prepared 300dpi",
-            )
-        )
-
-    remaining = (
-        max(0.001, page_timeout_seconds - (time.perf_counter() - t_page_start))
-        if page_timeout_seconds is not None
-        else None
-    )
-    emit(
-        PipelineEvent(
-            stage="ocr",
-            page=decision.page,
-            status="started",
-            detail=f"{len(decision.ocr_regions)} region(s)",
-        )
-    )
-    try:
-        ocr_frags, traces, unusable_escalations = _run_with_watchdog(
-            _run_ocr_regions,
-            work_img,
-            decision,
-            cascade,
-            timeout_seconds=remaining,
-            pool=watchdog_pool,
-        )
-    except FuturesTimeoutError:
-        reason = f"watchdog timeout after {page_timeout_seconds:.2f}s; page skipped"
-        logger.warning("Page %d skipped by watchdog: %s", decision.page, reason)
-        emit(
-            PipelineEvent(
-                stage="ocr",
-                page=decision.page,
-                status="skipped",
-                detail=reason,
-            )
-        )
-        return merge_page(native, []), styles, [], [], reason
-
-    if unusable_escalations:
-        emit(
-            PipelineEvent(
-                stage="ocr",
-                page=decision.page,
-                status="failed",
-                detail=unusable_escalations[0].detail,
-            )
-        )
-        return merge_page(native, ocr_frags), styles, traces, unusable_escalations, None
-
-    engines = ",".join(sorted({t.engine for t in traces}))
-    emit(
-        PipelineEvent(
-            stage="ocr",
-            page=decision.page,
-            status="completed",
-            detail=f"engine={engines} regions={len(traces)}",
-        )
-    )
-    return merge_page(native, ocr_frags), styles, traces, [], None
-
-
 def _extract_page_fragments(
     page: pymupdf.Page,
     decision: PageDecision,
@@ -750,25 +603,111 @@ def _extract_page_fragments(
     if decision.reason not in _UNTRUSTWORTHY_TEXT_REASONS:
         native, styles = extract_native_fragments_with_styles(page)
 
+    ocr_frags: list[TextFragment] = []
+    traces: list[OcrTraceEntry] = []
+    unusable_escalations: list[OcrEscalation] = []
+
     if decision.ocr_regions:
         active_cascade = cascade or create_cascade()
+        needs_prep = should_preprocess(decision, scanned_doc)
         # Render on main thread so PyMuPDF doc is never touched across threads.
         work_img = render(page, dpi=300)
         declared_rot = int(page.rotation)
-        merged, styles, traces, unusable_escalations, _ = _extract_ocr_page(
-            decision=decision,
-            scanned_doc=scanned_doc,
-            native=native,
-            styles=styles,
-            work_img=work_img,
-            declared_rot=declared_rot,
-            cascade=active_cascade,
-            emit=emit,
-            page_timeout_seconds=page_timeout_seconds,
-        )
-        return merged, styles, traces, unusable_escalations
+        t_page_start = time.perf_counter()
 
-    return merge_page(native, []), styles, [], []
+        if needs_prep:
+            emit(
+                PipelineEvent(
+                    stage="preprocess",
+                    page=decision.page,
+                    status="started",
+                    detail="deskew & denoise",
+                )
+            )
+            try:
+                work_img = _run_with_watchdog(
+                    preprocess_image,
+                    work_img,
+                    declared_rot,
+                    timeout_seconds=page_timeout_seconds,
+                )
+            except FuturesTimeoutError:
+                reason = f"watchdog timeout after {page_timeout_seconds:.2f}s; page skipped"
+                logger.warning("Page %d skipped by watchdog: %s", decision.page, reason)
+                emit(
+                    PipelineEvent(
+                        stage="preprocess",
+                        page=decision.page,
+                        status="skipped",
+                        detail=reason,
+                    )
+                )
+                return merge_page(native, []), styles, [], []
+            emit(
+                PipelineEvent(
+                    stage="preprocess",
+                    page=decision.page,
+                    status="completed",
+                    detail="prepared 300dpi",
+                )
+            )
+
+        remaining = (
+            max(0.001, page_timeout_seconds - (time.perf_counter() - t_page_start))
+            if page_timeout_seconds is not None
+            else None
+        )
+        emit(
+            PipelineEvent(
+                stage="ocr",
+                page=decision.page,
+                status="started",
+                detail=f"{len(decision.ocr_regions)} region(s)",
+            )
+        )
+        try:
+            ocr_frags, traces, unusable_escalations = _run_with_watchdog(
+                _run_ocr_regions,
+                work_img,
+                decision,
+                active_cascade,
+                timeout_seconds=remaining,
+            )
+        except FuturesTimeoutError:
+            reason = f"watchdog timeout after {page_timeout_seconds:.2f}s; page skipped"
+            logger.warning("Page %d skipped by watchdog: %s", decision.page, reason)
+            emit(
+                PipelineEvent(
+                    stage="ocr",
+                    page=decision.page,
+                    status="skipped",
+                    detail=reason,
+                )
+            )
+            return merge_page(native, []), styles, [], []
+
+        if unusable_escalations:
+            emit(
+                PipelineEvent(
+                    stage="ocr",
+                    page=decision.page,
+                    status="failed",
+                    detail=unusable_escalations[0].detail,
+                )
+            )
+            return merge_page(native, ocr_frags), styles, traces, unusable_escalations
+
+        engines = ",".join(sorted({t.engine for t in traces}))
+        emit(
+            PipelineEvent(
+                stage="ocr",
+                page=decision.page,
+                status="completed",
+                detail=f"engine={engines} regions={len(traces)}",
+            )
+        )
+
+    return merge_page(native, ocr_frags), styles, traces, []
 
 
 def run_layer2_pipeline(
@@ -812,20 +751,17 @@ def run_layer2_pipeline(
             )
         )
 
-    emit_lock = threading.Lock()
-
     def _emit(event: PipelineEvent) -> None:
-        with emit_lock:
-            events.append(event)
-            if bound_audit is not None:
-                _audit_emit(
-                    event.stage,
-                    event.status,
-                    {"detail": event.detail, "page": event.page, "file": path.name},
-                    span_id=f"tracka-p{event.page}" if event.page else f"tracka-{event.stage}",
-                )
-            if on_event is not None:
-                on_event(event)
+        events.append(event)
+        if bound_audit is not None:
+            _audit_emit(
+                event.stage,
+                event.status,
+                {"detail": event.detail, "page": event.page, "file": path.name},
+                span_id=f"tracka-p{event.page}" if event.page else f"tracka-{event.stage}",
+            )
+        if on_event is not None:
+            on_event(event)
 
     emit_event(_emit, "load", "started", f"opening {path.name}")
     if not path.is_file():
@@ -917,20 +853,6 @@ def run_layer2_pipeline(
         if not has_ocr_pages:
             emit_event(_emit, "ocr", "skipped", "no OCR regions scheduled")
 
-        # Phase 1 (main thread): extract native text/styles and pre-render OCR pages.
-        # PyMuPDF Document/Page objects are never touched across threads.
-        ocr_jobs: list[tuple[PageDecision, list[TextFragment], StyleLookup, Any, int]] = []
-        page_results: dict[
-            int,
-            tuple[
-                list[TextFragment],
-                StyleLookup,
-                list[OcrTraceEntry],
-                list[OcrEscalation],
-                str | None,
-            ],
-        ] = {}
-
         for page, sig, decision in zip(doc, signals, decisions, strict=True):
             rect = page.rect
             page_sizes[decision.page] = (float(rect.width), float(rect.height))
@@ -944,50 +866,20 @@ def run_layer2_pipeline(
                         table_bboxes_by_page[decision.page] = native_boxes
                 except Exception:
                     pass
-            if decision.bucket is PageBucket.EMPTY:
-                page_results[decision.page] = ([], {}, [], [], None)
-                continue
-            native: list[TextFragment] = []
-            styles: StyleLookup = {}
-            if decision.reason not in _UNTRUSTWORTHY_TEXT_REASONS:
-                native, styles = extract_native_fragments_with_styles(page)
-            if decision.ocr_regions:
-                work_img = render(page, dpi=300)
-                declared_rot = int(page.rotation)
-                ocr_jobs.append((decision, native, styles, work_img, declared_rot))
-            else:
-                page_results[decision.page] = (merge_page(native, []), styles, [], [], None)
-
-        # Phase 2 (concurrent across OCR pages, bounded 2-3 workers, shared watchdog pool).
-        if ocr_jobs:
-            assert cascade is not None
-            ocr_workers = min(3, max(1, (os.cpu_count() or 2) // 2), len(ocr_jobs))
-            with (
-                ThreadPoolExecutor(max_workers=ocr_workers) as page_pool,
-                ThreadPoolExecutor(max_workers=ocr_workers) as watchdog_pool,
-            ):
-                futs = {
-                    page_pool.submit(
-                        _extract_ocr_page,
-                        decision=dec,
-                        scanned_doc=scanned,
-                        native=nat,
-                        styles=sty,
-                        work_img=img,
-                        declared_rot=rot,
-                        cascade=cascade,
-                        emit=_emit,
-                        page_timeout_seconds=page_timeout_seconds,
-                        watchdog_pool=watchdog_pool,
-                    ): dec.page
-                    for dec, nat, sty, img, rot in ocr_jobs
-                }
-                for fut, pno in futs.items():
-                    page_results[pno] = fut.result()
-
-        # Phase 3 (deterministic page order 1..page_count): merge results & record failures.
-        for decision in decisions:
-            merged, styles, traces, unusable_escalations, skip_reason = page_results[decision.page]
+            event_start = len(events)
+            merged, styles, traces, unusable_escalations = _extract_page_fragments(
+                page=page,
+                decision=decision,
+                scanned_doc=scanned,
+                cascade=cascade,
+                emit=_emit,
+                page_timeout_seconds=page_timeout_seconds,
+            )
+            skip_events = [
+                ev
+                for ev in events[event_start:]
+                if ev.page == decision.page and ev.status == "skipped"
+            ]
             if unusable_escalations:
                 exc = unusable_escalations[0]
                 gate_failures = list(dict.fromkeys([*exc.primary_failures, *exc.fallback_failures]))
@@ -1009,7 +901,8 @@ def run_layer2_pipeline(
                 logger.warning("Human queue OCR failure for %s: %s", path.name, warn_msg)
                 if not any(f.source is SourceKind.OCR for f in merged):
                     merged, styles = ([f for f in merged if f.source is SourceKind.NATIVE], styles)
-            elif decision.ocr_regions and skip_reason is not None:
+            elif decision.ocr_regions and skip_events:
+                skip_reason = skip_events[-1].detail
                 failed_page_numbers.append(decision.page)
                 failed_page_records.append(
                     FailedPageRecord(
@@ -1022,7 +915,6 @@ def run_layer2_pipeline(
                 warn_msg = f"page {decision.page} OCR skipped ({skip_reason})"
                 doc_warnings.append(warn_msg)
                 doc_notes.append(warn_msg)
-                logger.warning("Human queue OCR skipped for %s: %s", path.name, warn_msg)
             page_fragments[decision.page] = merged
             all_styles.update(styles)
             if traces:
@@ -1076,15 +968,13 @@ def run_layer2_pipeline(
 
         non_empty_pages = sum(1 for d in decisions if d.bucket is not PageBucket.EMPTY)
         if (
-            non_empty_pages > 0
+            failed_page_numbers
+            and non_empty_pages > 0
             and len(failed_page_numbers) >= non_empty_pages
             and raise_on_ocr_escalation
+            and escalations
         ):
-            if escalations:
-                raise escalations[0]
-            raise DocIntelError(
-                "ocr", f"all {non_empty_pages} non-empty page(s) failed reading/OCR"
-            )
+            raise escalations[0]
 
         emit_event(_emit, "merge", "started", "normalising reading order")
         emit_event(_emit, "merge", "completed", f"merged {page_count} pages")
@@ -1327,19 +1217,6 @@ def run_layer2_pipeline(
         run_ocr_backend = resolve_ocr_backend_name(ocr_primary)
     run_ocr_licence = _lookup_licence(run_ocr_backend)
     run_used_fallback = any(tr.fell_back for tr_list in ocr_traces.values() for tr in tr_list)
-    if run_used_fallback:
-        fb_reasons = [
-            tr.fallback_reason or tr.selection_reason or "; ".join(tr.gate_failures)
-            for tr_list in ocr_traces.values()
-            for tr in tr_list
-            if tr.fell_back
-        ]
-        cleaned_fb = [r.strip() for r in fb_reasons if r and r.strip()]
-        run_ocr_fallback_reason: str | None = (
-            "; ".join(dict.fromkeys(cleaned_fb)) if cleaned_fb else "fallback_triggered"
-        )
-    else:
-        run_ocr_fallback_reason = None
 
     if bound_audit is not None:
         _audit_emit(
@@ -1357,7 +1234,6 @@ def run_layer2_pipeline(
                 "ocr_backend": run_ocr_backend,
                 "ocr_backend_licence": run_ocr_licence,
                 "used_fallback": run_used_fallback,
-                "fallback_reason": run_ocr_fallback_reason,
             },
             span_id=record.document_id,
         )
@@ -1374,7 +1250,6 @@ def run_layer2_pipeline(
                         "ocr_backend": tr.ocr_backend or tr.engine,
                         "ocr_backend_licence": tr.ocr_backend_licence or _lookup_licence(tr.engine),
                         "used_fallback": tr.used_fallback,
-                        "fallback_reason": tr.fallback_reason,
                         "quality_warnings": list(tr.quality_warnings),
                         "mean_confidence": tr.mean_confidence,
                         "gate_passed": tr.gate_passed,
@@ -1411,7 +1286,6 @@ def run_layer2_pipeline(
                 "ocr_backend": run_ocr_backend,
                 "ocr_backend_licence": run_ocr_licence,
                 "used_fallback": run_used_fallback,
-                "fallback_reason": run_ocr_fallback_reason,
             },
             span_id=record.document_id,
         )
@@ -1433,7 +1307,6 @@ def run_layer2_pipeline(
         ocr_backend=run_ocr_backend,
         ocr_backend_licence=run_ocr_licence,
         used_fallback=run_used_fallback,
-        fallback_reason=run_ocr_fallback_reason,
     )
 
 

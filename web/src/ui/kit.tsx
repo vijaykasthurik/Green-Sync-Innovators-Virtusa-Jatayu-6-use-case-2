@@ -461,15 +461,13 @@ export function HoldButton({
       }}
       onBlur={cancelHold}
       className={clsx(
-        'relative inline-flex h-10 select-none items-center justify-center gap-2 overflow-hidden rounded-sm px-4 text-sm font-medium transition-[transform,box-shadow,background-color] duration-150 ease-e-out',
-        disabled
-          ? 'cursor-not-allowed border border-[#889098]/50 bg-transparent text-[#6C747C] opacity-60'
-          : tone === 'primary'
-            ? 'btn-primary-key'
-            : armed
-              ? 'border border-action-fg bg-action-bg text-action-fg shadow-1'
-              : 'border border-black bg-black text-white hover:ring-1 hover:ring-action-fg hover:ring-offset-1',
-        !disabled && holding && 'scale-[0.985]',
+        'relative inline-flex h-10 select-none items-center justify-center gap-2 overflow-hidden rounded-sm px-4 text-sm font-medium transition-[transform,box-shadow,background-color] duration-150 ease-e-out disabled:cursor-not-allowed disabled:opacity-50',
+        tone === 'primary'
+          ? 'btn-primary-key'
+          : armed
+            ? 'border border-action-fg bg-action-bg text-action-fg shadow-1'
+            : 'border border-black bg-black text-white hover:ring-1 hover:ring-action-fg hover:ring-offset-1',
+        holding && 'scale-[0.985]',
         className,
       )}
     >
@@ -499,8 +497,8 @@ export function HoldButton({
       </svg>
       <span className="relative z-10 inline-flex items-center gap-2">
         <span>{children}</span>
-        {subLabel && !disabled && (
-          <span className={clsx('text-[10px] uppercase tracking-[0.08em]', tone === 'primary' || armed ? 'opacity-75' : 'text-foam')}>
+        {subLabel && (
+          <span className={clsx('mono text-[10px] uppercase tracking-[0.08em]', tone === 'primary' || armed ? 'opacity-75' : 'text-foam')}>
             {holding ? `${Math.round(progress * 100)}%` : subLabel}
           </span>
         )}
@@ -543,7 +541,7 @@ export function StageTrack({
         data-stage-unknown={isUnknown ? 'true' : undefined}
         className={clsx(
           'relative isolate grid overflow-hidden rounded-pill border bg-white p-0.5',
-          isUnknown ? 'border-dashed border-foam opacity-50' : 'border-foam',
+          isUnknown ? 'border-dashed border-foam' : 'border-foam',
         )}
         style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
       >
@@ -567,8 +565,6 @@ export function StageTrack({
           const isAhead = activeIdx < 0 ? true : idx > activeIdx;
           const isBlocked = Boolean(item.blockedBy) && isAhead;
           const isPromoteAll = item.stage === 100 && !isCurrent && !isBlocked;
-          // Where every rule starts: shown, never offered. Taking everyone off is what Roll back is for.
-          const isStart = item.stage === 0;
 
           const cell = clsx(
             'relative z-10 flex min-h-[54px] flex-col items-center justify-center px-3 py-2 text-center transition-colors duration-200',
@@ -579,14 +575,14 @@ export function StageTrack({
           );
           const text = (
             <>
-              <span className="text-[15px] font-medium leading-tight">{item.stage}%</span>
+              <span className="mono text-[15px] leading-tight">{item.stage}%</span>
               <span className="label mt-0.5 !text-[10px]">
                 {item.userCount} {item.userCount === 1 ? 'user' : 'users'}
-                {onSelectStage && isPromoteAll ? ' · press and hold' : ''}
+                {onSelectStage && isPromoteAll ? ' · hold' : ''}
               </span>
             </>
           );
-          if (!onSelectStage || isStart) {
+          if (!onSelectStage) {
             return (
               <div key={item.stage} aria-current={isCurrent ? 'step' : undefined} className={cell}>
                 {text}
@@ -652,7 +648,7 @@ export function StageTrack({
         })}
       </div>
       {isUnknown && (
-        <p className="text-xs italic text-ink-3">stage not known</p>
+        <p className="mono text-xs italic text-ink-3">stage not known</p>
       )}
       {(() => {
         const reasons = Array.from(
@@ -792,12 +788,8 @@ export interface ThreeWayCompareProps {
   ruleSource?: string | null;
   circularVsPolicyStatus: ComparisonStatus;
   policyVsRuleStatus: ComparisonStatus;
-  /** Left out when the differences are not known: the pair then reads "not compared", never "aligned". */
   circularVsPolicyDiffers?: boolean;
   policyVsRuleDiffers?: boolean;
-  /** The fields that differ, to name them in the gutter. */
-  circularVsPolicyFields?: string[];
-  policyVsRuleFields?: string[];
   className?: string;
 }
 
@@ -815,28 +807,16 @@ export function ThreeWayCompare({
   ruleSource,
   circularVsPolicyStatus,
   policyVsRuleStatus,
-  circularVsPolicyDiffers,
-  policyVsRuleDiffers,
-  circularVsPolicyFields,
-  policyVsRuleFields,
+  circularVsPolicyDiffers = false,
+  policyVsRuleDiffers = false,
   className,
 }: ThreeWayCompareProps) {
-  const driftActive = policyVsRuleStatus === 'compared' && policyVsRuleDiffers === true;
-  const leftDiffers = circularVsPolicyStatus === 'compared' && circularVsPolicyDiffers === true;
+  const driftActive = policyVsRuleStatus === 'compared' && policyVsRuleDiffers;
+  const leftDiffers = circularVsPolicyStatus === 'compared' && circularVsPolicyDiffers;
 
-  const gutterLabel = (
-    status: ComparisonStatus,
-    differs: boolean | undefined,
-    reason?: string | null,
-    fields?: string[],
-  ): string => {
-    if (status !== 'compared') {
-      const why = reason ?? STATUS_REASON[status];
-      return /^not compared/i.test(why) ? why : `not compared: ${why}`;
-    }
-    if (differs === undefined) return 'not compared: the differences were not reported';
-    if (!differs) return 'aligned';
-    return fields?.length ? `differs in ${fields.map((f) => f.replace(/_/g, ' ')).join(', ')}` : 'differs';
+  const gutterLabel = (status: ComparisonStatus, differs: boolean, reason?: string | null): string => {
+    if (status !== 'compared') return reason ?? STATUS_REASON[status];
+    return differs ? 'differs' : 'aligned';
   };
 
   return (
@@ -862,7 +842,7 @@ export function ThreeWayCompare({
         data-gutter="circular-policy"
         className={clsx(
           'flex flex-col items-center justify-center border-x border-foam px-2 py-3 text-center',
-          circularVsPolicyStatus !== 'compared' || circularVsPolicyDiffers === undefined
+          circularVsPolicyStatus !== 'compared'
             ? 'bg-assessing-bg text-assessing-fg'
             : leftDiffers
               ? 'bg-pending-bg text-pending-fg'
@@ -871,7 +851,7 @@ export function ThreeWayCompare({
       >
         <span className="label !text-[10px]">Δ</span>
         <span className="mt-1 text-[11px] font-medium leading-tight">
-          {gutterLabel(circularVsPolicyStatus, circularVsPolicyDiffers, circularVsPolicyReason, circularVsPolicyFields)}
+          {gutterLabel(circularVsPolicyStatus, leftDiffers, circularVsPolicyReason)}
         </span>
       </div>
 
@@ -888,7 +868,7 @@ export function ThreeWayCompare({
         data-drift={driftActive ? 'true' : 'false'}
         className={clsx(
           'relative flex flex-col items-center justify-center border-x border-foam px-2 py-3 text-center',
-          policyVsRuleStatus !== 'compared' || policyVsRuleDiffers === undefined
+          policyVsRuleStatus !== 'compared'
             ? 'bg-assessing-bg text-assessing-fg'
             : driftActive
               ? 'bg-action-bg text-action-fg'
@@ -911,7 +891,7 @@ export function ThreeWayCompare({
           {driftActive ? 'Drift' : 'Δ'}
         </span>
         <span className="mt-1 text-[11px] font-semibold leading-tight">
-          {gutterLabel(policyVsRuleStatus, policyVsRuleDiffers, policyVsRuleReason, policyVsRuleFields)}
+          {gutterLabel(policyVsRuleStatus, driftActive, policyVsRuleReason)}
         </span>
       </div>
 

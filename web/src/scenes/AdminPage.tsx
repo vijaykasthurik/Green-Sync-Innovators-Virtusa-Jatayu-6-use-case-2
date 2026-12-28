@@ -1,49 +1,24 @@
-/**
- * Admin governance & rollout control screen for VINCARA OS.
- *
- * Layout structure and card/panel patterns adapted from
- * "Corbel — Sales Analytics Dashboard" by Code and Chill (21st.dev),
- * rewritten to use framer-motion and VINCARA OS governance APIs.
- */
-
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw, ShieldAlert } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
 import { api, isApiError } from '@/api/client';
 import { useRollouts, useRulePaths } from '@/api/queries';
+import { BankPoliciesPanel } from '@/components/BankPoliciesPanel';
 import { IssueQueue, sendIssueAction, type IssueAction } from '@/components/IssueQueue';
 import { MonitorList, MonitorsChip } from '@/components/MonitorList';
-import { plural } from '@/lib/format';
 import { Scene } from '@/shell/Shell';
+import {
+  Btn,
+  Chip,
+  HoldButton,
+  Label,
+  Mono,
+  NOT_REPORTED,
+  StageTrack,
+} from '@/ui/kit';
 import { RulePathBranches } from '@/ui/branchViews';
-import { Btn, Chip, HoldButton, Mono, NOT_REPORTED, StageTrack } from '@/ui/kit';
-import { ComparisonSection, stageItems, useAdminDashboard, type IssueSummary, type PendingUpdateItem } from './DemoDashboard';
-
-/** The audit record must not carry words nobody typed. */
-const NO_REASON = 'no reason was typed';
-
-/** A thin coloured edge says what state the number is in. Grey is "unknown", never a warning. */
-const EDGE = {
-  plain: 'border-t-[#889098]/35',
-  ok: 'border-t-[#1B6B45]',
-  warn: 'border-t-[#8A5A05]',
-  bad: 'border-t-[#A32D2D]',
-  unknown: 'border-t-[#343A40]',
-} as const;
-
-function StatCard({ label, value, tone, children }: { label: string; value: ReactNode; tone: keyof typeof EDGE; children: ReactNode }) {
-  return (
-    <div
-      data-tone={tone}
-      className={`rounded-[14px] border border-t-[3px] border-[#889098]/35 bg-white p-6 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_10px_28px_-14px_rgba(31,46,74,0.10)] ${EDGE[tone]}`}
-    >
-      <span className="text-[11px] font-medium uppercase tracking-[0.07em] text-[#6C747C]">{label}</span>
-      <div className="mt-4 font-display text-[32px] font-semibold leading-none tabular-nums text-[#1F2E4A]">{value}</div>
-      <p className="mt-4 text-xs text-[#6C747C]">{children}</p>
-    </div>
-  );
-}
+import { plural } from '@/lib/format';
+import { stageItems, useAdminDashboard, type IssueSummary, type PendingUpdateItem } from './DemoDashboard';
 
 export default function AdminPage() {
   const qc = useQueryClient();
@@ -77,6 +52,7 @@ export default function AdminPage() {
 
   const sortedIssues = useMemo<IssueSummary[]>(() => {
     if (!rawIssues) return [];
+    // Critical open issues pin to top of queue.
     return [...rawIssues].sort((a, b) => {
       const ac = a.severity === 'critical' && a.status === 'open' ? 0 : 1;
       const bc = b.severity === 'critical' && b.status === 'open' ? 0 : 1;
@@ -94,7 +70,7 @@ export default function AdminPage() {
         `/api/rulebook/updates/${encodeURIComponent(updateId)}/decision`,
         {
           method: 'PATCH',
-          json: { decision, reason: reason.trim() || NO_REASON },
+          json: { decision, reason: reason.trim() || `${decision} by admin` },
         },
       );
       setMessage({
@@ -140,13 +116,16 @@ export default function AdminPage() {
   const setStage = async (stage: number) => {
     setMessage(null);
     if (!rollout) {
-      setMessage({ tone: 'bad', text: data?.rollout.reason ?? NOT_REPORTED });
+      setMessage({
+        tone: 'bad',
+        text: data?.rollout.reason ?? NOT_REPORTED,
+      });
       return;
     }
     try {
       await api(`/api/rollout/${encodeURIComponent(rollout.rule_id)}/stage`, {
         method: 'PATCH',
-        json: { stage, reason: reason.trim() || NO_REASON },
+        json: { stage, reason: reason.trim() || `admin set stage ${stage}` },
       });
       setMessage({ tone: 'ok', text: `Rollout stage updated to ${stage}%.` });
       refresh();
@@ -158,13 +137,16 @@ export default function AdminPage() {
   const rollback = async (ruleId = rollout?.rule_id) => {
     setMessage(null);
     if (!ruleId) {
-      setMessage({ tone: 'bad', text: data?.rollout.reason ?? NOT_REPORTED });
+      setMessage({
+        tone: 'bad',
+        text: data?.rollout.reason ?? NOT_REPORTED,
+      });
       return;
     }
     try {
       await api(`/api/rollout/${encodeURIComponent(ruleId)}/rollback`, {
         method: 'POST',
-        json: { reason: reason.trim() || NO_REASON },
+        json: { reason: reason.trim() || 'admin rollback' },
       });
       setMessage({ tone: 'ok', text: `Rolled back ${ruleId} to previous version.` });
       refresh();
@@ -199,49 +181,53 @@ export default function AdminPage() {
   const all = rollouts.data?.items;
   const others = all?.filter((r) => r.rule_id !== rollout?.rule_id);
   const mainPath = rollout && pathOf(rollout.rule_id, rollout.version);
+  // Backtested without a block and signed by all three: the shadow run is the next step.
   const ready = paths.data?.items?.filter((p) => p.status === 'draft' && p.current === 'shadow');
   const openIssues = rawIssues?.filter(
     (i) => i.status === 'open' || i.status === 'acknowledged' || i.status === 'held',
   ).length;
-  // Only the rollout list can say there is none. A list that could not be read leaves it unknown.
-  const noRollout = !q.isLoading && !rollout && all !== undefined && all.length === 0;
+  // Only what was read is counted; a part that could not be read says so in its own band.
+  const now = [
+    pendingUpdates && `${plural(pendingUpdates.length, 'rulebook update')} to decide`,
+    ready && ready.length > 0 && `${plural(ready.length, 'signed rule')} ready for a shadow run`,
+    all && `${plural(all.length, 'rule')} in rollout`,
+    openIssues !== undefined && plural(openIssues, 'open issue'),
+  ].filter(Boolean);
 
   return (
     <Scene>
-      <div className="mx-auto max-w-[1320px] space-y-10">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#6C747C]">Dashboard · admin</div>
-            <div className="mt-1 flex flex-wrap items-center gap-3">
-              <h1 className="font-display text-[30px] font-medium leading-tight text-[#1F2E4A]">
-                Rollout, monitors &amp; governance
-              </h1>
-              {rollbackArmed && (
-                <Chip s="bad">
-                  <span className="inline-flex items-center gap-1">
-                    <ShieldAlert className="h-3 w-3" aria-hidden />
-                    Rollback Armed
-                  </span>
-                </Chip>
-              )}
-            </div>
-            <p className="mt-1 text-sm text-[#343A40]">
-              Rulebook updates, rollout stages, monitor health, and open issues.
-            </p>
-          </div>
+      <div className="mx-auto max-w-[1280px] space-y-3">
+        {/* Compact header so all 3 authorisation bands sit above the fold */}
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-foam pb-3">
           <div className="flex items-center gap-3">
-            <Link
-              to="/admin/policies"
-              className="rounded-sm border border-[#889098] bg-white px-3 py-2 text-xs font-medium text-[#1F2E4A] transition-colors hover:border-[#1F2E4A]"
-            >
-              Manage bank policies
-            </Link>
+            <div>
+              <h1 className="font-display text-2xl text-black">Admin Authorisation</h1>
+              {now.length > 0 && <p className="mt-1 text-sm text-ink-2">{now.join(', ')}.</p>}
+            </div>
+            {rollbackArmed && (
+              <Chip s="bad">
+                <span className="inline-flex items-center gap-1">
+                  <ShieldAlert className="h-3 w-3" aria-hidden />
+                  Rollback Armed
+                </span>
+              </Chip>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              aria-label="Decision reason"
+              placeholder="Reason for decision / audit log"
+              className="h-9 w-[280px] rounded-sm border border-foam bg-white px-3 text-xs text-black placeholder:text-ink-3"
+            />
             {data?.rulebook_source.value ? (
               <Btn size="sm" kind="solid" icon={RefreshCw} onClick={() => void fetchRulebook()}>
                 Fetch Rulebook
               </Btn>
             ) : (
-              <span className="text-xs text-[#6C747C]">{data?.rulebook_source.reason ?? NOT_REPORTED}</span>
+              <p className="max-w-[240px] text-xs italic text-ink-3">{data?.rulebook_source.reason ?? NOT_REPORTED}</p>
             )}
           </div>
         </header>
@@ -251,109 +237,42 @@ export default function AdminPage() {
             role={message.tone === 'bad' ? 'alert' : 'status'}
             className={
               message.tone === 'bad'
-                ? 'rounded-sm border border-[#A32D2D] bg-[#F8EEEE] px-4 py-2.5 text-xs font-medium text-[#A32D2D]'
-                : 'rounded-sm border border-[#1B6B45] bg-[#EDF3F0] px-4 py-2.5 text-xs font-medium text-[#1B6B45]'
+                ? 'rounded-sm border border-action-fg bg-action-bg px-4 py-2 text-xs font-medium text-action-fg'
+                : 'rounded-sm border border-compliant-fg bg-compliant-bg px-4 py-2 text-xs font-medium text-compliant-fg'
             }
           >
             {message.text}
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
-            label="Rollout state"
-            tone={rollout && rollout.stage > 0 ? 'ok' : noRollout ? 'plain' : rollout ? 'plain' : 'unknown'}
-            value={rollout ? `Stage ${rollout.stage}%` : noRollout ? 'No rollout yet' : 'Unknown'}
-          >
-            {rollout ? (
-              <>
-                <Mono>{rollout.rule_id}</Mono> v{rollout.version}
-              </>
-            ) : noRollout ? (
-              'No rule has entered rollout'
-            ) : (
-              data?.rollout.reason ?? NOT_REPORTED
-            )}
-          </StatCard>
-
-          <StatCard
-            label="Rulebook updates"
-            tone={!pendingUpdates ? 'unknown' : pendingUpdates.length > 0 ? 'warn' : 'plain'}
-            value={pendingUpdates ? pendingUpdates.length : 'Unknown'}
-          >
-            {pendingUpdates ? plural(pendingUpdates.length, 'update') + ' pending' : data?.pending_updates.reason ?? NOT_REPORTED}
-          </StatCard>
-
-          <StatCard
-            label="Open issues"
-            tone={openIssues === undefined ? 'unknown' : openIssues > 0 ? 'bad' : 'ok'}
-            value={openIssues ?? 'Unknown'}
-          >
-            {openIssues !== undefined
-              ? rollbackArmed
-                ? 'Critical issue requires attention'
-                : 'Measured across active queue'
-              : data?.open_issues.reason ?? NOT_REPORTED}
-          </StatCard>
-
-          <StatCard
-            label="Monitors"
-            tone={monitors?.status === 'green' ? 'ok' : monitors?.status === 'red' ? 'bad' : 'unknown'}
-            value={monitors ? monitors.status : !rollout ? 'Not running' : 'Unknown'}
-          >
-            {monitors ? `${monitors.monitors.length} monitors reported` : data?.monitors.reason ?? NOT_REPORTED}
-          </StatCard>
-        </div>
-
-        <section aria-label="Latest three-way comparison" className="space-y-3">
-          <h2 className="font-display text-lg font-medium text-[#1F2E4A]">Latest three-way comparison</h2>
-          <ComparisonSection section={data?.comparison} />
-        </section>
-
-        {/* Decision reason input attached to the decision sections */}
-        <section aria-label="Decision audit reason" className="rounded-[14px] border border-[#889098]/35 bg-white p-4 shadow-[0_1px_3px_rgba(31,46,74,0.04)]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <label htmlFor="admin-decision-reason" className="text-sm font-medium text-[#1F2E4A]">
-              Decision reason for audit log
-            </label>
-            <input
-              id="admin-decision-reason"
-              type="text"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              aria-label="Decision reason"
-              placeholder="Recorded with rulebook, stage, or rollback decisions"
-              className="h-9 w-full max-w-[420px] rounded-sm border border-[#889098] bg-white px-3 text-sm text-[#343A40] placeholder:text-[#6C747C]"
-            />
-          </div>
-        </section>
-
         {/* Band 1: Pending Rulebook update */}
-        <section aria-label="Pending Rulebook updates" className="rounded-[14px] border border-[#889098]/35 bg-white p-6 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_10px_28px_-14px_rgba(31,46,74,0.10)]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#889098]/40 pb-3">
-            <h2 className="font-display text-lg font-medium text-[#1F2E4A]">Pending updates</h2>
-            <span className="text-xs text-[#6C747C]">
+        <section aria-label="Pending Rulebook updates" className="rounded-card border border-foam bg-white p-4 shadow-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Label>Pending Update</Label>
+            <span className="mono text-xs text-ink-3">
               {pendingUpdates ? `${pendingUpdates.length} pending` : data?.pending_updates.reason ?? NOT_REPORTED}
             </span>
           </div>
 
           {!pendingUpdates && (
-            <p className="mt-3 text-sm text-[#6C747C]">{data?.pending_updates.reason ?? NOT_REPORTED}</p>
+            <p className="mt-2 text-xs italic text-ink-3">
+              {data?.pending_updates.reason ?? NOT_REPORTED}
+            </p>
           )}
           {pendingUpdates && pendingUpdates.length === 0 && (
-            <p className="mt-3 text-sm text-[#6C747C]">No pending rulebook updates awaiting authorisation.</p>
+            <p className="mt-2 text-xs text-ink-2">No pending Rulebook updates awaiting authorisation.</p>
           )}
           {pendingUpdates?.map((u) => (
-            <div key={u.update_id} className="mt-3 flex flex-wrap items-center justify-between gap-4 border-t border-[#889098]/30 pt-3">
+            <div key={u.update_id} className="mt-3 flex flex-wrap items-center justify-between gap-4 border-t border-foam/60 pt-3">
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Mono className="text-xs font-semibold text-[#1F2E4A]">{u.update_id}</Mono>
-                  <span className="text-xs text-[#343A40]">
-                    <Mono>{u.rule_id}</Mono> · rev {u.from_revision ?? '—'} → {u.to_revision}
+                  <Mono className="text-xs font-semibold text-black">{u.update_id}</Mono>
+                  <span className="text-xs text-ink-2">
+                    {u.rule_id} · rev {u.from_revision ?? '—'} → {u.to_revision}
                   </span>
                   <Chip s="warn">creates draft only</Chip>
                 </div>
-                <p className="truncate text-xs text-[#6C747C]">{u.diff}</p>
+                <p className="mono truncate text-xs text-ink-3">{u.diff}</p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <Btn
@@ -375,25 +294,19 @@ export default function AdminPage() {
           ))}
         </section>
 
-        {/* Signed versions waiting for shadow */}
+        {/* Signed versions that wait for their shadow run */}
         {ready && ready.length > 0 && (
-          <section aria-label="Ready for a shadow run" className="rounded-[14px] border border-[#889098]/35 bg-white p-6 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_10px_28px_-14px_rgba(31,46,74,0.10)]">
-            <h2 className="font-display text-lg font-medium text-[#1F2E4A]">Ready for a shadow run ({ready.length})</h2>
-            <ul className="divide-y divide-[#889098]/30">
+          <section aria-label="Ready for a shadow run" className="rounded-card border border-foam bg-white p-4 shadow-1">
+            <h2 className="font-sans text-lg font-medium text-ink">Ready for a shadow run ({ready.length})</h2>
+            <ul className="divide-y divide-hair">
               {ready.map((p) => (
                 <li key={`${p.rule_id}:${p.version}`} className="py-4 last:pb-0">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-medium text-[#1F2E4A]">
-                        <Mono>{p.rule_id}</Mono> v{p.version}
-                      </p>
-                      <p className="text-sm text-[#343A40]">
-                        All three legs have signed. In shadow it decides beside the live rule, and no customer sees it.
-                      </p>
+                      <p className="font-medium text-ink">{p.rule_id} v{p.version}</p>
+                      <p className="text-sm text-ink-2">All three have signed. In shadow it decides beside the live rule, and no customer sees it.</p>
                     </div>
-                    <Btn kind="primary" busy={busyId === p.rule_id} onClick={() => void startShadow(p.rule_id, p.version)}>
-                      Start the shadow run
-                    </Btn>
+                    <Btn kind="primary" busy={busyId === p.rule_id} onClick={() => void startShadow(p.rule_id, p.version)}>Start the shadow run</Btn>
                   </div>
                   <div className="mt-8"><RulePathBranches path={p} /></div>
                 </li>
@@ -402,72 +315,53 @@ export default function AdminPage() {
           </section>
         )}
 
-        {/* Band 2: Rollout control — the only place that states no rollout is in progress */}
-        <section aria-label="Rollout stage control" className="rounded-[14px] border border-[#889098]/35 bg-white p-6 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_10px_28px_-14px_rgba(31,46,74,0.10)]">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#889098]/40 pb-3">
-            <div>
-              <h2 className="font-display text-lg font-medium text-[#1F2E4A]">Rollout</h2>
-              <p className="mt-0.5 text-xs text-[#343A40]">
-                {rollout ? (
-                  <>
-                    <Mono>{rollout.rule_id}</Mono> v{rollout.version}
-                  </>
-                ) : (
-                  data?.rollout.reason ?? NOT_REPORTED
-                )}
-              </p>
+        {/* Band 2: Rollout control */}
+        <section aria-label="Rollout stage control" className="rounded-card border border-foam bg-white p-4 shadow-1">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Label>Rollout</Label>
+              <Mono className="text-xs text-black">
+                {rollout ? `${rollout.rule_id} v${rollout.version}` : data?.rollout.reason ?? NOT_REPORTED}
+              </Mono>
             </div>
             <div className="flex items-center gap-3">
               <MonitorsChip monitors={monitors} />
-              <HoldButton armed={rollbackArmed} disabled={!rollout || rollout.can_roll_back === false} onConfirm={() => void rollback()}>
+              <HoldButton armed={rollbackArmed} disabled={!rollout} onConfirm={() => void rollback()}>
                 Roll back
               </HoldButton>
             </div>
           </div>
-
           <StageTrack
             stages={stages}
-            currentStage={rollout?.stage ?? (noRollout ? 0 : null)}
-            onSelectStage={rollout ? (s) => void setStage(s) : undefined}
+            currentStage={rollout?.stage ?? null}
+            onSelectStage={(s) => void setStage(s)}
           />
-          {stages.length === 0 && data?.stages.reason && (
-            <p className="mt-2 text-xs text-[#6C747C]">{data.stages.reason}</p>
-          )}
-
-          {monitors ? (
-            <MonitorList monitors={monitors} reason={data?.monitors.reason} />
-          ) : (
-            data?.monitors.reason &&
-            data.monitors.reason !== data?.rollout.reason && (
-              <p className="mt-3 text-xs text-[#6C747C]">{data.monitors.reason}</p>
-            )
-          )}
+          {stages.length === 0 && <p className="text-xs italic text-ink-3">{data?.stages.reason ?? NOT_REPORTED}</p>}
+          <MonitorList monitors={monitors} reason={data?.monitors.reason} />
           {mainPath && <div className="mt-8"><RulePathBranches path={mainPath} /></div>}
         </section>
 
-        {/* Other rules in rollout */}
-        <section aria-label="Other rules in rollout" className="rounded-[14px] border border-[#889098]/35 bg-white p-6 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_10px_28px_-14px_rgba(31,46,74,0.10)]">
-          <h2 className="font-display text-lg font-medium text-[#1F2E4A]">
-            Other rules in rollout{others ? ` (${others.length})` : ''}
-          </h2>
-          {rollouts.isError && <p role="alert" className="mt-2 text-sm text-[#A32D2D]">These could not be read: {rollouts.error.message}</p>}
-          {others?.length === 0 && <p className="mt-2 text-sm text-[#6C747C]">No other rule is in rollout.</p>}
-          <ul className="divide-y divide-[#889098]/30">
+        {/* Every other rule on its way out, or live with a version to go back to */}
+        <section aria-label="Other rules in rollout" className="rounded-card border border-foam bg-white p-4 shadow-1">
+          <h2 className="font-sans text-lg font-medium text-ink">Other rules in rollout{others && ` (${others.length})`}</h2>
+          {rollouts.isError && <p role="alert" className="mt-2 text-sm text-bad-ink">These could not be read: {rollouts.error.message}</p>}
+          {others?.length === 0 && <p className="mt-2 text-sm text-ink-2">No other rule is in rollout.</p>}
+          <ul className="divide-y divide-hair">
             {others?.map((r) => {
               const path = pathOf(r.rule_id, r.version);
               return (
                 <li key={r.rule_id} data-rollout={r.rule_id} className="py-4 last:pb-0">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-medium text-[#1F2E4A]">
-                        <Mono>{r.rule_id}</Mono> {r.version === null ? '(version not known)' : `v${r.version}`}
+                      <p className="font-medium text-ink">
+                        {r.rule_id} {r.version === null ? '(version not known)' : `v${r.version}`}
                       </p>
-                      <p className="text-sm text-[#343A40]">
+                      <p className="text-sm text-ink-2">
                         {r.status === 'shadow' ? 'in shadow, no customer sees it yet' : `live for ${r.stage}% of the cohort`}
                         {r.next_stage === null ? '' : `, next stage ${r.next_stage}%`}
                       </p>
-                      {r.armed && <p className="mt-1 text-sm text-[#A32D2D]">Rollback is armed: {r.armed_reason ?? 'the reason was not reported'}</p>}
-                      {r.blocked_by && <p className="mt-1 text-sm text-[#343A40]">The next stage is refused right now: {r.blocked_by}</p>}
+                      {r.armed && <p className="mt-1 text-sm text-bad-ink">Rollback is armed: {r.armed_reason ?? 'the reason was not reported'}</p>}
+                      {r.blocked_by && <p className="mt-1 text-sm text-ink">The next stage is refused right now: {r.blocked_by}</p>}
                     </div>
                     {r.rollback_to !== null && (
                       <HoldButton armed={r.armed} onConfirm={() => void rollback(r.rule_id)}>
@@ -486,15 +380,20 @@ export default function AdminPage() {
           </ul>
         </section>
 
-        {/* Band 3: Issues queue */}
+        {/* Band 3: Issues queue (critical pinned to top) */}
         {!data?.open_issues.value ? (
-          <section aria-label="Issues queue" className="rounded-[14px] border border-[#889098]/35 bg-white p-6 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_10px_28px_-14px_rgba(31,46,74,0.10)]">
-            <h2 className="font-display text-lg font-medium text-[#1F2E4A]">Issues queue</h2>
-            <p className="mt-2 text-sm text-[#6C747C]">{data?.open_issues.reason ?? NOT_REPORTED}</p>
+          <section aria-label="Issues queue" className="rounded-card border border-foam bg-white p-4 shadow-1">
+            <Label>Issues Queue</Label>
+            <p className="mt-2 text-xs italic text-ink-3">
+              {data?.open_issues.reason ?? NOT_REPORTED}
+            </p>
           </section>
         ) : (
           <IssueQueue issues={sortedIssues} onAction={actionIssue} />
         )}
+
+        {/* Band 4: Stored bank policies (versioned, content-hashed) */}
+        <BankPoliciesPanel />
       </div>
     </Scene>
   );

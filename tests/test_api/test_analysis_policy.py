@@ -89,8 +89,7 @@ def test_a_stored_policy_is_chosen_by_its_hash_and_kept_when_the_run_starts(read
     # What is compared is fixed again when the run starts. The person's choice must survive that.
     reference.use_current_reference(job, api_env["data"] / "runs" / run["run_id"])
     assert job["reference"]["policy_name"] == "Old"
-    assert start(ready).status_code == 422
-    assert start(ready).json()["code"] == "policy_choice_required"
+    assert start(ready).json()["reference"]["policy_name"] == "New"
     assert start(ready, policy_sha256="none").json()["reference"]["policy_included"] is False
 
 
@@ -99,9 +98,7 @@ def test_a_withdrawn_or_unknown_policy_is_refused(ready, api_env):
     body = pdf("Withdrawn. ")
     gone, _ = store.register_upload(body, name="Gone", filename="g.pdf", uploaded_by="a")
     store.withdraw(gone.sha256)
-    res = ready.get("/api/analysis/policies").json()
-    assert res["items"] == []
-    assert res["all_withdrawn"] is True
+    assert ready.get("/api/analysis/policies").json()["items"] == []
     assert start(ready, policy_sha256=gone.sha256).json()["code"] == "policy_unavailable"
     assert start(ready, policy_sha256="f" * 64).json()["code"] == "policy_unavailable"
     token = stage(ready, body, "g.pdf")["token"]
@@ -151,86 +148,14 @@ def test_upload_from_url_stages_pdf_and_rejects_errors(ready, monkeypatch):
     assert r2.json()["code"] == "url_fetch_failed"
 
 
-def test_snapshot_includes_only_chosen_policy_and_refuses_ambiguous_default(ready, api_env):
+def test_snapshot_includes_all_active_policies(ready, api_env):
     store = PolicyStore(api_env["data"] / "policy_store")
-    p1, _ = store.register_upload(
-        pdf("Policy one. "), name="Policy One", filename="p1.pdf", uploaded_by="admin"
-    )
-    store.register_upload(
-        pdf("Policy two. "), name="Policy Two", filename="p2.pdf", uploaded_by="admin"
-    )
-    ambiguous = reference.snapshot_for_run()
-    assert ambiguous["policy_included"] is False
-    assert "2 bank policies are active" in ambiguous["policy_reason"]
-
-    snap = reference.snapshot_for_run(choice=p1.sha256)
+    p1, _ = store.register_upload(pdf("Policy one. "), name="Policy One", filename="p1.pdf", uploaded_by="admin")
+    p2, _ = store.register_upload(pdf("Policy two. "), name="Policy Two", filename="p2.pdf", uploaded_by="admin")
+    snap = reference.snapshot_for_run()
     assert snap["policy_included"] is True
-    assert snap["policy_names"] == ["Policy One"]
-    assert snap["policy_shas"] == [p1.short_sha]
-    assert len(snap["policy_pdfs"]) == 1
+    assert set(snap["policy_names"]) == {"Policy One", "Policy Two"}
+    assert set(snap["policy_shas"]) == {p1.short_sha, p2.short_sha}
+    assert len(snap["policy_pdfs"]) == 2
     cfg = reference.worker_config(snap)
-    assert len(cfg["policy_pdfs"]) == 1
-
-
-def test_policies_to_choose_reads_postgres_without_local_sqlite_file(ready, api_env, monkeypatch):
-    from types import SimpleNamespace
-
-    from src.db.stores import factory
-    from src.knowledge.policy_store import PolicyEntry
-
-    pg_entry = PolicyEntry(
-        sha256="c" * 64,
-        short_sha="c" * 12,
-        name="PG Bank Policy",
-        filename="pg_policy.pdf",
-        version=1,
-        status="active",
-        uploaded_at="2026-12-27T00:00:00Z",
-        uploaded_by="Admin",
-        page_count=10,
-        clause_count=25,
-    )
-
-    class FakePgPolicyStore:
-        def __init__(self, root):
-            self.root = root
-
-        def list_policies(self):
-            return [pg_entry]
-
-        def get_active(self):
-            return pg_entry
-
-        def has_any(self):
-            return True
-
-        def has_cached_parse(self, sha256):
-            return False
-
-        def pdf_path(self, sha256):
-            return self.root / f"{sha256}.pdf"
-
-    assert not (api_env["data"] / "policy_store" / "policies.sqlite3").exists()
-    monkeypatch.setattr(
-        factory, "get_stores", lambda: SimpleNamespace(backend="postgres", policies=None)
-    )
-    monkeypatch.setattr(reference, "PolicyStore", FakePgPolicyStore)
-    r = ready.get("/api/analysis/policies")
-    assert r.status_code == 200, r.text
-    body = r.json()
-    assert len(body["items"]) == 1
-    assert body["items"][0]["name"] == "PG Bank Policy"
-    assert body["items"][0]["status"] == "active"
-    assert body["all_withdrawn"] is False
-
-
-def test_policies_to_choose_reports_store_error_instead_of_empty(ready, monkeypatch):
-    from src.db.stores import factory
-
-    def broken_stores():
-        raise RuntimeError("database unreachable")
-
-    monkeypatch.setattr(factory, "get_stores", broken_stores)
-    r = ready.get("/api/analysis/policies")
-    assert r.status_code == 503
-    assert r.json()["code"] == "error"
+    assert len(cfg["policy_pdfs"]) == 2

@@ -7,7 +7,6 @@ import json
 import os
 import time
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 
 from src.audit.alias import alias_names
@@ -36,76 +35,6 @@ def _parse_vec(raw: Any) -> list[float]:
     return [float(x) for x in s.split(",")]
 
 
-_PATH_CFG_KEYS = (
-    "llm_cache_dir",
-    "ocr_cache_dir",
-    "ingestion_db",
-    "profile",
-    "policy_pdf",
-    "policy_store_dir",
-    "rules",
-    "active_obligations",
-)
-
-
-def _dehydrate_path(raw: str | None, *, repo_root: Path) -> str | None:
-    if not raw:
-        return None
-    try:
-        return Path(raw).resolve().relative_to(repo_root.resolve()).as_posix()
-    except ValueError:
-        return raw
-
-
-def _hydrate_path(raw: str | None, *, repo_root: Path) -> str | None:
-    if not raw:
-        return None
-    p = Path(raw)
-    return str(p if p.is_absolute() else (repo_root / p))
-
-
-def _dehydrate_job(job: dict[str, Any]) -> dict[str, Any]:
-    """Strip machine-local absolute REPO_ROOT prefixes before writing shared Postgres rows."""
-    from src.api.config import REPO_ROOT
-
-    out = dict(job)
-    cfg = out.get("worker_config")
-    if isinstance(cfg, dict):
-        new_cfg = dict(cfg)
-        new_cfg["repo_root"] = None
-        for k in _PATH_CFG_KEYS:
-            if new_cfg.get(k) is not None:
-                new_cfg[k] = _dehydrate_path(new_cfg[k], repo_root=REPO_ROOT)
-        if isinstance(new_cfg.get("policy_pdfs"), list):
-            new_cfg["policy_pdfs"] = [
-                _dehydrate_path(p, repo_root=REPO_ROOT) for p in new_cfg["policy_pdfs"]
-            ]
-        out["worker_config"] = new_cfg
-    return out
-
-
-def _hydrate_job(job: dict[str, Any]) -> dict[str, Any]:
-    """Resolve portable relative worker_config paths against this machine's REPO_ROOT."""
-    from src.api.config import REPO_ROOT
-
-    cfg = job.get("worker_config")
-    if isinstance(cfg, dict):
-        new_cfg = dict(cfg)
-        owner_root = job.get("owner_root")
-        if new_cfg.get("repo_root") is None and owner_root in (None, str(REPO_ROOT)):
-            new_cfg["repo_root"] = str(REPO_ROOT)
-        target_root = Path(new_cfg["repo_root"]) if new_cfg.get("repo_root") else REPO_ROOT
-        for k in _PATH_CFG_KEYS:
-            if new_cfg.get(k) is not None:
-                new_cfg[k] = _hydrate_path(new_cfg[k], repo_root=target_root)
-        if isinstance(new_cfg.get("policy_pdfs"), list):
-            new_cfg["policy_pdfs"] = [
-                _hydrate_path(p, repo_root=target_root) for p in new_cfg["policy_pdfs"]
-            ]
-        job["worker_config"] = new_cfg
-    return job
-
-
 class PgRunStore:
     def __init__(self, url: str | None = None) -> None:
         self._url = url
@@ -127,12 +56,11 @@ class PgRunStore:
         job = dict(row[0]) if isinstance(row[0], dict) else json.loads(row[0])
         if job.get("status") in ("succeeded", "failed", "cancelled"):
             self._job_cache[run_id] = (now, job)
-        return _hydrate_job(dict(job))
+        return dict(job)
 
     def save_job(self, job: dict[str, Any]) -> None:
         run_id = job["run_id"]
         self._job_cache.pop(run_id, None)
-        stored_job = _dehydrate_job(job)
         with self._connect() as con:
             con.execute(
                 """
@@ -152,14 +80,14 @@ class PgRunStore:
                 """,
                 (
                     run_id,
-                    stored_job.get("trace_id"),
-                    stored_job.get("display_name"),
-                    stored_job.get("status"),
-                    stored_job.get("sha256"),
-                    (stored_job.get("reference") or {}).get("policy_sha"),
-                    stored_job.get("created_at"),
-                    stored_job.get("finished_at"),
-                    json.dumps(stored_job, default=str),
+                    job.get("trace_id"),
+                    job.get("display_name"),
+                    job.get("status"),
+                    job.get("sha256"),
+                    (job.get("reference") or {}).get("policy_sha"),
+                    job.get("created_at"),
+                    job.get("finished_at"),
+                    json.dumps(job, default=str),
                 ),
             )
             con.commit()
@@ -170,10 +98,7 @@ class PgRunStore:
                 "SELECT job_meta FROM runs WHERE job_meta IS NOT NULL "
                 "ORDER BY COALESCE(created_at, '') DESC"
             ).fetchall()
-        out = [
-            _hydrate_job(dict(r[0]) if isinstance(r[0], dict) else json.loads(r[0]))
-            for r in rows
-        ]
+        out = [dict(r[0]) if isinstance(r[0], dict) else json.loads(r[0]) for r in rows]
         out.sort(key=lambda j: j.get("created_at", ""), reverse=True)
         return out
 
@@ -898,14 +823,6 @@ class PgPolicyStore:
             ).fetchone()
         return self._row_to_dict(row) if row is not None else None
 
-    def list_active(self) -> list[dict[str, Any]]:
-        with self._connect() as con:
-            rows = con.execute(
-                f"SELECT {self._SELECT_COLS} FROM policies "
-                "WHERE status = 'active' ORDER BY version DESC"
-            ).fetchall()
-        return [self._row_to_dict(r) for r in rows]
-
     def list_policies(self) -> list[dict[str, Any]]:
         with self._connect() as con:
             rows = con.execute(
@@ -983,8 +900,6 @@ class PgPolicyStore:
         parsed_at: str | None = None,
     ) -> None:
         ts = parsed_at or datetime.now(UTC).isoformat()
-        clean_record = record_json.replace("\\u0000", "").replace("\x00", "")
-        clean_clauses = clauses_json.replace("\\u0000", "").replace("\x00", "")
         with self._connect() as con:
             con.execute(
                 """
@@ -1005,7 +920,7 @@ class PgPolicyStore:
                     clauses_json = EXCLUDED.clauses_json,
                     updated_at = now()
                 """,
-                (sha256, clean_record, clean_clauses),
+                (sha256, record_json, clauses_json),
             )
             con.commit()
 
@@ -1031,11 +946,7 @@ class PgPolicyStore:
         return rec, reg
 
     def save_forms(self, sha256: str, forms_payload: dict[str, Any]) -> None:
-        raw = (
-            json.dumps(forms_payload, ensure_ascii=False)
-            .replace("\\u0000", "")
-            .replace("\x00", "")
-        )
+        raw = json.dumps(forms_payload, ensure_ascii=False)
         with self._connect() as con:
             con.execute(
                 """
@@ -1065,17 +976,6 @@ class PgPolicyStore:
                 "UPDATE policies SET error = %s WHERE sha256 = %s",
                 (error[:500], sha256),
             )
-            con.commit()
-
-    def delete(self, sha256: str) -> None:
-        # policy_cache rows go with it (ON DELETE CASCADE).
-        with self._connect() as con:
-            con.execute("DELETE FROM policies WHERE sha256 = %s", (sha256,))
-            con.commit()
-
-    def clear_parse_error(self, sha256: str) -> None:
-        with self._connect() as con:
-            con.execute("UPDATE policies SET error = NULL WHERE sha256 = %s", (sha256,))
             con.commit()
 
     def withdraw(self, sha256: str) -> dict[str, Any] | None:

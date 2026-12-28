@@ -1,7 +1,7 @@
 // Single source of truth mapping pipeline slots/stages/events -> role labels, icons, and developer-English descriptions.
 import type { UiEvent } from '@/api/types';
 import { countOf } from './format';
-import { notRun, type LiveState, type RoleKey, type StageKey } from './runState';
+import type { LiveState, RoleKey, StageKey } from './runState';
 
 export type AgentStatus = 'pending' | 'running' | 'completed' | 'failed' | 'skipped';
 
@@ -207,9 +207,6 @@ export function buildAgentRecords(s: LiveState, events: UiEvent[]): AgentRecord[
     }
   }
 
-  const runStopped = s.stopped !== null || s.phase.status === 'failed' || s.phase.status === 'cancelled';
-  const stoppedReason = notRun(s.stopped);
-
   const out: AgentRecord[] = AGENT_ORDER.map((def) => {
     const evInfo = bySlot.get(def.slot);
     let status: AgentStatus = 'pending';
@@ -233,21 +230,13 @@ export function buildAgentRecords(s: LiveState, events: UiEvent[]): AgentRecord[
     } else if (def.slot === 'C6') {
       if (s.phase.status === 'done') status = 'completed';
       else if (s.phase.status === 'failed') status = 'failed';
-      else if (s.phase.status === 'cancelled') {
-        status = 'skipped';
-        reason = stoppedReason;
-      } else if (s.sealed > 0) status = 'running';
+      else if (s.sealed > 0) status = 'running';
     } else {
       const roleStates = def.roles.map((r) => s.roles[r].state);
       if (roleStates.includes('failed')) status = 'failed';
       else if (roleStates.includes('working')) status = 'running';
       else if (def.stage !== 'run' && s.stages[def.stage].status === 'active') status = 'running';
       else if (roleStates.includes('done') || (def.stage !== 'run' && s.stages[def.stage].status === 'done')) status = 'completed';
-    }
-
-    if (status === 'pending' && runStopped) {
-      status = 'skipped';
-      reason = stoppedReason;
     }
 
     const stageStarted = def.stage !== 'run' ? s.stages[def.stage]?.startedAt : null;

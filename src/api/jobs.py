@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import re
 import secrets
 import signal
 import socket
@@ -40,59 +39,6 @@ def now_iso() -> str:
 
 def new_run_id() -> str:
     return "r-" + secrets.token_hex(8)
-
-
-def instance_id() -> str:
-    """Stable identity for this host + repository root, used to scope shared-DB claims."""
-    return f"{socket.gethostname()}:{REPO_ROOT}"
-
-
-def _can_claim_queued(job: dict[str, Any]) -> bool:
-    """Scope queued job claims to this host/root.
-
-    Unowned jobs (no ``owner_instance``, ``owner_root``, or ``repo_root``) are:
-    - Refused on shared Postgres: an unowned row's uploaded files reside on an unknown host.
-    - Admitted on local non-Postgres storage (single-host disk): safe for legacy/test runs,
-      and explicitly logged when claimed.
-    """
-    owner_inst = job.get("owner_instance")
-    if owner_inst is not None:
-        return str(owner_inst) == instance_id()
-    owner_root = job.get("owner_root")
-    if owner_root is not None:
-        return str(owner_root) == str(REPO_ROOT)
-    cfg_root = (job.get("worker_config") or {}).get("repo_root")
-    if cfg_root is not None:
-        return str(cfg_root) == str(REPO_ROOT)
-    from src.db.connection import is_postgres
-
-    if is_postgres():
-        log.warning(
-            "ignoring unowned queued job on shared Postgres",
-            extra={"run_id": job.get("run_id")},
-        )
-        return False
-    log.info(
-        "claiming unowned local queued job",
-        extra={"run_id": job.get("run_id"), "reason": "single-host local storage"},
-    )
-    return True
-
-
-def _owns_active(job: dict[str, Any]) -> bool:
-    """An active job is pumped/recovered only by the worker instance that claimed it."""
-    claimed = job.get("claimed_by")
-    if claimed is not None:
-        return str(claimed) == instance_id()
-    claimed_root = job.get("claimed_root")
-    if claimed_root is not None:
-        return str(claimed_root) == str(REPO_ROOT)
-    from src.db.connection import is_postgres
-
-    if is_postgres():
-        # Unstamped active rows in shared Postgres belong to an unpatched remote worker.
-        return False
-    return _can_claim_queued(job)
 
 
 # --------------------------------------------------------------------------- job records
@@ -235,48 +181,6 @@ def add_lifecycle(
     append_events(job, [lifecycle(kind, message, status, detail)])
 
 
-_TB_FRAME_RE = re.compile(r'File "([^"]+)", line (\d+), in (\S+)')
-_TB_EXC_RE = re.compile(
-    r"^([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception|Exit|Interrupt|Failure|Warning))"
-    r"\b(?::\s*(.*))?$"
-)
-
-
-def _extract_worker_failure(paths: RunPaths, job: dict[str, Any]) -> tuple[str, str, str]:
-    """Extract (error_type, stage_or_function, technical_detail) when a worker exits silently."""
-    default_stage = str(job.get("last_phase") or "worker")
-    default_detail = f"worker exited without a result (pid {job.get('pid')})"
-    if not paths.worker_log.is_file():
-        return "WorkerFailure", default_stage, default_detail
-    try:
-        tail = paths.worker_log.read_text(encoding="utf-8", errors="replace")[-16384:]
-    except OSError:
-        return "WorkerFailure", default_stage, default_detail
-    lines = [ln.rstrip() for ln in tail.splitlines() if ln.strip()]
-    exc_type = "WorkerFailure"
-    detail = default_detail
-    func: str | None = None
-    for ln in reversed(lines):
-        m_exc = _TB_EXC_RE.match(ln.strip())
-        if m_exc and exc_type == "WorkerFailure":
-            exc_type = m_exc.group(1)
-            msg = (m_exc.group(2) or "").strip()
-            detail = f"{exc_type}: {msg}" if msg else exc_type
-            continue
-        m_fr = _TB_FRAME_RE.search(ln)
-        if m_fr:
-            func = m_fr.group(3)
-            break
-    return exc_type, func or default_stage, detail
-
-
-def _failed_lifecycle_message(
-    message: str, error_type: str | None, stage_or_func: str | None
-) -> str:
-    tag = " · ".join(str(x) for x in (error_type, stage_or_func) if x)
-    return f"{message} ({tag})" if tag else message
-
-
 # --------------------------------------------------------------------------- process helpers
 
 
@@ -339,8 +243,10 @@ class Supervisor:
 
     def _recover(self) -> None:
         """After an API restart: re-adopt live workers, fail dead ones. Never leave 'running'."""
-        for job in list_jobs():
-            if job.get("status") in ACTIVE and _owns_active(job):
+        for job in list_non_terminal_jobs():
+            if not _is_owned(job):
+                continue
+            if job.get("status") in ACTIVE:
                 paths = RunPaths(job["run_id"])
                 if paths.result.exists():
                     continue  # finalised on first tick
@@ -380,22 +286,15 @@ class Supervisor:
         with self._lock:
             if changed:
                 jobs = [j for j in list_non_terminal_jobs(owner=me) if _is_owned(j)]
-            active = [j for j in jobs if j.get("status") in ACTIVE and _owns_active(j)]
+                changed = False
+            active = [j for j in jobs if j.get("status") in ACTIVE]
             for job in active:
                 self._pump(job)
-            if active:
-                jobs = [j for j in list_non_terminal_jobs(owner=me) if _is_owned(j)]
-                running = sum(1 for j in jobs if j.get("status") in ACTIVE and _owns_active(j))
-            else:
-                running = 0
+            running = len(active)
             capacity = max(1, get_settings().concurrency) - running
             if capacity > 0:
                 queued = sorted(
-                    (
-                        j
-                        for j in jobs
-                        if j.get("status") == "queued" and _can_claim_queued(j)
-                    ),
+                    (j for j in jobs if j.get("status") == "queued"),
                     key=lambda j: j.get("queued_at", ""),
                 )
                 for job in queued[:capacity]:
@@ -423,9 +322,6 @@ class Supervisor:
                 technical=f"{type(exc).__name__}: {exc}",
             )
             return
-        job["claimed_by"] = instance_id()
-        job["claimed_root"] = str(REPO_ROOT)
-        job["claimed_at"] = now_iso()
         save_job(job)  # the worker reads job.json
         snap = job["reference"]
         py = s.python_executable or sys.executable
@@ -487,13 +383,10 @@ class Supervisor:
             if result:
                 self._finish(job, result)
             else:
-                err_type, err_func, err_detail = _extract_worker_failure(paths, job)
                 self._fail(
                     job,
                     "The check stopped unexpectedly.",
-                    technical=err_detail,
-                    error_type=err_type,
-                    function=err_func,
+                    technical=f"worker exited without a result (pid {job.get('pid')})",
                 )
             return
 
@@ -547,52 +440,22 @@ class Supervisor:
             add_lifecycle(job, "run_done", "Check complete", "done")
         else:
             job["status"] = "failed"
-            err_type = result.get("error_type") or "WorkerError"
-            err_func = result.get("function") or job.get("last_phase") or "worker"
-            msg = result.get("message") or "The check stopped."
             job["error"] = {
-                "message": msg,
-                "error_type": err_type,
+                "message": result.get("message") or "The check stopped.",
+                "error_type": result.get("error_type"),
                 "file": result.get("file"),
-                "function": err_func,
+                "function": result.get("function"),
                 "line": result.get("line"),
-                "detail": result.get("error"),
             }
-            add_lifecycle(
-                job,
-                "run_failed",
-                _failed_lifecycle_message(msg, err_type, err_func),
-                "failed",
-                {"error_type": err_type, "function": err_func, "reason": result.get("error")},
-            )
+            add_lifecycle(job, "run_failed", job["error"]["message"], "failed")
         save_job(job)
 
-    def _fail(
-        self,
-        job: dict[str, Any],
-        message: str,
-        technical: str = "",
-        *,
-        error_type: str = "WorkerFailure",
-        function: str | None = None,
-    ) -> None:
+    def _fail(self, job: dict[str, Any], message: str, technical: str = "") -> None:
         self._procs.pop(job["run_id"], None)
         job["status"] = "failed"
         job["finished_at"] = now_iso()
-        stage_or_func = function or str(job.get("last_phase") or "worker")
-        job["error"] = {
-            "message": message,
-            "error_type": error_type,
-            "function": stage_or_func,
-            "detail": technical,
-        }
-        add_lifecycle(
-            job,
-            "run_failed",
-            _failed_lifecycle_message(message, error_type, stage_or_func),
-            "failed",
-            {"error_type": error_type, "function": stage_or_func, "reason": technical},
-        )
+        job["error"] = {"message": message, "error_type": "WorkerFailure", "detail": technical}
+        add_lifecycle(job, "run_failed", message, "failed", {"reason": technical})
         save_job(job)
 
     # cancel ---------------------------------------------------------------

@@ -70,16 +70,6 @@ describe('guarded pages', () => {
     expect(shown).toBeInTheDocument();
   });
 
-  it.each(ROLES)('/users for %s (admin rail only)', async (role) => {
-    const pageLoaded = open(role, 'users', '/users');
-    if (role === 'admin') {
-      expect(await screen.findByText('the page')).toBeInTheDocument();
-      return;
-    }
-    expect(await screen.findByRole('heading', { name: 'This area is for admins' })).toBeInTheDocument();
-    expect(pageLoaded).not.toHaveBeenCalled();
-  });
-
   it('sends a signed-out person to sign-in and remembers the page', async () => {
     open(null, 'admin', '/admin?x=1');
     expect(await screen.findByText('sign in')).toBeInTheDocument();

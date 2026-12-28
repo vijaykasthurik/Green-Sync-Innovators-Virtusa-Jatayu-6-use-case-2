@@ -90,35 +90,6 @@ describe('VINCARA OS kit extensions (C1)', () => {
     expect(screen.getAllByText(NOT_REPORTED).length).toBeGreaterThanOrEqual(3);
   });
 
-  it('ThreeWayCompare never says aligned when it was not told the differences', () => {
-    const { container } = wrap(
-      <ThreeWayCompare
-        circularValue="up to 20 lakh"
-        policyValue="threshold: up to 10 lakh"
-        ruleValue={null}
-        circularVsPolicyStatus="compared"
-        policyVsRuleStatus="compared"
-      />,
-    );
-    expect(screen.queryByText(/^aligned$/i)).not.toBeInTheDocument();
-    expect(container.querySelector('[data-gutter="circular-policy"]')).toHaveTextContent('not compared');
-  });
-
-  it('ThreeWayCompare names the field that differs', () => {
-    const { container } = wrap(
-      <ThreeWayCompare
-        circularValue="up to 20 lakh"
-        policyValue="threshold: up to 10 lakh"
-        ruleValue={null}
-        circularVsPolicyStatus="compared"
-        circularVsPolicyDiffers
-        circularVsPolicyFields={['threshold']}
-        policyVsRuleStatus="not_compared_missing_rule"
-      />,
-    );
-    expect(container.querySelector('[data-gutter="circular-policy"]')).toHaveTextContent('differs in threshold');
-  });
-
   it('ThreeWayCompare draws drift line when policy vs rule differs', () => {
     const { container } = wrap(
       <ThreeWayCompare

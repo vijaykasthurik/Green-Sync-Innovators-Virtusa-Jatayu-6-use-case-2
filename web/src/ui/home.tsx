@@ -6,11 +6,11 @@ import { Failure, Loading, useWait } from './kit';
 
 export function Page({ title, lead, action, children }: { title: string; lead?: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
-    <div className="mx-auto max-w-[1200px] space-y-8 px-2 py-6 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#889098]/25 pb-5">
+    <div className="mx-auto max-w-[1160px] space-y-10 px-2 py-6 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="font-display text-[28px] font-semibold tracking-[-0.025em] text-[#1F2E4A]">{title}</h1>
-          {lead && <p className="mt-1.5 max-w-prose text-sm text-[#343A40]">{lead}</p>}
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{title}</h1>
+          {lead && <p className="mt-2 max-w-prose text-base text-ink-2">{lead}</p>}
         </div>
         {action}
       </div>
@@ -63,11 +63,7 @@ export function Group<T>({
       {wait && <Loading wait={wait} label={loading} size="small" />}
       {!wait && query.isError && <Failure message={query.error?.message ?? 'This could not be read.'} onRetry={() => void query.refetch()} />}
       {!wait && !query.isError && !query.isLoading && !items && <p className="text-sm text-ink-2">Not reported.</p>}
-      {!wait && items?.length === 0 && (
-        <p className="rounded-[14px] border border-dashed border-[#889098]/50 bg-white/70 px-5 py-5 text-sm text-[#6C747C]">
-          {empty}
-        </p>
-      )}
+      {!wait && items?.length === 0 && <p className="rounded-card border border-dashed border-line px-4 py-3 text-sm text-ink-2">{empty}</p>}
       {!wait && shown && shown.length > 0 && <ul className="space-y-3">{shown.map(children)}</ul>}
       {!wait && items && shown && shown.length < items.length && (
         <button type="button" onClick={() => setAll(true)} className="text-sm text-ink underline underline-offset-2">
@@ -80,13 +76,7 @@ export function Group<T>({
 
 export function Card({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
   return (
-    <li
-      id={id}
-      className={clsx(
-        'rounded-[14px] border border-[#889098]/35 bg-white p-5 shadow-[0_1px_3px_rgba(31,46,74,0.04),0_8px_20px_-12px_rgba(31,46,74,0.08)] transition-all duration-150 hover:border-[#889098]/60',
-        className,
-      )}
-    >
+    <li id={id} className={clsx('rounded-card border border-line bg-white p-5', className)}>
       {children}
     </li>
   );

@@ -150,7 +150,7 @@ export function IssueQueue({ issues, onAction }: IssueQueueProps) {
 
       {sorted.length === 0 ? (
         <div className="p-8">
-          <Empty title="There are no open issues." />
+          <Empty title="No open issues. Reports from the Users Page appear here immediately." />
         </div>
       ) : (
         <ul className="divide-y divide-foam">
@@ -177,11 +177,11 @@ export function IssueQueue({ issues, onAction }: IssueQueueProps) {
                       <Mono className="text-xs text-ink-2">{issue.user_id}</Mono>
                       {severityChip(issue.severity)}
                       <Chip s={isOpen ? 'warn' : 'idle'}>{issue.status}</Chip>
-                      <span className="text-xs text-ink-3">{formatAge(issue.reported_at)}</span>
+                      <span className="mono text-xs text-ink-3">{formatAge(issue.reported_at)}</span>
                     </div>
                     <p className="text-sm text-black">{issue.description}</p>
-                    <p className="text-xs text-ink-3">
-                      <Mono>{issue.rule_id}</Mono> · v{issue.rule_version} · stage {issue.stage}%
+                    <p className="mono text-xs text-ink-3">
+                      {issue.rule_id} · v{issue.rule_version} · stage {issue.stage}%
                     </p>
                   </div>
 

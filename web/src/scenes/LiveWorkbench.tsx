@@ -1,9 +1,9 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, ChevronLeft, ChevronRight, EyeOff, FileText, ShieldAlert, X } from 'lucide-react';
+import { Check, EyeOff, FileText, ShieldAlert, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { pageImage, useChangesS, useObligations, usePageDetail, usePagesTable } from '@/api/studio';
-import type { Obligation, PageRow, PagesTable, RunSummary, UiEvent } from '@/api/types';
+import { pageImage, useChangesS, useObligations, usePagesTable } from '@/api/studio';
+import type { Obligation, PageRow, RunSummary, UiEvent } from '@/api/types';
 import type { AgentRecord } from '@/lib/agentRegistry';
 import { fmtClock } from '@/lib/format';
 import { EASE } from '@/lib/motion';
@@ -151,77 +151,21 @@ export function SingleLineTicker({ events, frozen, onViewLogs }: { events: UiEve
 
 // ------------------------------------------------------------------ Per-agent visuals
 
-function bucketToKind(bucket: string | undefined): 'digital' | 'scanned' | 'mixed' | 'empty' | 'unknown' {
-  if (bucket === 'TEXT_ONLY') return 'digital';
-  if (bucket === 'OCR_NEEDED') return 'scanned';
-  if (bucket === 'HYBRID') return 'mixed';
-  if (bucket === 'EMPTY') return 'empty';
-  return 'unknown';
-}
-
-function IngestWorkbench({
-  runId,
-  state,
-  pages,
-  pagesTable,
-  events,
-}: {
-  runId: string;
-  state: LiveState;
-  pages: PageRow[];
-  pagesTable: PagesTable | undefined;
-  events: UiEvent[];
-}) {
+function IngestWorkbench({ runId, state, pages }: { runId: string; state: LiveState; pages: PageRow[] }) {
   const reducedMotion = useReducedMotion();
-  const [selectedPage, setSelectedPage] = useState<number | null>(null);
-  useEffect(() => {
-    setSelectedPage(null);
-  }, [runId]);
-
-  const totalPages = state.totalPages ?? pagesTable?.total ?? (pages.length || null);
-  const donePages = Math.max(state.pagesRead, pagesTable?.done ?? pages.filter((r) => Boolean(r.bucket)).length);
-  const scannedRows = pages.filter((r) => r.bucket === 'OCR_NEEDED' || r.bucket === 'HYBRID');
-  const scannedTotal = Math.max(state.scannedTotal, scannedRows.length);
-  const scannedDone = Math.max(
-    state.scannedDone,
-    scannedRows.filter((r) => r.clauses > 0 || r.fragments > 0 || r.min_confidence != null).length,
-  );
-
-  const pageNumbers = useMemo(() => {
-    const count = totalPages ?? Math.max(state.pages.length, pages.length, 0);
-    if (count > 0) return Array.from({ length: count }, (_, i) => i + 1);
-    return [];
-  }, [totalPages, state.pages.length, pages.length]);
-
-  const readingActive = state.stages.read.status === 'active';
-  // The page the engine last reported, so the panel moves as the read does.
-  const autoPage = state.currentPage ?? (readingActive ? pages[pages.length - 1]?.page : pages[0]?.page) ?? 1;
-  const activePage = selectedPage ?? autoPage;
+  const activePage = state.pages.find((p) => p.ocr === 'running')?.page ?? state.pages.filter((p) => p.read).slice(-1)[0]?.page ?? 1;
   const pageTile = state.pages[activePage - 1];
   const row = pages.find((r) => r.page === activePage);
-  const detail = usePageDetail(
-    runId,
-    activePage,
-    Boolean(row) || state.phase.status === 'done' || state.phase.status === 'failed',
-  );
-
-  const resolvedKind = pageTile?.kind && pageTile.kind !== 'unknown' ? pageTile.kind : bucketToKind(row?.bucket);
-  const isOcr = resolvedKind === 'scanned' || resolvedKind === 'mixed' || pageTile?.ocr === 'running';
-  const pageConfidence = pageTile?.confidence ?? row?.min_confidence ?? detail.data?.min_confidence ?? null;
-  const ocrChecks = detail.data?.ocr_checks ?? [];
-  const fetchedEvents = events
-    .filter((e) => e.stage === 'read' && !['pages_total', 'read_step'].includes(e.kind))
-    .slice(-8)
-    .reverse();
+  const isOcr = pageTile?.kind === 'scanned' || pageTile?.kind === 'mixed' || pageTile?.ocr === 'running';
 
   return (
     <div className="h-[460px] min-h-0 overflow-hidden">
-      <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_320px] gap-4 overflow-hidden">
+      <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_240px] gap-4 overflow-hidden">
         {/* Page image + OCR regions + scan line */}
-        <div className="flex h-full min-h-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/90 bg-gradient-to-br from-[#F1F5F9] via-[#F8FAFC] to-[#E2E8F0]/60 p-4">
+        <div className="flex h-full min-h-0 items-center justify-center overflow-hidden rounded-[12px] border border-line bg-surface-subtle p-3">
           <div
             data-ocr-preview="true"
-            className="relative h-full max-h-full max-w-full overflow-hidden rounded-xl shadow-[0_12px_32px_-12px_rgba(15,23,42,0.22)] ring-1 ring-slate-900/5"
+            className="relative h-full max-h-full max-w-full overflow-hidden rounded-[12px] shadow-card"
             style={{ aspectRatio: row?.width_pt && row.height_pt ? `${row.width_pt} / ${row.height_pt}` : '612 / 792' }}
           >
             <img
@@ -249,17 +193,15 @@ function IngestWorkbench({
                 })}
               </svg>
             )}
-            {(isOcr || readingActive) && pageTile?.ocr !== 'done' && state.phase.status !== 'failed' && !reducedMotion && (
+            {isOcr && !reducedMotion && (
               <motion.div
                 data-ocr-scan="true"
-                className="pointer-events-none absolute inset-x-0 h-6 bg-gradient-to-b from-transparent via-pine/20 to-transparent"
+                className="pointer-events-none absolute inset-x-0 h-0.5 bg-pine"
                 initial={{ top: '2%' }}
-                animate={{ top: ['2%', '84%', '2%'] }}
+                animate={{ top: ['2%', '80%', '2%'] }}
                 transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
                 aria-hidden
-              >
-                <div className="h-0.5 w-full bg-pine shadow-[0_0_8px_rgba(27,107,69,0.65)]" />
-              </motion.div>
+              />
             )}
           </div>
         </div>
@@ -267,220 +209,44 @@ function IngestWorkbench({
         {/* Right diagnostics */}
         <div
           data-pages-panel="true"
-          className="flex min-h-0 flex-col justify-between gap-3 overflow-hidden rounded-xl border border-slate-200/90 bg-gradient-to-b from-white to-[#F8FAFC] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+          className="flex min-h-0 flex-col justify-between gap-3 overflow-hidden rounded-card border border-line bg-white p-4"
         >
-          <div className="scroll-panel min-h-0 flex-1 space-y-3 pr-1">
-            <div className="flex items-center justify-between gap-2">
-              <Label>Page {activePage}{totalPages ? ` / ${totalPages}` : ''}</Label>
-              <div className="flex items-center gap-1">
-                {readingActive && !reducedMotion && (
-                  <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-medium text-pine">
-                    <span className="h-1.5 w-1.5 animate-ping rounded-full bg-pine" />
-                    Fetching
-                  </span>
-                )}
-                {pageNumbers.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      aria-label="Previous page"
-                      disabled={activePage <= 1}
-                      onClick={() => setSelectedPage(Math.max(1, activePage - 1))}
-                      className="flex h-6 w-6 items-center justify-center rounded border border-slate-200 bg-white text-ink-2 transition-colors hover:border-slate-300 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Next page"
-                      disabled={activePage >= pageNumbers.length}
-                      onClick={() => setSelectedPage(Math.min(pageNumbers.length, activePage + 1))}
-                      className="flex h-6 w-6 items-center justify-center rounded border border-slate-200 bg-white text-ink-2 transition-colors hover:border-slate-300 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
+          <div className="scroll-panel min-h-0 space-y-3 pr-1">
+            <Label>Page {activePage}{state.totalPages ? ` / ${state.totalPages}` : ''}</Label>
             <div className="flex flex-wrap gap-1.5">
-              <Chip s={resolvedKind === 'unknown' ? 'idle' : isOcr ? 'bad' : 'ok'} mono dashed={isOcr || resolvedKind === 'unknown'}>
-                route={resolvedKind === 'unknown' ? (readingActive ? 'reading' : 'not recorded') : resolvedKind}
+              <Chip s={isOcr ? 'bad' : 'ok'} mono dashed={isOcr}>
+                route={pageTile?.kind ?? 'reading'}
               </Chip>
               {row && <Chip s="idle" mono>char_count={row.signals.char_count}</Chip>}
-              {pageConfidence != null && <Chip s="info" mono>conf={pageConfidence.toFixed(3)}</Chip>}
-              {row && row.clauses > 0 && <Chip s="ok" mono>clauses={row.clauses}</Chip>}
+              {pageTile?.confidence != null && <Chip s="info" mono>conf={pageTile.confidence.toFixed(3)}</Chip>}
             </div>
             {row?.reason && <p className="text-xs text-ink-2">reason: {row.reason}</p>}
-            {row && (
-              <div className="rounded-chip border border-line bg-white/80 p-2 text-[11px] leading-relaxed text-ink-2">
-                {row.bucket === 'TEXT_ONLY' ? (
-                  <div>
-                    <span className="font-medium text-ink">Method:</span> Native text · gate passed (no OCR needed)
-                  </div>
-                ) : isOcr ? (
-                  ocrChecks.length > 0 ? (
-                    <div className="space-y-0.5">
-                      <div>
-                        <span className="font-medium text-ink">OCR:</span>{' '}
-                        {ocrChecks.some((c) => c.fell_back) ? 'Fallback OCR' : 'Primary OCR'}
-                        {ocrChecks[0]?.selection_reason ? ` (${ocrChecks[0].selection_reason})` : ''}
-                      </div>
-                      <div>
-                        <span className="font-medium text-ink">Gate:</span>{' '}
-                        {ocrChecks.every((c) => c.gate_passed === true)
-                          ? 'Passed'
-                          : ocrChecks.some((c) => c.gate_passed === false)
-                            ? `Failed (${ocrChecks.flatMap((c) => c.gate_failures).join(', ') || 'threshold'})`
-                            : 'Not reported'}
-                      </div>
-                      {ocrChecks.some((c) => c.quality_warnings.length > 0) && (
-                        <div className="text-warn-ink">
-                          Warnings: {ocrChecks.flatMap((c) => c.quality_warnings).join(', ')}
-                        </div>
-                      )}
-                    </div>
-                  ) : detail.isLoading ? (
-                    <span>Loading OCR check result…</span>
-                  ) : (
-                    <span>OCR check &amp; gate result not recorded</span>
-                  )
-                ) : null}
-              </div>
-            )}
-            <div className="space-y-1 border-t border-hair pt-2">
-              <Label>Extracted text (page {activePage})</Label>
-              {detail.isLoading ? (
-                <p className="text-[11px] text-ink-3">Loading page text…</p>
-              ) : detail.data?.fragment_list.length ? (
-                <div
-                  data-page-text="true"
-                  className="max-h-24 overflow-y-auto rounded-md border border-slate-200 bg-white p-2 text-[11px] leading-relaxed text-[#343A40]"
-                >
-                  {detail.data.fragment_list.map((f) => f.text).join(' ')}
-                </div>
-              ) : (
-                <p className="text-[11px] italic text-[#6C747C]">No extracted text recorded for this page yet.</p>
-              )}
-            </div>
             {state.clauses != null && (
               <div className="rounded-chip border border-line bg-surface-subtle p-2.5 text-xs">
                 <Mono className="text-ink">clauses segmented: {state.clauses}</Mono>
               </div>
             )}
-            <div className="space-y-1.5 border-t border-hair pt-2.5">
-              <Label>Fetched</Label>
-              <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-ink-2">
-                <span>
-                  read {donePages}/{totalPages ?? '?'}
-                </span>
-                {scannedTotal > 0 && (
-                  <span>ocr {scannedDone}/{scannedTotal}</span>
-                )}
-              </div>
-              {fetchedEvents.length > 0 ? (
-                <ul className="space-y-1 pt-1">
-                  {fetchedEvents.map((ev) => (
-                    <li
-                      key={ev.seq}
-                      className="flex items-start gap-1.5 rounded-md bg-surface-subtle px-2 py-1 text-[11px] leading-tight text-ink-2"
-                    >
-                      <span
-                        className={clsx(
-                          'mt-1 h-1.5 w-1.5 shrink-0 rounded-full',
-                          ev.status === 'failed'
-                            ? 'bg-bad-ink'
-                            : ev.status === 'started' && readingActive && !reducedMotion
-                              ? 'animate-pulse bg-pine'
-                              : 'bg-ok-ink',
-                        )}
-                      />
-                      <span className="min-w-0 break-words text-ink">{ev.message}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : pages.length > 0 ? (
-                <ul className="space-y-1 pt-1">
-                  {pages.map((r) => (
-                    <li key={r.page}>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedPage(r.page)}
-                        className={clsx(
-                          'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-[11px] leading-tight transition-colors',
-                          r.page === activePage ? 'bg-pine/10 font-medium text-pine' : 'bg-surface-subtle text-ink-2 hover:bg-slate-100 hover:text-ink',
-                        )}
-                      >
-                        <span>
-                          p{r.page} · {bucketToKind(r.bucket)}
-                        </span>
-                        <span className="mono text-[10px]">
-                          {r.bucket === 'OCR_NEEDED' && r.min_confidence != null
-                            ? `conf=${r.min_confidence.toFixed(2)}`
-                            : `${r.signals.char_count}ch`}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-[11px] text-ink-3">
-                  {state.phase.status === 'failed' ? 'Stopped before page output was recorded.' : 'Waiting for page output…'}
-                </p>
-              )}
-            </div>
           </div>
 
           {/* Page strip */}
-          {pageNumbers.length > 0 && (
-            <div className="shrink-0 border-t border-slate-200/80 pt-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <Label>Pages</Label>
-                {selectedPage !== null && readingActive && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPage(null)}
-                    className="text-[10px] font-medium text-pine hover:underline"
-                  >
-                    Follow active
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {pageNumbers.map((num) => {
-                  const pt = state.pages[num - 1];
-                  const pr = pages.find((x) => x.page === num);
-                  const kind = pt?.kind && pt.kind !== 'unknown' ? pt.kind : bucketToKind(pr?.bucket);
-                  const read = Boolean(pt?.read || pr);
-                  const ocrRunning = pt?.ocr === 'running';
-                  return (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => setSelectedPage(num)}
-                      title={`Page ${num} · ${kind}`}
-                      aria-label={`Select page ${num}`}
-                      aria-current={num === activePage ? 'page' : undefined}
-                      className={clsx(
-                        'mono flex h-7 w-6 items-center justify-center rounded-md border text-[11px] transition-colors',
-                        num === activePage && 'ring-2 ring-pine',
-                        ocrRunning && !reducedMotion && 'animate-pulse border-pine bg-pine/10 text-pine',
-                        !read && !ocrRunning
-                          ? 'border-slate-200 bg-white text-ink-3 hover:border-slate-300'
-                          : ocrRunning
-                            ? ''
-                            : kind === 'scanned' || kind === 'mixed'
-                              ? 'border-dashed border-bad bg-bad-bg text-bad-ink'
-                              : 'border-ok bg-ok-bg text-ok-ink',
-                      )}
-                    >
-                      {num}
-                    </button>
-                  );
-                })}
-              </div>
+          <div className="shrink-0">
+            <Label className="mb-2">Pages</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {state.pages.map((p) => (
+                <span
+                  key={p.page}
+                  title={`Page ${p.page} · ${p.kind}`}
+                  className={clsx(
+                    'mono flex h-7 w-6 items-center justify-center rounded-md border text-[11px]',
+                    p.page === activePage && 'ring-2 ring-pine',
+                    !p.read ? 'border-hair bg-white text-ink-3' : p.kind === 'scanned' || p.kind === 'mixed' ? 'border-dashed border-bad bg-bad-bg text-bad-ink' : 'border-ok bg-ok-bg text-ok-ink',
+                  )}
+                >
+                  {p.page}
+                </span>
+              ))}
             </div>
-          )}
+          </div>
         </div>
       </div>
     </div>
@@ -516,7 +282,6 @@ function ExtractorWorkbench({
   obligations: Obligation[];
 }) {
   const isBlind = slot === 'a2';
-  const agentHue = isBlind ? PALETTE.agents.a2.light : PALETTE.agents.a1.light;
   const reducedMotion = useReducedMotion();
   const quotes = state.requirements.filter((r) => (slot === 'a1' ? r.first : r.second));
   const items = obligations.length ? obligations : null;
@@ -524,9 +289,9 @@ function ExtractorWorkbench({
   return (
     <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)] items-start gap-4">
       {/* Left: Clause / quote text lifting off the page via shared QuoteLift signature motion */}
-      <div className="on-dark rounded-card border border-ink-500 bg-ink-900 p-5 text-ivory-light" style={{ borderTopWidth: 3, borderTopColor: isBlind ? PALETTE.agents.a2.navy : PALETTE.agents.a1.navy }}>
+      <div className="on-dark rounded-card border border-ink-500 bg-ink-900 p-5 text-ivory-light">
         <Label className="mb-3 !text-foam">
-          {isBlind ? 'A2 Blind Verifier · Source text (independent read)' : 'A1 Extractor · Source text & lifted quotes'}
+          {isBlind ? 'Source text (independent read)' : 'Source text & lifted quotes'}
         </Label>
         <div className="max-w-[72ch] space-y-4 text-[14px] leading-[1.6]">
           {quotes.length === 0 && (
@@ -560,9 +325,7 @@ function ExtractorWorkbench({
             <span className="text-ink-3">· blind verification</span>
           </div>
         )}
-        <Label className="mb-2">
-          <span style={{ color: agentHue }}>{isBlind ? `a2 found (${quotes.length})` : `Found (${quotes.length})`}</span>
-        </Label>
+        <Label className="mb-2">{isBlind ? `a2 found (${quotes.length})` : `Found (${quotes.length})`}</Label>
         <div className="space-y-2">
           {(items ? items.slice(0, quotes.length || items.length) : quotes).map((it, idx) => {
             const isOb = 'id' in it;
@@ -597,7 +360,6 @@ function ExtractorWorkbench({
 function ComparatorWorkbench({ state }: { state: LiveState }) {
   const firstQuotes = state.requirements.filter((r) => r.first);
   const secondQuotes = state.requirements.filter((r) => r.second);
-  const groundedCount = state.requirements.filter((r) => r.found).length;
   const counts = [
     { key: 'agreed', label: `agreed: ${state.agreed ?? 'not reported'}`, dot: 'bg-compliant-dot' },
     { key: 'disputed', label: `disputed: ${state.needsReview.length}`, dot: 'bg-pending-dot' },
@@ -619,18 +381,9 @@ function ComparatorWorkbench({ state }: { state: LiveState }) {
           </span>
         ))}
       </div>
-      {/* Deterministic checks naming what each verified */}
-      <div className="flex flex-wrap items-center gap-2 rounded-chip border border-line bg-surface-subtle/60 px-3 py-2 text-[11px] text-[#343A40]">
-        <span className="font-semibold uppercase tracking-[0.06em] text-[#6C747C]">Checks:</span>
-        <span>C1 Quote grounding ({groundedCount}/{state.requirements.length} verified)</span>
-        <span>·</span>
-        <span>C2 Number double-read ({state.agreed != null ? 'ran' : 'waiting'})</span>
-        <span>·</span>
-        <span>C3 A1 = A2 equivalence ({state.needsReview.length > 0 ? `${state.needsReview.length} disagreed` : state.agreed != null ? 'checked' : 'waiting'})</span>
-      </div>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-4">
-        <div className="min-w-0 rounded-card border border-line bg-white p-4" style={{ borderTopWidth: 3, borderTopColor: PALETTE.agents.a1.light }}>
-          <Label className="mb-2"><span style={{ color: PALETTE.agents.a1.light }}>a1 Extractor ({firstQuotes.length})</span></Label>
+        <div className="min-w-0 rounded-card border border-line bg-white p-4">
+          <Label className="mb-2">a1 Extractor ({firstQuotes.length})</Label>
           <div className="space-y-2">
             {firstQuotes.map((q) => (
               <div key={q.key} className="rounded-chip border border-hair bg-surface-subtle/50 p-2.5 text-xs">
@@ -643,8 +396,8 @@ function ComparatorWorkbench({ state }: { state: LiveState }) {
             ))}
           </div>
         </div>
-        <div className="min-w-0 rounded-card border border-line bg-white p-4" style={{ borderTopWidth: 3, borderTopColor: PALETTE.agents.a2.light }}>
-          <Label className="mb-2"><span style={{ color: PALETTE.agents.a2.light }}>a2 Blind Verifier ({secondQuotes.length})</span></Label>
+        <div className="min-w-0 rounded-card border border-line bg-white p-4">
+          <Label className="mb-2">a2 Blind Verifier ({secondQuotes.length})</Label>
           <div className="space-y-2">
             {secondQuotes.map((q) => (
               <div key={q.key} className="rounded-chip border border-hair bg-surface-subtle/50 p-2.5 text-xs">
@@ -663,7 +416,6 @@ function ComparatorWorkbench({ state }: { state: LiveState }) {
 }
 
 function DebateWorkbench({ state, events }: { state: LiveState; events: UiEvent[] }) {
-  const reducedMotion = useReducedMotion();
   const latest = state.debates[state.debates.length - 1];
   const advEv = [...events].reverse().find((e) => e.kind === 'advocate_done' && (!latest || e.clause === latest.ref));
   const chlEv = [...events].reverse().find((e) => e.kind === 'challenger_done' && (!latest || e.clause === latest.ref));
@@ -680,43 +432,8 @@ function DebateWorkbench({ state, events }: { state: LiveState; events: UiEvent[
 
   return (
     <div className="flex flex-col gap-3">
-      {/* A3 -> A4 -> A5 hand-off bar */}
-      <div className="flex items-center justify-between gap-2 rounded-chip border border-line bg-white px-4 py-2 text-xs">
-        <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: PALETTE.agents.a3.light }}>
-          <span className={clsx('h-2 w-2 rounded-full', latest?.advocate === 'working' && !reducedMotion && 'animate-pulse')} style={{ backgroundColor: PALETTE.agents.a3.light }} />
-          A3 Advocate ({latest?.advocate ?? 'waiting'})
-        </span>
-        <motion.span
-          aria-hidden
-          className="h-0.5 flex-1 rounded-full bg-slate-200"
-          animate={
-            latest?.challenger === 'working' && !reducedMotion
-              ? { backgroundColor: [PALETTE.agents.a3.light, PALETTE.agents.a4.light, PALETTE.agents.a3.light] }
-              : undefined
-          }
-          transition={{ duration: 1.4, repeat: Infinity }}
-        />
-        <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: PALETTE.agents.a4.light }}>
-          <span className={clsx('h-2 w-2 rounded-full', latest?.challenger === 'working' && !reducedMotion && 'animate-pulse')} style={{ backgroundColor: PALETTE.agents.a4.light }} />
-          A4 Challenger ({latest?.challenger ?? 'waiting'})
-        </span>
-        <motion.span
-          aria-hidden
-          className="h-0.5 flex-1 rounded-full bg-slate-200"
-          animate={
-            latest?.judge === 'working' && !reducedMotion
-              ? { backgroundColor: [PALETTE.agents.a4.light, PALETTE.agents.a5.light, PALETTE.agents.a4.light] }
-              : undefined
-          }
-          transition={{ duration: 1.4, repeat: Infinity }}
-        />
-        <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: PALETTE.agents.a5.light }}>
-          <span className={clsx('h-2 w-2 rounded-full', latest?.judge === 'working' && !reducedMotion && 'animate-pulse')} style={{ backgroundColor: PALETTE.agents.a5.light }} />
-          A5 Adjudicator ({latest?.judge ?? 'waiting'})
-        </span>
-      </div>
       {latest?.ruling && (
-        <div className="rounded-card border border-line bg-white px-4 py-3 text-sm" style={{ borderLeftWidth: 3, borderLeftColor: PALETTE.agents.a5.light }}>
+        <div className="rounded-card border border-line bg-white px-4 py-3 text-sm">
           <div className="flex items-center gap-2">
             <Chip s={latest.ruling === 'applies' ? 'ok' : latest.ruling === 'does_not_apply' ? 'bad' : 'warn'} mono>
               {latest.ruling}
@@ -727,18 +444,18 @@ function DebateWorkbench({ state, events }: { state: LiveState; events: UiEvent[
         </div>
       )}
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-4">
-        <div className="min-w-0 rounded-card border border-line bg-white p-4" style={{ borderTopWidth: 3, borderTopColor: PALETTE.agents.a3.light }}>
-          <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.06em]" style={{ color: PALETTE.agents.a3.light }}>
-            <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: PALETTE.agents.a3.light }} aria-hidden />
+        <div className="min-w-0 rounded-card border border-line bg-white p-4">
+          <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.06em] text-ink-2">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-ok" aria-hidden />
             <span>For · a3 Advocate</span>
           </div>
           <p className="break-words text-[15px] leading-relaxed text-ink">
             {advArg ?? (latest?.advocate === 'working' ? 'Building argument why the obligation applies…' : latest?.advocate === 'done' ? 'Argument submitted.' : <WaitingDots />)}
           </p>
         </div>
-        <div className="min-w-0 rounded-card border border-line bg-white p-4" style={{ borderTopWidth: 3, borderTopColor: PALETTE.agents.a4.light }}>
-          <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.06em]" style={{ color: PALETTE.agents.a4.light }}>
-            <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: PALETTE.agents.a4.light }} aria-hidden />
+        <div className="min-w-0 rounded-card border border-line bg-white p-4">
+          <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.06em] text-ink-2">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-warn" aria-hidden />
             <span>Against · a4 Challenger</span>
           </div>
           <p className="break-words text-[15px] leading-relaxed text-ink">
@@ -819,11 +536,8 @@ export function GapWorkbench({ state, events }: { state: LiveState; events: UiEv
   const rawClauses = (cov?.detail as Record<string, unknown> | undefined)?.clauses;
   const clauses = Array.isArray(rawClauses) ? rawClauses : [];
   return (
-    <div className="space-y-2 rounded-card border border-line bg-white p-4" style={{ borderTopWidth: 3, borderTopColor: PALETTE.agents.a6.light }}>
+    <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <span className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: PALETTE.agents.a6.light }}>
-          A6 Gap Analyst
-        </span>
         <Chip s={state.coverage.flagged === null ? 'idle' : state.coverage.flagged > 0 ? 'warn' : 'ok'} mono>
           flagged: {state.coverage.flagged ?? 'not reported'}
         </Chip>
@@ -860,7 +574,6 @@ function WorkbenchPane({
   state,
   events,
   pages,
-  pagesTable,
   obligations,
   now,
   onViewLogs,
@@ -871,7 +584,6 @@ function WorkbenchPane({
   state: LiveState;
   events: UiEvent[];
   pages: PageRow[];
-  pagesTable: PagesTable | undefined;
   obligations: Obligation[];
   now: number;
   onViewLogs: () => void;
@@ -893,12 +605,12 @@ function WorkbenchPane({
     <Glass
       data-workbench="true"
       data-workbench-pane="true"
-      className="grid min-h-[420px] min-w-0 grid-rows-[56px_minmax(0,1fr)_48px] overflow-hidden rounded-2xl border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05),0_14px_34px_-16px_rgba(31,46,74,0.14)]"
+      className="grid min-h-[420px] min-w-0 grid-rows-[56px_minmax(0,1fr)_48px] overflow-hidden border-line/80 bg-white/95 shadow-lift"
     >
       {/* 56px top strip (never clips role or status; location truncates with ellipsis) */}
-      <div data-workbench-strip="true" className="flex h-14 min-w-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-gradient-to-r from-[#F8FAFC] to-white px-5">
+      <div data-workbench-strip="true" className="flex h-14 min-w-0 items-center justify-between gap-3 border-b border-line bg-white/90 px-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="mono shrink-0 rounded-md border border-pine/20 bg-pine/5 px-2.5 py-0.5 text-xs font-medium text-pine">
+          <span className="mono shrink-0 rounded-md border border-line bg-ivory-medium px-2 py-0.5 text-xs font-medium text-pine">
             {agent.slot}
           </span>
           <span className="shrink-0 whitespace-nowrap text-sm font-medium text-ink">{agent.role}</span>
@@ -921,9 +633,7 @@ function WorkbenchPane({
             <Failure message={run?.error?.message ?? agent.description ?? 'Agent failed'} detail={run?.error?.technical ?? null} />
           </div>
         )}
-        {agent.slot === 'ingest' && (
-          <IngestWorkbench runId={runId} state={state} pages={pages} pagesTable={pagesTable} events={events} />
-        )}
+        {agent.slot === 'ingest' && <IngestWorkbench runId={runId} state={state} pages={pages} />}
         {(agent.slot === 'a1' || agent.slot === 'a2') && (
           <ExtractorWorkbench slot={agent.slot} state={state} obligations={obligations} />
         )}
@@ -1053,7 +763,6 @@ export function LiveWorkbench({
             state={state}
             events={events}
             pages={pages.data?.rows ?? []}
-            pagesTable={pages.data}
             obligations={obs.data ?? []}
             now={now}
             onViewLogs={() => onOpenLogs(agent.slot)}

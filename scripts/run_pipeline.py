@@ -686,20 +686,12 @@ def run_end_to_end(
         "ocr_backend": layer2.ocr_backend,
         "ocr_backend_licence": layer2.ocr_backend_licence,
         "used_fallback": layer2.used_fallback,
-        "ocr_fallback_reason": layer2.fallback_reason,
         "ocr_pages": [
             {
                 "page": pno,
                 "ocr_backend": tr.ocr_backend or tr.engine,
                 "ocr_backend_licence": tr.ocr_backend_licence,
                 "used_fallback": tr.used_fallback,
-                "fallback_reason": (
-                    tr.fallback_reason
-                    or tr.selection_reason
-                    or ("; ".join(tr.gate_failures) if tr.gate_failures else "fallback_triggered")
-                )
-                if tr.used_fallback
-                else None,
                 "quality_warnings": list(tr.quality_warnings),
                 "gate_failures": list(tr.gate_failures),
                 "selection_reason": tr.selection_reason,

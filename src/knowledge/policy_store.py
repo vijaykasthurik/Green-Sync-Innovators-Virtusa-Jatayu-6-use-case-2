@@ -20,11 +20,9 @@ Withdrawing marks ``status = "withdrawn"`` while keeping all evidence intact.
 
 from __future__ import annotations
 
-import gc
 import hashlib
 import json
 import re
-import shutil
 import sqlite3
 import threading
 from dataclasses import asdict, dataclass
@@ -508,38 +506,6 @@ class PolicyStore:
                 "SELECT * FROM policies WHERE sha256 = ?", (full_sha,)
             ).fetchone()
             return self._row_to_entry(updated) if updated is not None else None
-
-    def delete(self, sha256: str) -> bool:
-        """Remove a policy's row, PDF, parsed clauses and index. The caller records who did it."""
-        entry = self.get(sha256)
-        if entry is None:
-            return False
-        pg = self._pg()
-        if pg is not None:
-            pg.delete(entry.sha256)
-        else:
-            with self._lock, self._connect() as con:
-                con.execute("DELETE FROM policies WHERE sha256 = ?", (entry.sha256,))
-                con.commit()
-        self.remove_files(entry.sha256)
-        return True
-
-    def remove_files(self, sha256: str) -> None:
-        pdir = self.policy_dir(sha256)
-        if pdir.is_dir():
-            gc.collect()  # sqlite handles left open by readers would stop the removal on Windows
-            shutil.rmtree(pdir)
-
-    def reset_parse_attempt(self, sha256: str) -> None:
-        """Forget an earlier failed reading, so its error is not shown for the new one."""
-        self.events_path(sha256).unlink(missing_ok=True)
-        pg = self._pg()
-        if pg is not None:
-            pg.clear_parse_error(sha256)
-            return
-        with self._lock, self._connect() as con:
-            con.execute("UPDATE policies SET error = NULL WHERE sha256 = ?", (sha256,))
-            con.commit()
 
     @staticmethod
     def referencing_runs(sha256: str, jobs: list[dict[str, Any]]) -> list[str]:

@@ -70,8 +70,7 @@ describe('live run reducer on REAL recorded backend streams', () => {
     expect(s.phase.status).toBe('failed');
     expect(s.stages.find.status).toBe('failed');
     expect(s.stages.find.reason).toBe('The AI service could not be reached.');
-    expect(s.stages.check.status).toBe('skipped');
-    expect(s.stages.check.reason).toMatch(/^Did not run — the check stopped earlier/);
+    expect(s.stages.check.status).toBe('waiting');
     expect(currentStage(s)).toBe('find');
   });
 
@@ -80,19 +79,5 @@ describe('live run reducer on REAL recorded backend streams', () => {
     const s = reduce(initialState(), D.slice(0, firstRead + 1));
     expect(s.pagesRead).toBe(1);
     expect(s.totalPages).toBe(2);
-  });
-
-  it('increments pagesRead on routed digital and ocr_failed pages and marks waiting stages skipped on halt', () => {
-    const evs = [
-      { seq: 1, ts: '2026-12-27T00:00:00Z', stage: 'read', kind: 'pages_total', status: 'progress', message: '2 pages', role: 'reader', page: null, clause: null, detail: { pages: 2 } },
-      { seq: 2, ts: '2026-12-27T00:00:01Z', stage: 'read', kind: 'page_routed', status: 'progress', message: 'Page 1: digital', role: 'reader', page: 1, clause: null, detail: { route: 'digital' } },
-      { seq: 3, ts: '2026-12-27T00:00:02Z', stage: 'read', kind: 'page_ocr_failed', status: 'failed', message: 'Page 2 OCR failed', role: 'reader', page: 2, clause: null, detail: { reason: 'junk_ratio 0.42 > 0.25' } },
-      { seq: 4, ts: '2026-12-27T00:00:03Z', stage: 'readers', kind: 'run_halted', status: 'failed', message: 'Halted at Layer 3', role: 'readers', page: null, clause: null, detail: {} },
-    ] as Parameters<typeof reduce>[1];
-    const s = reduce(initialState(), evs);
-    expect(s.pagesRead).toBe(2);
-    expect(s.failedPages).toEqual([{ page: 2, reason: 'junk_ratio 0.42 > 0.25' }]);
-    expect(s.stages.compare.status).toBe('skipped');
-    expect(s.stages.changes.status).toBe('skipped');
   });
 });

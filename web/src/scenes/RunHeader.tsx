@@ -96,12 +96,12 @@ export function RunHeader({
         </Mono>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-0.5 text-xs text-ink-2">
           <ShieldCheck
-            className={`h-3.5 w-3.5 ${auditVerified === false ? 'text-bad' : auditVerified === true ? 'text-ok' : 'text-ink-3'}`}
+            className={`h-3.5 w-3.5 ${auditVerified === false ? 'text-bad' : 'text-ok'}`}
             strokeWidth={1.75}
             aria-hidden
           />
           <span className="mono">
-            {eventCount != null ? `${eventCount} events` : 'audit'} · {auditVerified === false ? 'check failed' : auditVerified === true ? 'chain ok' : 'not verified'}
+            {eventCount != null ? `${eventCount} events` : 'audit'} · {auditVerified === false ? 'check failed' : 'chain ok'}
           </span>
         </span>
         {run?.check_id && (

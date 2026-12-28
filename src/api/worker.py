@@ -146,16 +146,8 @@ def _sync_audit_db_to_postgres(audit_db_path: str | None, trace_id: str | None) 
     return len(rows)
 
 
-def _resolve_worker_path(raw: str | None, *, repo_root: Path) -> str | None:
-    if not raw:
-        return None
-    p = Path(raw)
-    return str(p if p.is_absolute() else (repo_root / p))
-
-
 def main(run_dir: str) -> int:
     root = Path(run_dir).resolve()
-    os.environ["STORAGE_DIR"] = str(root / "backend")
     # Load .env before checking DATABASE_URL so spawned workers always see Neon config.
     repo_root_hint = Path(__file__).resolve().parents[2]
     try:
@@ -165,30 +157,7 @@ def main(run_dir: str) -> int:
     except Exception:
         pass
     job = _load_job_for_worker(root)
-    raw_cfg = job["worker_config"]
-    worker_root = str(raw_cfg.get("repo_root") or repo_root_hint)
-    os.chdir(worker_root)  # fails loudly if repo_root is missing; never tolerates absent root
-    repo_dir = Path(worker_root)
-    if worker_root not in sys.path:
-        sys.path.insert(0, worker_root)
-
-    cfg = dict(raw_cfg)
-    for k in (
-        "llm_cache_dir",
-        "ocr_cache_dir",
-        "ingestion_db",
-        "profile",
-        "policy_pdf",
-        "policy_store_dir",
-        "rules",
-        "active_obligations",
-    ):
-        if cfg.get(k) is not None:
-            cfg[k] = _resolve_worker_path(cfg[k], repo_root=repo_dir)
-    if cfg.get("policy_pdfs"):
-        cfg["policy_pdfs"] = [
-            _resolve_worker_path(p, repo_root=repo_dir) for p in cfg["policy_pdfs"]
-        ]
+    cfg = job["worker_config"]
 
     os.environ["STORAGE_DIR"] = str(root / "backend")
     os.environ["LLM_CACHE_DIR"] = cfg["llm_cache_dir"]
@@ -197,6 +166,9 @@ def main(run_dir: str) -> int:
     use_pg = cur_db.startswith("postgres://") or cur_db.startswith("postgresql://")
     if not cur_db or cur_db.startswith("sqlite:"):
         os.environ["DATABASE_URL"] = "sqlite:///" + cfg["ingestion_db"].replace("\\", "/")
+    os.chdir(cfg["repo_root"])  # backend reads .env and relative config from the repo root
+    if cfg["repo_root"] not in sys.path:
+        sys.path.insert(0, cfg["repo_root"])
 
     hb = _Heartbeat(root / "heartbeat")
     hb.start()
@@ -212,9 +184,6 @@ def main(run_dir: str) -> int:
     try:
         hb.set_phase("loading")
         from scripts.run_pipeline import run_end_to_end  # noqa: PLC0415 (env must be set first)
-        from src.contracts.settings import settings as _contract_settings  # noqa: PLC0415
-
-        _contract_settings.storage_dir = root / "backend"
 
         hb.set_phase("running")
         t0 = time.perf_counter()

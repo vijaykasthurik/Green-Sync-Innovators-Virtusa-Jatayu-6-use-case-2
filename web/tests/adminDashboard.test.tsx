@@ -303,8 +303,7 @@ describe('DemoDashboard & AdminPage (C6)', () => {
     const { unmount } = wrap(<DemoDashboard />);
     expect(await screen.findByText('loans up to 20 lakh')).toBeInTheDocument();
     expect(screen.getByText('IF amount > 500000')).toBeInTheDocument();
-    // The policy side, the gutter beside it, and the other gutter each give the reason.
-    expect(screen.getAllByText(new RegExp(`${gone}$`)).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByText(gone)).toHaveLength(3);
     expect(screen.getByText(/differs in effective date/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'circular.pdf' })).toHaveAttribute('href', '/runs/r-1?tab=comparisons');
     unmount();

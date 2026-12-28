@@ -275,27 +275,3 @@ def test_the_draft_says_where_it_came_from_and_keeps_what_the_rule_is_about():
     # A later run finds the rule by its subject. "Banks" or a loan phrase must not replace it.
     assert draft.action == "require", "the rule still requires; only its amounts changed"
     assert draft.subject == live_rule().subject and draft.keywords == ["collateral"]
-
-
-def test_parenthetical_rupees_in_words_and_micro_or_small_enterprise_draft_cleanly():
-    quote = (
-        "Banks shall not require collateral security for a credit facility of up to "
-        "Rs. 20,00,000 (Rupees twenty lakh only) sanctioned to a micro or small enterprise."
-    )
-    subject = (
-        "collateral security for a credit facility of up to Rs. 20,00,000 sanctioned to a "
-        "micro or small enterprise"
-    )
-    draft = write(circular(quote, "prohibit", 20 * LAKH, "<=", subject=subject))
-    assert draft.dsl == (
-        "IF borrower_class == 'MSE' AND facility_amount > 2000000 THEN require_collateral = TRUE"
-    )
-    assert not takes_effect(draft, 20 * LAKH)
-    assert takes_effect(draft, 20 * LAKH + 1)
-
-    # Standalone "only" outside a parenthetical rupee amount still guards against hidden scope.
-    narrow = (
-        "Banks shall not require collateral security for loans up to Rs. 20,00,000 "
-        "(Rupees twenty lakh only) to new borrowers only."
-    )
-    assert refusal(circular(narrow, "prohibit", 20 * LAKH, "<=")) == "scope_unclear"

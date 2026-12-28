@@ -47,9 +47,7 @@ def test_p190_default_config_weights_absent_falls_to_rapidocr_and_completes(
     assert artifacts.ocr_backend == "rapidocr"
     assert artifacts.ocr_backend_licence == "Apache-2.0"
     assert artifacts.used_fallback is True
-    assert artifacts.fallback_reason and "weights absent" in artifacts.fallback_reason
     assert artifacts.ocr_traces[1][0].fell_back is True
-    assert artifacts.ocr_traces[1][0].fallback_reason
     assert any("weights absent" in f for f in artifacts.ocr_traces[1][0].gate_failures)
     assert any("weights absent" in w for w in artifacts.record.warnings)
     events = audit.list_events("tr-p190")
@@ -112,9 +110,7 @@ def test_p191_default_config_weights_present_sets_ocr_backend_ocria_nano(
     assert artifact["ocr_backend"] == "ocria-nano"
     assert artifact["ocr_backend_licence"] == "modified-OpenRAIL-M"
     assert artifact["used_fallback"] is False
-    assert artifact["ocr_fallback_reason"] is None
     assert all(p["ocr_backend"] == "ocria-nano" for p in artifact["ocr_pages"])
-    assert all(p["fallback_reason"] is None for p in artifact["ocr_pages"])
 
 
 def test_p192_ocr_backend_licence_lookup_table_for_all_three_backends(
@@ -164,7 +160,6 @@ def test_p193_fallback_on_ocr_page_emits_currency_warning_in_page_and_record(
 
     page_trace = artifacts.ocr_traces[1][0]
     assert page_trace.used_fallback is True
-    assert page_trace.fallback_reason
     assert expected_warn in page_trace.quality_warnings
     assert expected_warn in artifacts.record.warnings
 

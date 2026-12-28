@@ -94,7 +94,7 @@ def test_no_rule_is_assumed_when_none_is_named(client, live_rules):
 def test_the_stage_ladder_comes_from_the_one_place_it_is_written_down(client):
     login(client, "analyst")
     got = {s["stage"]: s["users"] for s in sections(client)["stages"]["value"]}
-    assert got == {s: len(u) for s, u in DEMO_COHORTS.items()}
+    assert got == {s: len(u) for s, u in DEMO_COHORTS.items() if s}
 
 
 # ---------------------------------------------------------------- the three-way comparison

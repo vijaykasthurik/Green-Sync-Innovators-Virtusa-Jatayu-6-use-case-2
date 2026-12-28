@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { keys, useCancel, useRun } from '@/api/queries';
-import { useAuditS, useMetrics, useObligations, usePagesTable } from '@/api/studio';
+import { useAuditS, useMetrics } from '@/api/studio';
 import type { UiEvent } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { useRunEvents } from '@/api/useRunEvents';
@@ -13,21 +13,14 @@ import { buildAgentRecords } from '@/lib/agentRegistry';
 import { fmtClock } from '@/lib/format';
 import { commandCenterUrl, reviewUrl } from '@/lib/routes';
 import { initialState, reduce, type LiveState, type RoleKey, type StageKey } from '@/lib/runState';
-import { PALETTE } from '@/theme/palette';
 import { Scene } from '@/shell/Shell';
 import { Btn, Chip, Empty, Failure, Glass, Mono, Roll } from '@/ui/kit';
 import { LiveExecutionTree } from './LiveExecutionTree';
 import { LiveLogsDrawer } from './LiveLogsDrawer';
 import { LiveMap } from './LiveMap';
-import { LiveLog } from './LiveLog';
-import { AgentPanel } from './AgentPanel';
-import type { MapId } from '@/lib/agentMap';
 import { liveFacts, liveLink } from '@/lib/liveBranches';
 import { Facts } from '@/ui/Branches';
 import { LiveWorkbench } from './LiveWorkbench';
-
-/** Stored requirements exist only once a check has succeeded. */
-const r_status = (r: { status: string } | undefined) => r?.status === 'succeeded';
 
 export default function LivePipeline() {
   const { id = '' } = useParams();
@@ -40,8 +33,7 @@ export default function LivePipeline() {
   const { can } = useAuth();
   const finished = Boolean(run.data && ['succeeded', 'failed', 'cancelled'].includes(run.data.status));
   const live = useRunEvents(id, finished);
-  const metrics = useMetrics(id, !finished);
-  const pagesTable = usePagesTable(id);
+  const metrics = useMetrics(id, false);
   const audit = useAuditS(finished ? id : undefined);
 
   const [replaying, setReplaying] = useState(false);
@@ -175,10 +167,6 @@ export default function LivePipeline() {
   const following = !pinnedAgent;
 
   const focusStep = (slot: string) => setSp({ step: slot }, { replace: true });
-  // A node opened on the map. Reading has its own page view; every other node has a panel.
-  const picked = sp.get('node') as MapId | null;
-  const pickNode = (node: MapId) => setSp(node === 'ingest' ? { step: 'ingest' } : { node }, { replace: true });
-  const obligations = useObligations(r_status(run.data) ? id : undefined, run.data?.status);
   const followLive = () => setSp({}, { replace: true });
 
   useEffect(() => {
@@ -246,18 +234,11 @@ export default function LivePipeline() {
     );
   }
 
-  const pagesTotal = s.totalPages ?? pagesTable.data?.total ?? r?.pages ?? null;
-  const pagesDone = Math.max(s.pagesRead, pagesTable.data?.done ?? 0);
-  const verifiedVal = metrics.data?.verified ?? s.agreed;
-  const disputedVal = metrics.data?.disputed ?? (s.analysisDone || s.needsReview.length > 0 ? s.needsReview.length : null);
-  const quarVal = metrics.data?.quarantined ?? (s.analysisDone || s.setAside > 0 ? s.setAside : null);
-  const gapsVal = metrics.data?.coverage_flags ?? (s.coverage.done ? s.coverage.flagged : null);
-
   return (
     <Scene fixed={showTree}>
       <div className={clsx('flex min-h-0 flex-col gap-3', showTree && 'h-full')}>
         {/* Fix 2: Clean 2-row Run header card */}
-        <Glass className="shrink-0 rounded-2xl border-slate-200/90 bg-white/95 px-7 py-6 shadow-[0_1px_3px_rgba(15,23,42,0.05),0_10px_28px_-14px_rgba(31,46,74,0.12)]">
+        <Glass className="shrink-0 px-7 py-6">
           <div className="grid gap-3">
             {/* Row 1: File name left + 4 counter chips right */}
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -266,12 +247,12 @@ export default function LivePipeline() {
               </h1>
               <div className="flex shrink-0 items-center gap-3">
                 {([
-                  ['VERIFIED', verifiedVal, 'text-ok-ink', 'border-emerald-200/80 bg-[#EDF3F0]/55'],
-                  ['DISPUTED', disputedVal, 'text-warn-ink', 'border-amber-200/80 bg-[#F6F2EB]/65'],
-                  ['QUAR.', quarVal, 'text-bad-ink', 'border-rose-200/80 bg-[#F8EEEE]/65'],
-                  ['GAPS', gapsVal, 'text-pine', 'border-slate-200 bg-slate-50/90'],
-                ] as const).map(([k, v, c, tint]) => (
-                  <div key={k} className={clsx('flex h-16 w-[112px] flex-col justify-between rounded-xl border px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]', tint)}>
+                  ['VERIFIED', s.agreed, 'text-ok-ink'],
+                  ['DISPUTED', s.needsReview.length, 'text-warn-ink'],
+                  ['QUAR.', metrics.data?.quarantined ?? s.setAside, 'text-bad-ink'],
+                  ['GAPS', s.coverage.done ? s.coverage.flagged : null, 'text-pine'],
+                ] as const).map(([k, v, c]) => (
+                  <div key={k} className="solid flex h-16 w-[112px] flex-col justify-between px-3 py-2">
                     <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">{k}</span>
                     <span className={clsx('mono text-[24px] font-light leading-none', v == null ? 'text-ink-3' : c)}>
                       {v == null ? '—' : <Roll value={v} />}
@@ -289,8 +270,8 @@ export default function LivePipeline() {
                 </Chip>
               </span>
               <Mono className="inline-flex h-7 items-center text-[13px] text-ink-2">trace_id={r?.check_id ?? '—'}</Mono>
-              {pagesTotal != null && (
-                <Mono className="inline-flex h-7 items-center text-[13px] text-ink-2">pages {pagesDone}/{pagesTotal}</Mono>
+              {s.totalPages != null && (
+                <Mono className="inline-flex h-7 items-center text-[13px] text-ink-2">pages {s.pagesRead}/{s.totalPages}</Mono>
               )}
               {r?.reference && !r.reference.policy_included && (
                 <span className="inline-flex h-7 items-center">
@@ -344,17 +325,6 @@ export default function LivePipeline() {
               </div>
             </div>
           </div>
-
-          {/* Agent hue legend (used in the run view, the flow, and nowhere else) */}
-          <div data-agent-legend="true" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-slate-200/75 pt-2.5 text-[11px] text-[#343A40]">
-            <span className="font-semibold uppercase tracking-[0.07em] text-[#6C747C]">Agents</span>
-            {(Object.entries(PALETTE.agents) as [keyof typeof PALETTE.agents, (typeof PALETTE.agents)['a1']][]).map(([key, ag]) => (
-              <span key={key} data-agent-swatch={key} className="inline-flex items-center gap-1.5 font-medium">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: ag.light }} aria-hidden />
-                <span style={{ color: ag.light }}>{ag.label}</span>
-              </span>
-            ))}
-          </div>
         </Glass>
 
         {/* Reduced-motion accessible parallel event log surfaced inline as main view */}
@@ -382,23 +352,6 @@ export default function LivePipeline() {
               )}
             </div>
           </section>
-        )}
-
-        {/* Incomplete extraction / failed pages notice */}
-        {s.failedPages.length > 0 && (
-          <div role="status" className="mb-3 rounded-[10px] border border-warn-border bg-warn-bg/50 px-4 py-2.5 text-sm text-ink">
-            <span className="font-medium">
-              Extraction incomplete — {s.failedPages.length} page{s.failedPages.length === 1 ? '' : 's'} could not be read
-            </span>
-            {s.clauses !== null && (
-              <span className="text-ink-2">{` (${s.clauses} clauses extracted from readable pages; rules from this run cannot reach live)`}</span>
-            )}
-            <ul className="mt-1 list-disc pl-5 text-xs text-ink-2">
-              {s.failedPages.map((fp) => (
-                <li key={fp.page}>{`Page ${fp.page}: ${fp.reason}`}</li>
-              ))}
-            </ul>
-          </div>
         )}
 
         {/* Main phase body */}
@@ -431,16 +384,21 @@ export default function LivePipeline() {
                 animate={{ opacity: 1 }}
                 exit={reducedMotion ? undefined : { opacity: 0 }}
                 transition={{ duration: reducedMotion ? 0.001 : 0.3 }}
-                className="grid min-h-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,30fr)_minmax(0,70fr)] xl:grid-cols-[minmax(0,36fr)_minmax(0,64fr)]"
+                className="grid min-h-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,30fr)_minmax(0,70fr)] xl:grid-cols-[minmax(0,36fr)_minmax(0,64fr)]"
               >
-                <div className="flex min-h-0 min-w-0 flex-col gap-4">
-                  <LiveMap state={s} events={activeEvents} picked={picked ?? (stepParam === 'ingest' ? 'ingest' : null)} onPick={pickNode} />
-                  <LiveLog events={activeEvents} notes={live.notes} running={running} />
+                <div className="self-start lg:sticky lg:top-[88px] lg:max-h-[calc(100vh-120px)]">
+                  <LiveMap
+                    agents={agents}
+                    state={s}
+                    fileName={r?.display_name}
+                    selectedSlot={shownAgent?.slot ?? null}
+                    onSelectSlot={focusStep}
+                  />
                 </div>
 
-                <div className="flex h-full min-h-0 min-w-0 flex-col gap-3">
+                <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:min-w-[640px]">
                   {/* A step someone opened: what it was given, made and took, above its own working. */}
-                  {!picked && !following && shownAgent && liveFacts(shownAgent.slot, agents, s) && (
+                  {!following && shownAgent && liveFacts(shownAgent.slot, agents, s) && (
                     <section aria-label="About this step" className="rounded-card border border-foam bg-white px-4 pt-3">
                       <Facts
                         facts={liveFacts(shownAgent.slot, agents, s)}
@@ -448,9 +406,6 @@ export default function LivePipeline() {
                       />
                     </section>
                   )}
-                  {picked ? (
-                    <AgentPanel id={picked} state={s} events={activeEvents} obligations={obligations.data ?? []} onClose={followLive} />
-                  ) : (
                   <LiveWorkbench
                     agent={shownAgent}
                     runningAgents={runningAgents}
@@ -464,23 +419,8 @@ export default function LivePipeline() {
                     onFollowLive={followLive}
                     onOpenLogs={openLogs}
                   />
-                  )}
                   {(s.phase.status === 'failed' || s.phase.status === 'cancelled') && (
-                    <div className="space-y-2">
-                      <Failure message={r?.error?.message ?? s.phase.message} detail={r?.error?.technical ?? null} />
-                      {(pagesDone > 0 || s.clauses != null || s.agreed != null) && (
-                        <div className="rounded-[10px] border border-[#889098]/50 bg-white px-4 py-2.5 text-xs text-[#343A40]">
-                          <span className="font-medium text-[#1F2E4A]">Still produced before stopping:</span>{' '}
-                          {[
-                            pagesDone > 0 ? `${pagesDone}${pagesTotal ? ` of ${pagesTotal}` : ''} pages read` : null,
-                            s.clauses != null ? `${s.clauses} clauses segmented` : null,
-                            s.firstCount != null ? `A1 found ${s.firstCount}` : null,
-                            s.secondCount != null ? `A2 found ${s.secondCount}` : null,
-                            s.agreed != null ? `${s.agreed} verified` : null,
-                          ].filter(Boolean).join(' · ')}
-                        </div>
-                      )}
-                    </div>
+                    <Failure message={r?.error?.message ?? s.phase.message} detail={r?.error?.technical ?? null} />
                   )}
                 </div>
               </motion.div>
@@ -489,7 +429,7 @@ export default function LivePipeline() {
         </div>
 
         {/* Bottom dock */}
-        <Glass className="mt-4 flex items-center gap-6 rounded-2xl border-slate-200/90 bg-white/95 px-5 py-3 shadow-sm">
+        <Glass className="flex items-center gap-6 px-5 py-2.5">
           <span className="mono flex items-center gap-2 text-sm">
             <Clock className="h-4 w-4 text-ink-2" strokeWidth={1.5} aria-hidden />
             {elapsed === null ? 'time not known' : fmtClock(elapsed)}

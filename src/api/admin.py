@@ -19,8 +19,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 
 from src.api import rulebook as rulebook_api
-from src.api.auth import SessionCtx, current_session, require
-from src.db.stores import get_stores
+from src.api.auth import SessionCtx, current_session
 from src.gate2.service import get_gate2_summary
 from src.issues.store import list_open_issues_summary
 from src.rollout.monitors import get_monitors_summary
@@ -70,23 +69,6 @@ def _section(read: Callable[[], Any]) -> dict[str, Any]:
         return {"value": read(), "reason": None}
     except Exception as exc:
         return {"value": None, "reason": str(exc) or "the reason was not reported"}
-
-
-@router.get("/users")
-def list_accounts(ctx: SessionCtx = Depends(require("admin"))):
-    """Every account that can sign in. The password hash never leaves the server."""
-    users = [
-        {
-            "id": u["id"],
-            "email": u["email"],
-            "name": u.get("name") or u["email"],
-            "role": u.get("role") or "analyst",
-            # No account can be switched off yet: one can sign in when it has a password.
-            "active": bool(u.get("password_hash")),
-        }
-        for u in get_stores().auth.list_users()
-    ]
-    return {"users": sorted(users, key=lambda u: u["email"].lower())}
 
 
 @router.get("/dashboard")

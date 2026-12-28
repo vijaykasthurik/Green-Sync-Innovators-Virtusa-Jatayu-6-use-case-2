@@ -118,7 +118,7 @@ def monitors_summary() -> dict[str, Any]:
 
 def stage_ladder() -> list[dict[str, int]]:
     """The rollout stages, and how many of the demonstration customers each one reaches."""
-    return [{"stage": s, "users": len(DEMO_COHORTS[s])} for s in STAGES]
+    return [{"stage": s, "users": len(DEMO_COHORTS[s])} for s in STAGES if s]
 
 
 def gate2_summary() -> dict[str, Any]:
