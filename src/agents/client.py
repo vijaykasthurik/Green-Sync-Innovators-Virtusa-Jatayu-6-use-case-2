@@ -706,6 +706,7 @@ class LLMClient:
         schema: type[T] | None = None,
         idempotency_key: str | None = None,
         use_cache: bool | None = None,
+        retry_on_invalid_json: bool = True,
     ) -> tuple[T | str, Usage]:
         """Call the slot's model chain, returning a validated schema or text plus Usage."""
         del idempotency_key
@@ -747,6 +748,12 @@ class LLMClient:
                 self._write_cache(cache_key, raw_text, usage)
             return parsed, usage
         except (ValidationError, ValueError) as first_err:
+            if not retry_on_invalid_json:
+                raise AgentError(
+                    self.slot,
+                    0,
+                    f"Schema validation failed (invalid/truncated JSON): {first_err}",
+                ) from first_err
             repair_user = (
                 f"{user}\n\nYour previous response failed JSON/schema validation:\n{first_err}\n"
                 "Return valid JSON matching the required schema only."
@@ -788,7 +795,8 @@ class LLMClient:
             )
             try:
                 parsed2 = schema.model_validate_json(_strip_json_fences(raw_text2))
-                self._write_cache(cache_key, raw_text2, merged_usage)
+                if effective_cache:
+                    self._write_cache(cache_key, raw_text2, merged_usage)
                 return parsed2, merged_usage
             except (ValidationError, ValueError) as second_err:
                 raise AgentError(

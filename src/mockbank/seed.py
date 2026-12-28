@@ -13,6 +13,7 @@ import argparse
 
 from src.contracts.rule import RuleStatus
 from src.mockbank.history import rule_timeline
+from src.store.open_rules import open_rule_store
 from src.store.rules import RuleStore
 
 REASON = "baseline import: already in production before this system; gates were NOT run here"
@@ -37,7 +38,7 @@ def main() -> None:
 
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--actor", required=True, help="who is importing; written to the audit")
-    done = import_baseline(RuleStore(data_path("rules.sqlite3")), actor=ap.parse_args().actor)
+    done = import_baseline(open_rule_store(data_path("rules.sqlite3")), actor=ap.parse_args().actor)
     print("\n".join(done) or "nothing to import: every rule is already in the store")
 
 

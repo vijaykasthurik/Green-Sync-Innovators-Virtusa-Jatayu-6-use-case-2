@@ -1,3 +1,5 @@
+import hashlib
+import inspect
 import json
 from pathlib import Path
 from typing import Any
@@ -8,10 +10,10 @@ from src.agents.a1_extractor import AllObligationsInvalidError, QuarantinedOblig
 from src.audit.c6 import AuditEvent
 from src.checks.c1_grounding import ground
 from src.checks.c5_diff import NormalisedForm, obligation_to_normalised
-from src.contracts.clause import ClauseRegistry
+from src.contracts.clause import Clause, ClauseRegistry
 from src.contracts.document import DocumentRecord
 from src.contracts.enums import DocType
-from src.contracts.errors import DocIntelError
+from src.contracts.errors import AgentError, DocIntelError
 from src.contracts.obligation import Obligation
 
 
@@ -101,6 +103,36 @@ def load_active_obligations(path: str | Path) -> list[Obligation]:
     return out
 
 
+def prompt_version(extractor: Any) -> str:
+    """Stable hash of extractor system prompt used in negative-cache keys."""
+    return hashlib.sha256(getattr(extractor, "_system_prompt", "").encode("utf-8")).hexdigest()[:12]
+
+
+def empty_clause_key(clause_text: str, prompt_ver: str) -> str:
+    """Negative-cache key matching scripts/run_pipeline.py."""
+    csha = hashlib.sha256(clause_text.encode("utf-8")).hexdigest()[:16]
+    return f"{csha}:{prompt_ver}"
+
+
+def _run_extractor_batch(extractor: Any, batch: list[Clause], *, allow_json_retry: bool) -> Any:
+    try:
+        params = inspect.signature(extractor.run).parameters
+    except (TypeError, ValueError):
+        params = {}
+    if "retry_on_invalid_json" in params:
+        return extractor.run(batch, retry_on_invalid_json=allow_json_retry)
+    return extractor.run(batch)
+
+
+def _is_truncation_or_json_error(exc: Exception) -> bool:
+    if isinstance(exc, ValueError):
+        return True
+    if not isinstance(exc, AgentError):
+        return False
+    msg = str(exc).lower()
+    return any(tok in msg for tok in ("json", "eof", "schema", "validation", "truncat"))
+
+
 def extract_policy_forms(
     registry: ClauseRegistry,
     extractor: Any,
@@ -109,28 +141,37 @@ def extract_policy_forms(
     trace_id: str = "policy",
     batch_size: int = 4,
     quarantined_out: list[QuarantinedObligation] | None = None,
+    failed_out: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, NormalisedForm], list[dict[str, Any]]]:
     """Normalise a bank policy ClauseRegistry into C5 NormalisedForm keyed by clause_id.
 
     Reuses A1Extractor and C1 quote grounding rather than building a parallel extractor.
-    Clauses are batched so full real-world multi-page policies never overflow a single prompt.
+    Clauses are batched; on invalid/truncated JSON a multi-clause batch splits (4->2->1)
+    before retrying, and a single clause that still fails is recorded rather than aborting
+    the whole run.
     """
     if hasattr(extractor, "consume_quarantined"):
         extractor.consume_quarantined()
 
     extracted = []
     quarantined_batches: list[QuarantinedObligation] = []
-    for i in range(0, len(registry.clauses), max(1, batch_size)):
-        batch = registry.clauses[i : i + max(1, batch_size)]
+    failed_clauses: list[dict[str, Any]] = []
+
+    def _collect_quarantined() -> None:
+        if hasattr(extractor, "consume_quarantined"):
+            quarantined_batches.extend(extractor.consume_quarantined())
+
+    def _process(batch: list[Clause]) -> None:
         if not batch:
-            continue
+            return
         try:
-            extracted.extend(extractor.run(batch))
-            if hasattr(extractor, "consume_quarantined"):
-                quarantined_batches.extend(extractor.consume_quarantined())
+            # Split multi-clause batches before doing a schema repair retry.
+            extracted.extend(
+                _run_extractor_batch(extractor, batch, allow_json_retry=len(batch) == 1)
+            )
+            _collect_quarantined()
         except AllObligationsInvalidError as exc:
-            if hasattr(extractor, "consume_quarantined"):
-                quarantined_batches.extend(extractor.consume_quarantined())
+            _collect_quarantined()
             seen_q = {
                 (q.agent, q.clause_id, str(q.raw_action), q.quote) for q in quarantined_batches
             }
@@ -139,9 +180,42 @@ def extract_policy_forms(
                 if k not in seen_q:
                     seen_q.add(k)
                     quarantined_batches.append(q)
+        except Exception as exc:
+            _collect_quarantined()
+            if not _is_truncation_or_json_error(exc):
+                raise
+            if len(batch) > 1:
+                mid = max(1, len(batch) // 2)
+                _process(batch[:mid])
+                _process(batch[mid:])
+                return
+            rec = {
+                "clause_id": batch[0].clause_id,
+                "reason": "a1_truncation_or_invalid_json",
+                "error_type": type(exc).__name__,
+                "error": str(exc)[:300],
+            }
+            failed_clauses.append(rec)
+            if audit_log is not None:
+                audit_log.append(
+                    AuditEvent(
+                        trace_id=trace_id,
+                        actor="POLICY_EXTRACT",
+                        action="policy_clause_failed",
+                        outcome="failed",
+                        payload=rec,
+                    )
+                )
+
+    step = max(1, batch_size)
+    for i in range(0, len(registry.clauses), step):
+        _process(registry.clauses[i : i + step])
 
     forms: dict[str, NormalisedForm] = {}
     rejected: list[dict[str, Any]] = []
+    if failed_out is not None:
+        failed_out.extend(failed_clauses)
+    rejected.extend(failed_clauses)
     seen_q_final: set[tuple[str, str, str, str]] = set()
     for q in quarantined_batches:
         key = (q.agent, q.clause_id, str(q.raw_action), q.quote)

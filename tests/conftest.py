@@ -20,7 +20,14 @@ _ORIG_LOAD_DOTENV = dotenv.load_dotenv
 _MAIN_DB_HOST = ""
 
 
-def _read_main_db_host() -> str:
+def _db_target(raw: str) -> tuple[str, int | None, str]:
+    parsed = urlparse(raw.strip())
+    host = (parsed.hostname or "").lower()
+    dbname = (parsed.path or "").lstrip("/").lower()
+    return (host, parsed.port, dbname)
+
+
+def _read_main_db_target() -> tuple[str, int | None, str]:
     raw = os.environ.get("DATABASE_URL", "")
     if not raw:
         env_file = Path(__file__).resolve().parents[1] / ".env"
@@ -31,8 +38,11 @@ def _read_main_db_host() -> str:
                     raw = s.split("=", 1)[1].strip().strip('"').strip("'")
                     break
     if not raw:
-        return ""
-    return (urlparse(raw).hostname or "").lower()
+        return ("", None, "")
+    return _db_target(raw)
+
+
+_MAIN_DB_TARGET: tuple[str, int | None, str] = ("", None, "")
 
 
 def _safe_load_dotenv(*args: Any, **kwargs: Any) -> bool:
@@ -47,18 +57,21 @@ def get_test_postgres_url() -> str | None:
     url = os.environ.get("TEST_POSTGRES_URL", "").strip()
     if not url.startswith("postgres"):
         return None
-    test_host = (urlparse(url).hostname or "").lower()
-    if _MAIN_DB_HOST and test_host == _MAIN_DB_HOST:
+    test_target = _db_target(url)
+    if _MAIN_DB_TARGET[0] and test_target == _MAIN_DB_TARGET:
         pytest.skip(
-            "REFUSING TO RUN: TEST_POSTGRES_URL points to the same host as DATABASE_URL (main)!"
+            "REFUSING TO RUN: TEST_POSTGRES_URL points to the same database as DATABASE_URL (main)!"
         )
+    if test_target[2] == "vincara":
+        pytest.skip("REFUSING TO RUN: TEST_POSTGRES_URL must never point at the real 'vincara' db!")
     return url
 
 
 def pytest_configure(config: pytest.Config) -> None:
     del config
-    global _MAIN_DB_HOST
-    _MAIN_DB_HOST = _read_main_db_host()
+    global _MAIN_DB_HOST, _MAIN_DB_TARGET
+    _MAIN_DB_TARGET = _read_main_db_target()
+    _MAIN_DB_HOST = _MAIN_DB_TARGET[0]
     os.environ.pop("DATABASE_URL", None)
     dotenv.load_dotenv = _safe_load_dotenv
 

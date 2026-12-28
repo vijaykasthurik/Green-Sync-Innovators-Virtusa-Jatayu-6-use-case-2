@@ -148,12 +148,13 @@ def _sync_audit_db_to_postgres(audit_db_path: str | None, trace_id: str | None) 
 
 def main(run_dir: str) -> int:
     root = Path(run_dir).resolve()
-    # Load .env before checking DATABASE_URL so spawned workers always see Neon config.
+    os.environ["STORAGE_DIR"] = str(root / "backend")
+    # Load .env before checking DATABASE_URL so spawned workers always see Cloud SQL config.
     repo_root_hint = Path(__file__).resolve().parents[2]
     try:
         from dotenv import load_dotenv
 
-        load_dotenv(repo_root_hint / ".env")
+        load_dotenv(repo_root_hint / ".env", override=False)
     except Exception:
         pass
     job = _load_job_for_worker(root)
@@ -181,6 +182,10 @@ def main(run_dir: str) -> int:
         tmp_art_fd, tmp_art_path = tempfile.mkstemp(prefix="vincara-art-", suffix=".json")
         os.close(tmp_art_fd)
         art_out = Path(tmp_art_path)
+    if use_pg and not (root / "upload.pdf").is_file():
+        from src.db.stores.pg_blobs import materialize_blob, run_pdf_key
+
+        materialize_blob(job.get("pdf_object_key") or run_pdf_key(root.name), root / "upload.pdf")
     try:
         hb.set_phase("loading")
         from scripts.run_pipeline import run_end_to_end  # noqa: PLC0415 (env must be set first)
@@ -192,6 +197,7 @@ def main(run_dir: str) -> int:
             cfg["profile"],
             policy_pdf_path=cfg.get("policy_pdf"),
             policy_pdf_paths=cfg.get("policy_pdfs"),
+            policy_sha256s=cfg.get("policy_sha256s"),
             policy_store_dir=cfg.get("policy_store_dir"),
             rules_path=cfg.get("rules"),
             active_obligations_path=cfg.get("active_obligations"),

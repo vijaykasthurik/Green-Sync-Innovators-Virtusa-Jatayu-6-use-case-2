@@ -156,6 +156,8 @@ class RuleRecord(BaseModel):
     linked_policy_clause: str | None = None
     effective_date: date | None = None
     last_changed: date | None = None
+    # Formed from the bank's own policy text. Not a field of ``RuleVersion``, so not dumped.
+    copied_from_policy: bool = Field(default=False, exclude=True)
 
 
 class RuleResolution(BaseModel):
@@ -322,6 +324,10 @@ def load_rule_repository(
         nf = rule_to_normalised(rec)
         forms[rec.rule_id] = nf
         records[rec.rule_id] = rec
+        # A rule formed from a policy never takes the place of the bank's own rule.
+        held = records.get(rec.linked_policy_clause or "")
+        if held is not None and not held.copied_from_policy and rec.copied_from_policy:
+            continue
         if rec.linked_policy_clause:
             forms[rec.linked_policy_clause] = nf
             records[rec.linked_policy_clause] = rec
@@ -416,8 +422,8 @@ _BOILERPLATE_TOKENS = frozenset(
 )
 
 _DOMAIN_ALIASES: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"\bmicro,?\s+small\s+and\s+medium\s+enterprises?\b"), "mse"),
-    (re.compile(r"\bmicro\s+and\s+small\s+enterprises?\b"), "mse"),
+    (re.compile(r"\bmicro,?\s+small\s+(?:and|or)\s+medium\s+enterprises?\b"), "mse"),
+    (re.compile(r"\bmicro\s+(?:and|or)\s+small\s+enterprises?\b"), "mse"),
     (re.compile(r"\bm\.?s\.?m\.?e\.?s?\b"), "mse"),
     (re.compile(r"\bm\.?s\.?e\.?s?\b"), "mse"),
     (re.compile(r"\bpre[\s-]+payments?\b"), "prepayment"),
@@ -740,6 +746,41 @@ def check_conflicts(ob: Obligation, active_obligations: list[Obligation]) -> lis
 
 
 def resolve_rule_for_obligation(
+    ob: Obligation,
+    policy_cid: str,
+    rule_forms: dict[str, NormalisedForm],
+    rule_records: dict[str, RuleRecord] | None = None,
+) -> tuple[NormalisedForm | None, RuleRecord | None, RuleResolution]:
+    """The bank's own rules are tried first, then rules formed from its policy text.
+
+    A rule formed from a policy starts out agreeing with it, so it must not hide a bank rule
+    that differs.
+    """
+    records = rule_records or {}
+    copied = {k for k, r in records.items() if r.copied_from_policy}
+    if not copied:
+        return _resolve_rule(ob, policy_cid, rule_forms, records)
+    own = _resolve_rule(
+        ob,
+        policy_cid,
+        {k: f for k, f in rule_forms.items() if k not in copied},
+        {k: r for k, r in records.items() if k not in copied},
+    )
+    if own[2].matched:
+        return own
+    form, rec, res = _resolve_rule(
+        ob,
+        policy_cid,
+        {k: f for k, f in rule_forms.items() if k in copied},
+        {k: records[k] for k in copied},
+    )
+    if res.matched:
+        note = f"{res.reason}. No bank rule matched; this rule was formed from the policy text"
+        res = res.model_copy(update={"reason": note})
+    return form, rec, res
+
+
+def _resolve_rule(
     ob: Obligation,
     policy_cid: str,
     rule_forms: dict[str, NormalisedForm],

@@ -7,7 +7,7 @@ be that same user: otherwise anyone could sign in somebody else's name.
 
 from __future__ import annotations
 
-import sqlite3
+import os
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -16,11 +16,11 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from src.api import jobs
+from src.api import jobs, readmodels
 from src.api.admin import publish_admin_event
 from src.api.auth import PROVIDER, SessionCtx, current_session, require
 from src.api.lifecycle_artifact import ArtifactCopy, publish
-from src.api.storage import ChainedLog, RunPaths, data_path, read_json
+from src.api.storage import ChainedLog, data_path
 from src.backtest.service import (
     NotScorable,
     Scoring,
@@ -39,11 +39,17 @@ from src.gate2.signatures import (
     revise_rejected,
     sign,
 )
+from src.issues.pg_store import (
+    count_pg_issues_chain,
+    issues_in_postgres,
+    verify_pg_issues_chain,
+)
 from src.mockbank import app as bank
 from src.mockbank.history import HistoryUnavailable
 from src.rollout.cohorts import DEMO_USERS
 from src.rollout.ledger import Ledger
 from src.rollout.lifecycle_store import RolloutUnavailable
+from src.rollout.pg_ledger import ledger_in_postgres, open_ledger
 from src.rollout.service import (
     NothingToRollBack,
     RolloutState,
@@ -54,13 +60,19 @@ from src.rollout.service import (
     rollout_state,
 )
 from src.shadow.service import ShadowResult, shadow_result, start_shadow
+from src.store.open_rules import (
+    DUPLICATE_ERRORS,
+    STORE_ERRORS,
+    open_rule_store,
+    rules_in_postgres,
+)
 from src.store.rules import GateBlocked, IllegalTransition, NotAuthorised, RuleStore
 
 router = APIRouter(tags=["rule lifecycle"])
 
 
 def _store() -> RuleStore:
-    return RuleStore(data_path("rules.sqlite3"))
+    return open_rule_store(data_path("rules.sqlite3"))
 
 
 def get_store() -> RuleStore:
@@ -68,7 +80,7 @@ def get_store() -> RuleStore:
 
 
 def get_ledger() -> Iterator[Ledger]:
-    ledger = Ledger(data_path("lifecycle.db"))
+    ledger = open_ledger(data_path("lifecycle.db"))
     try:
         yield ledger
     finally:
@@ -144,7 +156,7 @@ def _registry_for(document_id: str | None) -> ClauseRegistry | None:
     if not document_id:
         return None
     for job in jobs.list_jobs():
-        art = read_json(RunPaths(job["run_id"]).artifact)
+        art = readmodels.load_artifact(job["run_id"])
         if not art or (art.get("document_record") or {}).get("document_id") != document_id:
             continue
         return ClauseRegistry(
@@ -413,7 +425,7 @@ def revise_gate2(
                 actor_role=ctx.user.role,
                 **body.changes.given(),
             )
-        except sqlite3.IntegrityError as exc:
+        except DUPLICATE_ERRORS as exc:
             raise _problem(
                 409, "version_exists", "Someone else just created the next version. Try again."
             ) from exc
@@ -552,7 +564,7 @@ def rollback_for_issue(rule_id: str, reason: str, actor: str, issue_id: str) -> 
     user = PROVIDER.get(actor)
     if user is None or user.role != "admin":
         raise _problem(403, "not_authorised", "The person named is not an admin.")
-    ledger = Ledger(data_path("lifecycle.db"))
+    ledger = open_ledger(data_path("lifecycle.db"))
     try:
         ctx = SessionCtx(user=user, csrf="")
         body = RollbackRequest(reason=reason, issue_id=issue_id)
@@ -583,31 +595,47 @@ def get_lifecycle_audit(ctx: SessionCtx = Depends(current_session)):
     A run's own record is checked by ``/api/runs/{run_id}/audit``.
     """
 
+    pg_records = {
+        "rules": rules_in_postgres(),
+        "lifecycle": ledger_in_postgres(),
+        "issues": issues_in_postgres(),
+    }
+
     def check(record: Any, file: str, verify: Any) -> ChainCheck:
         path = data_path(file)
-        if not path.is_file():  # looking must not create a store
+        in_file = not pg_records[record]
+        if in_file and not path.is_file():  # looking must not create a store
             return ChainCheck(record=record, verified=None, events=0, note="nothing recorded yet")
         try:
             ok, events = verify(path)
-        except sqlite3.Error:
+        except STORE_ERRORS:
             return ChainCheck(record=record, verified=False, events=0, note="could not be read")
         return ChainCheck(
             record=record, verified=ok, events=events, note=None if ok else "has been altered"
         )
 
     def rules(path: Any) -> tuple[bool, int]:
-        store = RuleStore(path)
+        store = open_rule_store(path)
         rule_ids = {r.rule_id for r in store.list_by_status(*RuleStatus)}
         return store.verify_audit_chain()[0], sum(len(store.list_audit(r)) for r in rule_ids)
 
     def lifecycle(path: Any) -> tuple[bool, int]:
-        ledger = Ledger(path)
+        ledger = open_ledger(path)
         try:
-            return ledger.verify_chain(), ledger.count("SELECT COUNT(*) FROM audit_events")
+            if ledger_in_postgres():
+                events = ledger.count(
+                    "SELECT COUNT(*) FROM audit_events WHERE trace_id LIKE %s", ("rule:%",)
+                )
+            else:
+                events = ledger.count("SELECT COUNT(*) FROM audit_events")
+            return ledger.verify_chain(), events
         finally:
             ledger.close()
 
     def issues(path: Any) -> tuple[bool, int]:
+        if issues_in_postgres():
+            url = os.environ.get("DATABASE_URL", "")
+            return verify_pg_issues_chain(url)[0], count_pg_issues_chain(url)
         chain = ChainedLog(path)
         return chain.verify()[0], sum(1 for _ in chain.iter_raw())
 

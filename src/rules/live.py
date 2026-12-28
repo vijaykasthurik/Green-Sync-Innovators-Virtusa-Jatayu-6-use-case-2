@@ -8,14 +8,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from src.contracts.rule import RuleStatus, RuleVersion
 from src.rules.adapt import to_rule_record
-from src.store.rules import RuleStore
+from src.store.open_rules import STORE_ERRORS, open_rule_store, rules_in_postgres
 
 
 @dataclass(frozen=True)
@@ -32,9 +31,15 @@ class LiveRules:
 
     def to_repository(self) -> dict[str, Any]:
         """The shape ``load_rule_repository`` reads."""
+        records = [(r, to_rule_record(r)) for r in self.rules]
         return {
             "rules": [
-                {**to_rule_record(r).model_dump(mode="json"), "share": r.share} for r in self.rules
+                {
+                    **rec.model_dump(mode="json"),
+                    "share": r.share,
+                    "copied_from_policy": rec.copied_from_policy,
+                }
+                for r, rec in records
             ]
         }
 
@@ -49,10 +54,11 @@ class LiveRules:
 def read_live_rules(db_path: str | Path) -> LiveRules:
     path = Path(db_path)
     empty = "there are no live rules in the rule store"
-    if not path.is_file():  # opening it would create an empty store; looking must not do that
+    # Opening a missing file would create an empty store; looking must not do that.
+    if not rules_in_postgres() and not path.is_file():
         return LiveRules(reason=empty)
     try:
-        rules = RuleStore(path).list_by_status(RuleStatus.LIVE)
-    except (sqlite3.Error, ValueError):
+        rules = open_rule_store(path).list_by_status(RuleStatus.LIVE)
+    except (*STORE_ERRORS, ValueError):
         return LiveRules(reason="the rule store could not be read")
     return LiveRules(rules=sorted(rules, key=lambda r: r.rule_id), reason=None if rules else empty)

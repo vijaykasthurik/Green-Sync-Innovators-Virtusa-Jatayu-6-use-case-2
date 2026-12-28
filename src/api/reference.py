@@ -108,13 +108,13 @@ def _active_policy() -> tuple[PolicyEntry | None, Path | None, str | None]:
             return None, None, "no active bank policy is stored (all policies withdrawn)"
         return None, None, "no bank policy has been uploaded"
     pdf = store.pdf_path(active.sha256)
-    if pdf.is_file():
+    if pdf.is_file() or (is_pg and store.has_pg_parse(active.sha256)):
         return active, pdf, None
-    return active, None, "the active stored bank policy file is missing"
+    return active, None, active.error or "the active stored bank policy file is missing"
 
 
 def all_active_policies() -> list[tuple[PolicyEntry, Path]]:
-    """Return all active policies whose PDF file is present (newest version first)."""
+    """Return all active policies that can load (Postgres cache or on-disk PDF), newest first."""
     from src.db.stores.factory import get_stores
 
     s = get_settings()
@@ -130,8 +130,10 @@ def all_active_policies() -> list[tuple[PolicyEntry, Path]]:
     entries.sort(key=lambda e: -e.version)
     out: list[tuple[PolicyEntry, Path]] = []
     for e in entries:
+        if e.error:
+            continue
         pdf = store.pdf_path(e.sha256)
-        if pdf.is_file():
+        if pdf.is_file() or (is_pg and store.has_pg_parse(e.sha256)):
             out.append((e, pdf))
     return out
 
@@ -223,6 +225,7 @@ def snapshot_for_run(rules: LiveRules | None = None, choice: str | None = None) 
             active_list.insert(0, (entry, pol_path))
     policy_pdfs = [str(p) for _, p in active_list] if include_policy else []
     policy_shas = [e.short_sha for e, _ in active_list] if include_policy else []
+    policy_sha256s = [e.sha256 for e, _ in active_list] if include_policy else []
     policy_names = [e.name for e, _ in active_list] if include_policy else []
     rules = rules or live_rules()
     act_ok = s.reference_active_obligations is not None and s.reference_active_obligations.is_file()
@@ -242,6 +245,7 @@ def snapshot_for_run(rules: LiveRules | None = None, choice: str | None = None) 
         "policy_name": entry.name if include_policy and entry is not None else None,
         "policy_pdf": str(pol_path) if include_policy and pol_path is not None else None,
         "policy_shas": policy_shas,
+        "policy_sha256s": policy_sha256s,
         "policy_names": policy_names,
         "policy_pdfs": policy_pdfs,
         "rules_included": bool(rules.rules),
@@ -264,7 +268,10 @@ def worker_config(snap: dict[str, Any]) -> dict[str, Any]:
         "ingestion_db": str(s.ingestion_db),
         "profile": str(s.reference_profile),
         "policy_pdf": snap["policy_pdf"],
-        "policy_pdfs": snap.get("policy_pdfs") or ([snap["policy_pdf"]] if snap["policy_pdf"] else []),
+        "policy_pdfs": (
+            snap.get("policy_pdfs") or ([snap["policy_pdf"]] if snap["policy_pdf"] else [])
+        ),
+        "policy_sha256s": snap.get("policy_sha256s") or [],
         "policy_store_dir": str(s.data_dir / "policy_store"),
         "rules": None,  # set when the run starts, see use_current_reference
         "active_obligations": (
@@ -338,7 +345,7 @@ def reference(jobs: list[dict[str, Any]]) -> schemas.ReferenceOut:
             )
         )
 
-    entry, pol, _ = _active_policy()
+    entry, pol, active_reason = _active_policy()
     include, reason = policy_decision()
     if entry is not None and pol is not None:
         pages = f"{entry.page_count} pages" if entry.page_count else "not read yet"
@@ -361,9 +368,43 @@ def reference(jobs: list[dict[str, Any]]) -> schemas.ReferenceOut:
                 name="Bank policy",
                 detail="",
                 available=False,
-                unavailable_reason=f"Not used: {reason}.",
+                unavailable_reason=f"Not used: {active_reason or reason}.",
             )
         )
+
+    # Surface any active policy that genuinely cannot load (missing parse + PDF, or parse error).
+    from src.db.stores.factory import get_stores
+
+    p_root = s.data_dir / "policy_store"
+    is_pg = get_stores().backend == "postgres"
+    if is_pg or (p_root / "policies.sqlite3").is_file():
+        try:
+            pstore = PolicyStore(p_root)
+            for pe in pstore.list_policies():
+                if pe.status != "active":
+                    continue
+                if entry is not None and pe.sha256 == entry.sha256 and pol is not None:
+                    continue
+                can_load = not pe.error and (
+                    pstore.pdf_path(pe.sha256).is_file()
+                    or (is_pg and pstore.has_pg_parse(pe.sha256))
+                )
+                if not can_load:
+                    why = pe.error or "neither cached policy clauses nor PDF bytes are available"
+                    items.append(
+                        schemas.ReferenceItem(
+                            kind="policy",
+                            name=clean_text(pe.name),
+                            version=f"v{pe.version} · {pe.short_sha}",
+                            date=datetime.fromisoformat(pe.uploaded_at).strftime("%d %b %Y"),
+                            detail="Bank policy (cannot load)",
+                            available=False,
+                            unavailable_reason=f"Cannot load: {why}",
+                            used_by=_used_by(jobs, "policy_sha", pe.short_sha),
+                        )
+                    )
+        except sqlite3.Error:
+            pass
 
     rules = live_rules()
     for r in rules.rules:

@@ -77,6 +77,7 @@ class _StrictTrackingClient(LLMClient):
         schema=None,
         idempotency_key=None,
         use_cache: bool | None = None,
+        retry_on_invalid_json: bool = True,
     ):
         primary = self.config.effective_chain()[0]
         key = self._cache_key(
@@ -94,6 +95,7 @@ class _StrictTrackingClient(LLMClient):
             schema=schema,
             idempotency_key=idempotency_key,
             use_cache=use_cache,
+            retry_on_invalid_json=retry_on_invalid_json,
         )
         resolved_model = usage.model or primary.model
         resolved_alias = usage.key_alias or primary.key_alias

@@ -217,6 +217,7 @@ class A1Extractor:
         *,
         disagreement_hint: str | None = None,
         use_cache: bool | None = None,
+        retry_on_invalid_json: bool = True,
     ) -> list[ExtractedObligation]:
         if not clauses:
             self.last_quarantined = []
@@ -235,6 +236,7 @@ class A1Extractor:
             user_msg,
             schema=_RawExtractionEnvelope,
             use_cache=use_cache,
+            retry_on_invalid_json=retry_on_invalid_json,
         )
         assert isinstance(parsed, _RawExtractionEnvelope)
         resolved_model = usage.model or self.client.config.model

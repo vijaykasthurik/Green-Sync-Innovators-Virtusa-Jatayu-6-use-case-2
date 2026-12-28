@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from src.api.auth import SessionCtx, current_session, require
 from src.api.storage import data_path
 from src.audit.c6 import AuditLog
+from src.audit.pg_audit import open_audit_log
 from src.contracts.obligation import ThresholdSpec
 from src.contracts.rule import RuleStatus, RuleVersion
 from src.rulebook import (
@@ -31,7 +32,9 @@ from src.rulebook import (
     RulebookStore,
     fetch_updates,
 )
+from src.rulebook.pg_store import open_rulebook_store
 from src.rulebook.store import MissingSourceQuoteError
+from src.store.open_rules import open_rule_store
 from src.store.rules import RuleStore
 
 router = APIRouter(prefix="/api/rulebook", tags=["rulebook"])
@@ -58,7 +61,7 @@ class RuleStoreDraftCreator:
         return (
             self._explicit_store
             if self._explicit_store is not None
-            else RuleStore(data_path("rules.sqlite3"))
+            else open_rule_store(data_path("rules.sqlite3"))
         )
 
     def create_draft(
@@ -159,9 +162,9 @@ def get_rulebook_services() -> tuple[
 ]:
     global _store, _audit, _draft_creator
     if _audit is None:
-        _audit = AuditLog(data_path("rulebook_audit.db"))
+        _audit = open_audit_log(data_path("rulebook_audit.db"), trace_id="rulebook")
     if _store is None:
-        _store = RulebookStore(data_path("rulebook.db"), audit_log=_audit)
+        _store = open_rulebook_store(data_path("rulebook.db"), audit_log=_audit)
     if _draft_creator is None:
         _draft_creator = RuleStoreDraftCreator()
     return _source, _store, _draft_creator, _audit

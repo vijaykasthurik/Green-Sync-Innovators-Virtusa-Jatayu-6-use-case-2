@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -40,7 +41,13 @@ from src.contracts.enums import DocType
 from src.docintel.api import process_document, run_layer2_pipeline, track_a_audit_context
 from src.knowledge.embed import CloudEmbedderChain, load_embed_chain
 from src.knowledge.index import HybridIndex
-from src.knowledge.loader import extract_policy_forms, load_active_obligations, load_policy
+from src.knowledge.loader import (
+    empty_clause_key,
+    extract_policy_forms,
+    load_active_obligations,
+    load_policy,
+    prompt_version,
+)
 from src.knowledge.policy_store import PolicyStore, sha256_file
 from src.knowledge.profile import BankProfile
 from src.orchestrator.escalation import Escalation, EvidenceBundle, compute_sla_status
@@ -142,6 +149,7 @@ def run_end_to_end(
     doc_type: DocType = DocType.CIRCULAR,
     policy_pdf_path: str | Path | None = None,
     policy_pdf_paths: list[str | Path] | None = None,
+    policy_sha256s: list[str] | None = None,
     policy_store_dir: str | Path | None = None,
     rules_path: str | Path | None = None,
     active_obligations_path: str | Path | None = None,
@@ -161,9 +169,10 @@ def run_end_to_end(
 
     profile = BankProfile.model_validate_json(prof_file.read_text(encoding="utf-8"))
     trace_id = f"run-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
-    audit_db = settings.storage_dir / "audit" / f"{trace_id}.db"
+    storage_root = Path(os.environ.get("STORAGE_DIR") or settings.storage_dir)
+    audit_db = storage_root / "audit" / f"{trace_id}.db"
     audit = AuditLog(db_path=audit_db)
-    store = RunStore(runs_dir=settings.storage_dir / "runs")
+    store = RunStore(runs_dir=storage_root / "runs")
 
     with track_a_audit_context(audit, trace_id):
         layer2 = run_layer2_pipeline(str(pdf), doc_type)
@@ -208,9 +217,18 @@ def run_end_to_end(
     policy_clause_count: int | None = None
     policy_model_calls = 0
     policy_elapsed_ms: float | None = None
-    _pol_candidates: list[Path] = []
+    _pol_candidates: list[tuple[str | None, Path | None]] = []
     _seen_pol_shas: set[str] = set()
-    for _raw_p in (policy_pdf_paths if policy_pdf_paths else ([policy_pdf_path] if policy_pdf_path is not None else [])):
+    for _raw_sha in policy_sha256s or []:
+        _s = str(_raw_sha).strip()
+        if _s and _s not in _seen_pol_shas:
+            _seen_pol_shas.add(_s)
+            _pol_candidates.append((_s, None))
+    for _raw_p in (
+        policy_pdf_paths
+        if policy_pdf_paths
+        else ([policy_pdf_path] if policy_pdf_path is not None else [])
+    ):
         if _raw_p is None:
             continue
         _p = Path(_raw_p)
@@ -219,7 +237,7 @@ def run_end_to_end(
         _sha = sha256_file(_p)
         if _sha not in _seen_pol_shas:
             _seen_pol_shas.add(_sha)
-            _pol_candidates.append(_p)
+            _pol_candidates.append((_sha, _p))
 
     if _pol_candidates:
         import time as _time
@@ -236,10 +254,28 @@ def run_end_to_end(
         from src.db.stores.factory import get_stores as _get_stores
 
         _stores = _get_stores()
+        _pg_parses: dict[str, tuple[Any, ClauseRegistry]] = {}
+        _pg_alias_by_cid: dict[str, set[str]] = {}
+        _pg_forms_raw: dict[str, dict[str, Any]] = {}
+        if _stores.backend == "postgres" and _stores.policies is not None:
+            from src.contracts.document import DocumentRecord as _DocRec
 
-        def _load_one_policy(pol_file: Path) -> tuple[str, Any, ClauseRegistry, HybridIndex, bool]:
-            sha = sha256_file(pol_file)
-            if pstore.get(sha) is None:
+            _all_shas = [ps for ps, _ in _pol_candidates if ps]
+            _raw_parses = _stores.policies.load_all_parses(_all_shas)
+            _all_cids: list[str] = []
+            for _s, (_rec_d, _reg_d) in _raw_parses.items():
+                _parsed_rec = _DocRec.model_validate(_rec_d)
+                _parsed_reg = ClauseRegistry.model_validate(_reg_d)
+                _pg_parses[_s] = (_parsed_rec, _parsed_reg)
+                _all_cids.extend(c.clause_id for c in _parsed_reg.clauses)
+            _pg_alias_by_cid = _stores.embeddings.aliases_by_source("policy", _all_cids)
+            _pg_forms_raw = _stores.policies.load_all_forms(_all_shas)
+
+        def _load_one_policy(
+            pol_sha: str | None, pol_file: Path | None
+        ) -> tuple[str, Any, ClauseRegistry, HybridIndex, bool]:
+            sha = pol_sha or (sha256_file(pol_file) if pol_file is not None else "")
+            if pol_file is not None and sha not in _pg_parses and pstore.get(sha) is None:
                 pstore.register_local_file(
                     pol_file, uploaded_by="pipeline", make_active=(pstore.get_active() is None)
                 )
@@ -248,10 +284,18 @@ def run_end_to_end(
             p_rec: Any = None
             p_reg: ClauseRegistry | None = None
             p_idx: HybridIndex | None = None
-            if _stores.backend == "postgres" and pstore.has_pg_parse(sha):
-                p_rec, p_reg = pstore.load_parse(sha)
-                cids = [c.clause_id for c in p_reg.clauses]
-                alias_counts = _stores.embeddings.model_aliases_for_sources("policy", cids)
+            if _stores.backend == "postgres" and (sha in _pg_parses or pstore.has_pg_parse(sha)):
+                if sha in _pg_parses:
+                    p_rec, p_reg = _pg_parses[sha]
+                    cids = [c.clause_id for c in p_reg.clauses]
+                    alias_counts: dict[str, int] = {}
+                    for _cid in cids:
+                        for _al in _pg_alias_by_cid.get(_cid, ()):
+                            alias_counts[_al] = alias_counts.get(_al, 0) + 1
+                else:
+                    p_rec, p_reg = pstore.load_parse(sha)
+                    cids = [c.clause_id for c in p_reg.clauses]
+                    alias_counts = _stores.embeddings.model_aliases_for_sources("policy", cids)
                 matched_entry = None
                 for _entry in getattr(embedder, "chain", []):
                     if alias_counts.get(_entry.alias, 0) >= len(cids) and cids:
@@ -315,7 +359,7 @@ def run_end_to_end(
                     idx_path.unlink(missing_ok=True)
                     p_idx = HybridIndex(db_path=actual_path, embedder=embedder)
                 cache_hit = False
-            else:
+            elif pol_file is not None and pol_file.is_file():
                 p_rec, p_reg = load_policy(str(pol_file), audit_log=audit, trace_id=trace_id)
                 p_idx = HybridIndex(db_path=idx_path, embedder=embedder, rebuild=True)
                 p_idx.add(p_reg, DocType.POLICY)
@@ -326,10 +370,14 @@ def run_end_to_end(
                     embedding_backend=p_idx.embedding_backend,
                 )
                 cache_hit = False
+            else:
+                raise FileNotFoundError(
+                    f"Policy {sha[:12]} has neither cached clauses nor an on-disk PDF."
+                )
             assert p_reg is not None and p_idx is not None
             return sha, p_rec, p_reg, p_idx, cache_hit
 
-        _loaded_policies = [_load_one_policy(pf) for pf in _pol_candidates]
+        _loaded_policies = [_load_one_policy(_ps, _pf) for _ps, _pf in _pol_candidates]
         policy_sha256 = _loaded_policies[0][0]
         pol_rec = _loaded_policies[0][1]
         policy_cache_hit = all(item[4] for item in _loaded_policies)
@@ -354,7 +402,7 @@ def run_end_to_end(
         policy_record_dict = pol_rec.model_dump(mode="json")
         policy_clause_count = len(pol_reg.clauses)
 
-        # Select candidate policy clauses relevant to the incoming circular from EVERY active policy.
+        # Select candidate policy clauses relevant to the circular from every active policy.
         target_clauses: list[Clause] = []
         seen_cids: set[str] = set()
         _query_texts = [c.text[:800] for c in registry.clauses]
@@ -378,22 +426,28 @@ def run_end_to_end(
             target_clauses = list(pol_reg.clauses)
 
         # Reuse cached A1 policy forms keyed by content hash + clause_id per policy.
-        import hashlib as _hashlib
-
-        _prompt_ver = _hashlib.sha256(
-            getattr(a1, "_system_prompt", "").encode("utf-8")
-        ).hexdigest()[:12]
+        _prompt_ver = prompt_version(a1)
 
         def _empty_clause_key(c: Clause) -> str:
-            _csha = _hashlib.sha256(c.text.encode("utf-8")).hexdigest()[:16]
-            return f"{_csha}:{_prompt_ver}"
+            return empty_clause_key(c.text, _prompt_ver)
 
-        _cached_by_sha = {
-            _sha: pstore.load_cached_forms(_sha) for _sha, _, _, _, _ in _loaded_policies
-        }
-        _empty_by_sha = {
-            _sha: pstore.load_cached_empty_keys(_sha) for _sha, _, _, _, _ in _loaded_policies
-        }
+        _cached_by_sha: dict[str, dict[str, NormalisedForm]] = {}
+        _empty_by_sha: dict[str, set[str]] = {}
+        for _sha, _, _, _, _ in _loaded_policies:
+            if _stores.backend == "postgres" and _sha in _pg_forms_raw:
+                _raw_f = _pg_forms_raw[_sha]
+                _cached_by_sha[_sha] = {
+                    cid: NormalisedForm.model_validate(data)
+                    for cid, data in _raw_f.items()
+                    if not cid.startswith("__") and data is not None
+                }
+                _ek_raw = _raw_f.get("__empty_clause_keys__")
+                _empty_by_sha[_sha] = (
+                    {str(v) for v in _ek_raw} if isinstance(_ek_raw, list) else set()
+                )
+            else:
+                _cached_by_sha[_sha] = pstore.load_cached_forms(_sha)
+                _empty_by_sha[_sha] = pstore.load_cached_empty_keys(_sha)
         cached_forms: dict[str, NormalisedForm] = {}
         cached_empty_keys: set[str] = set()
         for _cf in _cached_by_sha.values():
@@ -418,13 +472,16 @@ def run_end_to_end(
                 clauses=missing_clauses,
                 full_text="\n".join(c.text for c in missing_clauses),
             )
+            _failed_pol: list[dict[str, Any]] = []
             new_forms, _ = extract_policy_forms(
                 missing_reg,
                 a1,
                 audit_log=audit,
                 trace_id=trace_id,
                 quarantined_out=policy_quarantined,
+                failed_out=_failed_pol,
             )
+            _failed_ids = {f["clause_id"] for f in _failed_pol}
             policy_forms.update(new_forms)
             for _sha, _, _, _, _ in _loaded_policies:
                 _pol_new_forms = {
@@ -433,7 +490,9 @@ def run_end_to_end(
                 _pol_new_empty = {
                     _empty_clause_key(c)
                     for c in missing_clauses
-                    if _clause_owner.get(c.clause_id) == _sha and c.clause_id not in new_forms
+                    if _clause_owner.get(c.clause_id) == _sha
+                    and c.clause_id not in new_forms
+                    and c.clause_id not in _failed_ids
                 }
                 if _pol_new_forms or _pol_new_empty:
                     pstore.save_cached_forms(
