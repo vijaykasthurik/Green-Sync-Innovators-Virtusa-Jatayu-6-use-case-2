@@ -11,7 +11,6 @@
 | **Competition** | Virtusa Jatayu Season 6 |
 | **Use case** | Use Case 2: Regulatory Circular to Live Rule Engine |
 | **Live site** | [Open VINCARA OS](https://vincara-api-rm3caiqrqa-as.a.run.app) |
-| **Agent card (A2A)** | [/.well-known/agent-card.json](https://vincara-api-rm3caiqrqa-as.a.run.app/.well-known/agent-card.json) |
 
 <!-- LINKS:START -->
 ## Presentation and document
