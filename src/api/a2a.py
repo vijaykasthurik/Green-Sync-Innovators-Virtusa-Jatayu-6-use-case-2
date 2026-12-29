@@ -66,7 +66,7 @@ KEEPALIVE_S = 15.0
 PAGES_WAIT_S = 15.0
 
 PROTOCOL_VERSION = "1.0"
-AGENT_VERSION = "1.2.0"
+AGENT_VERSION = "1.2.1"
 
 _STATE_MAP: dict[str, str] = {
     "queued": "submitted",
@@ -85,13 +85,75 @@ _SKILLS: list[dict[str, Any]] = [
         "id": "document_ingest_ocr",
         "name": "Document Ingest, Routing & Run Control",
         "description": (
-            "Accepts a regulatory circular PDF (base64 file part or public https:// PDF or "
-            "HTML-to-PDF URL), routes each page deterministically (text-only, hybrid, OCR-needed, "
-            "empty), runs OCR only where needed, detects duplicates by SHA-256, and starts or "
-            "cancels analysis. "
-            "Input: base64 PDF file part OR params.url (https://) OR existing taskId. "
+            "Accepts an externally supplied regulatory circular PDF with no prior UI upload or "
+            "registration — either as a direct base64 PDF attachment (A2A v1.0 parts[].raw or "
+            "legacy file.bytes) or as a public https:// PDF URL from any host including GitHub "
+            "(raw.githubusercontent.com or github.com/.../blob/...pdf, auto-rewritten to raw). "
+            "Also accepts HTML-to-PDF pages, routes each page deterministically (text-only, "
+            "hybrid, OCR-needed, empty), runs OCR only where needed, deduplicates by SHA-256 "
+            "(returning the earlier task), and starts or cancels analysis. "
+            "Input: base64 PDF attachment OR public https:// URL OR existing taskId. "
             "Output: A2A task with id, status, full event history, and policy_included snapshot."
         ),
+        "examples": [
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "SendMessage",
+                    "params": {
+                        "message": {
+                            "messageId": "ex-pdf-attachment",
+                            "role": "ROLE_USER",
+                            "parts": [
+                                {
+                                    "raw": "<base64-encoded-pdf-bytes>",
+                                    "filename": "circular.pdf",
+                                    "mediaType": "application/pdf",
+                                }
+                            ],
+                        }
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": "SendMessage",
+                    "params": {
+                        "message": {
+                            "messageId": "ex-github-url",
+                            "role": "ROLE_USER",
+                            "parts": [
+                                {
+                                    "url": "https://raw.githubusercontent.com/<org>/<repo>/main/circular.pdf",
+                                    "filename": "circular.pdf",
+                                }
+                            ],
+                        }
+                    },
+                }
+            ),
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 3,
+                    "method": "SendStreamingMessage",
+                    "params": {
+                        "message": {
+                            "messageId": "ex-stream-url",
+                            "role": "ROLE_USER",
+                            "parts": [
+                                {
+                                    "text": "Analyse https://github.com/<org>/<repo>/blob/main/circular.pdf"
+                                }
+                            ],
+                        }
+                    },
+                }
+            ),
+        ],
         "tags": ["ingestion", "routing", "ocr", "url-intake", "provenance"],
         "inputModes": ["application/pdf", "application/json", "text/plain"],
         "outputModes": ["application/json", "text/plain"],

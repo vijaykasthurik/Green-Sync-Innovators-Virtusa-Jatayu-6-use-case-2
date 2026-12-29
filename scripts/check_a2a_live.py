@@ -111,7 +111,7 @@ def main() -> int:
 
     def version() -> str:
         card = http.get("/.well-known/agent-card.json").json()
-        assert card["version"] == "1.2.0", f"live version is {card['version']}"
+        assert card["version"] == "1.2.1", f"live version is {card['version']}"
         return card["version"]
 
     check("agent card is the new version", version)

@@ -56,6 +56,23 @@ def test_agent_card_public_and_json(client):
     assert card["securitySchemes"]["bearerAuth"]["scheme"] == "bearer"
     assert "sessionCookie" in card["securitySchemes"]
 
+    assert card["version"] == "1.2.1"
+    ingest = next(s for s in skills if s["id"] == "document_ingest_ocr")
+    examples = [json.loads(ex) for ex in ingest["examples"]]
+    assert any(
+        ex["params"]["message"]["parts"][0].get("raw") == "<base64-encoded-pdf-bytes>"
+        for ex in examples
+    )
+    assert any(
+        "raw.githubusercontent.com" in ex["params"]["message"]["parts"][0].get("url", "")
+        for ex in examples
+    )
+    assert any(
+        ex["method"] == "SendStreamingMessage"
+        and "github.com" in ex["params"]["message"]["parts"][0].get("text", "")
+        for ex in examples
+    )
+
 
 def test_agent_card_no_forbidden_terms(client):
     r = client.get("/.well-known/agent-card.json")
