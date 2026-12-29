@@ -31,6 +31,25 @@ TIMEOUT_S = 20.0
 _PDF_MAGIC = b"%PDF-"
 _HREF_RE = re.compile(r'href\s*=\s*["\']([^"\']+)["\']', re.IGNORECASE)
 _META_REFRESH_RE = re.compile(r'url\s*=\s*["\']?([^"\'\s>]+)', re.IGNORECASE)
+_GITHUB_BLOB_RE = re.compile(r"^/([^/]+)/([^/]+)/blob/([^/]+/.+\.pdf)$", re.IGNORECASE)
+
+
+def _rewrite_github_blob_url(url: str) -> str:
+    """Turn a GitHub PDF viewer (/blob/) URL into its direct raw.githubusercontent.com URL."""
+    parsed = urlparse(url)
+    if (
+        parsed.scheme.lower() != "https"
+        or (parsed.hostname or "").lower() != "github.com"
+        or parsed.username
+        or parsed.password
+        or parsed.port not in (None, 443)
+    ):
+        return url
+    match = _GITHUB_BLOB_RE.match(parsed.path)
+    if not match:
+        return url
+    owner, repo, rest = match.groups()
+    return f"https://raw.githubusercontent.com/{owner}/{repo}/{rest}"
 
 
 class UrlFetchError(ValueError):
@@ -187,7 +206,7 @@ def fetch_public_pdf(
     allow_page_text: bool = False,
 ) -> FetchedPdf:
     """Fetch a PDF from a public HTTPS URL (following one HTML->PDF link hop if needed)."""
-    url = url.strip()
+    url = _rewrite_github_blob_url(url.strip())
     data, final_url, ctype, redirects = _download_checked(
         url,
         max_bytes=max_bytes,

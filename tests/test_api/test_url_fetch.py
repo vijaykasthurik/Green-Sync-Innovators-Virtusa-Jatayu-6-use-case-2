@@ -97,3 +97,40 @@ def test_follows_html_page_to_pdf_link(monkeypatch):
         assert got.source_page_url == "https://example.com/page.aspx"
         assert got.final_url == "https://docs.example.com/PDFs/circ.pdf"
         assert got.filename == "circ.pdf"
+
+
+def test_rewrites_github_blob_pdf_url_to_raw(monkeypatch):
+    monkeypatch.setattr(
+        url_fetch.socket,
+        "getaddrinfo",
+        lambda *_a, **_kw: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("185.199.108.133", 443))],
+    )
+    seen: list[str] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(str(req.url))
+        return httpx.Response(
+            200, headers={"content-type": "application/pdf"}, content=b"%PDF-1.4\ncircular"
+        )
+
+    blob = "https://github.com/org/repo/blob/main/circulars/test.pdf?raw=1"
+    with httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=False) as client:
+        got = url_fetch.fetch_public_pdf(blob, client=client)
+    assert seen == ["https://raw.githubusercontent.com/org/repo/main/circulars/test.pdf"]
+    assert got.final_url == seen[0]
+    assert got.filename == "test.pdf"
+    assert got.data.startswith(b"%PDF-")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://github.com/org/repo/blob/main/a.pdf",
+        "https://github.com/org/repo/blob/main/README.md",
+        "https://user:pass@github.com/org/repo/blob/main/a.pdf",
+        "https://example.com/org/repo/blob/main/a.pdf",
+        "https://raw.githubusercontent.com/org/repo/main/a.pdf",
+    ],
+)
+def test_non_github_blob_pdf_urls_not_rewritten(url: str):
+    assert url_fetch._rewrite_github_blob_url(url) == url
